@@ -6,8 +6,9 @@ import {
   ChevronUpIcon,
 } from "lucide-react-native";
 import * as React from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 
 import { Icon } from "@/components/ui/icon";
@@ -89,11 +90,44 @@ function SelectContent({
   children,
   position = "popper",
   portalHost,
+  insets,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   className?: string;
   portalHost?: string;
 }) {
+  const { open, onOpenChange, setTriggerPosition, setContentLayout } =
+    SelectPrimitive.useRootContext();
+  const closeOnDimensionsChange = React.useEffectEvent(() => {
+    setTriggerPosition(null);
+    setContentLayout(null);
+    onOpenChange(false);
+  });
+
+  React.useEffect(() => {
+    if (!open || Platform.OS === "web") {
+      return;
+    }
+    const subscription = Dimensions.addEventListener(
+      "change",
+      closeOnDimensionsChange,
+    );
+    return () => {
+      subscription.remove();
+    };
+  }, [open]);
+
+  const safeAreaInsets = useSafeAreaInsets();
+  const contentInsets = insets ?? {
+    top: safeAreaInsets.top,
+    bottom: Platform.select({
+      ios: safeAreaInsets.bottom,
+      android: safeAreaInsets.bottom + 24,
+    }),
+    left: Math.max(12, safeAreaInsets.left),
+    right: Math.max(12, safeAreaInsets.right),
+  };
+
   return (
     <SelectPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
@@ -129,6 +163,7 @@ function SelectContent({
                   className,
                 )}
                 position={position}
+                insets={contentInsets}
                 {...props}
               >
                 <SelectScrollUpButton />
