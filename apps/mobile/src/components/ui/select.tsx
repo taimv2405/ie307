@@ -96,15 +96,16 @@ function SelectContent({
   className?: string;
   portalHost?: string;
 }) {
-  const { open, onOpenChange, setTriggerPosition } =
+  const { open, onOpenChange, setTriggerPosition, setContentLayout } =
     SelectPrimitive.useRootContext();
   const closeOnDimensionsChange = React.useEffectEvent(() => {
     setTriggerPosition(null);
+    setContentLayout(null);
     onOpenChange(false);
   });
 
   React.useEffect(() => {
-    if (!open) {
+    if (!open || Platform.OS === "web") {
       return;
     }
     const subscription = Dimensions.addEventListener(
@@ -218,7 +219,7 @@ function SelectItem({
       className={cn(
         "group relative flex w-full flex-row items-center gap-2 rounded-sm py-2 pl-2 pr-8 active:bg-accent sm:py-1.5",
         Platform.select({
-          native: "min-h-12",
+          native: "min-h-13",
           web: "*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 cursor-default outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none [&_svg]:pointer-events-none",
         }),
         props.disabled && "opacity-50",
