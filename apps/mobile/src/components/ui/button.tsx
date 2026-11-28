@@ -41,21 +41,21 @@ const buttonVariants = cva(
         link: "",
       },
       size: {
-        default: cn(
-          "h-10 px-4 py-2 sm:h-9",
-          Platform.select({ web: "has-[>svg]:px-3" }),
-        ),
-        sm: cn(
-          "h-9 gap-1.5 rounded-md px-3 sm:h-8",
-          Platform.select({ web: "has-[>svg]:px-2.5" }),
-        ),
-        lg: cn(
-          "h-11 rounded-md px-6 sm:h-10",
-          Platform.select({ web: "has-[>svg]:px-4" }),
-        ),
+        default: Platform.select({
+          web: "h-10 px-4 py-2 has-[>svg]:px-3 sm:h-9",
+          native: "h-13 px-4 py-2",
+        }),
+        sm: Platform.select({
+          web: "h-9 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5 sm:h-8",
+          native: "h-12 gap-1.5 rounded-md px-3",
+        }),
+        lg: Platform.select({
+          web: "h-11 rounded-md px-6 has-[>svg]:px-4 sm:h-10",
+          native: "h-14 rounded-md px-6",
+        }),
         icon: Platform.select({
           web: "h-10 w-10 sm:h-9 sm:w-9",
-          native: "h-12 w-12",
+          native: "h-13 w-13",
         }),
       },
     },
