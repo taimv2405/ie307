@@ -1,8 +1,9 @@
 import { getLocales } from "expo-localization";
-import Storage from "expo-sqlite/kv-store";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { z } from "zod";
 
+import { createStorageItem } from "@/lib/storage";
 import enTranslations from "@/translations/en.json";
 import viTranslations from "@/translations/vi.json";
 
@@ -25,26 +26,23 @@ export const APP_LANGUAGE_INFO: Record<
   vi: { name: "Tiếng Việt", flag: "🇻🇳" },
 };
 
+const languageSchema = z.enum(APP_LANGUAGES);
+
+const languageStorage = createStorageItem("language", languageSchema);
+
 export function isAppLanguage(value: unknown): value is AppLanguage {
-  return APP_LANGUAGES.includes(value as AppLanguage);
+  return languageSchema.safeParse(value).success;
 }
 
-const LANGUAGE_KEY = "language";
-
-function getStoredLanguage() {
-  const stored = Storage.getItemSync(LANGUAGE_KEY);
-  return isAppLanguage(stored) ? stored : null;
-}
-
-export async function setLanguage(language: AppLanguage) {
-  await i18n.changeLanguage(language);
-  await Storage.setItem(LANGUAGE_KEY, language);
+export function setLanguage(language: AppLanguage) {
+  languageStorage.set(language);
+  void i18n.changeLanguage(language);
 }
 
 i18n.use(initReactI18next).init({
   resources,
   lng:
-    getStoredLanguage() ??
+    languageStorage.get() ??
     getLocales().at(0)?.languageCode ??
     FALLBACK_LANGUAGE,
   fallbackLng: FALLBACK_LANGUAGE,

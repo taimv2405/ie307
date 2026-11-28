@@ -1,5 +1,15 @@
 {
-  "home": "Home",
-  "language": "Display language",
-  "settings": "Settings"
+  "home": {
+    "title": "Home"
+  },
+  "settings": {
+    "language": {
+      "title": "Display language"
+    },
+    "saveError": {
+      "message": "Please check your device storage and try again.",
+      "title": "Couldn't save setting"
+    },
+    "title": "Settings"
+  }
 }
