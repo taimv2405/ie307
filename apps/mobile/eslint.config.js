@@ -32,6 +32,19 @@ module.exports = defineConfig([
   {
     files: ["src/**/*.{js,jsx,ts,tsx}"],
     rules: {
+      "import/order": [
+        "error",
+        {
+          groups: [
+            ["builtin", "external"],
+            "internal",
+            ["parent", "sibling", "index"],
+          ],
+          pathGroups: [{ pattern: "@/**", group: "internal" }],
+          "newlines-between": "always",
+          alphabetize: { order: "asc", caseInsensitive: true },
+        },
+      ],
       "import/no-cycle": "error",
       "import/no-restricted-paths": [
         "error",
