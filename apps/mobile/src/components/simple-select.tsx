@@ -1,5 +1,3 @@
-import type { ReactElement } from "react";
-import { View } from "react-native";
 import { entries } from "remeda";
 
 import {
@@ -12,7 +10,6 @@ import {
 
 export type SimpleSelectOption = {
   label: string;
-  icon?: ReactElement;
 };
 
 type SimpleSelectProps<T extends string> = {
@@ -41,11 +38,12 @@ export function SimpleSelect<T extends string>({
         }
       }}
     >
-      <SelectTrigger aria-label={label} aria-valuetext={selected.label}>
-        <View className="flex-row items-center gap-2">
-          {selected.icon && <View aria-hidden>{selected.icon}</View>}
-          <SelectValue placeholder={label} />
-        </View>
+      <SelectTrigger
+        aria-label={label}
+        aria-valuetext={selected.label}
+        className="min-w-[114px]"
+      >
+        <SelectValue placeholder={label} />
       </SelectTrigger>
       <SelectContent>
         {entries(options).map(([optionValue, option]) => (
@@ -53,7 +51,6 @@ export function SimpleSelect<T extends string>({
             key={optionValue}
             label={option.label}
             value={optionValue}
-            icon={option.icon && <View aria-hidden>{option.icon}</View>}
           />
         ))}
       </SelectContent>

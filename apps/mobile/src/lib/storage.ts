@@ -3,7 +3,7 @@ import type { ZodType } from "zod";
 
 import { logger } from "@/lib/logger";
 
-type StorageKey = "appLanguage";
+type StorageKey = "appLanguage" | "colorScheme";
 
 export function createStorageItem<T extends string>(
   key: StorageKey,

@@ -6,6 +6,12 @@
     "appLanguage": {
       "title": "Ngôn ngữ hiển thị"
     },
+    "colorScheme": {
+      "dark": "Tối",
+      "light": "Sáng",
+      "system": "Hệ thống",
+      "title": "Giao diện"
+    },
     "title": "Cài đặt"
   }
 }
