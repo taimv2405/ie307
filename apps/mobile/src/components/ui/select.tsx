@@ -6,8 +6,9 @@ import {
   ChevronUpIcon,
 } from "lucide-react-native";
 import * as React from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 
 import { Icon } from "@/components/ui/icon";
@@ -89,11 +90,43 @@ function SelectContent({
   children,
   position = "popper",
   portalHost,
+  insets,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   className?: string;
   portalHost?: string;
 }) {
+  const { open, onOpenChange, setTriggerPosition } =
+    SelectPrimitive.useRootContext();
+  const closeOnDimensionsChange = React.useEffectEvent(() => {
+    setTriggerPosition(null);
+    onOpenChange(false);
+  });
+
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const subscription = Dimensions.addEventListener(
+      "change",
+      closeOnDimensionsChange,
+    );
+    return () => {
+      subscription.remove();
+    };
+  }, [open]);
+
+  const safeAreaInsets = useSafeAreaInsets();
+  const contentInsets = insets ?? {
+    top: safeAreaInsets.top,
+    bottom: Platform.select({
+      ios: safeAreaInsets.bottom,
+      android: safeAreaInsets.bottom + 24,
+    }),
+    left: Math.max(12, safeAreaInsets.left),
+    right: Math.max(12, safeAreaInsets.right),
+  };
+
   return (
     <SelectPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
@@ -129,6 +162,7 @@ function SelectContent({
                   className,
                 )}
                 position={position}
+                insets={contentInsets}
                 {...props}
               >
                 <SelectScrollUpButton />
@@ -184,7 +218,7 @@ function SelectItem({
       className={cn(
         "group relative flex w-full flex-row items-center gap-2 rounded-sm py-2 pl-2 pr-8 active:bg-accent sm:py-1.5",
         Platform.select({
-          native: "min-h-13",
+          native: "min-h-12",
           web: "*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 cursor-default outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none [&_svg]:pointer-events-none",
         }),
         props.disabled && "opacity-50",

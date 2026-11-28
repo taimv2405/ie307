@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
 import {
   Select,
@@ -28,16 +27,6 @@ function LanguageFlag({ language }: { language: AppLanguage }) {
 
 export function LanguagePicker() {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const contentInsets = {
-    top: insets.top,
-    bottom: Platform.select({
-      ios: insets.bottom,
-      android: insets.bottom + 24,
-    }),
-    left: 12,
-    right: 12,
-  };
   const current = i18n.resolvedLanguage;
   const selected = isAppLanguage(current)
     ? { value: current, label: APP_LANGUAGE_INFO[current].name }
@@ -63,7 +52,7 @@ export function LanguagePicker() {
           <SelectValue placeholder={t("language")} />
         </View>
       </SelectTrigger>
-      <SelectContent insets={contentInsets} className="min-w-[140px]">
+      <SelectContent className="min-w-[140px]">
         {APP_LANGUAGES.map((language) => (
           <SelectItem
             key={language}
