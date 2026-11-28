@@ -46,6 +46,9 @@ module.exports = {
       },
     },
     extend: {
+      spacing: {
+        13: "3.25rem",
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
