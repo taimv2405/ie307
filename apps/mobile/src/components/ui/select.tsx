@@ -62,7 +62,11 @@ function SelectTrigger({
           web: "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive min-h-10 w-fit whitespace-nowrap text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed dark:hover:bg-input/50 sm:min-h-9 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         }),
         props.disabled && "opacity-50",
-        size === "sm" && Platform.select({ web: "min-h-8 py-2 sm:py-1.5" }),
+        size === "sm" &&
+          Platform.select({
+            web: "min-h-8 py-2 sm:py-1.5",
+            native: "min-h-12",
+          }),
         className,
       )}
       {...props}
