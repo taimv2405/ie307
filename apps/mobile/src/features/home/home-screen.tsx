@@ -1,5 +1,5 @@
 import { router, Stack } from "expo-router";
-import Settings from "lucide-react-native/icons/settings";
+import { Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
