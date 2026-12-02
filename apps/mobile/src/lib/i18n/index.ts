@@ -1,54 +1,56 @@
 import { getLocales } from "expo-localization";
-import Storage from "expo-sqlite/kv-store";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { keys, mapValues } from "remeda";
+import { z } from "zod";
 
+import { createStorageItem } from "@/lib/storage";
 import enTranslations from "@/translations/en.json";
 import viTranslations from "@/translations/vi.json";
 
-export const resources = {
-  en: { translation: enTranslations },
-  vi: { translation: viTranslations },
+export const APP_LANGUAGES = {
+  en: { name: "English", translation: enTranslations },
+  vi: {
+    name: "Tiếng Việt",
+    translation: viTranslations satisfies typeof enTranslations,
+  },
 } as const;
 
-export type AppLanguage = keyof typeof resources;
+export type AppLanguage = keyof typeof APP_LANGUAGES;
 
-export const APP_LANGUAGES = Object.keys(resources) as AppLanguage[];
+const APP_LANGUAGE_CODES = keys(APP_LANGUAGES);
 
-export const FALLBACK_LANGUAGE: AppLanguage = "en";
+const FALLBACK_APP_LANGUAGE: AppLanguage = "en";
 
-export const APP_LANGUAGE_INFO: Record<
-  AppLanguage,
-  { name: string; flag: string }
-> = {
-  en: { name: "English", flag: "🇬🇧" },
-  vi: { name: "Tiếng Việt", flag: "🇻🇳" },
-};
+const appLanguageSchema = z.enum(APP_LANGUAGE_CODES);
 
-export function isAppLanguage(value: unknown): value is AppLanguage {
-  return APP_LANGUAGES.includes(value as AppLanguage);
+const appLanguageStorage = createStorageItem("appLanguage", appLanguageSchema);
+
+export function toAppLanguage(value: unknown): AppLanguage {
+  const parsed = appLanguageSchema.safeParse(value);
+  return parsed.success ? parsed.data : FALLBACK_APP_LANGUAGE;
 }
 
-const LANGUAGE_KEY = "language";
-
-function getStoredLanguage() {
-  const stored = Storage.getItemSync(LANGUAGE_KEY);
-  return isAppLanguage(stored) ? stored : null;
+function detectDeviceAppLanguage(): AppLanguage {
+  for (const { languageCode } of getLocales()) {
+    const parsed = appLanguageSchema.safeParse(languageCode);
+    if (parsed.success) {
+      return parsed.data;
+    }
+  }
+  return FALLBACK_APP_LANGUAGE;
 }
 
-export async function setLanguage(language: AppLanguage) {
-  await i18n.changeLanguage(language);
-  await Storage.setItem(LANGUAGE_KEY, language);
+export function setAppLanguage(language: AppLanguage) {
+  void i18n.changeLanguage(language);
+  appLanguageStorage.set(language);
 }
 
 i18n.use(initReactI18next).init({
-  resources,
-  lng:
-    getStoredLanguage() ??
-    getLocales().at(0)?.languageCode ??
-    FALLBACK_LANGUAGE,
-  fallbackLng: FALLBACK_LANGUAGE,
-  supportedLngs: APP_LANGUAGES,
+  resources: mapValues(APP_LANGUAGES, ({ translation }) => ({ translation })),
+  lng: appLanguageStorage.get() ?? detectDeviceAppLanguage(),
+  fallbackLng: FALLBACK_APP_LANGUAGE,
+  supportedLngs: APP_LANGUAGE_CODES,
   interpolation: { escapeValue: false },
   react: { transSupportBasicHtmlNodes: false },
 });

@@ -1,24 +1,20 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
-import { Text } from "@/components/ui/text";
 
-import { LanguagePicker } from "./language-picker";
+import { AppLanguageItem } from "./components/app-language-item";
 
 export function SettingsScreen() {
   const { t } = useTranslation();
 
   return (
     <>
-      <Stack.Screen options={{ title: t("settings") }} />
+      <Stack.Screen options={{ title: t("settings.title") }} />
       <ScreenContainer>
-        <ScrollView contentContainerClassName="p-4">
-          <View className="flex-row flex-wrap items-center justify-between gap-4">
-            <Text className="font-medium">{t("language")}</Text>
-            <LanguagePicker />
-          </View>
+        <ScrollView contentContainerClassName="gap-4 p-4">
+          <AppLanguageItem />
         </ScrollView>
       </ScreenContainer>
     </>
