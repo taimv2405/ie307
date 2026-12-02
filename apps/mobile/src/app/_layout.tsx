@@ -11,7 +11,7 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
-import { ColorSchemeProvider, initColorScheme } from "@/lib/color-scheme";
+import { initColorScheme } from "@/lib/color-scheme";
 import { NAV_THEME } from "@/lib/theme";
 
 export { ErrorBoundary } from "expo-router";
@@ -32,15 +32,13 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView>
-      <ColorSchemeProvider>
-        <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
-          <StatusBar style={systemBarStyle} />
-          <NavigationBar style={systemBarStyle} />
-          <Stack screenOptions={STACK_SCREEN_OPTIONS} />
-          <PortalHost />
-          <ToastOutlet />
-        </ThemeProvider>
-      </ColorSchemeProvider>
+      <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
+        <StatusBar style={systemBarStyle} />
+        <NavigationBar style={systemBarStyle} />
+        <Stack screenOptions={STACK_SCREEN_OPTIONS} />
+        <PortalHost />
+        <ToastOutlet />
+      </ThemeProvider>
     </GestureHandlerRootView>
   );
 }
