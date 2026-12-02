@@ -28,4 +28,6 @@ jobs:
           require-lockfile: true
       - run: pnpm format:check
       - run: pnpm -F mobile exec expo install --check
+        env:
+          EXPO_OFFLINE: 1
       - run: pnpm exec turbo run lint typecheck test build
