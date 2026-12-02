@@ -8,7 +8,7 @@ const path = jest.requireActual<{
 }>("path");
 
 const css = fs.readFileSync(
-  path.resolve(expect.getState().testPath ?? "", "../../global.css"),
+  path.resolve(expect.getState().testPath ?? "", "../../../global.css"),
   "utf8",
 );
 
