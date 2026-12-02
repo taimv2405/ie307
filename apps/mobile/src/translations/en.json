@@ -6,6 +6,12 @@
     "appLanguage": {
       "title": "Display language"
     },
+    "colorScheme": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System",
+      "title": "Theme"
+    },
     "title": "Settings"
   }
 }

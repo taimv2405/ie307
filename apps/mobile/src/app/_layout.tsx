@@ -2,6 +2,7 @@ import "@/global.css";
 import "@/lib/i18n";
 
 import { PortalHost } from "@rn-primitives/portal";
+import { NavigationBar } from "expo-navigation-bar";
 import { Stack } from "expo-router";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
@@ -10,9 +11,12 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
+import { initColorScheme } from "@/lib/color-scheme";
 import { NAV_THEME } from "@/lib/theme";
 
 export { ErrorBoundary } from "expo-router";
+
+initColorScheme();
 
 // The Android header title defaults to AppCompat's 20dp (14dp in landscape),
 // which ignores the system font size. An explicit fontSize is applied in sp,
@@ -24,11 +28,13 @@ const STACK_SCREEN_OPTIONS = Platform.select({
 
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
+  const systemBarStyle = colorScheme === "dark" ? "light" : "dark";
 
   return (
     <GestureHandlerRootView>
       <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
-        <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+        <StatusBar style={systemBarStyle} />
+        <NavigationBar style={systemBarStyle} />
         <Stack screenOptions={STACK_SCREEN_OPTIONS} />
         <PortalHost />
         <ToastOutlet />
