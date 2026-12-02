@@ -1,5 +1,5 @@
 import { colorScheme } from "nativewind";
-import { AppState } from "react-native";
+import { AppState, type NativeEventSubscription } from "react-native";
 import { z } from "zod";
 
 import { createPersistedStore } from "@/lib/persisted-store";
@@ -21,13 +21,16 @@ const useColorSchemeStore = createPersistedStore({
   }),
 });
 
+let appStateSubscription: NativeEventSubscription | undefined;
+
 export function initColorScheme() {
   colorScheme.set(useColorSchemeStore.getState().preference);
 
   // expo-system-ui resets the native night mode to follow the system whenever
   // the Android activity is recreated (e.g. after a font scale change), while JS
   // keeps running, so re-apply the saved preference when the app becomes active.
-  AppState.addEventListener("change", (nextAppState) => {
+  appStateSubscription?.remove();
+  appStateSubscription = AppState.addEventListener("change", (nextAppState) => {
     if (nextAppState === "active") {
       colorScheme.set(useColorSchemeStore.getState().preference);
     }

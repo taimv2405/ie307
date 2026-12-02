@@ -21,7 +21,11 @@ const mmkvStorage: StateStorage = {
     }
   },
   removeItem: (name) => {
-    mmkv.remove(name);
+    try {
+      mmkv.remove(name);
+    } catch (error) {
+      logger.error(`persisted-store: failed to remove "${name}"`, error);
+    }
   },
 };
 
@@ -34,7 +38,7 @@ type PersistedStoreOptions<TState extends object, TActions extends object> = {
     set: (partial: Partial<TState>) => void,
     get: () => TState,
   ) => TActions;
-  migrate?: (persistedState: unknown, version: number) => unknown;
+  migrate?: (persistedState: unknown, version: number) => TState;
 };
 
 export function createPersistedStore<
@@ -68,6 +72,13 @@ export function createPersistedStore<
           ((persistedState: unknown, version: number) => Store) | undefined,
         merge: (persisted, current) => {
           if (persisted === undefined) {
+            if (mmkv.contains(name)) {
+              logger.error(
+                `persisted-store: discarding unreadable "${name}"`,
+                mmkv.getString(name),
+              );
+              mmkvStorage.removeItem(name);
+            }
             return current;
           }
           const result = schema.safeParse(persisted);
@@ -76,6 +87,7 @@ export function createPersistedStore<
               `persisted-store: discarding invalid "${name}"`,
               result.error,
             );
+            mmkvStorage.removeItem(name);
             return current;
           }
           return { ...current, ...result.data };
