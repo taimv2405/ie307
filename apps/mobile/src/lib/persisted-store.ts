@@ -73,10 +73,7 @@ export function createPersistedStore<
         merge: (persisted, current) => {
           if (persisted === undefined) {
             if (mmkv.contains(name)) {
-              logger.error(
-                `persisted-store: discarding unreadable "${name}"`,
-                undefined,
-              );
+              logger.error(`persisted-store: discarding unreadable "${name}"`);
               mmkvStorage.removeItem(name);
             }
             return current;
