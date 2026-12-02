@@ -4,7 +4,7 @@ import { initReactI18next } from "react-i18next";
 import { keys, mapValues } from "remeda";
 import { z } from "zod";
 
-import { createStorageItem } from "@/lib/storage";
+import { createPersistedStore } from "@/lib/persisted-store";
 import enTranslations from "@/translations/en.json";
 import viTranslations from "@/translations/vi.json";
 
@@ -24,7 +24,18 @@ const FALLBACK_APP_LANGUAGE: AppLanguage = "en";
 
 const appLanguageSchema = z.enum(APP_LANGUAGE_CODES);
 
-const appLanguageStorage = createStorageItem("appLanguage", appLanguageSchema);
+const useAppLanguageStore = createPersistedStore({
+  name: "appLanguage",
+  version: 1,
+  schema: z.object({ language: appLanguageSchema.nullable() }),
+  initialState: { language: null as AppLanguage | null },
+  actions: (set) => ({
+    choose(language: AppLanguage) {
+      set({ language });
+      void i18n.changeLanguage(language);
+    },
+  }),
+});
 
 export function toAppLanguage(value: unknown): AppLanguage {
   const parsed = appLanguageSchema.safeParse(value);
@@ -42,13 +53,12 @@ function detectDeviceAppLanguage(): AppLanguage {
 }
 
 export function setAppLanguage(language: AppLanguage) {
-  void i18n.changeLanguage(language);
-  appLanguageStorage.set(language);
+  useAppLanguageStore.getState().actions.choose(language);
 }
 
 i18n.use(initReactI18next).init({
   resources: mapValues(APP_LANGUAGES, ({ translation }) => ({ translation })),
-  lng: appLanguageStorage.get() ?? detectDeviceAppLanguage(),
+  lng: useAppLanguageStore.getState().language ?? detectDeviceAppLanguage(),
   fallbackLng: FALLBACK_APP_LANGUAGE,
   supportedLngs: APP_LANGUAGE_CODES,
   interpolation: { escapeValue: false },
