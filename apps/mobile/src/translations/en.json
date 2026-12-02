@@ -3,12 +3,8 @@
     "title": "Home"
   },
   "settings": {
-    "language": {
+    "appLanguage": {
       "title": "Display language"
-    },
-    "saveError": {
-      "message": "Please check your device storage and try again.",
-      "title": "Couldn't save setting"
     },
     "title": "Settings"
   }

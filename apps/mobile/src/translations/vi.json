@@ -3,12 +3,8 @@
     "title": "Trang chủ"
   },
   "settings": {
-    "language": {
+    "appLanguage": {
       "title": "Ngôn ngữ hiển thị"
-    },
-    "saveError": {
-      "message": "Vui lòng kiểm tra dung lượng lưu trữ và thử lại.",
-      "title": "Không lưu được cài đặt"
     },
     "title": "Cài đặt"
   }

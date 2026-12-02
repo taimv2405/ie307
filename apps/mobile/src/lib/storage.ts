@@ -3,7 +3,7 @@ import type { ZodType } from "zod";
 
 import { logger } from "@/lib/logger";
 
-type StorageKey = "language";
+type StorageKey = "appLanguage";
 
 export function createStorageItem<T extends string>(
   key: StorageKey,
@@ -22,7 +22,9 @@ export function createStorageItem<T extends string>(
       return result.success ? result.data : undefined;
     },
     set(value: T) {
-      Storage.setItemSync(key, value);
+      Storage.setItem(key, value).catch((error: unknown) => {
+        logger.error(`storage: failed to write "${key}"`, error);
+      });
     },
   };
 }

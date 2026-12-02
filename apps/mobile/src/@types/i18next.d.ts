@@ -1,9 +1,9 @@
 import "i18next";
 
-import type { resources } from "@/lib/i18n";
+import type { APP_LANGUAGES } from "@/lib/i18n";
 
 declare module "i18next" {
   interface CustomTypeOptions {
-    resources: (typeof resources)["en"];
+    resources: { translation: (typeof APP_LANGUAGES)["en"]["translation"] };
   }
 }
