@@ -6,7 +6,7 @@ import {
   APP_COLOR_SCHEMES,
   useColorSchemePreference,
   useSetColorSchemePreference,
-} from "@/lib/color-scheme";
+} from "@/lib/theme/color-scheme";
 
 import { SettingsItem } from "./settings-item";
 

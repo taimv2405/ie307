@@ -5,8 +5,9 @@ import { keys, mapValues } from "remeda";
 import { z } from "zod";
 
 import { createPersistedStore } from "@/lib/persisted-store";
-import enTranslations from "@/translations/en.json";
-import viTranslations from "@/translations/vi.json";
+
+import enTranslations from "./locales/en/translation.json";
+import viTranslations from "./locales/vi/translation.json";
 
 export const APP_LANGUAGES = {
   en: { name: "English", translation: enTranslations },

@@ -11,8 +11,8 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
-import { initColorScheme } from "@/lib/color-scheme";
 import { NAV_THEME } from "@/lib/theme";
+import { initColorScheme } from "@/lib/theme/color-scheme";
 
 export { ErrorBoundary } from "expo-router";
 
