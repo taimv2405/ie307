@@ -75,7 +75,7 @@ export function createPersistedStore<
             if (mmkv.contains(name)) {
               logger.error(
                 `persisted-store: discarding unreadable "${name}"`,
-                mmkv.getString(name),
+                undefined,
               );
               mmkvStorage.removeItem(name);
             }
@@ -95,6 +95,7 @@ export function createPersistedStore<
         onRehydrateStorage: () => (_state, error) => {
           if (error) {
             logger.error(`persisted-store: failed to read "${name}"`, error);
+            mmkvStorage.removeItem(name);
           }
         },
       },
