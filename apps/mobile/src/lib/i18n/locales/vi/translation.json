@@ -1,6 +1,15 @@
 {
-  "home": {
-    "title": "Trang chủ"
+  "collect": {
+    "empty": {
+      "body": "Chụp ảnh một trang sách để tạo bài học đầu tiên.",
+      "title": "Chưa có bài học nào"
+    },
+    "import": "Thêm bài"
+  },
+  "nav": {
+    "collect": "Nhặt",
+    "settings": "Cài đặt",
+    "situations": "Tình huống"
   },
   "settings": {
     "appLanguage": {
@@ -11,7 +20,12 @@
       "light": "Sáng",
       "system": "Hệ thống",
       "title": "Giao diện"
-    },
-    "title": "Cài đặt"
+    }
+  },
+  "situations": {
+    "empty": {
+      "body": "Các câu bạn nói và nghe ở những nơi bạn đến sẽ xuất hiện ở đây.",
+      "title": "Chưa có tình huống nào"
+    }
   }
 }
