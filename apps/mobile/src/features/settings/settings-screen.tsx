@@ -1,6 +1,6 @@
-import { Stack } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { ScrollView } from "react-native";
+import { useScrollToTop } from "expo-router";
+import { useRef } from "react";
+import { ScrollView, type ScrollViewInstance } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
 
@@ -8,17 +8,15 @@ import { AppLanguageItem } from "./components/app-language-item";
 import { ColorSchemeItem } from "./components/color-scheme-item";
 
 export function SettingsScreen() {
-  const { t } = useTranslation();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef);
 
   return (
-    <>
-      <Stack.Screen options={{ title: t("settings.title") }} />
-      <ScreenContainer>
-        <ScrollView contentContainerClassName="gap-4 p-4">
-          <ColorSchemeItem />
-          <AppLanguageItem />
-        </ScrollView>
-      </ScreenContainer>
-    </>
+    <ScreenContainer edges={["top", "left", "right"]}>
+      <ScrollView ref={scrollRef} contentContainerClassName="gap-4 p-4">
+        <ColorSchemeItem />
+        <AppLanguageItem />
+      </ScrollView>
+    </ScreenContainer>
   );
 }
