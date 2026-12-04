@@ -14,6 +14,23 @@
       "title": "Manage cards"
     }
   },
+  "import": {
+    "captureFailed": "Couldn't take or save the photo. Try again.",
+    "openingCamera": "Opening camera…",
+    "permission": {
+      "blockedBody": "Camera access is turned off for this app. Turn it on in Settings to take photos.",
+      "blockedTitle": "Camera is off",
+      "denied": "Camera access is needed to take a photo.",
+      "notNow": "Not now",
+      "openSettings": "Open Settings",
+      "openSettingsFailed": "Couldn't open Settings. Turn on the camera in your phone's Settings."
+    },
+    "photo": {
+      "label": "Captured photo",
+      "retake": "Retake",
+      "title": "Photo"
+    }
+  },
   "nav": {
     "collect": "Collect",
     "settings": "Settings",

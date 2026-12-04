@@ -7,7 +7,12 @@ import { ImportFab } from "./components/import-fab";
 import { ManageCardsRow } from "./components/manage-cards-row";
 import { useCollectStats } from "./use-collect-stats";
 
-export function CollectScreen() {
+type CollectScreenProps = {
+  onImport: () => void;
+  importing: boolean;
+};
+
+export function CollectScreen({ onImport, importing }: CollectScreenProps) {
   const { dueCount, totalCards } = useCollectStats();
 
   return (
@@ -16,7 +21,7 @@ export function CollectScreen() {
         <DueReviewCard dueCount={dueCount} />
         <ManageCardsRow totalCards={totalCards} />
       </ScrollView>
-      <ImportFab />
+      <ImportFab onPress={onImport} disabled={importing} />
     </ScreenContainer>
   );
 }

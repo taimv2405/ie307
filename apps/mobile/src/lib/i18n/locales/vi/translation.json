@@ -14,6 +14,23 @@
       "title": "Quản lý thẻ"
     }
   },
+  "import": {
+    "captureFailed": "Không chụp hoặc lưu được ảnh. Hãy thử lại.",
+    "openingCamera": "Đang mở camera…",
+    "permission": {
+      "blockedBody": "Camera đang bị tắt cho ứng dụng này. Bật lại trong Cài đặt để chụp ảnh.",
+      "blockedTitle": "Camera đang tắt",
+      "denied": "Cần quyền camera để chụp ảnh.",
+      "notNow": "Để sau",
+      "openSettings": "Mở Cài đặt",
+      "openSettingsFailed": "Không mở được Cài đặt. Hãy tự bật camera trong Cài đặt của máy."
+    },
+    "photo": {
+      "label": "Ảnh đã chụp",
+      "retake": "Chụp lại",
+      "title": "Ảnh đã chụp"
+    }
+  },
   "nav": {
     "collect": "Nhặt",
     "settings": "Cài đặt",
