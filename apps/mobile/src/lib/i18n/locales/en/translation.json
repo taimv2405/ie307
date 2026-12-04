@@ -1,6 +1,23 @@
 {
-  "home": {
-    "title": "Home"
+  "lessons": {
+    "empty": {
+      "body": "Take a photo of a book page to make your first one.",
+      "title": "No lessons yet"
+    },
+    "import": "Import"
+  },
+  "nav": {
+    "lessons": "Lessons",
+    "review": "Review",
+    "reviewDue": "Review, {{count}} due",
+    "settings": "Settings",
+    "words": "Words"
+  },
+  "review": {
+    "empty": {
+      "body": "Words you mark while reading show up here when they're due.",
+      "title": "Nothing to review"
+    }
   },
   "settings": {
     "appLanguage": {
@@ -11,7 +28,12 @@
       "light": "Light",
       "system": "System",
       "title": "Theme"
-    },
-    "title": "Settings"
+    }
+  },
+  "words": {
+    "empty": {
+      "body": "Tap a word while reading to save it here.",
+      "title": "No words yet"
+    }
   }
 }
