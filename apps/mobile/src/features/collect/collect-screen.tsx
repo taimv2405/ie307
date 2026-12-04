@@ -1,34 +1,22 @@
-import { Camera } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 
-import { EmptyState } from "@/components/empty-state";
 import { ScreenContainer } from "@/components/screen-container";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Text } from "@/components/ui/text";
+
+import { DueReviewCard } from "./components/due-review-card";
+import { ImportFab } from "./components/import-fab";
+import { ManageCardsRow } from "./components/manage-cards-row";
+import { useCollectStats } from "./use-collect-stats";
 
 export function CollectScreen() {
-  const { t } = useTranslation();
+  const { dueCount, totalCards } = useCollectStats();
 
   return (
     <ScreenContainer edges={["top", "left", "right"]}>
-      <View className="flex-1">
-        <ScrollView contentContainerClassName="p-4 pb-24">
-          <EmptyState
-            title={t("collect.empty.title")}
-            body={t("collect.empty.body")}
-          />
-        </ScrollView>
-        <Button
-          disabled
-          aria-disabled
-          className="absolute bottom-4 right-4 h-auto min-h-14 rounded-2xl px-5 py-3 shadow-md"
-        >
-          <Icon as={Camera} size={24} />
-          <Text>{t("collect.import")}</Text>
-        </Button>
-      </View>
+      <ScrollView contentContainerClassName="w-full max-w-xl gap-5 self-center p-6 pb-28">
+        <DueReviewCard dueCount={dueCount} />
+        <ManageCardsRow totalCards={totalCards} />
+      </ScrollView>
+      <ImportFab />
     </ScreenContainer>
   );
 }
