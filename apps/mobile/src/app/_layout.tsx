@@ -35,9 +35,7 @@ export default function RootLayout() {
       <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
         <StatusBar style={systemBarStyle} />
         <NavigationBar style={systemBarStyle} />
-        <Stack screenOptions={STACK_SCREEN_OPTIONS}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        </Stack>
+        <Stack screenOptions={STACK_SCREEN_OPTIONS} />
         <PortalHost />
         <ToastOutlet />
       </ThemeProvider>

@@ -1,23 +1,6 @@
 {
-  "lessons": {
-    "empty": {
-      "body": "Chụp ảnh một trang sách để tạo bài học đầu tiên.",
-      "title": "Chưa có bài học nào"
-    },
-    "import": "Thêm bài"
-  },
-  "nav": {
-    "lessons": "Bài học",
-    "review": "Ôn tập",
-    "reviewDue": "Ôn tập, {{count}} từ đến hạn",
-    "settings": "Cài đặt",
-    "words": "Từ vựng"
-  },
-  "review": {
-    "empty": {
-      "body": "Các từ bạn đánh dấu khi đọc sẽ xuất hiện ở đây khi đến hạn.",
-      "title": "Chưa có từ cần ôn"
-    }
+  "home": {
+    "title": "Trang chủ"
   },
   "settings": {
     "appLanguage": {
@@ -28,12 +11,7 @@
       "light": "Sáng",
       "system": "Hệ thống",
       "title": "Giao diện"
-    }
-  },
-  "words": {
-    "empty": {
-      "body": "Chạm vào một từ khi đọc để lưu vào đây.",
-      "title": "Chưa có từ nào"
-    }
+    },
+    "title": "Cài đặt"
   }
 }
