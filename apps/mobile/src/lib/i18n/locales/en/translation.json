@@ -1,10 +1,21 @@
 {
-  "lessons": {
-    "empty": {
-      "body": "Take a photo of a book page to make your first one.",
-      "title": "No lessons yet"
+  "home": {
+    "dueReview": {
+      "caption_one": "card waiting for review",
+      "caption_other": "cards waiting for review",
+      "label_one": "{{count}} card waiting for review",
+      "label_other": "{{count}} cards waiting for review",
+      "start": "Review now"
     },
-    "import": "Import"
+    "manageCards": {
+      "count_one": "{{count}} card",
+      "count_other": "{{count}} cards",
+      "title": "Manage cards"
+    },
+    "pickWord": {
+      "subtitle": "Snap the words around you",
+      "title": "Pick up words"
+    }
   },
   "nav": {
     "collect": "Collect",

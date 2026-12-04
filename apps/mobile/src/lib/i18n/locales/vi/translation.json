@@ -1,10 +1,21 @@
 {
-  "lessons": {
-    "empty": {
-      "body": "Chụp ảnh một trang sách để tạo bài học đầu tiên.",
-      "title": "Chưa có bài học nào"
+  "home": {
+    "dueReview": {
+      "caption_one": "thẻ đang chờ bạn ôn",
+      "caption_other": "thẻ đang chờ bạn ôn",
+      "label_one": "{{count}} thẻ đang chờ bạn ôn",
+      "label_other": "{{count}} thẻ đang chờ bạn ôn",
+      "start": "Ôn ngay"
     },
-    "import": "Thêm bài"
+    "manageCards": {
+      "count_one": "{{count}} thẻ",
+      "count_other": "{{count}} thẻ",
+      "title": "Quản lý thẻ"
+    },
+    "pickWord": {
+      "subtitle": "Chụp chữ quanh bạn",
+      "title": "Nhặt từ"
+    }
   },
   "nav": {
     "collect": "Nhặt",
