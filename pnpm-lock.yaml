@@ -172,6 +172,12 @@ importers:
       lint-staged:
         specifier: ^17.6.0
         version: 17.6.0
+      oxlint:
+        specifier: ^1.93.0
+        version: 1.93.0(oxlint-tsgolint@7.0.2007)
+      oxlint-tsgolint:
+        specifier: ^7.0.2007
+        version: 7.0.2007
       prettier:
         specifier: 3.10.1
         version: 3.10.1
