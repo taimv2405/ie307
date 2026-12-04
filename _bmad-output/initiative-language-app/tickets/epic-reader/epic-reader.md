@@ -32,7 +32,7 @@ A learner keeps reading while collecting the words they don't know, each with wh
 
 ## Boundaries
 
-- Needs: the Lesson shape and lessons from epic-import; the lookup contract from epic-word-lookup; the local database and outbox and `packages/contracts` from epic-account-sync.
+- Needs: the Lesson shape and lessons from epic-import; the lookup contract from epic-word-lookup; the local database and outbox and `packages/contracts` from epic-account-sync; the root layout and word-status colors from epic-vocabulary's shell story (4.1).
 - Hands over: `baseForm(token)` and its table, the marked word and occurrence shapes (`packages/contracts/src/marked-word.ts`), and marked words with their saved meaning (AD-9) to epic-word-lookup, epic-review, epic-vocabulary and epic-account-sync; the marking flow to epic-vocabulary's journey tests.
 - Out: browsing, editing and deleting marked words (epic-vocabulary); scheduling them (epic-review).
 

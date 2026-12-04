@@ -8,6 +8,7 @@ after = [
   { epic = 1, needs = "the Lesson shape, sync-ready" },
   { epic = 2, needs = "the marked word and occurrence shapes, agreed sync-ready at Reader's kickoff, and the marking flow UJ-2 runs" },
   { epic = 5, needs = "the Review shape, the reminder reschedule it calls after each pull (AD-11), and the review flow UJ-2 runs" },
+  { epic = 4, needs = "the Settings tab its Account section sits in, from the shell story (4.1)" },
 ]
 
 [[epic]]
@@ -18,6 +19,7 @@ description = "A phone photo of a real English book page becomes a lesson the le
 covers = ["R1"]
 after = [
   { epic = 6, needs = "the local database and outbox (AD-1, AD-4), and packages/contracts with the ID helpers and clock (AD-2, AD-3, AD-8)" },
+  { epic = 4, needs = "the tab layout and placeholder Lessons screen it replaces, from the shell story (4.1)" },
 ]
 
 [[epic]]
@@ -40,6 +42,7 @@ after = [
   { epic = 1, needs = "the Lesson shape and lessons to read" },
   { epic = 3, needs = "the lookup contract, a word in and a meaning and pronunciation out, agreed at this epic's kickoff; sample data until Word lookup delivers" },
   { epic = 6, needs = "the local database and outbox (AD-1, AD-4), and packages/contracts with the ID helpers and clock (AD-2, AD-3, AD-8)" },
+  { epic = 4, needs = "the root layout its full-screen route opens in and the word-status colors, from the shell story (4.1)" },
 ]
 
 [[epic]]
@@ -52,6 +55,7 @@ after = [
   { epic = 2, needs = "marked words, their saved meanings and occurrences" },
   { epic = 3, needs = "pronunciation, and lookup(word) to refresh a saved meaning" },
   { epic = 6, needs = "the local database and outbox (AD-1, AD-4), and packages/contracts with the ID helpers and clock (AD-2, AD-3, AD-8)" },
+  { epic = 4, needs = "the Review tab and its due badge, on a stub count until this epic supplies the real one, from the shell story (4.1)" },
 ]
 
 [[epic]]

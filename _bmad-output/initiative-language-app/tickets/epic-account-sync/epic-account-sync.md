@@ -33,7 +33,7 @@ A learner picks up on a second device where they left off, with nothing lost or 
 ## Boundaries
 
 - Hands over: the local database and outbox (AD-1, AD-4) and `packages/contracts` with the ID helpers and clock (AD-2, AD-3, AD-8) to epic-import, epic-word-lookup, epic-reader, epic-review and epic-vocabulary; the signed release build to epic-vocabulary's journey tests.
-- Needs: the Lesson shape from epic-import; the marked word and occurrence shapes, agreed sync-ready at Reader's kickoff, and the marking flow from epic-reader; the Review shape, the reminder reschedule to call after each pull (AD-11), and the review flow from epic-review.
+- Needs: the Lesson shape from epic-import; the marked word and occurrence shapes, agreed sync-ready at Reader's kickoff, and the marking flow from epic-reader; the Review shape, the reminder reschedule to call after each pull (AD-11), and the review flow from epic-review; the Settings tab from epic-vocabulary's shell story (4.1).
 - Owns: Play internal testing and store listing too (OKR-6 Good, Excellent), by the assumption in the parent's Notes.
 - Out: the noun shapes themselves (their epics own them); the Maestro harness and journey tests (epic-vocabulary); per-noun API routes (AD-4).
 - Must not change: the existing settings screen; settings sync as one document.

@@ -32,7 +32,7 @@ A learner turns a page of a book they are reading into a lesson without typing i
 ## Boundaries
 
 - Owns: the Lessons tab (`/`), where the app opens, with its importing and import-failed states (UX system, 2026-12-04).
-- Needs: the local database and outbox and `packages/contracts` from epic-account-sync.
+- Needs: the local database and outbox and `packages/contracts` from epic-account-sync; the tab layout and placeholder Lessons screen from epic-vocabulary's shell story (4.1).
 - Hands over: the Lesson shape (`packages/contracts/src/lesson.ts`) and lessons to epic-reader; the shape, sync-ready, to epic-account-sync; the import flow to epic-vocabulary's UJ-1 journey test.
 - If cloud recognition is picked: the service's free quota and a hard spend cap are recorded before use, and the guest API route question in the parent's Notes goes to Winston.
 - Out: reading and marking (epic-reader); syncing the source photo, which stays on the device that took it.
