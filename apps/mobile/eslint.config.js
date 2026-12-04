@@ -46,6 +46,18 @@ module.exports = defineConfig([
         },
       ],
       "import/no-cycle": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react-native-mmkv",
+              message:
+                "Use createPersistedStore from @/lib/persisted-store instead.",
+            },
+          ],
+        },
+      ],
       "import/no-restricted-paths": [
         "error",
         {
@@ -67,6 +79,12 @@ module.exports = defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    files: ["src/lib/persisted-store.ts"],
+    rules: {
+      "no-restricted-imports": "off",
     },
   },
 ]);
