@@ -7,6 +7,9 @@ sources:
 companions:
   - _bmad-output/initiative-language-app/prd-language-app/prd-language-app.md
   - _bmad-output/initiative-language-app/arch-spine-language-app/arch-spine-language-app.md
+  - _bmad-output/initiative-language-app/ux-system-language-app/ux-system-language-app.md
+  - _bmad-output/initiative-language-app/ux-system-language-app/DESIGN.md
+  - _bmad-output/initiative-language-app/ux-system-language-app/EXPERIENCE.md
 after: []
 risk: high
 ---
@@ -56,6 +59,7 @@ A learner turns English content they chose into words they have reviewed, withou
 - Out: study languages other than English, and meanings in languages other than Vietnamese.
 - Out as a requirement: iOS (a stretch only, C4).
 - Must not change: the theme picker, saved settings, English and Vietnamese interface, landscape and safe-area layouts, and 48dp touch targets of the existing app.
+- Touch point: navigation shell, the root and tab layouts under `apps/mobile/src/app/` — every epic adds its routes inside it, and a change to it needs `EXPERIENCE.md` updated first; owner: epic-vocabulary.
 - Touch point: settings store (MMKV, existing settings screen) — synced as one document; owner: epic-account-sync.
 - Touch point: local database and outbox, `apps/mobile/src/lib/db` (AD-1, AD-4) — every writing epic writes through it; owner: epic-account-sync.
 - Touch point: `packages/contracts` (AD-8) — each epic adds the shapes the spine's contract index assigns it; package owner: epic-account-sync.
@@ -70,6 +74,7 @@ A learner turns English content they chose into words they have reviewed, withou
 
 - prd — _bmad-output/initiative-language-app/prd-language-app/prd-language-app.md, sections OKRs, Invariants, Shared nouns and seams, Journeys, Epic map, Deferred decisions and risks
 - architecture — _bmad-output/initiative-language-app/arch-spine-language-app/arch-spine-language-app.md, sections Invariants and decisions (AD-1–AD-15), Contract index, Capability map, Explicitly deferred decisions
+- ux — _bmad-output/initiative-language-app/ux-system-language-app/ux-system-language-app.md, with DESIGN.md (tokens, components) and EXPERIENCE.md, sections Information Architecture, Navigation Shell, State Patterns, Key Flows
 
 ## Notes
 
@@ -82,10 +87,10 @@ A learner turns English content they chose into words they have reviewed, withou
 - Open question: OQ-5 import sources besides a book-page photo — epic-import, at its inception.
 - Open question: OQ-6 the English–Vietnamese dictionary source — epic-word-lookup, first, since reader, vocabulary and review depend on it.
 - Open question: if epic-import picks cloud OCR or epic-word-lookup a keyed dictionary served through an API module, guests (C3) need an API route the spine's `@Public()` rule does not allow — Winston, when either epic picks a server-side path.
-- Open question: the navigation shell across import, reader, vocabulary and review (`apps/mobile/src/app/_layout.tsx`) — no UX system exists and no epic owns it; Sally.
 - Decision (2026-12-04): Epics adopted from the PRD epic map in names and scope, built in the order Account & sync, Import, Word lookup, Reader, Review, Vocabulary, Differentiator. Three order conflicts remain by choice: Account & sync waits on the Lesson, marked word and Review shapes agreed at Reader's kickoff, and all six epics run in parallel. Keeping the PRD map's order (seven conflicts) was declined.
 - Decision (2026-12-04): Epic files carry no whole-epic `after`; cross-epic needs are pinned story to story when each epic is sliced, so Account & sync's mutual needs with Import, Reader and Review never form a ticket cycle.
 - Decision (2026-12-04): Beyond the PRD's Needs lines, every writing epic waits on Account & sync for the local database, outbox and `packages/contracts` (spine capability map, AD-1, AD-4, AD-8), and Vocabulary waits on Review because R4's check shows a status change in review.
 - Decision (2026-12-04): Account & sync keeps release signing, the per-build API URL and CI deploys (OKR-6); Vocabulary, the lightest epic, owns the Maestro harness and the cross-epic journey tests for UJ-1–UJ-3 (OKR-7); each epic still ships its own tests (C6). Putting all of it under Account & sync was declined to balance the load.
 - Decision (2026-12-04): Sally's `ux-system` runs before the first epic is broken into stories.
+- Decision (2026-12-04): From Sally's final `ux-system`, epic-vocabulary owns the navigation shell (root and tab layouts) and builds it as its first story with no `after`, carrying the `DESIGN.md` token fixes and word-status colors; after it lands each epic owns only its own routes, and a root or tab layout change needs `EXPERIENCE.md` updated first. epic-import owns the Lessons tab, where the app opens. Settles the navigation shell open question.
 - Parked: OKR-1 moderated tester sessions — an initiative-level check run before the demo, owned by no epic (2026-12-04).

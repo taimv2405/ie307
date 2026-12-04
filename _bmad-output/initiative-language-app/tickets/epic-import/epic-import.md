@@ -31,6 +31,7 @@ A learner turns a page of a book they are reading into a lesson without typing i
 
 ## Boundaries
 
+- Owns: the Lessons tab (`/`), where the app opens, with its importing and import-failed states (UX system, 2026-12-04).
 - Needs: the local database and outbox and `packages/contracts` from epic-account-sync.
 - Hands over: the Lesson shape (`packages/contracts/src/lesson.ts`) and lessons to epic-reader; the shape, sync-ready, to epic-account-sync; the import flow to epic-vocabulary's UJ-1 journey test.
 - If cloud recognition is picked: the service's free quota and a hard spend cap are recorded before use, and the guest API route question in the parent's Notes goes to Winston.
@@ -41,3 +42,4 @@ A learner turns a page of a book they are reading into a lesson without typing i
 - parent — _bmad-output/initiative-language-app/initiative-language-app.md, sections Requirements (R1), Notes
 - prd — _bmad-output/initiative-language-app/prd-language-app/prd-language-app.md, sections Epic map (E01), OKRs (OKR-3), Deferred decisions and risks (OQ-3, OQ-5)
 - architecture — _bmad-output/initiative-language-app/arch-spine-language-app/arch-spine-language-app.md, sections AI and probabilistic boundaries, Invariants and decisions (AD-1, AD-2, AD-4), Contract index, Explicitly deferred decisions
+- ux — _bmad-output/initiative-language-app/ux-system-language-app/EXPERIENCE.md, sections Information Architecture, State Patterns
