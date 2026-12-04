@@ -20,6 +20,8 @@ module.exports = {
       primary: {
         DEFAULT: "hsl(var(--primary))",
         foreground: "hsl(var(--primary-foreground))",
+        container: "hsl(var(--primary-container))",
+        "container-foreground": "hsl(var(--primary-container-foreground))",
       },
       secondary: {
         DEFAULT: "hsl(var(--secondary))",
@@ -43,6 +45,11 @@ module.exports = {
       card: {
         DEFAULT: "hsl(var(--card))",
         foreground: "hsl(var(--card-foreground))",
+      },
+      word: {
+        unknown: "hsl(var(--word-unknown))",
+        learning: "hsl(var(--word-learning))",
+        "learning-mark": "hsl(var(--word-learning-mark))",
       },
     },
     extend: {
