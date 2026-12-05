@@ -12,6 +12,11 @@
       "count_one": "{{count}} thẻ",
       "count_other": "{{count}} thẻ",
       "title": "Quản lý thẻ"
+    },
+    "readings": {
+      "count_one": "{{count}} bài",
+      "count_other": "{{count}} bài",
+      "title": "Bài đọc"
     }
   },
   "nav": {
