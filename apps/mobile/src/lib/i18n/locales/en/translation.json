@@ -12,6 +12,11 @@
       "count_one": "{{count}} card",
       "count_other": "{{count}} cards",
       "title": "Manage cards"
+    },
+    "readings": {
+      "count_one": "{{count}} text",
+      "count_other": "{{count}} texts",
+      "title": "Readings"
     }
   },
   "nav": {

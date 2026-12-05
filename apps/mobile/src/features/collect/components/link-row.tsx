@@ -1,38 +1,35 @@
-import { ChevronRight, Layers } from "lucide-react-native";
-import { useTranslation } from "react-i18next";
+import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Text, TextClassContext } from "@/components/ui/text";
 
-type ManageCardsRowProps = {
-  totalCards: number;
+type LinkRowProps = {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
   onPress?: () => void;
 };
 
-export function ManageCardsRow({ totalCards, onPress }: ManageCardsRowProps) {
-  const { t } = useTranslation();
-  const title = t("collect.manageCards.title");
-  const count = t("collect.manageCards.count", { count: totalCards });
-
+export function LinkRow({ icon, title, subtitle, onPress }: LinkRowProps) {
   return (
     <Pressable
       role="button"
-      aria-label={`${title}, ${count}`}
+      aria-label={`${title}, ${subtitle}`}
       className="flex-row items-center gap-4 rounded-3xl border-2 border-outline bg-card px-5 py-4 active:opacity-80"
       onPress={onPress}
     >
       <TextClassContext.Provider value="text-card-foreground">
         <View className="h-12 w-12 items-center justify-center rounded-full border-2 border-outline bg-primary-container">
           <Icon
-            as={Layers}
+            as={icon}
             size={22}
             className="text-primary-container-foreground"
           />
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="text-xl font-extrabold">{title}</Text>
-          <Text className="text-sm text-muted-foreground">{count}</Text>
+          <Text className="text-sm text-muted-foreground">{subtitle}</Text>
         </View>
         <Icon as={ChevronRight} size={22} />
       </TextClassContext.Provider>
