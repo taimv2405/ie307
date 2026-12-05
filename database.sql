@@ -36,7 +36,7 @@ CREATE TABLE senses (
     sort_order      integer NOT NULL DEFAULT 0
 );
 
-CREATE TABLE documents (
+CREATE TABLE readings (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id     bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     title       text,
@@ -45,11 +45,12 @@ CREATE TABLE documents (
 
 CREATE TABLE sentences (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    document_id  bigint NOT NULL REFERENCES documents (id) ON DELETE CASCADE,
-    sort_order   integer NOT NULL DEFAULT 0,
+    reading_id   bigint NOT NULL REFERENCES readings (id) ON DELETE CASCADE,
+    sort_order   integer NOT NULL,
     text         text NOT NULL,
     translation  text,
-    audio_url    text
+    audio_url    text,
+    UNIQUE (reading_id, sort_order)
 );
 
 CREATE TABLE sense_annotations (
