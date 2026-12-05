@@ -5,3 +5,4 @@ apps/*/ios/
 apps/*/android/
 apps/mobile/assets/
 apps/*/expo-env.d.ts
+apps/api/drizzle/
