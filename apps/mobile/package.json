@@ -4,9 +4,11 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.30",
+    "@ie307/contracts": "workspace:*",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/select": "^1.5.2",
     "@rn-primitives/slot": "^1.5.2",
+    "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "expo": "~58.1.0",

@@ -24,6 +24,25 @@
     "settings": "Settings",
     "situations": "Situations"
   },
+  "readings": {
+    "empty": {
+      "body": "Texts you import will show up here.",
+      "title": "No readings yet"
+    },
+    "error": {
+      "body": "Something went wrong. Please try again.",
+      "retry": "Try again",
+      "title": "Couldn't load readings"
+    },
+    "notFound": {
+      "body": "This reading may have been deleted.",
+      "title": "Reading not found"
+    },
+    "sentenceCount_one": "{{count}} sentence",
+    "sentenceCount_other": "{{count}} sentences",
+    "title": "Readings",
+    "untitled": "Untitled"
+  },
   "settings": {
     "appLanguage": {
       "title": "Display language"

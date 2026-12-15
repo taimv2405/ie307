@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { FileText, Layers } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ScrollView } from "react-native";
@@ -26,6 +27,7 @@ export function CollectScreen() {
           icon={FileText}
           title={t("collect.readings.title")}
           subtitle={t("collect.readings.count", { count: readingCount })}
+          onPress={() => router.push("/readings")}
         />
       </ScrollView>
       <ImportFab />
