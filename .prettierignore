@@ -1,6 +1,7 @@
 pnpm-lock.yaml
 apps/*/.expo/
 apps/*/dist/
+packages/*/dist/
 apps/*/ios/
 apps/*/android/
 apps/mobile/assets/
