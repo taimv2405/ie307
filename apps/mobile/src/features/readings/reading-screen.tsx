@@ -8,8 +8,10 @@ import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
 
+import { ReadingPlayer } from "./components/reading-player";
 import { ReadingText } from "./components/reading-text";
 import { useReading } from "./use-readings";
+import { useSentenceSpeech } from "./use-sentence-speech";
 
 export function ReadingScreen() {
   const { t } = useTranslation();
@@ -44,6 +46,7 @@ export function ReadingScreen() {
 
 function ReadingContent({ reading }: { reading: Reading }) {
   const { t } = useTranslation();
+  const speech = useSentenceSpeech(reading.sentences);
 
   return (
     <ScreenContainer>
@@ -51,6 +54,11 @@ function ReadingContent({ reading }: { reading: Reading }) {
       <ScrollView contentContainerClassName="w-full max-w-xl self-center px-6 pb-10 pt-4">
         <ReadingText sentences={reading.sentences} />
       </ScrollView>
+      <ReadingPlayer
+        isPlaying={speech.isPlaying}
+        onPlay={speech.play}
+        onStop={speech.stop}
+      />
     </ScreenContainer>
   );
 }
