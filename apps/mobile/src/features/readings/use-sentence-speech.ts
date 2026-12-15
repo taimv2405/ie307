@@ -4,55 +4,60 @@ import { useEffect, useState } from "react";
 
 import { logger } from "@/lib/logger";
 
-const SPEECH_LANGUAGE = "en-US";
+const SPEECH_LANGUAGE = "en";
 
-type Playback = {
-  index: number;
-  isPlaying: boolean;
+type Session = {
+  startIndex: number;
 };
 
-const IDLE: Playback = { index: 0, isPlaying: false };
-
 export function useSentenceSpeech(sentences: Sentence[]) {
-  const [playback, setPlayback] = useState<Playback>(IDLE);
+  const [session, setSession] = useState<Session | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
-    if (!playback.isPlaying) {
-      return;
-    }
-    const sentence = sentences[playback.index];
-    if (sentence === undefined) {
+    if (session === null) {
       return;
     }
 
     let isCurrent = true;
-    Speech.speak(sentence.text, {
-      language: SPEECH_LANGUAGE,
-      onDone: () => {
-        if (isCurrent) {
-          const next = playback.index + 1;
-          setPlayback(
-            next < sentences.length ? { index: next, isPlaying: true } : IDLE,
-          );
-        }
-      },
-      onError: (error) => {
-        logger.error("reading speech: failed to speak sentence", error);
-        if (isCurrent) {
-          setPlayback({ index: playback.index, isPlaying: false });
-        }
-      },
+    const lastIndex = sentences.length - 1;
+    sentences.slice(session.startIndex).forEach((sentence, offset) => {
+      const index = session.startIndex + offset;
+      Speech.speak(sentence.text, {
+        language: SPEECH_LANGUAGE,
+        onStart: () => {
+          if (isCurrent) {
+            setCurrentIndex(index);
+          }
+        },
+        onDone: () => {
+          if (isCurrent && index === lastIndex) {
+            setSession(null);
+            setCurrentIndex(0);
+          }
+        },
+        onError: (error) => {
+          logger.error("reading speech: failed to speak sentence", error);
+          if (isCurrent) {
+            setSession(null);
+          }
+        },
+      });
     });
 
     return () => {
       isCurrent = false;
       void Speech.stop();
     };
-  }, [playback, sentences]);
+  }, [session, sentences]);
 
   return {
-    isPlaying: playback.isPlaying && playback.index < sentences.length,
-    play: () => setPlayback((current) => ({ ...current, isPlaying: true })),
-    stop: () => setPlayback((current) => ({ ...current, isPlaying: false })),
+    isPlaying: session !== null,
+    play: () => {
+      if (currentIndex < sentences.length) {
+        setSession({ startIndex: currentIndex });
+      }
+    },
+    stop: () => setSession(null),
   };
 }
