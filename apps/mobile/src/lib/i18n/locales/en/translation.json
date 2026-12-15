@@ -38,6 +38,10 @@
       "body": "This reading may have been deleted.",
       "title": "Reading not found"
     },
+    "player": {
+      "play": "Listen",
+      "stop": "Stop"
+    },
     "sentenceCount_one": "{{count}} sentence",
     "sentenceCount_other": "{{count}} sentences",
     "title": "Readings",
