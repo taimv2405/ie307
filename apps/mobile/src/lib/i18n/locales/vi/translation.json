@@ -34,6 +34,10 @@
       "retry": "Thử lại",
       "title": "Không tải được bài đọc"
     },
+    "notFound": {
+      "body": "Bài đọc này có thể đã bị xoá.",
+      "title": "Không tìm thấy bài đọc"
+    },
     "sentenceCount_one": "{{count}} câu",
     "sentenceCount_other": "{{count}} câu",
     "title": "Bài đọc",

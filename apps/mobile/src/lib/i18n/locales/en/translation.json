@@ -34,6 +34,10 @@
       "retry": "Try again",
       "title": "Couldn't load readings"
     },
+    "notFound": {
+      "body": "This reading may have been deleted.",
+      "title": "Reading not found"
+    },
     "sentenceCount_one": "{{count}} sentence",
     "sentenceCount_other": "{{count}} sentences",
     "title": "Readings",
