@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router/js-tabs";
-import { BookOpen, MapPin, Settings } from "lucide-react-native";
+import { BookOpen, MapPin, Settings, TreePalm } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -43,6 +43,14 @@ export default function TabsLayout() {
           title: t("nav.situations"),
           tabBarButtonTestID: "tab-situations",
           tabBarIcon: tabIcon(MapPin),
+        }}
+      />
+      <Tabs.Screen
+        name="vocab-island"
+        options={{
+          title: t("nav.vocabIsland"),
+          tabBarButtonTestID: "tab-vocab-island",
+          tabBarIcon: tabIcon(TreePalm),
         }}
       />
       <Tabs.Screen

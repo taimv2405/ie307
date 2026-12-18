@@ -22,7 +22,8 @@
   "nav": {
     "collect": "Collect",
     "settings": "Settings",
-    "situations": "Situations"
+    "situations": "Situations",
+    "vocabIsland": "Vocab Island"
   },
   "readings": {
     "empty": {
@@ -59,6 +60,12 @@
     }
   },
   "situations": {
+    "empty": {
+      "body": "This screen is still being built.",
+      "title": "Coming soon"
+    }
+  },
+  "vocabIsland": {
     "empty": {
       "body": "This screen is still being built.",
       "title": "Coming soon"

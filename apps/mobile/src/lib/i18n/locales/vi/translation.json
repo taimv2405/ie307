@@ -22,7 +22,8 @@
   "nav": {
     "collect": "Nhặt",
     "settings": "Cài đặt",
-    "situations": "Tình huống"
+    "situations": "Tình huống",
+    "vocabIsland": "Đảo từ"
   },
   "readings": {
     "empty": {
@@ -59,6 +60,12 @@
     }
   },
   "situations": {
+    "empty": {
+      "body": "Màn hình này đang được xây dựng.",
+      "title": "Sắp ra mắt"
+    }
+  },
+  "vocabIsland": {
     "empty": {
       "body": "Màn hình này đang được xây dựng.",
       "title": "Sắp ra mắt"
