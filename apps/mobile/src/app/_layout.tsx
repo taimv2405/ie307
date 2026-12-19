@@ -2,6 +2,7 @@ import "@/global.css";
 import "@/lib/i18n";
 
 import { PortalHost } from "@rn-primitives/portal";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { NavigationBar } from "expo-navigation-bar";
 import { Stack } from "expo-router";
 import { ThemeProvider } from "expo-router/react-navigation";
@@ -11,6 +12,7 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
+import { queryClient } from "@/lib/query-client";
 import { NAV_THEME } from "@/lib/theme";
 import { initColorScheme } from "@/lib/theme/color-scheme";
 
@@ -31,16 +33,18 @@ export default function RootLayout() {
   const systemBarStyle = colorScheme === "dark" ? "light" : "dark";
 
   return (
-    <GestureHandlerRootView>
-      <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
-        <StatusBar style={systemBarStyle} />
-        <NavigationBar style={systemBarStyle} />
-        <Stack screenOptions={STACK_SCREEN_OPTIONS}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        </Stack>
-        <PortalHost />
-        <ToastOutlet />
-      </ThemeProvider>
-    </GestureHandlerRootView>
+    <QueryClientProvider client={queryClient}>
+      <GestureHandlerRootView>
+        <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
+          <StatusBar style={systemBarStyle} />
+          <NavigationBar style={systemBarStyle} />
+          <Stack screenOptions={STACK_SCREEN_OPTIONS}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack>
+          <PortalHost />
+          <ToastOutlet />
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </QueryClientProvider>
   );
 }
