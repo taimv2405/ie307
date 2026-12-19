@@ -35,6 +35,13 @@
       "expo-status-bar",
       "expo-image",
       [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to record your speaking practice.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportsRTL": false

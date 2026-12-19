@@ -40,5 +40,25 @@
       "body": "Các câu bạn nói và nghe ở những nơi bạn đến sẽ xuất hiện ở đây.",
       "title": "Chưa có tình huống nào"
     }
+  },
+  "speaking": {
+    "choosePhrase": "Chọn câu luyện nói",
+    "errors": {
+      "microphoneBlocked": "Hãy cấp quyền micro cho ứng dụng trong Cài đặt của thiết bị rồi thử lại.",
+      "microphoneDenied": "Hãy cấp quyền micro để ghi âm giọng của bạn.",
+      "playbackFailed": "Không phát được âm thanh. Hãy thử lại.",
+      "recordingFailed": "Không lưu được bản ghi. Hãy ghi âm lại.",
+      "recordingInterrupted": "Ghi âm đã bị gián đoạn. Hãy ghi âm lại."
+    },
+    "playSample": "Nghe mẫu",
+    "playTake": "Nghe bản ghi của tôi",
+    "record": "Ghi âm giọng của tôi",
+    "recordAgain": "Ghi âm lại",
+    "starting": "Đang mở micro…",
+    "stopRecording": "Dừng ghi âm",
+    "stopSample": "Dừng nghe mẫu",
+    "stopTake": "Dừng nghe bản ghi",
+    "stopping": "Đang hoàn tất bản ghi…",
+    "title": "Luyện nói"
   }
 }

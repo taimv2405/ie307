@@ -40,5 +40,25 @@
       "body": "Phrases you say and hear at the places you visit will show up here.",
       "title": "No situations yet"
     }
+  },
+  "speaking": {
+    "choosePhrase": "Choose a phrase",
+    "errors": {
+      "microphoneBlocked": "Allow microphone access for this app in your device settings, then try again.",
+      "microphoneDenied": "Allow microphone access to record your voice.",
+      "playbackFailed": "Couldn't play the audio. Try again.",
+      "recordingFailed": "Couldn't save this recording. Try recording again.",
+      "recordingInterrupted": "Recording was interrupted. Try recording again."
+    },
+    "playSample": "Play sample",
+    "playTake": "Play my recording",
+    "record": "Record my voice",
+    "recordAgain": "Record again",
+    "starting": "Opening microphone…",
+    "stopRecording": "Stop recording",
+    "stopSample": "Stop sample",
+    "stopTake": "Stop my recording playback",
+    "stopping": "Finishing recording…",
+    "title": "Speaking practice"
   }
 }
