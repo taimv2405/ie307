@@ -37,3 +37,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-turbo-
       - run: pnpm exec turbo run lint typecheck test build
+      - name: OpenPronounce supervisor tests (no models)
+        working-directory: tools/openpronounce
+        run: python3 -m unittest -v test_supervisor

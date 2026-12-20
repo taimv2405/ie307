@@ -30,7 +30,11 @@ export function useSpeakingAssessment() {
     [],
   );
 
-  async function assess(uri: string, referenceText: string) {
+  async function assess(
+    uri: string,
+    referenceText: string,
+    onResult?: (result: SpeakingAssessment) => void,
+  ) {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -53,8 +57,10 @@ export function useSpeakingAssessment() {
       });
       if (!response.ok) throw new Error(`Assessment HTTP ${response.status}`);
       const data = speakingAssessmentSchema.parse(await response.json());
-      if (active.current === controller && !controller.signal.aborted)
+      if (active.current === controller && !controller.signal.aborted) {
         setResult(data);
+        onResult?.(data);
+      }
     } catch (cause) {
       if (active.current === controller) {
         if (__DEV__) {

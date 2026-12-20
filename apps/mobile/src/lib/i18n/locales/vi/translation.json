@@ -66,6 +66,13 @@
     }
   },
   "speaking": {
+    "catalog": {
+      "chooseGroup": "Chọn nhóm",
+      "loading": "Đang tải...",
+      "error": "Không thể tải dữ liệu.",
+      "retry": "Thử lại",
+      "empty": "Chưa có dữ liệu."
+    },
     "retry": {
       "word": "Bước 1/3 · Từ",
       "chunk": "Bước 2/3 · Cụm từ",
@@ -85,6 +92,10 @@
     "wordFeedback": "Phản hồi từ và âm vị",
     "feedbackLegend": "Xanh: không phát hiện khác biệt · Đỏ: từ bị đánh dấu · Vàng: khác biệt âm vị · ∅: không nhận diện được âm",
     "unreliable": "Chưa thể đánh giá đáng tin cậy. Hãy ghi âm lại.",
+    "partial": "Phản hồi một phần: chưa xác minh được câu. Hãy ghi âm lại để nhận điểm phát âm.",
+    "missingWord": "Có thể bị bỏ sót",
+    "transcriptLabel": "Nội dung nhận diện",
+    "contentDisclaimer": "Khác biệt văn bản là kết quả nhận diện, không phải lỗi phát âm đã xác nhận.",
     "scores": {
       "overall": "Tổng điểm",
       "accuracy": "Độ chính xác",
@@ -101,6 +112,23 @@
     },
     "playSample": "Nghe mẫu",
     "playTake": "Nghe bản ghi của tôi",
+    "saveRecording": "Lưu bản ghi trên thiết bị",
+    "loadRecording": "Mở bản ghi đã lưu",
+    "deleteRecording": "Xóa bản ghi đã lưu",
+    "historyTitle": "Lịch sử luyện tập (trên thiết bị)",
+    "historySummary": "30 lượt gần nhất: {{count}} điểm có thể so sánh · Gần nhất {{latest}} · Cao nhất {{best}}",
+    "historyClear": "Xóa lịch sử",
+    "historyConfirm": "Xóa toàn bộ lịch sử trên thiết bị của câu này?",
+    "historyCancel": "Hủy",
+    "historyError": "Không thể truy cập lịch sử luyện tập.",
+    "historyStage": {
+      "baseline": "Câu đầy đủ",
+      "word": "Từ",
+      "chunk": "Cụm từ",
+      "sentence": "Luyện lại câu"
+    },
+    "storageHint": "Mỗi câu lưu một bản ghi. Xóa bản cũ trước khi lưu bản mới.",
+    "storageError": "Không thể truy cập bản ghi đã lưu.",
     "record": "Ghi âm giọng của tôi",
     "recordAgain": "Ghi âm lại",
     "starting": "Đang mở micro…",

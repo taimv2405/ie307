@@ -247,6 +247,11 @@ export function useSpeakingAudio() {
   return {
     activeClip: playerStatus.playing || playerStatus.isBuffering ? clip : null,
     clearTake,
+    loadTake: (uri: string) => {
+      if (!clearTake()) return false;
+      setRecordingUri(uri);
+      return true;
+    },
     error: error ?? (clip && playerStatus.error ? "playbackFailed" : null),
     phase,
     recordingUri,

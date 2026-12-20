@@ -3,9 +3,11 @@ import {
   BadGatewayException,
   GatewayTimeoutException,
   Injectable,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { z } from "zod";
+import { decideAssessment } from "./reliability-decision.js";
 import type {
   AssessmentProvider,
   SpeakingAudio,
@@ -15,6 +17,7 @@ const responseSchema = z.object({
   reliable: z.boolean(),
   reasons: z.array(z.string()),
   transcribe: z.string(),
+  audio_quality: z.object({ issues: z.array(z.string()) }).optional(),
   scores: z.object({
     total: z.number(),
     accuracy: z.number(),
@@ -27,6 +30,8 @@ const responseSchema = z.object({
         position: z.number(),
         word: z.string(),
         mispronounced: z.boolean(),
+        missing: z.boolean().optional(),
+        missing_confidence: z.number().min(0).max(1).nullish(),
         start: z.number().nullish(),
         end: z.number().nullish(),
         phones: z.array(
@@ -41,14 +46,28 @@ const responseSchema = z.object({
   }),
 });
 
-export function normalizeAssessment(input: unknown) {
+export function normalizeAssessment(input: unknown, referenceText?: string) {
   const data = responseSchema.parse(input);
+  const decision =
+    referenceText === undefined
+      ? undefined
+      : decideAssessment(referenceText, {
+          reliable: data.reliable,
+          reasons: data.reasons,
+          transcript: data.transcribe,
+          audioIssues: data.audio_quality?.issues,
+          words: data.differences.words,
+        });
+  const allowScores = decision?.allowScores ?? data.reliable;
   return speakingAssessmentSchema.parse({
     provider: "openpronounce",
     reliable: data.reliable,
     reasons: data.reasons,
     transcript: data.transcribe,
-    scores: data.reliable
+    assessmentMode: decision?.mode,
+    content: decision?.content,
+    missingWords: decision?.missingWords,
+    scores: allowScores
       ? {
           overall: data.scores.total,
           accuracy: data.scores.accuracy,
@@ -56,7 +75,7 @@ export function normalizeAssessment(input: unknown) {
           prosody: data.scores.prosodic,
         }
       : null,
-    words: data.reliable
+    words: allowScores
       ? data.differences.words.map((word) => ({
           position: word.position,
           word: word.word,
@@ -94,11 +113,25 @@ export class OpenPronounceProvider implements AssessmentProvider {
         body: form,
         signal,
       });
+      if (response.status === 504) {
+        throw new GatewayTimeoutException("Speaking assessment timed out");
+      }
+      if (response.status === 503) {
+        throw new ServiceUnavailableException(
+          "Speaking assessment busy or unavailable",
+        );
+      }
       if (!response.ok) {
         throw new Error("Inference request failed");
       }
-      return normalizeAssessment(await response.json());
-    } catch {
+      return normalizeAssessment(await response.json(), referenceText);
+    } catch (error) {
+      if (
+        error instanceof GatewayTimeoutException ||
+        error instanceof ServiceUnavailableException
+      ) {
+        throw error;
+      }
       if (signal.aborted) {
         throw new GatewayTimeoutException("Speaking assessment timed out");
       }
