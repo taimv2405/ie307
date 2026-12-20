@@ -1,0 +1,71 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a64eeaf2-724a-4119-aba0-544cc477798f",
+  "prevIds": ["db984f8f-0337-48fb-9039-d44105d3035d"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "speaking_attempts",
+        "request_id"
+      ],
+      "writes": [
+        "s|col|public.speaking_attempts.request_id",
+        "n|col|public.speaking_attempts.request_id",
+        "e|col|public.speaking_attempts.request_id"
+      ],
+      "reads": ["n|tbl|public.speaking_attempts", "n|sch|public"]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "speaking_attempts"],
+      "writes": [
+        "s|uq|public.speaking_attempts.speaking_attempt_user_request_unique",
+        "n|uq|public.speaking_attempts.speaking_attempt_user_request_unique",
+        "e|uq|public.speaking_attempts.speaking_attempt_user_request_unique",
+        "n|con|public.speaking_attempts.speaking_attempt_user_request_unique",
+        "n|rel|public.speaking_attempt_user_request_unique"
+      ],
+      "reads": [
+        "n|tbl|public.speaking_attempts",
+        "n|sch|public",
+        "n|col|public.speaking_attempts.user_id",
+        "n|col|public.speaking_attempts.request_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "speaking_attempts",
+        "name": "request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "speaking_attempts",
+        "name": "speaking_attempt_user_request_unique",
+        "nameExplicit": true,
+        "columns": ["user_id", "request_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

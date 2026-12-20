@@ -1,0 +1,2 @@
+ALTER TABLE "speaking_attempts" ADD COLUMN "request_id" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
+ALTER TABLE "speaking_attempts" ADD CONSTRAINT "speaking_attempt_user_request_unique" UNIQUE("user_id","request_id");

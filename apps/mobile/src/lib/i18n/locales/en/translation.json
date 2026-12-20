@@ -59,9 +59,83 @@
     }
   },
   "situations": {
+    "speakingDescription": "Practice speaking and get pronunciation feedback",
     "empty": {
       "body": "This screen is still being built.",
       "title": "Coming soon"
     }
+  },
+  "speaking": {
+    "catalog": {
+      "chooseGroup": "Choose a group",
+      "loading": "Loading...",
+      "error": "Unable to load data.",
+      "retry": "Try again",
+      "empty": "No items available."
+    },
+    "retry": {
+      "word": "Step 1/3 · Word",
+      "chunk": "Step 2/3 · Chunk",
+      "sentence": "Step 3/3 · Sentence",
+      "start": "Practice again",
+      "next": "Next step",
+      "finish": "Finish practice",
+      "cancel": "Cancel practice",
+      "skip": "Skip step",
+      "comparison": "Sentence score before → after",
+      "skipped": "Steps skipped"
+    },
+    "assess": "Assess pronunciation",
+    "assessing": "Assessing…",
+    "assessmentFailed": "Couldn't assess the recording. Try again.",
+    "feedback": "Pronunciation feedback",
+    "wordFeedback": "Word and sound feedback",
+    "feedbackLegend": "Green: no difference flagged · Red: word flagged · Amber: sound difference · ∅: no sound detected",
+    "unreliable": "Unable to assess reliably. Record again.",
+    "partial": "Partial feedback: sentence match uncertain. Record again for pronunciation scores.",
+    "missingWord": "Possibly omitted",
+    "transcriptLabel": "Recognized speech",
+    "contentDisclaimer": "Text differences are recognition results, not confirmed pronunciation errors.",
+    "scores": {
+      "overall": "Overall",
+      "accuracy": "Accuracy",
+      "fluency": "Fluency",
+      "prosody": "Prosody"
+    },
+    "choosePhrase": "Choose a phrase",
+    "errors": {
+      "microphoneBlocked": "Allow microphone access for this app in your device settings, then try again.",
+      "microphoneDenied": "Allow microphone access to record your voice.",
+      "playbackFailed": "Couldn't play the audio. Try again.",
+      "recordingFailed": "Couldn't save this recording. Try recording again.",
+      "recordingInterrupted": "Recording was interrupted. Try recording again."
+    },
+    "playSample": "Play sample",
+    "playTake": "Play my recording",
+    "saveRecording": "Save recording on device",
+    "loadRecording": "Load saved recording",
+    "deleteRecording": "Delete saved recording",
+    "historyTitle": "Practice history (on this device)",
+    "historySummary": "Recent 30 attempts: {{count}} comparable scores · Latest {{latest}} · Best {{best}}",
+    "historyClear": "Clear history",
+    "historyConfirm": "Delete all local history for this sentence?",
+    "historyCancel": "Cancel",
+    "historyError": "Could not access local practice history.",
+    "historyStage": {
+      "baseline": "Full sentence",
+      "word": "Word",
+      "chunk": "Chunk",
+      "sentence": "Sentence retry"
+    },
+    "storageHint": "One saved recording per sentence. Delete it before saving another.",
+    "storageError": "Could not access saved recording.",
+    "record": "Record my voice",
+    "recordAgain": "Record again",
+    "starting": "Opening microphone…",
+    "stopRecording": "Stop recording",
+    "stopSample": "Stop sample",
+    "stopTake": "Stop my recording playback",
+    "stopping": "Finishing recording…",
+    "title": "Speaking practice"
   }
 }
