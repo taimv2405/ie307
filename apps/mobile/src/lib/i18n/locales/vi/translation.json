@@ -59,12 +59,38 @@
     }
   },
   "situations": {
+    "speakingDescription": "Luyện nói và nhận phản hồi phát âm",
     "empty": {
       "body": "Màn hình này đang được xây dựng.",
       "title": "Sắp ra mắt"
     }
   },
   "speaking": {
+    "retry": {
+      "word": "Bước 1/3 · Từ",
+      "chunk": "Bước 2/3 · Cụm từ",
+      "sentence": "Bước 3/3 · Câu",
+      "start": "Luyện lại",
+      "next": "Bước tiếp theo",
+      "finish": "Hoàn thành luyện tập",
+      "cancel": "Hủy luyện tập",
+      "skip": "Bỏ qua bước",
+      "comparison": "Điểm toàn câu trước → sau",
+      "skipped": "Số bước đã bỏ qua"
+    },
+    "assess": "Chấm phát âm",
+    "assessing": "Đang chấm…",
+    "assessmentFailed": "Không chấm được bản ghi. Hãy thử lại.",
+    "feedback": "Kết quả phát âm",
+    "wordFeedback": "Phản hồi từ và âm vị",
+    "feedbackLegend": "Xanh: không phát hiện khác biệt · Đỏ: từ bị đánh dấu · Vàng: khác biệt âm vị · ∅: không nhận diện được âm",
+    "unreliable": "Chưa thể đánh giá đáng tin cậy. Hãy ghi âm lại.",
+    "scores": {
+      "overall": "Tổng điểm",
+      "accuracy": "Độ chính xác",
+      "fluency": "Độ trôi chảy",
+      "prosody": "Ngữ điệu"
+    },
     "choosePhrase": "Chọn câu luyện nói",
     "errors": {
       "microphoneBlocked": "Hãy cấp quyền micro cho ứng dụng trong Cài đặt của thiết bị rồi thử lại.",

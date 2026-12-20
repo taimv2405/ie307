@@ -6,6 +6,7 @@ import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { relations } from "./db/relations.js";
 import { ReadingsModule } from "./readings/readings.module.js";
+import { SpeakingModule } from "./speaking/speaking.module.js";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { ReadingsModule } from "./readings/readings.module.js";
       }),
     }),
     ReadingsModule,
+    SpeakingModule,
   ],
   controllers: [AppController],
   providers: [AppService],
