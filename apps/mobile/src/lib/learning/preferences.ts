@@ -2,8 +2,9 @@ import { z } from "zod";
 
 import { createPersistedStore } from "@/lib/persisted-store";
 
-export const DAILY_GOALS = [5, 10, 20] as const;
-export type DailyGoal = (typeof DAILY_GOALS)[number];
+export const DAILY_GOAL_MIN = 5;
+export const DAILY_GOAL_MAX = 100;
+export const DAILY_GOAL_STEP = 5;
 
 export const LEARNING_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export type LearningLevel = (typeof LEARNING_LEVELS)[number];
@@ -14,8 +15,18 @@ export type TtsSpeed = (typeof TTS_SPEEDS)[number];
 export const APP_THEMES = ["ocean"] as const;
 export type AppThemeId = (typeof APP_THEMES)[number];
 
+function clampDailyGoal(value: number): number {
+  const snapped = Math.round(value / DAILY_GOAL_STEP) * DAILY_GOAL_STEP;
+  return Math.min(DAILY_GOAL_MAX, Math.max(DAILY_GOAL_MIN, snapped));
+}
+
 const learningPreferencesSchema = z.object({
-  dailyGoal: z.union([z.literal(5), z.literal(10), z.literal(20)]),
+  dailyGoal: z
+    .number()
+    .int()
+    .min(DAILY_GOAL_MIN)
+    .max(DAILY_GOAL_MAX)
+    .refine((value) => value % DAILY_GOAL_STEP === 0),
   level: z.enum(LEARNING_LEVELS),
   reminderEnabled: z.boolean(),
   reminderMinutes: z.number().int().min(0).max(1439),
@@ -54,7 +65,7 @@ export function formatReminderTime(totalMinutes: number): string {
 
 export const useLearningPreferencesStore = createPersistedStore({
   name: "learningPreferences",
-  version: 2,
+  version: 3,
   schema: learningPreferencesSchema,
   initialState: INITIAL_PREFERENCES,
   migrate: (persisted) => {
@@ -62,11 +73,29 @@ export const useLearningPreferencesStore = createPersistedStore({
     return parsed.success ? parsed.data : INITIAL_PREFERENCES;
   },
   actions: (set, get) => ({
-    setDailyGoal(dailyGoal: DailyGoal) {
-      set({ dailyGoal });
+    setDailyGoal(dailyGoal: number) {
+      set({ dailyGoal: clampDailyGoal(dailyGoal) });
+    },
+    stepDailyGoal(direction: -1 | 1) {
+      set({
+        dailyGoal: clampDailyGoal(
+          get().dailyGoal + direction * DAILY_GOAL_STEP,
+        ),
+      });
     },
     setLevel(level: LearningLevel) {
       set({ level });
+    },
+    stepLevel(direction: -1 | 1) {
+      const idx = LEARNING_LEVELS.indexOf(get().level);
+      const nextIdx = Math.min(
+        LEARNING_LEVELS.length - 1,
+        Math.max(0, idx + direction),
+      );
+      const nextLevel = LEARNING_LEVELS[nextIdx];
+      if (nextLevel) {
+        set({ level: nextLevel });
+      }
     },
     setReminderEnabled(reminderEnabled: boolean) {
       set({ reminderEnabled });
@@ -81,6 +110,17 @@ export const useLearningPreferencesStore = createPersistedStore({
     },
     setTtsSpeed(ttsSpeed: TtsSpeed) {
       set({ ttsSpeed });
+    },
+    stepTtsSpeed(direction: -1 | 1) {
+      const idx = TTS_SPEEDS.indexOf(get().ttsSpeed);
+      const nextIdx = Math.min(
+        TTS_SPEEDS.length - 1,
+        Math.max(0, idx + direction),
+      );
+      const nextSpeed = TTS_SPEEDS[nextIdx];
+      if (nextSpeed !== undefined) {
+        set({ ttsSpeed: nextSpeed });
+      }
     },
     setAppTheme(appTheme: AppThemeId) {
       set({ appTheme });
