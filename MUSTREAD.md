@@ -160,7 +160,7 @@ Giữ service loopback, không public port 8001. Mỗi lần chỉ xử lý mộ
 
 ## 5. Mobile — chọn một cách build
 
-Repo đã có expo-dev-client, expo-audio, expo-sqlite, react-native-mmkv và react-native-nitro-modules. Không coi Expo Go là môi trường test đầy đủ vì native module riêng. Script dev mặc định là expo start. Tại milestone này eas.json và EAS project ID chỉ tồn tại local, không thuộc commit; chưa xác nhận nhóm trưởng dùng EAS. Không copy project ID/credentials cá nhân.
+Repo đã có expo-dev-client, expo-audio, expo-sqlite, expo-notifications, react-native-mmkv và react-native-nitro-modules. Không coi Expo Go là môi trường test đầy đủ vì native module riêng. Script dev mặc định là expo start. Tại milestone này eas.json và EAS project ID chỉ tồn tại local, không thuộc commit; chưa xác nhận nhóm trưởng dùng EAS. Không copy project ID/credentials cá nhân.
 
 ### A. Android development build local (không cần Expo account)
 
@@ -210,6 +210,16 @@ Cài APK từ link build tin cậy. EAS cần Internet, tài khoản và quota k
 ### C. iOS
 
 Local native build cần macOS/Xcode: `pnpm exec expo run:ios --device` từ apps/mobile. EAS iOS trên thiết bị thật cần signing/provisioning và quyền Apple phù hợp; hỏi nhóm trưởng. Không dùng ADB cho iOS. Chưa xác nhận E2E iOS tại milestone này.
+
+### D. Quy ước cho PR đổi phần native
+
+Phần native là code Android/iOS đi kèm app, không phải JavaScript. PR đổi phần native khi thêm, gỡ hoặc đổi phiên bản một gói có code native, như expo-notifications hay expo-sqlite, hoặc khi sửa `plugins`, `android`, `ios` trong app.json. Sau khi PR như vậy được gộp, app dev cũ có thể lỗi ngay khi mở, nên cả nhóm phải cài bản build mới.
+
+- Tách thành PR riêng, không gộp chung với thay đổi chỉ có JavaScript.
+- Dòng đầu nội dung PR ghi "⚠️ Cần build lại app dev", kèm tên gói và lý do thêm.
+- Thêm gói bằng `pnpm expo install <tên gói>` trong apps/mobile để đúng phiên bản của SDK. PR làm đổi lockfile thì xin nhóm đồng ý trước, như mục 2.
+- Trước khi gộp, chốt người build APK development theo mục A hoặc B. Gộp xong thì build ngay, gửi link cho nhóm và báo trong nhóm chat.
+- Có nhiều gói native sắp thêm thì gom vào cùng một lần build, để mọi người chỉ phải cài lại một lần.
 
 ## 6. Kết nối điện thoại với API và Metro
 
