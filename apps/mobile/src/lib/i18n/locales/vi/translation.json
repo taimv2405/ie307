@@ -263,30 +263,82 @@
   },
   "settings": {
     "account": {
-      "accessTokenLine": "Access ({{ttl}}): {{token}}",
-      "adminAccessHint": "Đang bật quyền Quản trị (Admin): có quyền truy cập các API quản trị và quản lý nội dung.",
-      "jwtSessionTitle": "Phiên JWT + Refresh Token",
-      "refreshFailed": "Không thể làm mới phiên JWT",
-      "refreshJwt": "Xoay vòng JWT & Refresh Token",
-      "refreshSuccess": "Đã cấp cặp Access & Refresh Token mới",
-      "refreshTokenLine": "Refresh ({{ttl}}): {{token}}",
-      "roleLabel": "Vai trò: {{role}}",
-      "roleSwitched": "Đã đổi vai trò sang {{role}}",
-      "rotationBadge": "Đã xoay {{count}} lần",
-      "sessionDetails": "Chi tiết phiên đăng nhập",
-      "signOut": "Đăng xuất",
-      "switchRole": "Đổi quyền"
+      "signOut": "Đăng xuất"
     },
     "appLanguage": {
       "title": "Ngôn ngữ hiển thị"
     },
     "colorScheme": {
       "dark": "Tối",
+      "darkMode": "Chế độ tối",
       "light": "Sáng",
-      "system": "Hệ thống",
       "title": "Giao diện"
     },
+    "learning": {
+      "cardsUnit": "{{count}} thẻ",
+      "dailyGoalTitle": "Mục tiêu mỗi ngày",
+      "dailyGoalValue": "{{count}} thẻ / ngày",
+      "levels": {
+        "A1": "A1 · Mới bắt đầu",
+        "A2": "A2 · Cơ bản",
+        "B1": "B1 · Trung cấp",
+        "B2": "B2 · Khá giỏi",
+        "C1": "C1 · Cao cấp",
+        "C2": "C2 · Thành thạo"
+      },
+      "levelTitle": "Trình độ",
+      "reminderOff": "Đang tắt",
+      "reminderOn": "Nhắc lúc {{time}} mỗi ngày",
+      "reminderTimeLabel": "Giờ nhắc",
+      "reminderTitle": "Nhắc học",
+      "sectionTitle": "Học tập",
+      "speeds": {
+        "fast": "Nhanh · Phản xạ tốt hơn",
+        "normal": "Bình thường · Tự nhiên",
+        "slow": "Chậm · Dễ nghe từng âm",
+        "veryFast": "Rất nhanh · Thử thách nghe",
+        "verySlow": "Rất chậm · Tách từng âm vị"
+      },
+      "ttsSpeedTitle": "Tốc độ đọc"
+    },
+    "password": {
+      "backToDirect": "Nhập mật khẩu cũ",
+      "currentLabel": "Mật khẩu hiện tại",
+      "currentOptional": "Mật khẩu hiện tại (để trống nếu chưa đặt)",
+      "currentRequired": "Vui lòng nhập mật khẩu hiện tại",
+      "subtitle": "Đổi mật khẩu hoặc gửi mã xác nhận qua Gmail",
+      "title": "Đặt lại mật khẩu",
+      "updated": "Đã cập nhật mật khẩu thành công!",
+      "useGmailOtp": "Quên mật khẩu? Gửi mã qua Gmail"
+    },
     "preferences": "Tuỳ chỉnh",
+    "profile": {
+      "apply": "Áp dụng",
+      "cancel": "Huỷ",
+      "choosePhoto": "Chọn ảnh",
+      "editTitle": "Tùy chỉnh hồ sơ",
+      "invalidUrl": "Link ảnh cần bắt đầu bằng http:// hoặc https://",
+      "pasteUrl": "Dán link ảnh",
+      "removePhoto": "Xoá ảnh",
+      "save": "Lưu thay đổi",
+      "saved": "Đã cập nhật hồ sơ!",
+      "saveFailed": "Không thể cập nhật hồ sơ. Vui lòng thử lại."
+    },
+    "signOutDialog": {
+      "body": "Lần sau bạn cần đăng nhập lại. Các gói từ đã chọn vẫn được giữ trên máy này.",
+      "cancel": "Ở lại",
+      "title": "Đăng xuất khỏi app?"
+    },
+    "theme": {
+      "comingSoon": "Chủ đề màu này sẽ sớm được bổ sung!",
+      "options": {
+        "amber": "Cam ấm (Sắp có)",
+        "emerald": "Xanh ngọc (Sắp có)",
+        "ocean": "Xanh đại dương",
+        "violet": "Tím lavender (Sắp có)"
+      },
+      "title": "Theme"
+    },
     "title": "Cài đặt"
   },
   "situations": {

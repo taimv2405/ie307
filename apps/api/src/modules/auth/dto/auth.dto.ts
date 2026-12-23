@@ -51,3 +51,13 @@ export interface ResetPasswordDto {
   code: string;
   newPassword: string;
 }
+
+export interface UpdateProfileDto {
+  name?: string;
+  avatarUrl?: string | null;
+}
+
+export interface ChangePasswordDto {
+  currentPassword?: string;
+  newPassword: string;
+}

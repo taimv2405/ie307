@@ -19,6 +19,7 @@ import {
 } from "../../../database/schema/index.js";
 import type {
   AuthResponseDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   ForgotPasswordResponseDto,
   GoogleLoginDto,
@@ -26,6 +27,7 @@ import type {
   RefreshTokenDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
   VerifyResetCodeDto,
 } from "../dto/auth.dto.js";
 import {
@@ -500,6 +502,105 @@ export class AuthService {
       throw new UnauthorizedException("User not found");
     }
     return this.toAuthUser(found);
+  }
+
+  async updateProfile(
+    userId: number,
+    input: UpdateProfileDto,
+  ): Promise<AuthUser> {
+    const [found] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!found) {
+      throw new UnauthorizedException("User not found");
+    }
+
+    const patch: Partial<typeof users.$inferInsert> = {};
+
+    if (input.name !== undefined) {
+      const trimmedName = input.name.trim();
+      if (trimmedName.length < 2 || trimmedName.length > 80) {
+        throw new BadRequestException(
+          "Name must be between 2 and 80 characters",
+        );
+      }
+      patch.name = trimmedName;
+    }
+
+    if (input.avatarUrl !== undefined) {
+      if (input.avatarUrl === null || input.avatarUrl.trim() === "") {
+        patch.avatarUrl = null;
+      } else {
+        const trimmedUrl = input.avatarUrl.trim();
+        const isHttpUrl = /^https?:\/\/.+/i.test(trimmedUrl);
+        const isDataImage =
+          /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(
+            trimmedUrl,
+          );
+        if (!isHttpUrl && !isDataImage) {
+          throw new BadRequestException("Invalid avatar image format");
+        }
+        if (trimmedUrl.length > 700_000) {
+          throw new BadRequestException("Avatar image is too large");
+        }
+        patch.avatarUrl = trimmedUrl;
+      }
+    }
+
+    if (Object.keys(patch).length === 0) {
+      return this.toAuthUser(found);
+    }
+
+    const [updated] = await this.db
+      .update(users)
+      .set(patch)
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      throw new UnauthorizedException("User not found");
+    }
+    return this.toAuthUser(updated);
+  }
+
+  async changePassword(
+    userId: number,
+    input: ChangePasswordDto,
+  ): Promise<{ updated: boolean }> {
+    const newPassword = input.newPassword ?? "";
+    if (newPassword.length < 6) {
+      throw new BadRequestException("Password must be at least 6 characters");
+    }
+
+    const [found] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!found) {
+      throw new UnauthorizedException("User not found");
+    }
+
+    if (found.passwordHash) {
+      const currentPassword = input.currentPassword ?? "";
+      if (!currentPassword) {
+        throw new BadRequestException("Current password is required");
+      }
+      const matches = await verifyPassword(currentPassword, found.passwordHash);
+      if (!matches) {
+        throw new UnauthorizedException("Current password is incorrect");
+      }
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await this.db
+      .update(users)
+      .set({ passwordHash })
+      .where(eq(users.id, userId));
+
+    return { updated: true };
   }
 
   async listUsers(): Promise<Array<AuthUser & { role: UserRole }>> {
