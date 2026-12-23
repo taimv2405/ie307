@@ -1,13 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Illustration } from "@/components/illustration";
+import { ActivityIcon } from "@/components/activity-icon";
 import { Text } from "@/components/ui/text";
-import type { ActivityId } from "@/lib/activities/types";
+import type { AnyActivityId } from "@/lib/activities/types";
 import { cn } from "@/lib/utils";
 
 type PackHeaderProps = {
-  activityId: ActivityId;
+  activityId: AnyActivityId;
   used: number;
   total: number;
 };
@@ -18,7 +18,7 @@ export function PackHeader({ activityId, used, total }: PackHeaderProps) {
   return (
     <View className="gap-4 rounded-3xl bg-primary-container p-5">
       <View className="flex-row items-center gap-4">
-        <Illustration name={activityId} size={80} />
+        <ActivityIcon activityId={activityId} size={80} />
         <View className="flex-1 gap-1">
           <Text
             role="heading"

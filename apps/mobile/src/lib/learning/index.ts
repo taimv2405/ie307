@@ -1,49 +1,66 @@
-import { create } from "zustand";
+import type { ReviewRating } from "@ie307/contracts";
 
-import { useLearningLanguage } from "./learning-language";
-import { MOCK_CARDS, MOCK_READING_COUNT, MOCK_STREAK_DAYS } from "./mock-data";
+import { useActivityPhrases, useToday, useTodayDispatch } from "@/lib/today";
+import { getNextDay, getTodayKey, useTodayKey } from "@/lib/today/dates";
 
-type ReviewedCardsState = {
-  reviewedIds: readonly string[];
-  markReviewed: (cardId: string) => void;
-};
+import type { LearningCard } from "./types";
 
-// Kept in memory only: it stands in for `cards.due_at` until the API exists.
-const useReviewedCardsStore = create<ReviewedCardsState>()((set) => ({
-  reviewedIds: [],
-  markReviewed: (cardId) =>
-    set(({ reviewedIds }) =>
-      reviewedIds.includes(cardId)
-        ? { reviewedIds }
-        : { reviewedIds: [...reviewedIds, cardId] },
-    ),
-}));
+/** Newest first. */
+export function useLearningCards(): LearningCard[] {
+  const { cards } = useToday();
+  const phrases = new Map(
+    useActivityPhrases().map((phrase) => [phrase.id, phrase]),
+  );
 
-export function useLearningCards() {
-  return MOCK_CARDS[useLearningLanguage()];
+  return cards.flatMap(({ phraseId, status, dueOn }) => {
+    const phrase = phrases.get(phraseId);
+    if (!phrase) {
+      return [];
+    }
+    return {
+      id: phraseId,
+      headword: phrase.text,
+      pronunciation: phrase.pronunciation,
+      translation: phrase.meaning,
+      status,
+      dueOn,
+      context: { ...phrase.example, activityId: phrase.activityId },
+    };
+  });
 }
 
+/** The ones that have waited longest come first. */
 export function useDueCards() {
-  const cards = useLearningCards();
-  const reviewedIds = useReviewedCardsStore((state) => state.reviewedIds);
-  return cards.filter((card) => card.isDue && !reviewedIds.includes(card.id));
+  const today = useTodayKey();
+  return useLearningCards()
+    .filter((card) => card.dueOn <= today)
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
 }
 
-export function useReadingCount() {
-  return MOCK_READING_COUNT[useLearningLanguage()];
-}
-
-export function useMarkReviewed() {
-  return useReviewedCardsStore((state) => state.markReviewed);
+export function useReviewCard() {
+  const dispatch = useTodayDispatch();
+  return (cardId: string, rating: ReviewRating) =>
+    dispatch({
+      type: "review",
+      phraseId: cardId,
+      rating,
+      date: getTodayKey(),
+    });
 }
 
 export function useStreak() {
-  const reviewedToday = useReviewedCardsStore(
-    (state) => state.reviewedIds.length > 0,
-  );
+  const { days, lastDate } = useToday().streak;
+  const today = useTodayKey();
+
+  if (lastDate === null) {
+    return { reviewedToday: false, pastDays: 0 };
+  }
+  // A review synced from a time zone further ahead still counts as today.
+  if (lastDate >= today) {
+    return { reviewedToday: true, pastDays: days - 1 };
+  }
   return {
-    reviewedToday,
-    pastDays: MOCK_STREAK_DAYS,
-    days: MOCK_STREAK_DAYS + (reviewedToday ? 1 : 0),
+    reviewedToday: false,
+    pastDays: getNextDay(lastDate) === today ? days : 0,
   };
 }

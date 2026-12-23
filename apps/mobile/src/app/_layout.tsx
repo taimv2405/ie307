@@ -6,7 +6,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { NavigationBar } from "expo-navigation-bar";
 import { Stack } from "expo-router";
-import { ThemeProvider } from "expo-router/react-navigation";
+import {
+  getFocusedRouteNameFromRoute,
+  ThemeProvider,
+} from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
@@ -82,7 +85,13 @@ export default function RootLayout() {
               <Stack.Screen
                 name="(tabs)"
                 // The title labels the back button of the screens above the tabs.
-                options={{ headerShown: false, title: t("nav.collect") }}
+                options={({ route }) => ({
+                  headerShown: false,
+                  title:
+                    getFocusedRouteNameFromRoute(route) === "collect"
+                      ? t("nav.collect")
+                      : t("nav.today"),
+                })}
               />
               <Stack.Screen name="cards" />
               <Stack.Screen name="pack/[activity]" />

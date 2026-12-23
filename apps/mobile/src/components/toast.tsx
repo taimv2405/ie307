@@ -18,10 +18,16 @@ export function ToastOutlet() {
   );
 }
 
+async function getErrorToastDuration() {
+  // The web version of AccessibilityInfo does not have this method.
+  if (Platform.OS === "web") {
+    return ERROR_TOAST_DURATION_MS;
+  }
+  return AccessibilityInfo.getRecommendedTimeoutMillis(ERROR_TOAST_DURATION_MS);
+}
+
 export function showErrorToast(title: string, description?: string) {
-  void AccessibilityInfo.getRecommendedTimeoutMillis(
-    ERROR_TOAST_DURATION_MS,
-  ).then((duration) => {
+  void getErrorToastDuration().then((duration) => {
     toast.error(title, { description, duration });
   });
 

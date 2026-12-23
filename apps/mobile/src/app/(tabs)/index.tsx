@@ -1,1 +1,1 @@
-export { CollectScreen as default } from "@/features/collect/collect-screen";
+export { TodayScreen as default } from "@/features/today/today-screen";

@@ -6,11 +6,13 @@ import { HighlightedText } from "@/components/highlighted-text";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import type { ActivityPhrase } from "@/lib/activities/types";
+import type { CardStatus } from "@/lib/learning/types";
 import { cn } from "@/lib/utils";
 
 type PhraseCardProps = {
   phrase: ActivityPhrase;
-  isCollected: boolean;
+  /** How well the learner knows it, from their reviews. */
+  status: CardStatus;
   isUsed: boolean;
   onPlay: () => void;
   onToggleUsed: () => void;
@@ -18,7 +20,7 @@ type PhraseCardProps = {
 
 export function PhraseCard({
   phrase,
-  isCollected,
+  status,
   isUsed,
   onPlay,
   onToggleUsed,
@@ -29,10 +31,10 @@ export function PhraseCard({
     <View className="gap-4 rounded-3xl border-2 border-outline bg-card p-5">
       <View className="flex-row items-start gap-3">
         <View className="flex-1 gap-0.5">
-          {isCollected && (
+          {status !== "new" && (
             <View className="mb-1.5 self-start rounded-full bg-primary-container px-2.5 py-1">
               <Text className="text-xs font-bold text-primary-container-foreground">
-                {t("pack.collected")}
+                {t(`cards.status.${status}`)}
               </Text>
             </View>
           )}

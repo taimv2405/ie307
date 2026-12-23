@@ -1,6 +1,7 @@
 {
   "activities": {
     "coffee": "Coffee",
+    "custom": "Your activity",
     "drinks": "Drinks",
     "eatOut": "Eat out",
     "gaming": "Gaming",
@@ -122,54 +123,27 @@
       "learning": "Learning",
       "new": "New"
     },
-    "title": "My cards"
+    "title": "My cards",
+    "none": {
+      "title": "No cards yet",
+      "body": "Pick something to do in the Today tab and its phrases become cards to review."
+    }
   },
   "collect": {
-    "dueReview": {
-      "caption_one": "card to review",
-      "caption_other": "cards to review",
-      "doneBody": "Collect new words or take a break.",
-      "doneTitle": "All done for today!",
-      "label_one": "{{count}} card waiting for review",
-      "label_other": "{{count}} cards waiting for review",
-      "start": "Review now"
-    },
-    "greeting": {
-      "afternoon": "Good afternoon",
-      "evening": "Good evening",
-      "morning": "Good morning"
-    },
     "import": "Import",
     "manageCards": {
       "count_one": "{{count}} card",
       "count_other": "{{count}} cards",
       "title": "Manage cards"
     },
-    "openAccount": "Open account",
     "readings": {
-      "count_one": "{{count}} text",
-      "count_other": "{{count}} texts",
+      "subtitle": "Read and listen sentence by sentence",
       "title": "Readings"
     },
     "recent": {
-      "seeAll": "See all",
-      "title": "Recently collected"
+      "title": "Recently added"
     },
-    "streak": {
-      "doneToday": "You reviewed today, nice work!",
-      "keepGoing": "Review today to keep it going",
-      "title_one": "{{count}}-day streak",
-      "title_other": "{{count}}-day streak",
-      "weekdays": {
-        "fri": "Fri",
-        "mon": "Mon",
-        "sat": "Sat",
-        "sun": "Sun",
-        "thu": "Thu",
-        "tue": "Tue",
-        "wed": "Wed"
-      }
-    }
+    "title": "Collect"
   },
   "common": {
     "comingSoon": "This is coming soon!"
@@ -189,10 +163,10 @@
   "nav": {
     "collect": "Collect",
     "settings": "Settings",
-    "situations": "Situations"
+    "situations": "Situations",
+    "today": "Today"
   },
   "pack": {
-    "collected": "You collected this",
     "grammar": "Sentence pattern",
     "markUsed": "Mark as used",
     "notFound": {
@@ -207,13 +181,6 @@
     "title_other": "Take these {{count}} phrases along",
     "used": "Used in real life",
     "usedAll": "You used the whole pack, amazing!"
-  },
-  "partOfSpeech": {
-    "adjective": "adjective",
-    "idiom": "idiom",
-    "noun": "noun",
-    "phrasal_verb": "phrasal verb",
-    "verb": "verb"
   },
   "readings": {
     "empty": {
@@ -241,10 +208,10 @@
   "review": {
     "close": "Close review",
     "empty": {
-      "body": "Collect a few new words and come back.",
+      "body": "Pick something to do in the Today tab to get more cards.",
       "title": "No cards to review"
     },
-    "from": "From: {{title}}",
+    "from": "From the pack: {{title}}",
     "play": "Play pronunciation",
     "progress": "{{done}} of {{total}} cards done",
     "ratings": {
@@ -274,6 +241,13 @@
       "light": "Light",
       "title": "Theme"
     },
+    "preferences": "Preferences",
+    "signOutDialog": {
+      "body": "You'll need to sign in again next time. Your chosen phrase packs stay on this device.",
+      "cancel": "Stay",
+      "title": "Sign out of the app?"
+    },
+    "title": "Settings",
     "learning": {
       "cardsUnit": "{{count}} cards",
       "dailyGoalTitle": "Daily goal",
@@ -311,7 +285,6 @@
       "updated": "Password updated successfully!",
       "useGmailOtp": "Forgot password? Send Gmail code"
     },
-    "preferences": "Preferences",
     "profile": {
       "apply": "Apply",
       "cancel": "Cancel",
@@ -324,11 +297,6 @@
       "saved": "Profile updated!",
       "saveFailed": "Could not update profile. Please try again."
     },
-    "signOutDialog": {
-      "body": "You'll need to sign in again next time. Your chosen phrase packs stay on this device.",
-      "cancel": "Stay",
-      "title": "Sign out of the app?"
-    },
     "theme": {
       "comingSoon": "More app color themes are coming soon!",
       "options": {
@@ -338,8 +306,7 @@
         "violet": "Soft Violet (Soon)"
       },
       "title": "Theme"
-    },
-    "title": "Settings"
+    }
   },
   "situations": {
     "speakingDescription": "Practice speaking and get pronunciation feedback",
@@ -423,14 +390,63 @@
   },
   "today": {
     "addAnother": "Add something else",
+    "create": {
+      "failed": "Could not write phrases for this. Try again later, or pick something close below.",
+      "notActivity": "That is not clear yet. Add some detail, such as “getting a haircut”.",
+      "pending": "Writing your phrases, this takes about 10 seconds…",
+      "tooMany": "That was a lot of activities. Take a short break, or pick one below."
+    },
+    "greeting": {
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "morning": "Good morning"
+    },
     "inputLabel": "Type what you will do today",
     "inputPlaceholder": "Drinks with friends tonight…",
-    "noMatch": "There is no pack for this yet. AI-made packs are coming soon, so pick something close for now.",
+    "openAccount": "Open account",
     "planProgress": "{{used}}/{{total}} phrases used",
+    "review": {
+      "done": "Nothing left to review today. Take a break or pick another activity.",
+      "start_one": "Review {{count}} card",
+      "start_other": "Review {{count}} cards",
+      "none": "Pick something to do above and its phrases become cards to review."
+    },
+    "streak": {
+      "doneToday": "You reviewed today, nice work!",
+      "keepGoing": "Review today to keep it going",
+      "title_one": "{{count}}-day streak",
+      "title_other": "{{count}}-day streak",
+      "unit_one": "day streak",
+      "unit_other": "day streak",
+      "weekdays": {
+        "fri": "Fri",
+        "mon": "Mon",
+        "sat": "Sat",
+        "sun": "Sun",
+        "thu": "Thu",
+        "tue": "Tue",
+        "wed": "Wed"
+      },
+      "start": "Review your first card to start a streak"
+    },
     "submit": "Find a pack",
     "subtitle": "Pick a plan and take a few phrases to use for real.",
     "title": "What are you up to today?",
     "usedCount_one": "{{count}} phrase used in real life",
     "usedCount_other": "{{count}} phrases used in real life"
+  },
+  "sync": {
+    "error": {
+      "title": "Couldn't load your data",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "unsent": "You're offline. What you just did is kept on this device and will be saved once you're back online."
+  },
+  "speech": {
+    "noVoice": {
+      "title": "This device can't read {{language}} aloud",
+      "body": "You can add a voice in the device settings."
+    }
   }
 }

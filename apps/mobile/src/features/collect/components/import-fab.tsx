@@ -14,15 +14,12 @@ export function ImportFab({ onPress }: ImportFabProps) {
 
   return (
     <Button
-      variant="outline"
-      // Lighter than the filled buttons it floats over while scrolling.
-      className="absolute bottom-4 right-4 h-auto min-h-14 border-2 border-b-4 border-outline bg-card px-5 py-3 dark:border-outline dark:bg-card"
+      testID="import"
+      className="absolute bottom-4 right-4 h-auto min-h-14 px-5 py-3"
       onPress={onPress}
     >
-      <Icon as={Import} size={24} className="text-primary" />
-      <Text className="text-lg font-extrabold text-primary">
-        {t("collect.import")}
-      </Text>
+      <Icon as={Import} size={24} className="text-primary-foreground" />
+      <Text className="text-lg font-extrabold">{t("collect.import")}</Text>
     </Button>
   );
 }

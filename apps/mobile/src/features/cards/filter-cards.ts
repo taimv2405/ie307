@@ -13,7 +13,7 @@ export function filterCards(
     (card) =>
       (filter === "all" || card.status === filter) &&
       [card.headword, card.pronunciation, card.translation].some((value) =>
-        value.toLowerCase().includes(needle),
+        value?.toLowerCase().includes(needle),
       ),
   );
 }

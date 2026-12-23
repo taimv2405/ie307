@@ -1,19 +1,9 @@
-import { parseMarkedText, toSegments } from "./text-spans";
+import { toSegments } from "./text-spans";
 
 describe("text spans", () => {
-  test("parses separated phrasal verbs into spans", () => {
-    expect(parseMarkedText("I [looked] it [up].")).toEqual({
-      text: "I looked it up.",
-      spans: [
-        { start: 2, end: 8 },
-        { start: 12, end: 14 },
-      ],
-    });
-  });
-
   test("splits text into segments that rebuild the sentence", () => {
-    const { text, spans } = parseMarkedText("[切符]を二枚ください。");
-    const segments = toSegments(text, spans);
+    const text = "切符を二枚ください。";
+    const segments = toSegments(text, [{ start: 0, end: 2 }]);
 
     expect(segments).toEqual([
       { start: 0, text: "切符", highlighted: true },

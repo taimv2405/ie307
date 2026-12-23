@@ -5,6 +5,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 import { ReadingsModule } from "./readings/readings.module.js";
 import { SpeakingModule } from "./speaking/speaking.module.js";
+import { TodayModule } from "./today/today.module.js";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { SpeakingModule } from "./speaking/speaking.module.js";
     AuthModule,
     ReadingsModule,
     SpeakingModule,
+    TodayModule,
   ],
 })
 export class AppModule {}

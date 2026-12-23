@@ -1,10 +1,9 @@
+import { REVIEW_RATINGS, type ReviewRating } from "@ie307/contracts";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-
-import { REVIEW_RATINGS, type ReviewRating } from "../review-session";
 
 const RATING_CLASSES: Record<ReviewRating, { button: string; text: string }> = {
   forgot: {
