@@ -35,6 +35,7 @@ import Svg, {
 import { toast } from "sonner-native";
 import { z } from "zod";
 
+import { usePressed } from "@/hooks/use-pressed";
 import type { AuthSessionInput } from "@/lib/auth";
 import { loginAccount } from "@/lib/auth/auth-api";
 
@@ -78,6 +79,8 @@ export function SignInCard({
 }: SignInCardProps) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
+  const continuePress = usePressed();
+  const anotherPress = usePressed();
 
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
@@ -684,9 +687,10 @@ export function SignInCard({
           testID="signin-continue"
           role="button"
           onPress={handleContinueToApp}
-          style={({ pressed }) => [
+          {...continuePress.pressHandlers}
+          style={[
             styles.continueBtn,
-            pressed && styles.pressedScale,
+            continuePress.pressed && styles.continueBtnPressed,
           ]}
         >
           <Text style={styles.continueBtnText}>
@@ -698,9 +702,10 @@ export function SignInCard({
           testID="signin-use-another"
           role="button"
           onPress={handleUseAnotherAccount}
-          style={({ pressed }) => [
+          {...anotherPress.pressHandlers}
+          style={[
             styles.anotherBtn,
-            pressed && styles.anotherBtnPressed,
+            anotherPress.pressed && styles.anotherBtnPressed,
           ]}
         >
           <Text style={styles.anotherBtnText}>
@@ -913,38 +918,47 @@ const styles = StyleSheet.create({
     color: LUCIAN_LIGHT.ink3,
     textAlign: "center",
   },
+  // Both actions span the card at the same height, so they read as a pair
+  // of buttons rather than a button and a faint link.
   continueBtn: {
-    marginTop: 26,
-    height: 48,
+    alignSelf: "stretch",
+    marginTop: 28,
+    height: 50,
     paddingHorizontal: 26,
     borderRadius: 999,
     backgroundColor: LUCIAN_LIGHT.ink,
     alignItems: "center",
     justifyContent: "center",
   },
+  continueBtnPressed: {
+    backgroundColor: LUCIAN_LIGHT.ink2,
+    transform: [{ scale: 0.97 }],
+  },
   continueBtnText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
-    color: LUCIAN_LIGHT.page,
+    color: "#FFFFFF",
   },
   anotherBtn: {
+    alignSelf: "stretch",
     marginTop: 12,
-    height: 44,
+    height: 50,
     paddingHorizontal: 18,
     borderRadius: 999,
-    backgroundColor: LUCIAN_LIGHT.surface2,
+    borderWidth: 1.5,
+    borderColor: LUCIAN_LIGHT.line2,
+    backgroundColor: LUCIAN_LIGHT.surface,
     alignItems: "center",
     justifyContent: "center",
   },
   anotherBtnPressed: {
     backgroundColor: LUCIAN_LIGHT.surface3,
+    borderColor: LUCIAN_LIGHT.ink3,
+    transform: [{ scale: 0.97 }],
   },
   anotherBtnText: {
-    fontSize: 13.5,
+    fontSize: 15,
     fontWeight: "700",
     color: LUCIAN_LIGHT.ink,
-  },
-  pressedScale: {
-    transform: [{ scale: 0.97 }],
   },
 });

@@ -20,6 +20,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { usePressed } from "@/hooks/use-pressed";
 import { LUCIAN_LIGHT, UX_EASE, UX_SPRING } from "@/lib/theme/lucian-tokens";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -60,6 +61,7 @@ export function PasswordEyeButton({
 }: PasswordEyeButtonProps) {
   const reducedMotion = useReducedMotion();
   const didMountRef = useRef(false);
+  const { pressed, pressHandlers } = usePressed();
 
   const lidScaleY = useSharedValue(1);
   const slashOffset = useSharedValue(visible ? 25 : 0);
@@ -113,12 +115,9 @@ export function PasswordEyeButton({
       accessibilityState={{ checked: visible }}
       accessibilityLabel={accessibilityLabel}
       onPress={onToggle}
+      {...pressHandlers}
       hitSlop={6}
-      style={({ pressed }) => [
-        styles.button,
-        pressed && styles.buttonPressed,
-        style,
-      ]}
+      style={[styles.button, pressed && styles.buttonPressed, style]}
     >
       <View style={[styles.iconFrame, { width: size, height: size }]}>
         <Animated.View style={[styles.layer, eyeLidStyle]}>
