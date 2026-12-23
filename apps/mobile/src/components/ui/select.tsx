@@ -34,7 +34,7 @@ function SelectValue({
     <SelectPrimitive.Value
       ref={ref}
       className={cn(
-        "line-clamp-1 flex flex-row items-center gap-2 text-sm text-foreground",
+        "line-clamp-1 flex flex-row items-center gap-2 font-sans text-base font-semibold text-foreground",
         !value && "text-muted-foreground",
         className,
       )}
@@ -57,7 +57,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-        "flex flex-row items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 shadow-sm shadow-black/5 dark:bg-input/30 dark:active:bg-input/50",
+        "flex flex-row items-center justify-between gap-2 rounded-xl border border-input bg-card px-3 py-2 dark:bg-input/30 dark:active:bg-input/50",
         Platform.select({
           native: "min-h-13",
           web: "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive min-h-10 w-fit whitespace-nowrap text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed dark:hover:bg-input/50 sm:min-h-9 [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -233,7 +233,7 @@ function SelectItem({
         </SelectPrimitive.ItemIndicator>
       </View>
       {icon}
-      <SelectPrimitive.ItemText className="select-none text-sm text-foreground group-active:text-accent-foreground" />
+      <SelectPrimitive.ItemText className="select-none font-sans text-sm text-foreground group-active:text-accent-foreground" />
     </SelectPrimitive.Item>
   );
 }

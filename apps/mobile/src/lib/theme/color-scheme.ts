@@ -1,5 +1,10 @@
 import { colorScheme } from "nativewind";
-import { AppState, type NativeEventSubscription } from "react-native";
+import {
+  Appearance,
+  AppState,
+  type NativeEventSubscription,
+  Platform,
+} from "react-native";
 import { z } from "zod";
 
 import { createPersistedStore } from "@/lib/persisted-store";
@@ -8,15 +13,25 @@ export const APP_COLOR_SCHEMES = ["system", "light", "dark"] as const;
 
 export type AppColorScheme = (typeof APP_COLOR_SCHEMES)[number];
 
+function applyColorScheme(preference: AppColorScheme) {
+  // On web NativeWind only toggles the "dark" class for an explicit scheme, so
+  // resolve the system one here to keep the CSS and useColorScheme in sync.
+  if (Platform.OS === "web" && preference === "system") {
+    colorScheme.set(Appearance.getColorScheme() === "dark" ? "dark" : "light");
+    return;
+  }
+  colorScheme.set(preference);
+}
+
 const useColorSchemeStore = createPersistedStore({
   name: "colorScheme",
   version: 1,
   schema: z.object({ preference: z.enum(APP_COLOR_SCHEMES) }),
-  initialState: { preference: "system" as AppColorScheme },
+  initialState: { preference: "light" as AppColorScheme },
   actions: (set) => ({
     choose(preference: AppColorScheme) {
       set({ preference });
-      colorScheme.set(preference);
+      applyColorScheme(preference);
     },
   }),
 });
@@ -24,7 +39,15 @@ const useColorSchemeStore = createPersistedStore({
 let appStateSubscription: NativeEventSubscription | undefined;
 
 export function initColorScheme() {
-  colorScheme.set(useColorSchemeStore.getState().preference);
+  applyColorScheme(useColorSchemeStore.getState().preference);
+
+  // On web NativeWind resets to the system scheme once its stylesheet attaches,
+  // which happens right after this module runs.
+  if (Platform.OS === "web") {
+    setTimeout(() => {
+      applyColorScheme(useColorSchemeStore.getState().preference);
+    }, 0);
+  }
 
   // expo-system-ui resets the native night mode to follow the system whenever
   // the Android activity is recreated (e.g. after a font scale change), while JS
@@ -32,7 +55,7 @@ export function initColorScheme() {
   appStateSubscription?.remove();
   appStateSubscription = AppState.addEventListener("change", (nextAppState) => {
     if (nextAppState === "active") {
-      colorScheme.set(useColorSchemeStore.getState().preference);
+      applyColorScheme(useColorSchemeStore.getState().preference);
     }
   });
 }

@@ -10,8 +10,8 @@ type SettingsItemProps = {
 
 export function SettingsItem({ title, children }: SettingsItemProps) {
   return (
-    <View className="flex-row flex-wrap items-center justify-between gap-4">
-      <Text className="font-medium">{title}</Text>
+    <View className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+      <Text className="font-bold">{title}</Text>
       {children}
     </View>
   );

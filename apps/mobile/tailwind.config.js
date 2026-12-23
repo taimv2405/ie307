@@ -23,6 +23,7 @@ module.exports = {
         foreground: "hsl(var(--primary-foreground))",
         container: "hsl(var(--primary-container))",
         "container-foreground": "hsl(var(--primary-container-foreground))",
+        edge: "hsl(var(--primary-edge))",
       },
       secondary: {
         DEFAULT: "hsl(var(--secondary))",
@@ -30,6 +31,15 @@ module.exports = {
       },
       destructive: {
         DEFAULT: "hsl(var(--destructive))",
+        container: "hsl(var(--destructive-container))",
+      },
+      success: {
+        DEFAULT: "hsl(var(--success))",
+        container: "hsl(var(--success-container))",
+      },
+      warm: {
+        DEFAULT: "hsl(var(--warm))",
+        container: "hsl(var(--warm-container))",
       },
       muted: {
         DEFAULT: "hsl(var(--muted))",
@@ -54,6 +64,9 @@ module.exports = {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Nunito"],
+      },
       spacing: {
         13: "3.25rem",
       },
