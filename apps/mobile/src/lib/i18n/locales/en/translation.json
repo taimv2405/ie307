@@ -274,11 +274,70 @@
       "light": "Light",
       "title": "Theme"
     },
+    "learning": {
+      "cardsUnit": "{{count}} cards",
+      "dailyGoalTitle": "Daily goal",
+      "dailyGoalValue": "{{count}} cards / day",
+      "levels": {
+        "A1": "A1 · Beginner",
+        "A2": "A2 · Elementary",
+        "B1": "B1 · Intermediate",
+        "B2": "B2 · Upper intermediate",
+        "C1": "C1 · Advanced",
+        "C2": "C2 · Mastery"
+      },
+      "levelTitle": "Target level",
+      "reminderOff": "Off",
+      "reminderOn": "Daily at {{time}}",
+      "reminderTimeLabel": "Reminder time",
+      "reminderTitle": "Study reminder",
+      "sectionTitle": "Learning",
+      "speeds": {
+        "fast": "Fast · Sharper listening",
+        "normal": "Normal · Natural pace",
+        "slow": "Slow · Clearer pronunciation",
+        "veryFast": "Very fast · Speed challenge",
+        "verySlow": "Very slow · Every syllable clear"
+      },
+      "ttsSpeedTitle": "Reading speed"
+    },
+    "password": {
+      "backToDirect": "Use current password",
+      "currentLabel": "Current password",
+      "currentOptional": "Current password (leave blank if not set)",
+      "currentRequired": "Please enter your current password",
+      "subtitle": "Change password or send a Gmail verification code",
+      "title": "Reset password",
+      "updated": "Password updated successfully!",
+      "useGmailOtp": "Forgot password? Send Gmail code"
+    },
     "preferences": "Preferences",
+    "profile": {
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "choosePhoto": "Choose photo",
+      "editTitle": "Edit profile",
+      "invalidUrl": "Image URL must start with http:// or https://",
+      "pasteUrl": "Image URL",
+      "removePhoto": "Remove",
+      "save": "Save changes",
+      "saved": "Profile updated!",
+      "saveFailed": "Could not update profile. Please try again."
+    },
     "signOutDialog": {
       "body": "You'll need to sign in again next time. Your chosen phrase packs stay on this device.",
       "cancel": "Stay",
       "title": "Sign out of the app?"
+    },
+    "theme": {
+      "comingSoon": "More app color themes are coming soon!",
+      "options": {
+        "amber": "Warm Amber (Soon)",
+        "emerald": "Emerald Mint (Soon)",
+        "ocean": "Ocean Blue",
+        "violet": "Soft Violet (Soon)"
+      },
+      "title": "Theme"
     },
     "title": "Settings"
   },

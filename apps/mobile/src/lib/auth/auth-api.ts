@@ -34,6 +34,16 @@ export type ResetPasswordPayload = {
   newPassword: string;
 };
 
+export type UpdateProfilePayload = {
+  name?: string;
+  avatarUrl?: string | null;
+};
+
+export type ChangePasswordPayload = {
+  currentPassword?: string;
+  newPassword: string;
+};
+
 export type GoogleAuthPayload = {
   idToken?: string;
   accessToken?: string;
@@ -287,4 +297,37 @@ export async function authorizedFetch(
   }
 
   return response;
+}
+
+export async function updateProfile(
+  payload: UpdateProfilePayload,
+): Promise<AuthUser> {
+  const response = await authorizedFetch("/auth/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
+  }
+  const updated = (await response.json()) as Omit<AuthUser, "id"> & {
+    id: string | number;
+  };
+  const mapped: AuthUser = { ...updated, id: String(updated.id) };
+  useAuthStore.getState().actions.updateUser(mapped);
+  return mapped;
+}
+
+export async function changePassword(
+  payload: ChangePasswordPayload,
+): Promise<{ updated: boolean }> {
+  const response = await authorizedFetch("/auth/change-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
+  }
+  return (await response.json()) as { updated: boolean };
 }

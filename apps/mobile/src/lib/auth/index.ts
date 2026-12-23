@@ -119,6 +119,11 @@ export const useAuthStore = createPersistedStore({
       if (!current) return;
       set({ user: { ...current, role } });
     },
+    updateUser(patch: Partial<AuthUser>) {
+      const current = get().user;
+      if (!current) return;
+      set({ user: { ...current, ...patch } });
+    },
   }),
 });
 

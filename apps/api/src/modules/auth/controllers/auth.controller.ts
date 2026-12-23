@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   UnauthorizedException,
   UseGuards,
@@ -18,6 +19,7 @@ import type {
 } from "../../../common/types/auth.types.js";
 import type {
   AuthResponseDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   ForgotPasswordResponseDto,
   GoogleLoginDto,
@@ -25,6 +27,7 @@ import type {
   RefreshTokenDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
   VerifyResetCodeDto,
 } from "../dto/auth.dto.js";
 import { AuthService } from "../services/auth.service.js";
@@ -91,6 +94,31 @@ export class AuthController {
       throw new UnauthorizedException("Not authenticated");
     }
     return this.authService.getProfile(user.sub);
+  }
+
+  @Patch("me")
+  @UseGuards(AuthGuard)
+  updateProfile(
+    @CurrentUser() user: AccessTokenPayload | undefined,
+    @Body() body: UpdateProfileDto,
+  ): Promise<AuthUser> {
+    if (!user) {
+      throw new UnauthorizedException("Not authenticated");
+    }
+    return this.authService.updateProfile(user.sub, body);
+  }
+
+  @Post("change-password")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  changePassword(
+    @CurrentUser() user: AccessTokenPayload | undefined,
+    @Body() body: ChangePasswordDto,
+  ): Promise<{ updated: boolean }> {
+    if (!user) {
+      throw new UnauthorizedException("Not authenticated");
+    }
+    return this.authService.changePassword(user.sub, body);
   }
 
   @Get("admin/users")

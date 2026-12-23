@@ -24,8 +24,8 @@ const HEIGHT = 74;
 const KNOB = 62;
 const KNOB_INSET = 6;
 const HALO = 170;
-const SCALE = CONTROL_SIZE.width / WIDTH;
 const TRAVEL = WIDTH - KNOB - KNOB_INSET * 2;
+const COMPACT_SIZE = { width: 62, height: 26 } as const;
 
 const CRATERS = [
   { x: 22, y: 24, radius: 6.5, delay: 250 },
@@ -36,13 +36,22 @@ const CRATERS = [
 type SkySwitchProps = {
   night: boolean;
   label: string;
+  compact?: boolean;
   onPress: () => void;
 };
 
 /** A dark mode switch: the sun rolls across a day sky and lands as the moon. */
-export function SkySwitch({ night, label, onPress }: SkySwitchProps) {
+export function SkySwitch({
+  night,
+  label,
+  compact = false,
+  onPress,
+}: SkySwitchProps) {
   const ms = useMotionMs();
   const [pressed, setPressed] = useState(false);
+  const frameSize = compact ? COMPACT_SIZE : CONTROL_SIZE;
+  const scale = frameSize.width / WIDTH;
+  const idPrefix = compact ? "sky-sm" : "sky-lg";
 
   return (
     <Pressable
@@ -50,6 +59,7 @@ export function SkySwitch({ night, label, onPress }: SkySwitchProps) {
       aria-checked={night}
       aria-label={label}
       testID="sky-switch"
+      hitSlop={compact ? 8 : 0}
       className="rounded-full"
       onPress={onPress}
       onPressIn={() => setPressed(true)}
@@ -59,15 +69,18 @@ export function SkySwitch({ night, label, onPress }: SkySwitchProps) {
         style={[
           styles.frame,
           {
-            transform: [{ scale: pressed ? 0.97 : 1 }],
+            width: frameSize.width,
+            height: frameSize.height,
+            borderRadius: frameSize.height / 2,
+            transform: [{ scale: pressed ? 0.96 : 1 }],
             transitionProperty: "transform",
             transitionDuration: ms(450),
             transitionTimingFunction: LUCIAN_SPRING,
           },
         ]}
       >
-        <View style={styles.sky}>
-          <Sky from="#3E97EC" to="#86C8FF" id="sky-switch-day" />
+        <View style={[styles.sky, { transform: [{ scale }] }]}>
+          <Sky from="#3E97EC" to="#86C8FF" id={`${idPrefix}-day`} />
           <Animated.View
             style={[
               StyleSheet.absoluteFill,
@@ -78,7 +91,7 @@ export function SkySwitch({ night, label, onPress }: SkySwitchProps) {
               },
             ]}
           >
-            <Sky from="#151840" to="#2C3170" id="sky-switch-night" />
+            <Sky from="#151840" to="#2C3170" id={`${idPrefix}-night`} />
           </Animated.View>
           <Animated.View
             style={[
@@ -137,7 +150,7 @@ export function SkySwitch({ night, label, onPress }: SkySwitchProps) {
             ]}
           >
             <Ball
-              id="sky-switch-sun"
+              id={`${idPrefix}-sun`}
               colors={["#FFE27A", "#FFC21F", "#F2A900"]}
               middle={0.6}
               shading="inset -3px -4px 6px rgba(190, 110, 0, 0.35), inset 3px 3px 5px rgba(255, 255, 255, 0.45)"
@@ -154,7 +167,7 @@ export function SkySwitch({ night, label, onPress }: SkySwitchProps) {
               ]}
             >
               <Ball
-                id="sky-switch-moon"
+                id={`${idPrefix}-moon`}
                 colors={["#F4F3FA", "#D6D3E6", "#B9B5CF"]}
                 middle={0.65}
                 shading="inset -3px -4px 6px rgba(70, 64, 110, 0.35), inset 3px 3px 5px rgba(255, 255, 255, 0.6)"
@@ -292,8 +305,6 @@ function Ball({ id, colors, middle, shading }: BallProps) {
 
 const styles = StyleSheet.create({
   frame: {
-    ...CONTROL_SIZE,
-    borderRadius: CONTROL_SIZE.height / 2,
     boxShadow:
       "0 0 0 1px rgba(0, 0, 0, 0.06), 0 6px 16px -9px rgba(20, 40, 90, 0.55)",
   },
@@ -303,7 +314,6 @@ const styles = StyleSheet.create({
     borderRadius: HEIGHT / 2,
     overflow: "hidden",
     pointerEvents: "none",
-    transform: [{ scale: SCALE }],
     transformOrigin: "top left",
   },
   stars: { position: "absolute", left: 16, top: 8 },
