@@ -263,30 +263,23 @@
   },
   "settings": {
     "account": {
-      "accessTokenLine": "Access ({{ttl}}): {{token}}",
-      "adminAccessHint": "Đang bật quyền Quản trị (Admin): có quyền truy cập các API quản trị và quản lý nội dung.",
-      "jwtSessionTitle": "Phiên JWT + Refresh Token",
-      "refreshFailed": "Không thể làm mới phiên JWT",
-      "refreshJwt": "Xoay vòng JWT & Refresh Token",
-      "refreshSuccess": "Đã cấp cặp Access & Refresh Token mới",
-      "refreshTokenLine": "Refresh ({{ttl}}): {{token}}",
-      "roleLabel": "Vai trò: {{role}}",
-      "roleSwitched": "Đã đổi vai trò sang {{role}}",
-      "rotationBadge": "Đã xoay {{count}} lần",
-      "sessionDetails": "Chi tiết phiên đăng nhập",
-      "signOut": "Đăng xuất",
-      "switchRole": "Đổi quyền"
+      "signOut": "Đăng xuất"
     },
     "appLanguage": {
       "title": "Ngôn ngữ hiển thị"
     },
     "colorScheme": {
       "dark": "Tối",
+      "darkMode": "Chế độ tối",
       "light": "Sáng",
-      "system": "Hệ thống",
       "title": "Giao diện"
     },
     "preferences": "Tuỳ chỉnh",
+    "signOutDialog": {
+      "body": "Lần sau bạn cần đăng nhập lại. Các gói từ đã chọn vẫn được giữ trên máy này.",
+      "cancel": "Ở lại",
+      "title": "Đăng xuất khỏi app?"
+    },
     "title": "Cài đặt"
   },
   "situations": {

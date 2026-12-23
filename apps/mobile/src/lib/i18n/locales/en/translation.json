@@ -263,30 +263,23 @@
   },
   "settings": {
     "account": {
-      "accessTokenLine": "Access ({{ttl}}): {{token}}",
-      "adminAccessHint": "Admin authorization active: you have access to admin-protected endpoints and content management.",
-      "jwtSessionTitle": "JWT + Refresh Token",
-      "refreshFailed": "Failed to refresh JWT session",
-      "refreshJwt": "Rotate JWT & Refresh Token",
-      "refreshSuccess": "Rotated new Access & Refresh tokens",
-      "refreshTokenLine": "Refresh ({{ttl}}): {{token}}",
-      "roleLabel": "Role: {{role}}",
-      "roleSwitched": "Switched role to {{role}}",
-      "rotationBadge": "Rotated {{count}}x",
-      "sessionDetails": "Session details",
-      "signOut": "Sign out",
-      "switchRole": "Switch role"
+      "signOut": "Sign out"
     },
     "appLanguage": {
       "title": "Display language"
     },
     "colorScheme": {
       "dark": "Dark",
+      "darkMode": "Dark mode",
       "light": "Light",
-      "system": "System",
       "title": "Theme"
     },
     "preferences": "Preferences",
+    "signOutDialog": {
+      "body": "You'll need to sign in again next time. Your chosen phrase packs stay on this device.",
+      "cancel": "Stay",
+      "title": "Sign out of the app?"
+    },
     "title": "Settings"
   },
   "situations": {

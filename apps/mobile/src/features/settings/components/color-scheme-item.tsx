@@ -1,31 +1,27 @@
+import { useColorScheme } from "nativewind";
 import { useTranslation } from "react-i18next";
-import { fromKeys } from "remeda";
 
-import { SimpleSelect } from "@/components/simple-select";
-import {
-  APP_COLOR_SCHEMES,
-  useColorSchemePreference,
-  useSetColorSchemePreference,
-} from "@/lib/theme/color-scheme";
+import { useSetColorSchemePreference } from "@/lib/theme/color-scheme";
 
-import { SettingsItem } from "./settings-item";
+import { SettingsRow } from "./settings-row";
+import { SkySwitch } from "./sky-switch";
 
 export function ColorSchemeItem() {
   const { t } = useTranslation();
-  const colorSchemePreference = useColorSchemePreference();
-  const setColorSchemePreference = useSetColorSchemePreference();
-  const title = t("settings.colorScheme.title");
+  const { colorScheme } = useColorScheme();
+  const setPreference = useSetColorSchemePreference();
+  const shown = colorScheme === "dark" ? "dark" : "light";
 
   return (
-    <SettingsItem title={title}>
-      <SimpleSelect
-        label={title}
-        value={colorSchemePreference}
-        options={fromKeys(APP_COLOR_SCHEMES, (scheme) => ({
-          label: t(`settings.colorScheme.${scheme}`),
-        }))}
-        onValueChange={setColorSchemePreference}
+    <SettingsRow
+      title={t("settings.colorScheme.title")}
+      value={t(`settings.colorScheme.${shown}`)}
+    >
+      <SkySwitch
+        night={shown === "dark"}
+        label={t("settings.colorScheme.darkMode")}
+        onPress={() => setPreference(shown === "dark" ? "light" : "dark")}
       />
-    </SettingsItem>
+    </SettingsRow>
   );
 }
