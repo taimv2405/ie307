@@ -1,4 +1,5 @@
-import { createMMKV } from "react-native-mmkv";
+import { Platform, TurboModuleRegistry } from "react-native";
+import type { MMKV } from "react-native-mmkv";
 import type { ZodType } from "zod";
 import { create } from "zustand";
 import {
@@ -9,7 +10,60 @@ import {
 
 import { logger } from "@/lib/logger";
 
-const mmkv = createMMKV({ id: "app-storage" });
+type KeyValueBackend = Pick<MMKV, "getString" | "set" | "remove" | "contains">;
+
+function createMemoryBackend(): KeyValueBackend {
+  const store = new Map<string, string>();
+  return {
+    getString: (key) => store.get(key),
+    set: (key, value) => {
+      store.set(key, String(value));
+    },
+    remove: (key) => store.delete(key),
+    contains: (key) => store.has(key),
+  };
+}
+
+function createWebStorageBackend(): KeyValueBackend {
+  const storage =
+    typeof globalThis !== "undefined" && "localStorage" in globalThis
+      ? globalThis.localStorage
+      : null;
+  if (!storage) {
+    return createMemoryBackend();
+  }
+  return {
+    getString: (key) => storage.getItem(key) ?? undefined,
+    set: (key, value) => {
+      storage.setItem(key, String(value));
+    },
+    remove: (key) => {
+      const existed = storage.getItem(key) !== null;
+      storage.removeItem(key);
+      return existed;
+    },
+    contains: (key) => storage.getItem(key) !== null,
+  };
+}
+
+function createStorageBackend(): KeyValueBackend {
+  if (Platform.OS === "web") {
+    return createWebStorageBackend();
+  }
+  if (TurboModuleRegistry?.get?.("NitroModules") == null) {
+    return createMemoryBackend();
+  }
+  try {
+    const { createMMKV } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require("react-native-mmkv") as typeof import("react-native-mmkv");
+    return createMMKV({ id: "app-storage" });
+  } catch {
+    return createMemoryBackend();
+  }
+}
+
+const mmkv = createStorageBackend();
 
 const mmkvStorage: StateStorage = {
   getItem: (name) => mmkv.getString(name) ?? null,

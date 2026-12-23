@@ -17,3 +17,6 @@ coverage/
 # Claude Code
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Local embedded PostgreSQL (PGlite) data
+.pgdata/

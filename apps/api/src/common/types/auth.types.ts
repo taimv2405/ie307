@@ -1,0 +1,38 @@
+import type { Request } from "express";
+
+export type UserRole = "learner" | "admin";
+export type AuthProvider = "email" | "google";
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  role: UserRole;
+  provider: AuthProvider;
+  avatarUrl: string | null;
+}
+
+export interface AccessTokenPayload {
+  type: "access";
+  sub: number;
+  email: string;
+  name: string;
+  role: UserRole;
+  provider: AuthProvider;
+  iat: number;
+  exp: number;
+}
+
+export interface RefreshTokenPayload {
+  type: "refresh";
+  sub: number;
+  role: UserRole;
+  jti: string;
+  familyId: string;
+  iat: number;
+  exp: number;
+}
+
+export interface AuthenticatedRequest extends Request {
+  user?: AccessTokenPayload;
+}
