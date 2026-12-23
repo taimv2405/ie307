@@ -19,9 +19,11 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { StudyReminders } from "@/components/study-reminders";
 import { ToastOutlet } from "@/components/toast";
 import { useIsAuthenticated } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
+import { showRemindersInForeground } from "@/lib/reminders";
 import { NAV_THEME } from "@/lib/theme";
 import { initColorScheme } from "@/lib/theme/color-scheme";
 import { APP_FONT_FAMILY, APP_FONTS } from "@/lib/theme/fonts";
@@ -30,6 +32,7 @@ export { ErrorBoundary } from "expo-router";
 
 WebBrowser.maybeCompleteAuthSession();
 initColorScheme();
+showRemindersInForeground();
 void SplashScreen.preventAutoHideAsync();
 
 // The Android header title defaults to AppCompat's 20dp (14dp in landscape),
@@ -103,6 +106,7 @@ export default function RootLayout() {
           </Stack>
           <PortalHost />
           <ToastOutlet />
+          <StudyReminders signedIn={isAuthenticated} />
         </ThemeProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>

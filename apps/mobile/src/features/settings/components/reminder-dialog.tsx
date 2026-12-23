@@ -1,4 +1,12 @@
-import { Bell, BellRing, Clock, Minus, Plus, X } from "lucide-react-native";
+import {
+  Bell,
+  BellRing,
+  Clock,
+  Minus,
+  Plus,
+  Send,
+  X,
+} from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
@@ -12,7 +20,14 @@ import {
   useLearningPreferences,
   useLearningPreferencesActions,
 } from "@/lib/learning/preferences";
+import { logger } from "@/lib/logger";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
+import {
+  hasReminderPermission,
+  remindersSupported,
+  requestReminderPermission,
+  sendTestReminder,
+} from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 
 const POP_IN = cubicBezier(0.3, 1.45, 0.5, 1);
@@ -61,6 +76,69 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
     if (closing) return;
     setClosing(true);
   }
+
+  // A toast would sit behind the native modal, so the dialog says it itself.
+  const [notice, setNotice] = useState<"blocked" | "testSent" | "testFailed">();
+  const [busy, setBusy] = useState(false);
+  const channelName = t("reminders.channelName");
+
+  // Permission can be taken away in the phone's settings at any time.
+  useEffect(() => {
+    if (!remindersSupported || !reminderEnabled) return;
+    let current = true;
+    void hasReminderPermission().then((allowed) => {
+      if (current && !allowed) setNotice("blocked");
+    });
+    return () => {
+      current = false;
+    };
+  }, [reminderEnabled]);
+
+  async function toggleReminder() {
+    if (reminderEnabled || !remindersSupported) {
+      setNotice(undefined);
+      setReminderEnabled(!reminderEnabled);
+      return;
+    }
+    setBusy(true);
+    try {
+      const allowed = await requestReminderPermission(channelName);
+      setNotice(allowed ? undefined : "blocked");
+      setReminderEnabled(allowed);
+    } catch (error) {
+      logger.error("Could not ask for notification permission", error);
+      setNotice("blocked");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendTest() {
+    setBusy(true);
+    try {
+      const sent = await sendTestReminder({
+        title: t("reminders.test.title"),
+        body: t("reminders.test.body"),
+        channelName,
+      });
+      setNotice(sent ? "testSent" : "blocked");
+    } catch (error) {
+      logger.error("Could not send a test reminder", error);
+      setNotice("testFailed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const noticeText = !remindersSupported
+    ? t("settings.learning.reminderPhoneOnly")
+    : notice === "blocked"
+      ? t("settings.learning.reminderBlocked")
+      : notice === "testSent"
+        ? t("settings.learning.reminderTestSent")
+        : notice === "testFailed"
+          ? t("settings.learning.reminderTestFailed")
+          : null;
 
   return (
     <Modal
@@ -144,7 +222,8 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
                 aria-label={t("settings.learning.reminderTitle")}
                 testID="reminder-switch"
                 hitSlop={8}
-                onPress={() => setReminderEnabled(!reminderEnabled)}
+                disabled={busy}
+                onPress={() => void toggleReminder()}
                 className={cn(
                   "h-8 w-14 justify-center rounded-full p-1",
                   reminderEnabled ? "bg-primary" : "bg-muted-foreground/30",
@@ -164,6 +243,16 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
                 />
               </Pressable>
             </View>
+
+            {noticeText !== null && (
+              <Text
+                role="status"
+                testID="reminder-notice"
+                className="-mt-1 mb-4 px-1 text-xs font-semibold text-muted-foreground"
+              >
+                {noticeText}
+              </Text>
+            )}
 
             {/* Time adjuster */}
             <View
@@ -238,6 +327,19 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
                 })}
               </View>
             </View>
+
+            {remindersSupported && reminderEnabled && (
+              <Button
+                variant="outline"
+                testID="reminder-test"
+                className="mb-3 h-12 w-full"
+                disabled={busy}
+                onPress={() => void sendTest()}
+              >
+                <Icon as={Send} size={16} className="text-foreground" />
+                <Text>{t("settings.learning.reminderTest")}</Text>
+              </Button>
+            )}
 
             <Button className="h-12 w-full" onPress={requestClose}>
               <Text>{t("followUp.done")}</Text>

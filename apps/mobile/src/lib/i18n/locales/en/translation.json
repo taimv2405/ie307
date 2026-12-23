@@ -205,6 +205,22 @@
     "title": "Readings",
     "untitled": "Untitled"
   },
+  "reminders": {
+    "channelName": "Study reminders",
+    "due": {
+      "title_one": "{{count}} card is waiting for review",
+      "title_other": "{{count}} cards are waiting for review",
+      "body": "Review: {{words}}"
+    },
+    "idle": {
+      "title": "Time to study",
+      "body": "What are you up to today? Learn a few phrases for it."
+    },
+    "test": {
+      "title": "Study reminders are on",
+      "body": "Tap to open your review."
+    }
+  },
   "review": {
     "close": "Close review",
     "empty": {
@@ -263,6 +279,11 @@
       "levelTitle": "Target level",
       "reminderOff": "Off",
       "reminderOn": "Daily at {{time}}",
+      "reminderPhoneOnly": "Reminders arrive only in the phone app.",
+      "reminderBlocked": "Notifications are blocked. Allow them for this app in your phone settings.",
+      "reminderTest": "Send a test in 5 seconds",
+      "reminderTestSent": "A test reminder arrives in 5 seconds. Tap it to open your review.",
+      "reminderTestFailed": "The test could not be sent. Try again.",
       "reminderTimeLabel": "Reminder time",
       "reminderTitle": "Study reminder",
       "sectionTitle": "Learning",

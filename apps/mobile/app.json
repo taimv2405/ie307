@@ -51,6 +51,13 @@
           "supportsRTL": false
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#208AEF"
+        }
+      ],
       "expo-sqlite"
     ],
     "experiments": {

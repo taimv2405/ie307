@@ -205,6 +205,22 @@
     "title": "Bài đọc",
     "untitled": "Không có tiêu đề"
   },
+  "reminders": {
+    "channelName": "Nhắc học",
+    "due": {
+      "title_one": "{{count}} thẻ đang chờ ôn",
+      "title_other": "{{count}} thẻ đang chờ ôn",
+      "body": "Ôn lại: {{words}}"
+    },
+    "idle": {
+      "title": "Đến giờ học rồi",
+      "body": "Hôm nay bạn làm gì? Học vài câu cho việc đó nhé."
+    },
+    "test": {
+      "title": "Nhắc học đã bật",
+      "body": "Chạm để mở phần ôn tập."
+    }
+  },
   "review": {
     "close": "Đóng phiên ôn",
     "empty": {
@@ -263,6 +279,11 @@
       "levelTitle": "Trình độ",
       "reminderOff": "Đang tắt",
       "reminderOn": "Nhắc lúc {{time}} mỗi ngày",
+      "reminderPhoneOnly": "Thông báo nhắc học chỉ đến trên app điện thoại.",
+      "reminderBlocked": "Thông báo đang bị chặn. Hãy cho phép app gửi thông báo trong Cài đặt của điện thoại.",
+      "reminderTest": "Gửi thử sau 5 giây",
+      "reminderTestSent": "Thông báo thử sẽ đến sau 5 giây. Chạm vào để mở phần ôn tập.",
+      "reminderTestFailed": "Không gửi thử được. Hãy thử lại.",
       "reminderTimeLabel": "Giờ nhắc",
       "reminderTitle": "Nhắc học",
       "sectionTitle": "Học tập",
