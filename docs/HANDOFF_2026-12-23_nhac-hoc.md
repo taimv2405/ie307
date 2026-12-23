@@ -49,15 +49,28 @@ Nút Nhắc học trong Cài đặt giờ đã có tác dụng. Bật lên thì 
 
 ## Đã kiểm tra
 
-- 73 test app (11 test mới), typecheck, lint và prettier đều qua.
-- Thử trên web: đăng nhập, Hôm nay, gói Coffee, Ôn tập, Nhặt, Tình huống, Cài đặt, bật và tắt Nhắc học. Không còn lỗi hay cảnh báo trong console.
-- **Chưa thử:** thông báo thật trên Android và iOS.
+- 82 test app (20 test mới), typecheck, lint và prettier đều qua.
+- Thử trên web: đăng nhập, Hôm nay, gói Coffee, Ôn tập, Nhặt, Tình huống, Cài đặt, bật và tắt Nhắc học, cuộn hai bánh xe giờ và phút vòng qua 00. Không còn lỗi hay cảnh báo trong console.
+- Thử trên emulator Android (Pixel 9, Android 17), ngày 23/12:
+  - Bật nhắc: có 7 lịch báo đúng giờ đã chọn, mỗi ngày một cái.
+  - Gửi thử: thông báo tới sau khoảng 5 giây. Chạm vào thì mở màn Ôn tập, cả khi app đang mở, đang chạy nền hay đã bị tắt hẳn.
+  - Nhắc thật: đặt giờ nhắc cách hiện tại 4 phút thì thông báo tới, trễ 2 phút rưỡi. Ngày không có thẻ đến hạn, thông báo ghi "Time to study" và chạm vào thì mở tab Hôm nay.
+  - Đổi giờ: lịch cũ bị huỷ hết, 7 lịch mới theo giờ mới.
+  - Tắt nhắc: không còn lịch nào.
+- **Chưa thử:**
+  - Máy Android thật và iOS.
+  - Nội dung thông báo khi có thẻ đến hạn (số thẻ và tối đa 3 từ); phần này mới có unit test.
+  - Đăng xuất thì huỷ lịch.
+  - Người dùng từ chối quyền thông báo.
 
 ## Hạn chế đã biết
 
 - **Chỉ tính thẻ của ngôn ngữ đang học.** Đang học tiếng Anh thì thẻ tiếng Nhật không được nhắc.
 - **Lịch chỉ có 7 ngày.** Không mở app quá 7 ngày thì hết nhắc, mở lại app là lịch được đặt tiếp.
-- **Android có thể nhắc trễ vài phút**, vì app không xin quyền báo thức chính xác.
+- **Android có thể nhắc trễ tới 1 tiếng.** App không xin quyền báo thức chính xác, nên Android coi lịch nhắc là báo thức không chính xác và được giao muộn hơn giờ đã đặt. Lịch đặt trước càng lâu thì khoảng trễ cho phép càng dài, tối đa 1 tiếng: nhắc lúc 08:00 có thể tới bất kỳ lúc nào từ 08:00 đến 09:00.
+  - Xem khoảng trễ của từng lịch bằng `adb shell dumpsys alarm`, dòng `origWhen=… window=+1h0m0s0ms` của gói `io.github.taimv2405.ie307`.
+  - Muốn nhắc đúng giờ thì phải xin quyền báo thức chính xác. Android 14 trở lên mặc định không cấp quyền này, và Google Play chỉ cho app báo thức hoặc lịch dùng nó. Chưa xem `expo-notifications` của SDK 58 có hỗ trợ không.
+- **Bánh xe chọn giờ trên Android:** một lần vuốt chậm xuống đúng 1 hàng thì bánh xe bật về chỗ cũ. Vuốt nhanh hoặc dài hơn thì bình thường. Mới thấy một lần, bằng thao tác giả lập qua adb.
 - **Icon thông báo** dùng `android-icon-monochrome.png`, hiện vẫn là icon mặc định của Expo. Đổi icon app thì đổi cả file này.
 - **Kênh Android đã tạo thì không đổi được mức ưu tiên.** Muốn đổi phải đặt id kênh mới.
 - **Mục tiêu mỗi ngày** vẫn chưa giới hạn số thẻ, nên số thẻ trong thông báo có thể lớn hơn mục tiêu.
@@ -76,6 +89,6 @@ Nút Nhắc học trong Cài đặt giờ đã có tác dụng. Bật lên thì 
 
 ## Việc tiếp theo, theo thứ tự đề xuất
 
-1. Thử trên Android thật: bật nhắc, gửi thử, chạm thông báo, đổi giờ, tắt nhắc, đăng xuất. Thử thêm iOS nếu có máy.
+1. Thử trên máy Android thật và iOS, cùng các phần chưa thử ở trên: nội dung thông báo khi có thẻ đến hạn, đăng xuất, từ chối quyền.
 2. Cho **mục tiêu mỗi ngày** giới hạn số thẻ, rồi ghi đúng số đó trong thông báo.
 3. Thêm nút **ôn ngay trên thông báo**, trả lời mà không cần mở app.
