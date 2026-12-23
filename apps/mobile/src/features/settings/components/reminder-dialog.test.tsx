@@ -27,6 +27,7 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 jest.mock("@/lib/reminders", () => ({
+  minutesUntilReminder: () => 90,
   remindersSupported: true,
   hasReminderPermission: jest.fn(),
   requestReminderPermission: jest.fn(),
@@ -36,11 +37,12 @@ jest.mock("@/lib/reminders", () => ({
 jest.mock("lucide-react-native", () => ({
   Bell: () => null,
   BellRing: () => null,
-  Clock: () => null,
-  Minus: () => null,
-  Plus: () => null,
   Send: () => null,
   X: () => null,
+}));
+// The wheels scroll with Reanimated, which the mock above leaves out.
+jest.mock("./reminder-time-picker", () => ({
+  ReminderTimePicker: () => null,
 }));
 
 const request = jest.mocked(requestReminderPermission);

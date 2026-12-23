@@ -100,13 +100,13 @@ export const useLearningPreferencesStore = createPersistedStore({
     setReminderEnabled(reminderEnabled: boolean) {
       set({ reminderEnabled });
     },
-    stepReminderMinutes(delta: number) {
-      const next = (((get().reminderMinutes + delta) % 1440) + 1440) % 1440;
-      set({ reminderMinutes: next });
+    setReminderHour(hour: number) {
+      const minute = get().reminderMinutes % 60;
+      set({ reminderMinutes: (((hour % 24) + 24) % 24) * 60 + minute });
     },
-    setReminderMinutes(reminderMinutes: number) {
-      const next = ((reminderMinutes % 1440) + 1440) % 1440;
-      set({ reminderMinutes: next });
+    setReminderMinute(minute: number) {
+      const hour = Math.floor(get().reminderMinutes / 60);
+      set({ reminderMinutes: hour * 60 + (((minute % 60) + 60) % 60) });
     },
     setTtsSpeed(ttsSpeed: TtsSpeed) {
       set({ ttsSpeed });

@@ -3,6 +3,7 @@ import i18n from "@/lib/i18n";
 import {
   describeReminder,
   isReminderUrl,
+  minutesUntilReminder,
   planReminders,
   REMINDER_DAYS,
 } from "./plan";
@@ -112,5 +113,25 @@ describe("isReminderUrl", () => {
     expect(isReminderUrl("/")).toBe(true);
     expect(isReminderUrl("/settings")).toBe(false);
     expect(isReminderUrl(undefined)).toBe(false);
+  });
+});
+
+describe("minutesUntilReminder", () => {
+  it("counts to a time later today", () => {
+    expect(minutesUntilReminder(new Date(2026, 11, 23, 18, 30), EVENING)).toBe(
+      90,
+    );
+  });
+
+  it("rounds a part minute up", () => {
+    expect(
+      minutesUntilReminder(new Date(2026, 11, 23, 19, 52, 30), EVENING),
+    ).toBe(8);
+  });
+
+  it("counts to tomorrow once the time has passed", () => {
+    expect(
+      minutesUntilReminder(new Date(2026, 11, 23, 20, 0, 1), EVENING),
+    ).toBe(24 * 60);
   });
 });

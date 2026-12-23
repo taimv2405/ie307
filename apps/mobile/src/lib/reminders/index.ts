@@ -13,6 +13,8 @@ import {
 } from "./notifications";
 import { describeReminder, planReminders } from "./plan";
 
+export { minutesUntilReminder } from "./plan";
+
 export {
   hasReminderPermission,
   remindersSupported,

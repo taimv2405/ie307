@@ -102,3 +102,9 @@ export function describeReminder(
     body: t("reminders.due.body", { words: words.join(", ") }),
   };
 }
+
+/** Whole minutes, rounded up, until the next reminder at `minutes` past midnight. */
+export function minutesUntilReminder(now: Date, minutes: number) {
+  const [next] = planReminders({ now, minutes, cards: [], days: 1 });
+  return next ? Math.ceil((next.at.getTime() - now.getTime()) / 60_000) : 0;
+}

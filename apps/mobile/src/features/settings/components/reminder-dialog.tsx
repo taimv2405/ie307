@@ -1,12 +1,4 @@
-import {
-  Bell,
-  BellRing,
-  Clock,
-  Minus,
-  Plus,
-  Send,
-  X,
-} from "lucide-react-native";
+import { Bell, BellRing, Send, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
@@ -24,11 +16,14 @@ import { logger } from "@/lib/logger";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import {
   hasReminderPermission,
+  minutesUntilReminder,
   remindersSupported,
   requestReminderPermission,
   sendTestReminder,
 } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
+
+import { ReminderTimePicker } from "./reminder-time-picker";
 
 const POP_IN = cubicBezier(0.3, 1.45, 0.5, 1);
 const DROP_OUT = cubicBezier(0.5, 0, 0.75, 0);
@@ -45,12 +40,6 @@ const disappear = {
 const fadeIn = { from: { opacity: 0 }, to: { opacity: 1 } };
 const fadeOut = { from: { opacity: 1 }, to: { opacity: 0 } };
 
-const REMINDER_PRESETS = [
-  { label: "08:00", minutes: 8 * 60 },
-  { label: "20:00", minutes: 20 * 60 },
-  { label: "21:30", minutes: 21 * 60 + 30 },
-] as const;
-
 type ReminderDialogProps = {
   onClose: () => void;
 };
@@ -59,12 +48,19 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
   const { t } = useTranslation();
   const ms = useMotionMs();
   const { reminderEnabled, reminderMinutes } = useLearningPreferences();
-  const { setReminderEnabled, stepReminderMinutes, setReminderMinutes } =
-    useLearningPreferencesActions();
+  const { setReminderEnabled } = useLearningPreferencesActions();
   const [closing, setClosing] = useState(false);
 
   const closeMs = ms(CLOSE_MS);
   const formattedTime = formatReminderTime(reminderMinutes);
+
+  // Keeps "next one in" right while the dialog stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const untilNext = minutesUntilReminder(now, reminderMinutes);
 
   useEffect(() => {
     if (!closing) return;
@@ -211,11 +207,24 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
 
             {/* Enable / Disable switch */}
             <View className="mb-4 flex-row items-center justify-between rounded-2xl bg-muted/60 px-4 py-3">
-              <Text className="text-sm font-bold text-foreground">
-                {reminderEnabled
-                  ? t("settings.learning.reminderOn", { time: formattedTime })
-                  : t("settings.learning.reminderOff")}
-              </Text>
+              <View className="flex-1 pr-3">
+                <Text className="text-sm font-bold text-foreground">
+                  {reminderEnabled
+                    ? t("settings.learning.reminderOn", { time: formattedTime })
+                    : t("settings.learning.reminderOff")}
+                </Text>
+                {reminderEnabled && (
+                  <Text
+                    testID="reminder-next"
+                    className="mt-0.5 text-[12.5px] font-bold text-muted-foreground"
+                  >
+                    {t("settings.learning.reminderNext", {
+                      hours: Math.floor(untilNext / 60),
+                      minutes: untilNext % 60,
+                    })}
+                  </Text>
+                )}
+              </View>
               <Pressable
                 role="switch"
                 aria-checked={reminderEnabled}
@@ -254,79 +263,7 @@ export function ReminderDialog({ onClose }: ReminderDialogProps) {
               </Text>
             )}
 
-            {/* Time adjuster */}
-            <View
-              className={cn(
-                "mb-5 gap-3 rounded-2xl border border-outline bg-muted/40 p-3.5",
-                !reminderEnabled && "opacity-50",
-              )}
-              pointerEvents={reminderEnabled ? "auto" : "none"}
-            >
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center gap-2">
-                  <Icon
-                    as={Clock}
-                    size={15}
-                    className="text-muted-foreground"
-                  />
-                  <Text className="text-xs font-bold text-muted-foreground">
-                    {t("settings.learning.reminderTimeLabel")}
-                  </Text>
-                </View>
-
-                <View className="flex-row items-center gap-2">
-                  <Pressable
-                    role="button"
-                    aria-label="-15m"
-                    hitSlop={6}
-                    onPress={() => stepReminderMinutes(-15)}
-                    className="h-9 w-9 items-center justify-center rounded-xl bg-card active:opacity-75"
-                  >
-                    <Icon as={Minus} size={15} className="text-foreground" />
-                  </Pressable>
-                  <Text className="min-w-[58px] text-center text-lg font-extrabold">
-                    {formattedTime}
-                  </Text>
-                  <Pressable
-                    role="button"
-                    aria-label="+15m"
-                    hitSlop={6}
-                    onPress={() => stepReminderMinutes(15)}
-                    className="h-9 w-9 items-center justify-center rounded-xl bg-card active:opacity-75"
-                  >
-                    <Icon as={Plus} size={15} className="text-foreground" />
-                  </Pressable>
-                </View>
-              </View>
-
-              <View className="flex-row gap-2">
-                {REMINDER_PRESETS.map((preset) => {
-                  const selected = preset.minutes === reminderMinutes;
-                  return (
-                    <Pressable
-                      key={preset.label}
-                      role="button"
-                      onPress={() => setReminderMinutes(preset.minutes)}
-                      className={cn(
-                        "flex-1 items-center rounded-xl py-2 active:opacity-75",
-                        selected ? "bg-primary-container" : "bg-card",
-                      )}
-                    >
-                      <Text
-                        className={cn(
-                          "text-xs font-extrabold",
-                          selected
-                            ? "text-primary-container-foreground"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {preset.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
+            <ReminderTimePicker disabled={!reminderEnabled} />
 
             {remindersSupported && reminderEnabled && (
               <Button

@@ -15,14 +15,15 @@ Nút Nhắc học trong Cài đặt giờ đã có tác dụng. Bật lên thì 
 
 ## Đã làm
 
-| Phần            | Nội dung                                                        |
-| --------------- | --------------------------------------------------------------- |
-| Lịch nhắc       | Đặt sẵn 7 lần nhắc cho 7 ngày tới, mỗi lần một nội dung riêng   |
-| Nội dung        | Số thẻ đến hạn và tối đa 3 từ. Ngày không có thẻ thì nhắc chung |
-| Chạm mở app     | Có thẻ thì mở Ôn tập, không có thì mở Hôm nay                   |
-| Xin quyền       | Chỉ hỏi khi người học bật nhắc. Bị từ chối thì công tắc tắt lại |
-| Gửi thử         | Nút gửi một thông báo sau 5 giây để thử nhanh                   |
-| Tiếng Anh, Việt | Nội dung thông báo theo ngôn ngữ của app                        |
+| Phần            | Nội dung                                                                   |
+| --------------- | -------------------------------------------------------------------------- |
+| Lịch nhắc       | Đặt sẵn 7 lần nhắc cho 7 ngày tới, mỗi lần một nội dung riêng              |
+| Nội dung        | Số thẻ đến hạn và tối đa 3 từ. Ngày không có thẻ thì nhắc chung            |
+| Chạm mở app     | Có thẻ thì mở Ôn tập, không có thì mở Hôm nay                              |
+| Xin quyền       | Chỉ hỏi khi người học bật nhắc. Bị từ chối thì công tắc tắt lại            |
+| Chọn giờ        | Hai bánh xe giờ và phút cuộn vòng như báo thức iPhone, chọn được từng phút |
+| Gửi thử         | Nút gửi một thông báo sau 5 giây để thử nhanh                              |
+| Tiếng Anh, Việt | Nội dung thông báo theo ngôn ngữ của app                                   |
 
 ## Cách hoạt động
 
@@ -35,15 +36,16 @@ Nút Nhắc học trong Cài đặt giờ đã có tác dụng. Bật lên thì 
 
 ### File chính
 
-| Việc cần sửa                          | File                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| Chọn ngày, giờ và nội dung nhắc       | `apps/mobile/src/lib/reminders/plan.ts`                                      |
-| Gọi `expo-notifications`              | `apps/mobile/src/lib/reminders/notifications.ts`                             |
-| Bản rỗng cho web                      | `apps/mobile/src/lib/reminders/notifications.web.ts`                         |
-| Khi nào đặt lại lịch, mở màn khi chạm | `apps/mobile/src/lib/reminders/index.ts`                                     |
-| Hộp Nhắc học trong Cài đặt            | `apps/mobile/src/features/settings/components/reminder-dialog.tsx`           |
-| Chữ trong thông báo                   | khối `reminders` trong `apps/mobile/src/lib/i18n/locales/*/translation.json` |
-| Icon và màu thông báo Android         | plugin `expo-notifications` trong `apps/mobile/app.json`                     |
+| Việc cần sửa                          | File                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Chọn ngày, giờ và nội dung nhắc       | `apps/mobile/src/lib/reminders/plan.ts`                                                                |
+| Gọi `expo-notifications`              | `apps/mobile/src/lib/reminders/notifications.ts`                                                       |
+| Bản rỗng cho web                      | `apps/mobile/src/lib/reminders/notifications.web.ts`                                                   |
+| Khi nào đặt lại lịch, mở màn khi chạm | `apps/mobile/src/lib/reminders/index.ts`                                                               |
+| Hộp Nhắc học trong Cài đặt            | `apps/mobile/src/features/settings/components/reminder-dialog.tsx`                                     |
+| Bánh xe chọn giờ                      | `apps/mobile/src/components/wheel-picker.tsx`, `features/settings/components/reminder-time-picker.tsx` |
+| Chữ trong thông báo                   | khối `reminders` trong `apps/mobile/src/lib/i18n/locales/*/translation.json`                           |
+| Icon và màu thông báo Android         | plugin `expo-notifications` trong `apps/mobile/app.json`                                               |
 
 ## Đã kiểm tra
 
