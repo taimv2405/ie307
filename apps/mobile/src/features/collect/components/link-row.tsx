@@ -8,19 +8,27 @@ type LinkRowProps = {
   icon: LucideIcon;
   title: string;
   subtitle: string;
+  testID?: string;
   onPress?: () => void;
 };
 
-export function LinkRow({ icon, title, subtitle, onPress }: LinkRowProps) {
+export function LinkRow({
+  icon,
+  title,
+  subtitle,
+  testID,
+  onPress,
+}: LinkRowProps) {
   return (
     <Pressable
       role="button"
       aria-label={`${title}, ${subtitle}`}
+      testID={testID}
       className="flex-row items-center gap-4 rounded-3xl border-2 border-outline bg-card px-5 py-4 active:opacity-80"
       onPress={onPress}
     >
       <TextClassContext.Provider value="text-card-foreground">
-        <View className="h-12 w-12 items-center justify-center rounded-full border-2 border-outline bg-primary-container">
+        <View className="h-12 w-12 items-center justify-center rounded-full bg-primary-container">
           <Icon
             as={icon}
             size={22}
@@ -28,10 +36,10 @@ export function LinkRow({ icon, title, subtitle, onPress }: LinkRowProps) {
           />
         </View>
         <View className="flex-1 gap-0.5">
-          <Text className="text-xl font-extrabold">{title}</Text>
+          <Text className="text-lg font-extrabold">{title}</Text>
           <Text className="text-sm text-muted-foreground">{subtitle}</Text>
         </View>
-        <Icon as={ChevronRight} size={22} />
+        <Icon as={ChevronRight} size={22} className="text-muted-foreground" />
       </TextClassContext.Provider>
     </Pressable>
   );
