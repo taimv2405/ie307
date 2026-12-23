@@ -4,10 +4,12 @@
 
 Nút Nhắc học trong Cài đặt giờ đã có tác dụng. Bật lên thì app xin quyền thông báo, rồi mỗi ngày gửi một thông báo đúng giờ đã chọn, kèm số thẻ đến hạn và vài từ cần ôn. Chạm vào thông báo sẽ mở màn Ôn tập. Đã chạy test và thử trên web, **chưa thử trên điện thoại thật**.
 
+> **Báo nhóm trước khi gộp.** Sau khi gộp, ai còn dùng bản app dev cũ sẽ **gặp lỗi ngay khi mở app**, kể cả khi không dùng Nhắc học. Lý do: app tải `expo-notifications` lúc vừa khởi động, mà bản cũ chưa có phần code gốc của gói này. Nên hẹn cả nhóm build lại một lần ngay sau khi gộp.
+
 ## Chạy thử sau khi kéo nhánh về
 
 1. `pnpm install`.
-2. **Build lại app trên điện thoại**, vì nhánh này thêm gói native `expo-notifications`. App cũ đang cài sẽ báo thiếu module. Cách build xem mục 5 của `MUSTREAD.md`, ví dụ `pnpm exec expo run:android --device` trong `apps/mobile`.
+2. **Build lại app trên điện thoại**, vì nhánh này thêm gói native `expo-notifications`. Bản app cũ đang cài sẽ báo lỗi thiếu module native ngay khi mở. Cách build xem mục 5 của `MUSTREAD.md`, ví dụ `pnpm exec expo run:android --device` trong `apps/mobile`.
 3. Đăng nhập, vào **Cài đặt**, bấm chuông cạnh chữ **Học tập**, bật Nhắc học rồi bấm **Cho phép**.
 4. Bấm **Gửi thử sau 5 giây**, thoát ra màn hình chính của máy. Thông báo đến thì chạm vào, app phải mở màn Ôn tập.
 
@@ -61,7 +63,7 @@ Nút Nhắc học trong Cài đặt giờ đã có tác dụng. Bật lên thì 
 ## Cần nhóm quyết định
 
 1. **Đổi `pnpm-lock.yaml`:** thêm `expo-notifications@~58.1.12` kéo theo 4 gói nhỏ, không đổi bản của gói nào đang có. `MUSTREAD.md` yêu cầu thống nhất trước khi đổi lockfile.
-2. **Build lại app chung:** ai đang dùng APK của nhóm cần bản build mới có `expo-notifications`.
+2. **Build lại app chung:** ai đang dùng APK của nhóm cần bản build mới có `expo-notifications`, nếu không thì mở app là lỗi. Nên chốt ai build và gửi APK trước khi gộp.
 3. **Ngày không có thẻ đến hạn** có nên nhắc không? Hiện vẫn nhắc "Đến giờ học rồi" và mở tab Hôm nay.
 
 ## Ghi chú khi chạy trên máy
