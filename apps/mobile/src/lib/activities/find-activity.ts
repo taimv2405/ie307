@@ -1,11 +1,21 @@
 import { ACTIVITY_IDS, type ActivityId } from "./types";
 
 // Written without accents, like the text they are compared with. Words that
-// turn ambiguous that way ("đồ án" and "đồ ăn") are left out.
+// turn ambiguous that way ("đồ án" and "đồ ăn") are left out, and so are those
+// that fit many activities ("đi làm tóc", "hát karaoke với bạn bè").
 const KEYWORDS: Record<ActivityId, string[]> = {
   coffee: ["ca phe", "cafe", "cf", "tra sua", "coffee", "bubble tea"],
   movie: ["xem phim", "phim", "rap chieu", "movie", "cinema", "film"],
-  drinks: ["di nhau", "nhau", "uong bia", "ruou", "bar", "pub", "beer"],
+  drinks: [
+    "di nhau",
+    "nhau",
+    "uong bia",
+    "ruou",
+    "bar",
+    "pub",
+    "beer",
+    "drinks",
+  ],
   eatOut: [
     "di an",
     "an sang",
@@ -21,16 +31,14 @@ const KEYWORDS: Record<ActivityId, string[]> = {
     "eat out",
   ],
   groceries: ["sieu thi", "di cho", "tap hoa", "supermarket", "groceries"],
-  hangout: ["gap ban", "di choi", "ban be", "tu tap", "hang out", "friends"],
+  hangout: ["gap ban", "di choi voi ban", "tu tap", "hang out", "meet friends"],
   teamwork: [
     "hop nhom",
     "di hop",
     "hoc nhom",
     "thuyet trinh",
-    "di lam",
     "meeting",
     "group work",
-    "work",
   ],
   travel: [
     "du lich",
@@ -43,7 +51,7 @@ const KEYWORDS: Record<ActivityId, string[]> = {
     "trip",
     "airport",
   ],
-  gym: ["gym", "tap ta", "chay bo", "the thao", "yoga", "workout", "run"],
+  gym: ["gym", "tap ta", "chay bo", "the thao", "yoga", "workout", "running"],
   gaming: ["choi game", "game", "lien quan", "gaming", "video games"],
 };
 

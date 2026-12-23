@@ -1,3 +1,4 @@
+import { REVIEW_RATINGS, type ReviewRating } from "@ie307/contracts";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -6,12 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
-import {
-  countOutcomes,
-  REVIEW_RATINGS,
-  type ReviewRating,
-  type ReviewSession,
-} from "../review-session";
+import { countOutcomes, type ReviewSession } from "../review-session";
 
 const TILE_CLASSES: Record<ReviewRating, { tile: string; text: string }> = {
   forgot: { tile: "bg-destructive-container", text: "text-destructive" },

@@ -1,6 +1,7 @@
 {
   "activities": {
     "coffee": "Cà phê",
+    "custom": "Việc của bạn",
     "drinks": "Đi nhậu",
     "eatOut": "Đi ăn",
     "gaming": "Chơi game",
@@ -122,54 +123,27 @@
       "learning": "Đang học",
       "new": "Mới"
     },
-    "title": "Thẻ của tôi"
+    "title": "Thẻ của tôi",
+    "none": {
+      "title": "Chưa có thẻ nào",
+      "body": "Chọn một việc ở tab Hôm nay, các câu trong gói sẽ thành thẻ để ôn."
+    }
   },
   "collect": {
-    "dueReview": {
-      "caption_one": "thẻ chờ bạn ôn",
-      "caption_other": "thẻ chờ bạn ôn",
-      "doneBody": "Nhặt thêm từ mới hoặc nghỉ ngơi nhé.",
-      "doneTitle": "Hôm nay ôn xong rồi!",
-      "label_one": "{{count}} thẻ đang chờ bạn ôn",
-      "label_other": "{{count}} thẻ đang chờ bạn ôn",
-      "start": "Ôn ngay"
-    },
-    "greeting": {
-      "afternoon": "Chào buổi chiều",
-      "evening": "Chào buổi tối",
-      "morning": "Chào buổi sáng"
-    },
     "import": "Nhập",
     "manageCards": {
       "count_one": "{{count}} thẻ",
       "count_other": "{{count}} thẻ",
       "title": "Quản lý thẻ"
     },
-    "openAccount": "Mở tài khoản",
     "readings": {
-      "count_one": "{{count}} bài",
-      "count_other": "{{count}} bài",
+      "subtitle": "Đọc và nghe từng câu",
       "title": "Bài đọc"
     },
     "recent": {
-      "seeAll": "Xem tất cả",
-      "title": "Mới nhặt gần đây"
+      "title": "Mới thêm gần đây"
     },
-    "streak": {
-      "doneToday": "Hôm nay đã ôn, giỏi lắm!",
-      "keepGoing": "Ôn hôm nay để giữ chuỗi nhé",
-      "title_one": "Chuỗi {{count}} ngày",
-      "title_other": "Chuỗi {{count}} ngày",
-      "weekdays": {
-        "fri": "T6",
-        "mon": "T2",
-        "sat": "T7",
-        "sun": "CN",
-        "thu": "T5",
-        "tue": "T3",
-        "wed": "T4"
-      }
-    }
+    "title": "Nhặt"
   },
   "common": {
     "comingSoon": "Tính năng này sắp có nhé!"
@@ -189,10 +163,10 @@
   "nav": {
     "collect": "Nhặt",
     "settings": "Cài đặt",
-    "situations": "Tình huống"
+    "situations": "Tình huống",
+    "today": "Hôm nay"
   },
   "pack": {
-    "collected": "Từ bạn đã nhặt",
     "grammar": "Mẫu câu",
     "markUsed": "Đánh dấu đã dùng",
     "notFound": {
@@ -207,13 +181,6 @@
     "title_other": "Mang theo {{count}} câu này",
     "used": "Đã dùng ngoài đời",
     "usedAll": "Dùng hết cả gói rồi, giỏi quá!"
-  },
-  "partOfSpeech": {
-    "adjective": "tính từ",
-    "idiom": "thành ngữ",
-    "noun": "danh từ",
-    "phrasal_verb": "cụm động từ",
-    "verb": "động từ"
   },
   "readings": {
     "empty": {
@@ -241,10 +208,10 @@
   "review": {
     "close": "Đóng phiên ôn",
     "empty": {
-      "body": "Nhặt thêm từ mới rồi quay lại nhé.",
+      "body": "Chọn một việc ở tab Hôm nay để có thêm thẻ nhé.",
       "title": "Chưa có thẻ nào cần ôn"
     },
-    "from": "Từ bài: {{title}}",
+    "from": "Từ gói: {{title}}",
     "play": "Nghe phát âm",
     "progress": "Đã xong {{done}} trên {{total}} thẻ",
     "ratings": {
@@ -274,6 +241,13 @@
       "light": "Sáng",
       "title": "Giao diện"
     },
+    "preferences": "Tuỳ chỉnh",
+    "signOutDialog": {
+      "body": "Lần sau bạn cần đăng nhập lại. Các gói từ đã chọn vẫn được giữ trên máy này.",
+      "cancel": "Ở lại",
+      "title": "Đăng xuất khỏi app?"
+    },
+    "title": "Cài đặt",
     "learning": {
       "cardsUnit": "{{count}} thẻ",
       "dailyGoalTitle": "Mục tiêu mỗi ngày",
@@ -311,7 +285,6 @@
       "updated": "Đã cập nhật mật khẩu thành công!",
       "useGmailOtp": "Quên mật khẩu? Gửi mã qua Gmail"
     },
-    "preferences": "Tuỳ chỉnh",
     "profile": {
       "apply": "Áp dụng",
       "cancel": "Huỷ",
@@ -324,11 +297,6 @@
       "saved": "Đã cập nhật hồ sơ!",
       "saveFailed": "Không thể cập nhật hồ sơ. Vui lòng thử lại."
     },
-    "signOutDialog": {
-      "body": "Lần sau bạn cần đăng nhập lại. Các gói từ đã chọn vẫn được giữ trên máy này.",
-      "cancel": "Ở lại",
-      "title": "Đăng xuất khỏi app?"
-    },
     "theme": {
       "comingSoon": "Chủ đề màu này sẽ sớm được bổ sung!",
       "options": {
@@ -338,8 +306,7 @@
         "violet": "Tím lavender (Sắp có)"
       },
       "title": "Theme"
-    },
-    "title": "Cài đặt"
+    }
   },
   "situations": {
     "speakingDescription": "Luyện nói và nhận phản hồi phát âm",
@@ -423,14 +390,63 @@
   },
   "today": {
     "addAnother": "Thêm việc khác",
+    "create": {
+      "failed": "Chưa soạn được câu cho việc này. Thử lại sau, hoặc chọn một việc gần giống bên dưới nhé.",
+      "notActivity": "Mình chưa hiểu việc này. Bạn ghi rõ hơn nhé, ví dụ “đi cắt tóc”.",
+      "pending": "Đang soạn câu cho bạn, chờ khoảng 10 giây nhé…",
+      "tooMany": "Bạn vừa thêm nhiều việc rồi. Nghỉ một lát, hoặc chọn một việc bên dưới nhé."
+    },
+    "greeting": {
+      "afternoon": "Chào buổi chiều",
+      "evening": "Chào buổi tối",
+      "morning": "Chào buổi sáng"
+    },
     "inputLabel": "Gõ việc bạn sẽ làm hôm nay",
     "inputPlaceholder": "Tối nay đi nhậu với bạn…",
-    "noMatch": "Chưa có gói cho việc này. Phần AI tự soạn sắp có, bạn chọn tạm một việc gần giống nhé.",
+    "openAccount": "Mở tài khoản",
     "planProgress": "Đã dùng {{used}}/{{total}} câu",
+    "review": {
+      "done": "Hết thẻ cần ôn hôm nay. Nghỉ ngơi hoặc chọn thêm một việc nhé.",
+      "start_one": "Ôn {{count}} thẻ",
+      "start_other": "Ôn {{count}} thẻ",
+      "none": "Chọn một việc ở trên, các câu trong gói sẽ thành thẻ để ôn."
+    },
+    "streak": {
+      "doneToday": "Hôm nay đã ôn, giỏi lắm!",
+      "keepGoing": "Ôn hôm nay để giữ chuỗi nhé",
+      "title_one": "Chuỗi {{count}} ngày",
+      "title_other": "Chuỗi {{count}} ngày",
+      "unit_one": "ngày liên tiếp",
+      "unit_other": "ngày liên tiếp",
+      "weekdays": {
+        "fri": "T6",
+        "mon": "T2",
+        "sat": "T7",
+        "sun": "CN",
+        "thu": "T5",
+        "tue": "T3",
+        "wed": "T4"
+      },
+      "start": "Ôn thẻ đầu tiên để bắt đầu chuỗi nhé"
+    },
     "submit": "Tìm gói từ",
     "subtitle": "Chọn một việc, mang theo vài câu để dùng thật.",
     "title": "Hôm nay bạn làm gì?",
     "usedCount_one": "{{count}} câu đã dùng ngoài đời",
     "usedCount_other": "{{count}} câu đã dùng ngoài đời"
+  },
+  "sync": {
+    "error": {
+      "title": "Chưa tải được dữ liệu",
+      "body": "Kiểm tra mạng rồi thử lại nhé.",
+      "retry": "Thử lại"
+    },
+    "unsent": "Đang mất kết nối. Những gì bạn vừa làm vẫn được giữ trên máy và sẽ tự lưu khi có mạng."
+  },
+  "speech": {
+    "noVoice": {
+      "title": "Máy chưa đọc được {{language}}",
+      "body": "Bạn cài thêm giọng đọc trong phần cài đặt của máy nhé."
+    }
   }
 }

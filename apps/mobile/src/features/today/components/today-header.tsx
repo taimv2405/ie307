@@ -12,7 +12,7 @@ function getDayPart(hour: number) {
   return "evening";
 }
 
-export function CollectHeader() {
+export function TodayHeader() {
   const { t } = useTranslation();
   const user = useAuthUser();
   const name = user?.name ?? "";
@@ -21,7 +21,7 @@ export function CollectHeader() {
     <View className="flex-row items-center gap-4">
       <View className="flex-1">
         <Text className="text-muted-foreground">
-          {t(`collect.greeting.${getDayPart(new Date().getHours())}`)}
+          {t(`today.greeting.${getDayPart(new Date().getHours())}`)}
         </Text>
         <Text role="heading" className="text-2xl font-extrabold">
           {name}
@@ -29,7 +29,7 @@ export function CollectHeader() {
       </View>
       <Pressable
         role="button"
-        aria-label={t("collect.openAccount")}
+        aria-label={t("today.openAccount")}
         className="active:opacity-80"
         onPress={() => router.navigate("/settings")}
       >

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
+  useActivities,
   useFollowUp,
   useToggleUsedPhrase,
   useUsedPhraseIds,
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 export function FollowUpCard() {
   const { t } = useTranslation();
   const followUp = useFollowUp();
+  const { getTitle } = useActivities();
   const usedPhraseIds = useUsedPhraseIds();
   const toggleUsed = useToggleUsedPhrase();
 
@@ -26,9 +28,7 @@ export function FollowUpCard() {
   const day = t(
     followUp.isYesterday ? "followUp.yesterday" : "followUp.lastTime",
   );
-  const activities = followUp.activityIds
-    .map((activityId) => t(`activities.${activityId}`))
-    .join(", ");
+  const activities = followUp.activityIds.map(getTitle).join(", ");
 
   return (
     <View

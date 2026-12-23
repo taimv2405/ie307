@@ -1,160 +1,127 @@
-import { useSyncExternalStore } from "react";
-import { AppState } from "react-native";
-import { z } from "zod";
+import { useTranslation } from "react-i18next";
 
-import { useLearningCards } from "@/lib/learning";
-import { useLearningLanguage } from "@/lib/learning/learning-language";
-import { LEARNING_LANGUAGES } from "@/lib/learning/types";
-import { createPersistedStore } from "@/lib/persisted-store";
+import { useActivityPhrases, useToday, useTodayDispatch } from "@/lib/today";
+import { getNextDay, getTodayKey, useTodayKey } from "@/lib/today/dates";
 
+import { isReadyMade } from "./activity-id";
 import { buildPack } from "./build-pack";
-import {
-  addPlan,
-  closePastPlans,
-  getPlansOn,
-  getPlansToFollowUp,
-  isPreviousDay,
-  removePlan,
-  toDateKey,
-} from "./day-plans";
-import { getActivityPhrases, getPhrasesByIds } from "./phrases";
-import { ACTIVITY_IDS, type ActivityId, type DayPlan } from "./types";
+import { getPlansToFollowUp } from "./follow-up";
+import type { ActivityPhrase, AnyActivityId } from "./types";
 
-const dayPlanSchema = z.object({
-  date: z.string(),
-  language: z.enum(LEARNING_LANGUAGES),
-  activityId: z.enum(ACTIVITY_IDS),
-  phraseIds: z.array(z.string()),
-  followedUp: z.boolean(),
-});
+export { useCreateActivity } from "@/lib/today";
 
-const useDayPlanStore = createPersistedStore({
-  name: "dayPlans",
-  version: 1,
-  schema: z.object({
-    plans: z.array(dayPlanSchema),
-    usedPhraseIds: z.array(z.string()),
-  }),
-  initialState: {
-    plans: [] as DayPlan[],
-    usedPhraseIds: [] as string[],
-  },
-  actions: (set, get) => ({
-    setPlans(update: (plans: DayPlan[]) => DayPlan[]) {
-      set({ plans: update(get().plans) });
-    },
-    toggleUsed(phraseId: string) {
-      const { usedPhraseIds } = get();
-      set({
-        usedPhraseIds: usedPhraseIds.includes(phraseId)
-          ? usedPhraseIds.filter((id) => id !== phraseId)
-          : [...usedPhraseIds, phraseId],
-      });
-    },
-  }),
-});
-
-const getToday = () => toDateKey(new Date());
-
-function subscribeToAppState(onChange: () => void) {
-  const subscription = AppState.addEventListener("change", onChange);
-  return () => subscription.remove();
+function getPhrasesByIds(phrases: ActivityPhrase[], ids: readonly string[]) {
+  return ids.flatMap((id) => phrases.find((phrase) => phrase.id === id) ?? []);
 }
 
-/** Moves on when the app comes back to the front after midnight. */
-function useToday() {
-  return useSyncExternalStore(subscribeToAppState, getToday, getToday);
+/** Names and pictures, and what the learner typed before, newest first. */
+export function useActivities() {
+  const { t } = useTranslation();
+  const { activities } = useToday();
+
+  function find(id: AnyActivityId) {
+    return activities.find((activity) => activity.id === id);
+  }
+
+  return {
+    customIds: activities.map((activity) => activity.id),
+    getTitle: (id: AnyActivityId) =>
+      isReadyMade(id)
+        ? t(`activities.${id}`)
+        : (find(id)?.title ?? t("activities.custom")),
+    getEmoji: (id: AnyActivityId) => find(id)?.emoji ?? "✨",
+  };
 }
 
 export function useTodayPlans() {
-  const plans = useDayPlanStore((state) => state.plans);
-  return getPlansOn(plans, useToday(), useLearningLanguage());
+  const { plans } = useToday();
+  const today = useTodayKey();
+  return plans.filter((plan) => plan.date === today);
 }
 
 export function useUsedPhraseIds() {
-  return useDayPlanStore((state) => state.usedPhraseIds);
-}
-
-/** How many phrases of the current language were used outside the app. */
-export function useUsedPhraseCount() {
-  const prefix = `${useLearningLanguage()}:`;
-  return useUsedPhraseIds().filter((id) => id.startsWith(prefix)).length;
+  return useToday().usedPhraseIds;
 }
 
 export function useToggleUsedPhrase() {
-  return useDayPlanStore((state) => state.actions.toggleUsed);
+  const dispatch = useTodayDispatch();
+  const usedPhraseIds = useUsedPhraseIds();
+
+  return (phraseId: string) =>
+    dispatch({
+      type: "setUsed",
+      phraseId,
+      used: !usedPhraseIds.includes(phraseId),
+      date: getTodayKey(),
+    });
+}
+
+function useNewPack() {
+  const { cards, usedPhraseIds } = useToday();
+  const savedPhrases = useActivityPhrases();
+
+  return (activityId: AnyActivityId, phrases = savedPhrases) =>
+    buildPack(
+      phrases.filter((phrase) => phrase.activityId === activityId),
+      {
+        learningPhraseIds: new Set(cards.map((card) => card.phraseId)),
+        usedPhraseIds: new Set(usedPhraseIds),
+      },
+    );
 }
 
 /** The phrases for an activity: today's saved pack, or a fresh one. */
-export function useActivityPack(activityId: ActivityId) {
-  const language = useLearningLanguage();
-  const cards = useLearningCards();
-  const usedPhraseIds = useUsedPhraseIds();
+export function useActivityPack(activityId: AnyActivityId) {
+  const phrases = useActivityPhrases();
+  const getNewPack = useNewPack();
   const plan = useTodayPlans().find((item) => item.activityId === activityId);
-  const collectedHeadwords = new Set(cards.map((card) => card.headword));
 
   return {
     isPlanned: plan !== undefined,
-    collectedHeadwords,
     phrases: plan
-      ? getPhrasesByIds(plan.phraseIds)
-      : buildPack(getActivityPhrases(language, activityId), {
-          collectedHeadwords,
-          usedPhraseIds: new Set(usedPhraseIds),
-        }),
+      ? getPhrasesByIds(phrases, plan.phraseIds)
+      : getNewPack(activityId),
   };
 }
 
 export function useStartPlan() {
-  const language = useLearningLanguage();
-  const cards = useLearningCards();
-  const setPlans = useDayPlanStore((state) => state.actions.setPlans);
+  const dispatch = useTodayDispatch();
+  const getNewPack = useNewPack();
 
-  return (activityId: ActivityId) => {
-    const pack = buildPack(getActivityPhrases(language, activityId), {
-      collectedHeadwords: new Set(cards.map((card) => card.headword)),
-      usedPhraseIds: new Set(useDayPlanStore.getState().usedPhraseIds),
+  /** Phrases that were only just written have to be passed in. */
+  return (activityId: AnyActivityId, phrases?: ActivityPhrase[]) =>
+    dispatch({
+      type: "addPlan",
+      date: getTodayKey(),
+      activityId,
+      phraseIds: getNewPack(activityId, phrases).map((phrase) => phrase.id),
     });
-    setPlans((plans) =>
-      addPlan(plans, {
-        date: getToday(),
-        language,
-        activityId,
-        phraseIds: pack.map((phrase) => phrase.id),
-        followedUp: false,
-      }),
-    );
-  };
 }
 
 export function useRemoveTodayPlan() {
-  const language = useLearningLanguage();
-  const setPlans = useDayPlanStore((state) => state.actions.setPlans);
-
-  return (activityId: ActivityId) =>
-    setPlans((plans) =>
-      removePlan(plans, { date: getToday(), language, activityId }),
-    );
+  const dispatch = useTodayDispatch();
+  return (activityId: AnyActivityId) =>
+    dispatch({ type: "removePlan", date: getTodayKey(), activityId });
 }
 
 /** What to ask about from the last planned day, or null when nothing is open. */
 export function useFollowUp() {
-  const language = useLearningLanguage();
-  const today = useToday();
-  const plans = getPlansToFollowUp(
-    useDayPlanStore((state) => state.plans),
-    today,
-    language,
-  );
-  const setPlans = useDayPlanStore((state) => state.actions.setPlans);
+  const { plans } = useToday();
+  const today = useTodayKey();
+  const phrases = useActivityPhrases();
+  const dispatch = useTodayDispatch();
+  const open = getPlansToFollowUp(plans, today);
 
-  if (plans.length === 0) {
+  if (open.length === 0) {
     return null;
   }
   return {
-    isYesterday: isPreviousDay(plans[0].date, today),
-    activityIds: plans.map((plan) => plan.activityId),
-    phrases: getPhrasesByIds(plans.flatMap((plan) => plan.phraseIds)),
-    close: () => setPlans((items) => closePastPlans(items, today, language)),
+    isYesterday: getNextDay(open[0].date) === today,
+    activityIds: open.map((plan) => plan.activityId),
+    phrases: getPhrasesByIds(
+      phrases,
+      open.flatMap((plan) => plan.phraseIds),
+    ),
+    close: () => dispatch({ type: "closePlans", before: today }),
   };
 }

@@ -1,13 +1,17 @@
-import { MOCK_CARDS } from "@/lib/learning/mock-data";
+import type { ReviewRating } from "@ie307/contracts";
+
+import { createTestCard } from "@/lib/learning/test-card";
 
 import {
   countOutcomes,
   createReviewSession,
   reviewReducer,
-  type ReviewRating,
 } from "./review-session";
 
-const cards = MOCK_CARDS.en.slice(0, 2);
+const cards = [
+  createTestCard({ headword: "refill" }),
+  createTestCard({ headword: "to go" }),
+];
 
 function rateAll(ratings: ReviewRating[]) {
   return ratings.reduce(

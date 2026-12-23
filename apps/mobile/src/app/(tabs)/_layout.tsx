@@ -1,15 +1,20 @@
 import { Tabs } from "expo-router/js-tabs";
-import { BookOpen, MapPin, Settings } from "lucide-react-native";
+import { BookOpen, CalendarCheck, MapPin, Settings } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  renderTabButton,
-  renderTabLabel,
-  tabIcon,
+  TAB_BAR_MIN_HEIGHT,
+  TabBarNotch,
+  TabButton,
 } from "@/features/navigation/tab-bar";
 
-const TAB_BAR_MIN_HEIGHT = 80;
+const TABS = [
+  { route: "index", key: "today", icon: CalendarCheck },
+  { route: "collect", key: "collect", icon: BookOpen },
+  { route: "situations", key: "situations", icon: MapPin },
+  { route: "settings", key: "settings", icon: Settings },
+] as const;
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -20,39 +25,30 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarLabelPosition: "below-icon",
-        tabBarLabel: renderTabLabel,
-        tabBarButton: renderTabButton,
-        tabBarIconStyle: { width: 64, height: 32 },
         tabBarStyle: {
           height: "auto",
           minHeight: TAB_BAR_MIN_HEIGHT + bottom,
+          borderTopWidth: 0,
+          elevation: 0,
         },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t("nav.collect"),
-          tabBarButtonTestID: "tab-collect",
-          tabBarIcon: tabIcon(BookOpen),
-        }}
-      />
-      <Tabs.Screen
-        name="situations"
-        options={{
-          title: t("nav.situations"),
-          tabBarButtonTestID: "tab-situations",
-          tabBarIcon: tabIcon(MapPin),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: t("nav.settings"),
-          tabBarButtonTestID: "tab-settings",
-          tabBarIcon: tabIcon(Settings),
-        }}
-      />
+      {TABS.map(({ route, key, icon }, index) => (
+        <Tabs.Screen
+          key={route}
+          name={route}
+          options={{
+            title: t(`nav.${key}`),
+            tabBarButtonTestID: `tab-${key}`,
+            tabBarBackground: () => (
+              <TabBarNotch index={index} count={TABS.length} />
+            ),
+            tabBarButton: ({ children: _children, ...props }) => (
+              <TabButton {...props} icon={icon} label={t(`nav.${key}`)} />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

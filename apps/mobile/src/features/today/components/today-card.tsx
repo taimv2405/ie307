@@ -10,29 +10,30 @@ import { Text } from "@/components/ui/text";
 import {
   useStartPlan,
   useTodayPlans,
-  useUsedPhraseCount,
   useUsedPhraseIds,
 } from "@/lib/activities";
-import type { ActivityId } from "@/lib/activities/types";
+import type { ActivityPhrase, AnyActivityId } from "@/lib/activities/types";
+import { useLearningLanguage } from "@/lib/learning/learning-language";
 
 import { ActivityPicker } from "./activity-picker";
 import { PlanRow } from "./plan-row";
 
-function openPack(activity: ActivityId) {
+function openPack(activity: AnyActivityId) {
   router.push({ pathname: "/pack/[activity]", params: { activity } });
 }
 
 export function TodayCard() {
   const { t } = useTranslation();
+  const language = useLearningLanguage();
   const plans = useTodayPlans();
   const usedPhraseIds = useUsedPhraseIds();
-  const usedCount = useUsedPhraseCount();
+  const usedCount = usedPhraseIds.length;
   const startPlan = useStartPlan();
   const [isAdding, setIsAdding] = useState(false);
   const showPicker = plans.length === 0 || isAdding;
 
-  function handlePick(activityId: ActivityId) {
-    startPlan(activityId);
+  function handlePick(activityId: AnyActivityId, phrases?: ActivityPhrase[]) {
+    startPlan(activityId, phrases);
     setIsAdding(false);
     openPack(activityId);
   }
@@ -77,7 +78,8 @@ export function TodayCard() {
         </View>
       )}
       {showPicker ? (
-        <ActivityPicker onPick={handlePick} />
+        // Phrases still being written belong to the language they were asked in.
+        <ActivityPicker key={language} onPick={handlePick} />
       ) : (
         <Pressable
           role="button"

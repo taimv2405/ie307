@@ -1,25 +1,25 @@
-import { router } from "expo-router";
-import { FileText, Layers } from "lucide-react-native";
+import { router, useScrollToTop } from "expo-router";
+import { FileText } from "lucide-react-native";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView } from "react-native";
+import { ScrollView, type ScrollViewInstance, View } from "react-native";
 import { toast } from "sonner-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { TodayGate } from "@/components/today-gate";
+import { Text } from "@/components/ui/text";
+import { useLearningLanguage } from "@/lib/learning/learning-language";
 
-import { CollectHeader } from "./components/collect-header";
-import { DueReviewCard } from "./components/due-review-card";
-import { FollowUpCard } from "./components/follow-up-card";
 import { ImportFab } from "./components/import-fab";
-import { LanguageSwitch } from "./components/language-switch";
 import { LinkRow } from "./components/link-row";
 import { RecentWords } from "./components/recent-words";
-import { StreakCard } from "./components/streak-card";
-import { TodayCard } from "./components/today-card";
-import { useCollectStats } from "./use-collect-stats";
+import { WordMeter } from "./components/word-meter";
 
 export function CollectScreen() {
   const { t } = useTranslation();
-  const { dueCount, totalCards, readingCount } = useCollectStats();
+  const language = useLearningLanguage();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef);
 
   // The import screen lives on another branch for now.
   function showComingSoon() {
@@ -29,32 +29,28 @@ export function CollectScreen() {
   return (
     <ScreenContainer edges={["top", "left", "right"]}>
       <ScrollView
-        keyboardShouldPersistTaps="handled"
+        ref={scrollRef}
         contentContainerClassName="w-full max-w-xl gap-4 self-center px-4 pb-28 pt-4"
       >
-        <CollectHeader />
-        <LanguageSwitch />
-        <FollowUpCard />
-        <TodayCard />
-        <DueReviewCard
-          dueCount={dueCount}
-          onReview={() => router.push("/review")}
-        />
-        <StreakCard />
-        <LinkRow
-          icon={Layers}
-          title={t("collect.manageCards.title")}
-          subtitle={t("collect.manageCards.count", { count: totalCards })}
-          testID="open-cards"
-          onPress={() => router.push("/cards")}
-        />
-        <LinkRow
-          icon={FileText}
-          title={t("collect.readings.title")}
-          subtitle={t("collect.readings.count", { count: readingCount })}
-          onPress={() => router.push("/readings")}
-        />
-        <RecentWords />
+        <View>
+          <Text role="heading" className="text-3xl font-extrabold">
+            {t("collect.title")}
+          </Text>
+          <Text className="text-muted-foreground">
+            {t(`learningLanguage.${language}`)}
+          </Text>
+        </View>
+        <TodayGate>
+          <WordMeter />
+          <LinkRow
+            icon={FileText}
+            title={t("collect.readings.title")}
+            subtitle={t("collect.readings.subtitle")}
+            testID="open-readings"
+            onPress={() => router.push("/readings")}
+          />
+          <RecentWords />
+        </TodayGate>
       </ScrollView>
       <ImportFab onPress={showComingSoon} />
     </ScreenContainer>

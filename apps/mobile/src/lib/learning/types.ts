@@ -1,33 +1,28 @@
-export const LEARNING_LANGUAGES = ["en", "ja"] as const;
-export type LearningLanguage = (typeof LEARNING_LANGUAGES)[number];
+import type { AnyActivityId, CardStatus, TextSpan } from "@ie307/contracts";
 
-export const CARD_STATUSES = ["new", "learning", "known"] as const;
-export type CardStatus = (typeof CARD_STATUSES)[number];
-
-export type PartOfSpeech =
-  "noun" | "verb" | "adjective" | "phrasal_verb" | "idiom";
-
-/** Half-open [start, end) character range, like `sense_annotation_spans`. */
-export type TextSpan = {
-  start: number;
-  end: number;
-};
+export {
+  CARD_STATUSES,
+  type CardStatus,
+  LEARNING_LANGUAGES,
+  type LearningLanguage,
+  type TextSpan,
+} from "@ie307/contracts";
 
 export type CardContext = {
   text: string;
   translation: string;
   spans: TextSpan[];
-  readingTitle: string;
+  activityId: AnyActivityId;
 };
 
 export type LearningCard = {
   id: string;
   headword: string;
-  /** IPA for English, kana for Japanese. */
-  pronunciation: string;
-  partOfSpeech: PartOfSpeech;
+  /** IPA for English. Kana for Japanese, or null when it is all kana. */
+  pronunciation: string | null;
   translation: string;
   status: CardStatus;
-  isDue: boolean;
+  /** Local calendar day, YYYY-MM-DD. */
+  dueOn: string;
   context: CardContext;
 };

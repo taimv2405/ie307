@@ -1,13 +1,12 @@
-import type { LearningCard } from "@/lib/learning/types";
+import type { ReviewRating } from "@ie307/contracts";
 
-export const REVIEW_RATINGS = ["forgot", "hard", "good"] as const;
-export type ReviewRating = (typeof REVIEW_RATINGS)[number];
+import type { LearningCard } from "@/lib/learning/types";
 
 export type ReviewSession = {
   queue: LearningCard[];
   total: number;
   revealed: boolean;
-  /** First rating of each card, used for the summary. */
+  /** First rating of each card, the one that decides when it comes back. */
   outcomes: Record<string, ReviewRating>;
 };
 

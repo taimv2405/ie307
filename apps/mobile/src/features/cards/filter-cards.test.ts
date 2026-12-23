@@ -1,28 +1,39 @@
-import { MOCK_CARDS } from "@/lib/learning/mock-data";
+import { createTestCard } from "@/lib/learning/test-card";
 
 import { filterCards } from "./filter-cards";
 
+const ticket = createTestCard({
+  headword: "切符",
+  pronunciation: "きっぷ",
+  translation: "vé",
+  status: "learning",
+});
+const exit = createTestCard({
+  headword: "出口",
+  pronunciation: "でぐち",
+  translation: "lối ra",
+  status: "known",
+});
+const counter = createTestCard({
+  headword: "カウンター",
+  pronunciation: null,
+  translation: "quầy",
+});
+const cards = [ticket, exit, counter];
+
 describe("filterCards", () => {
   test("returns every card by default", () => {
-    expect(filterCards(MOCK_CARDS.en, "all", "")).toEqual(MOCK_CARDS.en);
+    expect(filterCards(cards, "all", "")).toEqual(cards);
   });
 
   test("filters by status", () => {
-    const known = filterCards(MOCK_CARDS.ja, "known", "");
-
-    expect(known.map((card) => card.headword)).toEqual([
-      "出口",
-      "辛い",
-      "予約",
-    ]);
+    expect(filterCards(cards, "known", "")).toEqual([exit]);
   });
 
   test("searches the word, its reading and its meaning", () => {
-    const search = (query: string) =>
-      filterCards(MOCK_CARDS.ja, "all", query).map((card) => card.headword);
-
-    expect(search("切符")).toEqual(["切符"]);
-    expect(search("きっぷ")).toEqual(["切符"]);
-    expect(search(" LỐI RA ")).toEqual(["出口"]);
+    expect(filterCards(cards, "all", "切符")).toEqual([ticket]);
+    expect(filterCards(cards, "all", "きっぷ")).toEqual([ticket]);
+    expect(filterCards(cards, "all", " LỐI RA ")).toEqual([exit]);
+    expect(filterCards(cards, "all", "カウンター")).toEqual([counter]);
   });
 });
