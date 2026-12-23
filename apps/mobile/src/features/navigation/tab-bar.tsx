@@ -36,8 +36,8 @@ export const renderTabLabel: TabsScreenOptions["tabBarLabel"] = ({
 }) => (
   <Text
     className={cn(
-      "mt-1 text-center text-xs font-medium",
-      focused ? "text-foreground" : "text-muted-foreground",
+      "mt-1 text-center text-xs font-bold",
+      focused ? "text-primary" : "text-muted-foreground",
     )}
   >
     {children}

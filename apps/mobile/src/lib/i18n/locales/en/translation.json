@@ -1,4 +1,16 @@
 {
+  "activities": {
+    "coffee": "Coffee",
+    "drinks": "Drinks",
+    "eatOut": "Eat out",
+    "gaming": "Gaming",
+    "groceries": "Groceries",
+    "gym": "Gym",
+    "hangout": "Friends",
+    "movie": "Movie",
+    "teamwork": "Group work",
+    "travel": "Travel"
+  },
   "auth": {
     "actions": {
       "continueToApp": "Continue to app",
@@ -97,13 +109,35 @@
     "welcomeIn": "Welcome in, {{name}}",
     "welcomeStatus": "Signed in · {{role}}"
   },
+  "cards": {
+    "all": "All",
+    "clearSearch": "Clear search",
+    "empty": {
+      "body": "Try another word or filter.",
+      "title": "No cards found"
+    },
+    "search": "Search word, reading or meaning",
+    "status": {
+      "known": "Known",
+      "learning": "Learning",
+      "new": "New"
+    },
+    "title": "My cards"
+  },
   "collect": {
     "dueReview": {
-      "caption_one": "card waiting for review",
-      "caption_other": "cards waiting for review",
+      "caption_one": "card to review",
+      "caption_other": "cards to review",
+      "doneBody": "Collect new words or take a break.",
+      "doneTitle": "All done for today!",
       "label_one": "{{count}} card waiting for review",
       "label_other": "{{count}} cards waiting for review",
       "start": "Review now"
+    },
+    "greeting": {
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "morning": "Good morning"
     },
     "import": "Import",
     "manageCards": {
@@ -111,16 +145,75 @@
       "count_other": "{{count}} cards",
       "title": "Manage cards"
     },
+    "openAccount": "Open account",
     "readings": {
       "count_one": "{{count}} text",
       "count_other": "{{count}} texts",
       "title": "Readings"
+    },
+    "recent": {
+      "seeAll": "See all",
+      "title": "Recently collected"
+    },
+    "streak": {
+      "doneToday": "You reviewed today, nice work!",
+      "keepGoing": "Review today to keep it going",
+      "title_one": "{{count}}-day streak",
+      "title_other": "{{count}}-day streak",
+      "weekdays": {
+        "fri": "Fri",
+        "mon": "Mon",
+        "sat": "Sat",
+        "sun": "Sun",
+        "thu": "Thu",
+        "tue": "Tue",
+        "wed": "Wed"
+      }
     }
+  },
+  "common": {
+    "comingSoon": "This is coming soon!"
+  },
+  "followUp": {
+    "done": "Done",
+    "hint": "Tap the ones you used. None is fine too.",
+    "lastTime": "Last time",
+    "title": "Which of these did you use?",
+    "yesterday": "Yesterday"
+  },
+  "learningLanguage": {
+    "en": "English",
+    "ja": "Japanese",
+    "title": "Language you are learning"
   },
   "nav": {
     "collect": "Collect",
     "settings": "Settings",
     "situations": "Situations"
+  },
+  "pack": {
+    "collected": "You collected this",
+    "grammar": "Sentence pattern",
+    "markUsed": "Mark as used",
+    "notFound": {
+      "body": "Go back to the home screen and pick something else.",
+      "title": "This pack doesn’t exist"
+    },
+    "play": "Play pronunciation",
+    "ready": "Ready, let’s go!",
+    "remove": "Remove from today",
+    "subtitle": "Tap to mark a phrase once you use it.",
+    "title_one": "Take this phrase along",
+    "title_other": "Take these {{count}} phrases along",
+    "used": "Used in real life",
+    "usedAll": "You used the whole pack, amazing!"
+  },
+  "partOfSpeech": {
+    "adjective": "adjective",
+    "idiom": "idiom",
+    "noun": "noun",
+    "phrasal_verb": "phrasal verb",
+    "verb": "verb"
   },
   "readings": {
     "empty": {
@@ -145,6 +238,29 @@
     "title": "Readings",
     "untitled": "Untitled"
   },
+  "review": {
+    "close": "Close review",
+    "empty": {
+      "body": "Collect a few new words and come back.",
+      "title": "No cards to review"
+    },
+    "from": "From: {{title}}",
+    "play": "Play pronunciation",
+    "progress": "{{done}} of {{total}} cards done",
+    "ratings": {
+      "forgot": "Forgot",
+      "good": "Got it",
+      "hard": "Hard"
+    },
+    "reveal": "Show meaning",
+    "summary": {
+      "body": "Come back tomorrow to keep your streak.",
+      "finish": "Back to home",
+      "title_one": "{{count}} card reviewed!",
+      "title_other": "{{count}} cards reviewed!"
+    },
+    "tapHint": "Tap the card to see the meaning"
+  },
   "settings": {
     "account": {
       "accessTokenLine": "Access ({{ttl}}): {{token}}",
@@ -157,6 +273,7 @@
       "roleLabel": "Role: {{role}}",
       "roleSwitched": "Switched role to {{role}}",
       "rotationBadge": "Rotated {{count}}x",
+      "sessionDetails": "Session details",
       "signOut": "Sign out",
       "switchRole": "Switch role"
     },
@@ -168,7 +285,9 @@
       "light": "Light",
       "system": "System",
       "title": "Theme"
-    }
+    },
+    "preferences": "Preferences",
+    "title": "Settings"
   },
   "situations": {
     "speakingDescription": "Practice speaking and get pronunciation feedback",
@@ -249,5 +368,17 @@
     "stopTake": "Stop my recording playback",
     "stopping": "Finishing recording…",
     "title": "Speaking practice"
+  },
+  "today": {
+    "addAnother": "Add something else",
+    "inputLabel": "Type what you will do today",
+    "inputPlaceholder": "Drinks with friends tonight…",
+    "noMatch": "There is no pack for this yet. AI-made packs are coming soon, so pick something close for now.",
+    "planProgress": "{{used}}/{{total}} phrases used",
+    "submit": "Find a pack",
+    "subtitle": "Pick a plan and take a few phrases to use for real.",
+    "title": "What are you up to today?",
+    "usedCount_one": "{{count}} phrase used in real life",
+    "usedCount_other": "{{count}} phrases used in real life"
   }
 }

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   cn(
-    "group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none",
+    "group shrink-0 flex-row items-center justify-center gap-2 rounded-2xl shadow-none",
     Platform.select({
       web: "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive whitespace-nowrap outline-none transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     }),
@@ -15,7 +15,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: cn(
-          "bg-primary shadow-sm shadow-black/5 active:bg-primary/90",
+          "border-b-4 border-primary-edge bg-primary active:bg-primary/90",
           Platform.select({ web: "hover:bg-primary/90" }),
         ),
         destructive: cn(
@@ -49,14 +49,14 @@ const buttonVariants = cva(
           }),
         ),
         sm: cn(
-          "gap-1.5 rounded-md px-3",
+          "gap-1.5 px-3",
           Platform.select({
             web: "h-9 has-[>svg]:px-2.5 sm:h-8",
             native: "h-12",
           }),
         ),
         lg: cn(
-          "rounded-md px-6",
+          "px-6",
           Platform.select({
             web: "h-11 has-[>svg]:px-4 sm:h-10",
             native: "h-14",
@@ -77,7 +77,7 @@ const buttonVariants = cva(
 
 const buttonTextVariants = cva(
   cn(
-    "text-sm font-medium text-foreground",
+    "text-base font-bold text-foreground",
     Platform.select({ web: "pointer-events-none transition-colors" }),
   ),
   {

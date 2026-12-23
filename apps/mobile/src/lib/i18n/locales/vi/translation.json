@@ -1,4 +1,16 @@
 {
+  "activities": {
+    "coffee": "Cà phê",
+    "drinks": "Đi nhậu",
+    "eatOut": "Đi ăn",
+    "gaming": "Chơi game",
+    "groceries": "Siêu thị",
+    "gym": "Tập gym",
+    "hangout": "Gặp bạn",
+    "movie": "Xem phim",
+    "teamwork": "Họp nhóm",
+    "travel": "Đi xa"
+  },
   "auth": {
     "actions": {
       "continueToApp": "Vào ứng dụng",
@@ -97,13 +109,35 @@
     "welcomeIn": "Chào mừng, {{name}}",
     "welcomeStatus": "Đã đăng nhập · {{role}}"
   },
+  "cards": {
+    "all": "Tất cả",
+    "clearSearch": "Xoá tìm kiếm",
+    "empty": {
+      "body": "Thử từ khoá hoặc bộ lọc khác nhé.",
+      "title": "Không tìm thấy thẻ nào"
+    },
+    "search": "Tìm từ, cách đọc hoặc nghĩa",
+    "status": {
+      "known": "Đã thuộc",
+      "learning": "Đang học",
+      "new": "Mới"
+    },
+    "title": "Thẻ của tôi"
+  },
   "collect": {
     "dueReview": {
-      "caption_one": "thẻ đang chờ bạn ôn",
-      "caption_other": "thẻ đang chờ bạn ôn",
+      "caption_one": "thẻ chờ bạn ôn",
+      "caption_other": "thẻ chờ bạn ôn",
+      "doneBody": "Nhặt thêm từ mới hoặc nghỉ ngơi nhé.",
+      "doneTitle": "Hôm nay ôn xong rồi!",
       "label_one": "{{count}} thẻ đang chờ bạn ôn",
       "label_other": "{{count}} thẻ đang chờ bạn ôn",
       "start": "Ôn ngay"
+    },
+    "greeting": {
+      "afternoon": "Chào buổi chiều",
+      "evening": "Chào buổi tối",
+      "morning": "Chào buổi sáng"
     },
     "import": "Nhập",
     "manageCards": {
@@ -111,16 +145,75 @@
       "count_other": "{{count}} thẻ",
       "title": "Quản lý thẻ"
     },
+    "openAccount": "Mở tài khoản",
     "readings": {
       "count_one": "{{count}} bài",
       "count_other": "{{count}} bài",
       "title": "Bài đọc"
+    },
+    "recent": {
+      "seeAll": "Xem tất cả",
+      "title": "Mới nhặt gần đây"
+    },
+    "streak": {
+      "doneToday": "Hôm nay đã ôn, giỏi lắm!",
+      "keepGoing": "Ôn hôm nay để giữ chuỗi nhé",
+      "title_one": "Chuỗi {{count}} ngày",
+      "title_other": "Chuỗi {{count}} ngày",
+      "weekdays": {
+        "fri": "T6",
+        "mon": "T2",
+        "sat": "T7",
+        "sun": "CN",
+        "thu": "T5",
+        "tue": "T3",
+        "wed": "T4"
+      }
     }
+  },
+  "common": {
+    "comingSoon": "Tính năng này sắp có nhé!"
+  },
+  "followUp": {
+    "done": "Xong",
+    "hint": "Chạm vào câu đã dùng. Chưa dùng câu nào cũng không sao.",
+    "lastTime": "Lần trước",
+    "title": "Câu nào bạn đã dùng được?",
+    "yesterday": "Hôm qua"
+  },
+  "learningLanguage": {
+    "en": "Tiếng Anh",
+    "ja": "Tiếng Nhật",
+    "title": "Ngôn ngữ đang học"
   },
   "nav": {
     "collect": "Nhặt",
     "settings": "Cài đặt",
     "situations": "Tình huống"
+  },
+  "pack": {
+    "collected": "Từ bạn đã nhặt",
+    "grammar": "Mẫu câu",
+    "markUsed": "Đánh dấu đã dùng",
+    "notFound": {
+      "body": "Quay lại trang chính và chọn một việc khác nhé.",
+      "title": "Không có gói này"
+    },
+    "play": "Nghe phát âm",
+    "ready": "Sẵn sàng, đi thôi!",
+    "remove": "Bỏ khỏi hôm nay",
+    "subtitle": "Dùng được câu nào thì chạm đánh dấu câu đó.",
+    "title_one": "Mang theo {{count}} câu này",
+    "title_other": "Mang theo {{count}} câu này",
+    "used": "Đã dùng ngoài đời",
+    "usedAll": "Dùng hết cả gói rồi, giỏi quá!"
+  },
+  "partOfSpeech": {
+    "adjective": "tính từ",
+    "idiom": "thành ngữ",
+    "noun": "danh từ",
+    "phrasal_verb": "cụm động từ",
+    "verb": "động từ"
   },
   "readings": {
     "empty": {
@@ -145,6 +238,29 @@
     "title": "Bài đọc",
     "untitled": "Không có tiêu đề"
   },
+  "review": {
+    "close": "Đóng phiên ôn",
+    "empty": {
+      "body": "Nhặt thêm từ mới rồi quay lại nhé.",
+      "title": "Chưa có thẻ nào cần ôn"
+    },
+    "from": "Từ bài: {{title}}",
+    "play": "Nghe phát âm",
+    "progress": "Đã xong {{done}} trên {{total}} thẻ",
+    "ratings": {
+      "forgot": "Chưa nhớ",
+      "good": "Nhớ rồi",
+      "hard": "Hơi khó"
+    },
+    "reveal": "Xem nghĩa",
+    "summary": {
+      "body": "Mai quay lại để giữ chuỗi nhé.",
+      "finish": "Về trang chủ",
+      "title_one": "Ôn xong {{count}} thẻ!",
+      "title_other": "Ôn xong {{count}} thẻ!"
+    },
+    "tapHint": "Chạm vào thẻ để xem nghĩa"
+  },
   "settings": {
     "account": {
       "accessTokenLine": "Access ({{ttl}}): {{token}}",
@@ -157,6 +273,7 @@
       "roleLabel": "Vai trò: {{role}}",
       "roleSwitched": "Đã đổi vai trò sang {{role}}",
       "rotationBadge": "Đã xoay {{count}} lần",
+      "sessionDetails": "Chi tiết phiên đăng nhập",
       "signOut": "Đăng xuất",
       "switchRole": "Đổi quyền"
     },
@@ -168,7 +285,9 @@
       "light": "Sáng",
       "system": "Hệ thống",
       "title": "Giao diện"
-    }
+    },
+    "preferences": "Tuỳ chỉnh",
+    "title": "Cài đặt"
   },
   "situations": {
     "speakingDescription": "Luyện nói và nhận phản hồi phát âm",
@@ -249,5 +368,17 @@
     "stopTake": "Dừng nghe bản ghi",
     "stopping": "Đang hoàn tất bản ghi…",
     "title": "Luyện nói"
+  },
+  "today": {
+    "addAnother": "Thêm việc khác",
+    "inputLabel": "Gõ việc bạn sẽ làm hôm nay",
+    "inputPlaceholder": "Tối nay đi nhậu với bạn…",
+    "noMatch": "Chưa có gói cho việc này. Phần AI tự soạn sắp có, bạn chọn tạm một việc gần giống nhé.",
+    "planProgress": "Đã dùng {{used}}/{{total}} câu",
+    "submit": "Tìm gói từ",
+    "subtitle": "Chọn một việc, mang theo vài câu để dùng thật.",
+    "title": "Hôm nay bạn làm gì?",
+    "usedCount_one": "{{count}} câu đã dùng ngoài đời",
+    "usedCount_other": "{{count}} câu đã dùng ngoài đời"
   }
 }

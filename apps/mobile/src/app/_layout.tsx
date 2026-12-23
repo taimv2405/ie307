@@ -3,12 +3,16 @@ import "@/lib/i18n";
 
 import { PortalHost } from "@rn-primitives/portal";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { NavigationBar } from "expo-navigation-bar";
 import { Stack } from "expo-router";
 import { ThemeProvider } from "expo-router/react-navigation";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
 import { useColorScheme } from "nativewind";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -17,39 +21,72 @@ import { useIsAuthenticated } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
 import { NAV_THEME } from "@/lib/theme";
 import { initColorScheme } from "@/lib/theme/color-scheme";
+import { APP_FONT_FAMILY, APP_FONTS } from "@/lib/theme/fonts";
 
 export { ErrorBoundary } from "expo-router";
 
 WebBrowser.maybeCompleteAuthSession();
 initColorScheme();
+void SplashScreen.preventAutoHideAsync();
 
 // The Android header title defaults to AppCompat's 20dp (14dp in landscape),
 // which ignores the system font size. An explicit fontSize is applied in sp,
 // so the title scales with the user's font setting.
-const STACK_SCREEN_OPTIONS = Platform.select({
-  android: { headerTitleStyle: { fontSize: 20 } },
-  default: {},
-});
+const STACK_SCREEN_OPTIONS = {
+  headerShadowVisible: false,
+  headerTitleStyle: {
+    fontFamily: APP_FONT_FAMILY,
+    fontWeight: "800",
+    ...Platform.select({ android: { fontSize: 20 } }),
+  },
+} as const;
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
+  const navTheme = NAV_THEME[colorScheme ?? "light"];
   const isAuthenticated = useIsAuthenticated();
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
+  // A failed font load falls back to the system font instead of blocking.
+  const isReady = fontsLoaded || fontError !== null;
   const systemBarStyle = isAuthenticated
     ? colorScheme === "dark"
       ? "light"
       : "dark"
     : "dark";
 
+  useEffect(() => {
+    if (isReady) {
+      SplashScreen.hide();
+    }
+  }, [isReady]);
+
+  if (!isReady) {
+    return null;
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView>
-        <ThemeProvider value={NAV_THEME[colorScheme ?? "light"]}>
+        <ThemeProvider value={navTheme}>
           <StatusBar style={systemBarStyle} />
           <NavigationBar style={systemBarStyle} />
-          <Stack screenOptions={STACK_SCREEN_OPTIONS}>
+          <Stack
+            screenOptions={{
+              ...STACK_SCREEN_OPTIONS,
+              headerStyle: { backgroundColor: navTheme.colors.background },
+            }}
+          >
             <Stack.Screen name="auth/google" options={{ headerShown: false }} />
             <Stack.Protected guard={isAuthenticated}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="(tabs)"
+                // The title labels the back button of the screens above the tabs.
+                options={{ headerShown: false, title: t("nav.collect") }}
+              />
+              <Stack.Screen name="cards" />
+              <Stack.Screen name="pack/[activity]" />
+              <Stack.Screen name="review" options={{ headerShown: false }} />
             </Stack.Protected>
             <Stack.Protected guard={!isAuthenticated}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
