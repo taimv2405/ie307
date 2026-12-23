@@ -24,6 +24,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { toast } from "sonner-native";
 import { z } from "zod";
 
+import { usePressed } from "@/hooks/use-pressed";
 import {
   requestPasswordReset,
   resetPasswordWithCode,
@@ -58,6 +59,9 @@ export function ForgotPasswordCard({
 }: ForgotPasswordCardProps) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
+  const backPress = usePressed();
+  const sendPress = usePressed();
+  const savePress = usePressed();
 
   const [step, setStep] = useState<ResetStep>("email");
   const [email, setEmail] = useState(initialEmail);
@@ -285,10 +289,8 @@ export function ForgotPasswordCard({
           testID="reset-back-login"
           onPress={() => onBackToLogin(email.trim() || undefined)}
           hitSlop={8}
-          style={({ pressed }) => [
-            styles.backBtn,
-            pressed && styles.backBtnPressed,
-          ]}
+          {...backPress.pressHandlers}
+          style={[styles.backBtn, backPress.pressed && styles.backBtnPressed]}
         >
           <ArrowLeft size={16} color={LUCIAN_LIGHT.ink2} />
           <Text style={styles.backBtnText}>{t("auth.reset.backToLogin")}</Text>
@@ -395,9 +397,10 @@ export function ForgotPasswordCard({
             onPress={() => {
               void handleSendCode(false);
             }}
-            style={({ pressed }) => [
+            {...sendPress.pressHandlers}
+            style={[
               styles.primaryBtn,
-              pressed && !busy && styles.pressedScale,
+              sendPress.pressed && !busy && styles.pressedScale,
             ]}
           >
             {busy ? (
@@ -607,9 +610,10 @@ export function ForgotPasswordCard({
             onPress={() => {
               void handleResetPassword();
             }}
-            style={({ pressed }) => [
+            {...savePress.pressHandlers}
+            style={[
               styles.saveBtnOuter,
-              pressed && !busy && !done && styles.pressedScale,
+              savePress.pressed && !busy && !done && styles.pressedScale,
             ]}
           >
             <Animated.View style={[styles.saveBtnInner, saveBtnStyle]}>

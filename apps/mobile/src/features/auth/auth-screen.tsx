@@ -25,6 +25,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { toast } from "sonner-native";
 
+import { usePressed } from "@/hooks/use-pressed";
 import { useAuthActions, type AuthSessionInput } from "@/lib/auth";
 import { signInWithGoogleCredentials } from "@/lib/auth/auth-api";
 import {
@@ -52,6 +53,8 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   const { t, i18n } = useTranslation();
   const { setSession } = useAuthActions();
   const reducedMotion = useReducedMotion();
+  const langPress = usePressed();
+  const googlePress = usePressed();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [prefillEmail, setPrefillEmail] = useState("");
@@ -266,9 +269,10 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
               role="button"
               accessibilityLabel="Switch language"
               onPress={handleToggleLanguage}
-              style={({ pressed }) => [
+              {...langPress.pressHandlers}
+              style={[
                 styles.langBtn,
-                pressed && styles.langBtnPressed,
+                langPress.pressed && styles.langBtnPressed,
               ]}
             >
               <Globe size={14} color={LUCIAN_LIGHT.ink2} />
@@ -334,9 +338,10 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                 onPress={() => {
                   void handleGooglePress();
                 }}
-                style={({ pressed }) => [
+                {...googlePress.pressHandlers}
+                style={[
                   styles.googleBtn,
-                  pressed && styles.googleBtnPressed,
+                  googlePress.pressed && styles.googleBtnPressed,
                 ]}
               >
                 {googleLoading ? (

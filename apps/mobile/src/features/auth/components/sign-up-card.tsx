@@ -28,6 +28,7 @@ import Svg, { Path } from "react-native-svg";
 import { toast } from "sonner-native";
 import { z } from "zod";
 
+import { usePressed } from "@/hooks/use-pressed";
 import type { AuthSessionInput } from "@/lib/auth";
 import { registerAccount } from "@/lib/auth/auth-api";
 
@@ -223,6 +224,7 @@ export function SignUpCard({
 }: SignUpCardProps) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
+  const submitPress = usePressed();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -612,9 +614,10 @@ export function SignUpCard({
         onPress={() => {
           void handleSubmit();
         }}
-        style={({ pressed }) => [
+        {...submitPress.pressHandlers}
+        style={[
           styles.submitWrap,
-          pressed && !isDone && styles.pressedScale,
+          submitPress.pressed && !isDone && styles.pressedScale,
         ]}
       >
         <Animated.View style={[styles.submitBtn, submitBtnStyle]}>
