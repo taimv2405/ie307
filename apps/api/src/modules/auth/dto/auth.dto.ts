@@ -1,0 +1,53 @@
+import type { AuthUser } from "../../../common/types/auth.types.js";
+
+export interface RegisterDto {
+  email: string;
+  password: string;
+  name: string;
+}
+
+export interface LoginDto {
+  email: string;
+  password: string;
+}
+
+export interface GoogleLoginDto {
+  idToken?: string;
+  accessToken?: string;
+  code?: string;
+  codeVerifier?: string;
+  redirectUri?: string;
+}
+
+export interface RefreshTokenDto {
+  refreshToken: string;
+}
+
+export interface AuthResponseDto {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: number;
+  refreshTokenExpiresAt: number;
+  user: AuthUser;
+}
+
+export interface ForgotPasswordDto {
+  email: string;
+}
+
+export interface ForgotPasswordResponseDto {
+  sent: boolean;
+  expiresInMinutes: number;
+  delivery: "smtp";
+}
+
+export interface VerifyResetCodeDto {
+  email: string;
+  code: string;
+}
+
+export interface ResetPasswordDto {
+  email: string;
+  code: string;
+  newPassword: string;
+}

@@ -1,4 +1,102 @@
 {
+  "auth": {
+    "actions": {
+      "continueToApp": "Continue to app",
+      "forgotPassword": "Forgot password?",
+      "google": "Continue with Google",
+      "login": "Sign in",
+      "register": "Sign up",
+      "useAnotherAccount": "Use another account"
+    },
+    "capsLockOn": "Caps Lock is on",
+    "errors": {
+      "generic": "Authentication failed. Please try again.",
+      "googleFailed": "Google sign-in failed. Please try again.",
+      "googleNotConfigured": "Google Sign-In is not configured yet. Add EXPO_PUBLIC_GOOGLE_CLIENT_ID in apps/mobile/.env.",
+      "invalidEmail": "That doesn’t look like an email (e.g. user@gmail.com)",
+      "lockedOut": "Try again later or reset your password",
+      "nameShort": "Please enter your name (at least 2 characters)",
+      "passwordMismatch": "Passwords do not match",
+      "passwordShort": "Use at least 6 characters",
+      "termsRequired": "Please agree to the terms and privacy policy",
+      "wrongPassword_one": "Wrong password · {{count}} try left",
+      "wrongPassword_other": "Wrong password · {{count}} tries left"
+    },
+    "fields": {
+      "confirmPassword": "Confirm password",
+      "email": "Email",
+      "name": "Full name",
+      "password": "Password",
+      "role": "Account role",
+      "terms": "Terms"
+    },
+    "forgotPasswordHint": "Please reset your password or sign in with Google.",
+    "googleCallbackLoading": "Signing in with Google…",
+    "hidePassword": "Hide password",
+    "loginSubtitle": "Sign in to continue",
+    "loginTitle": "Welcome back",
+    "orContinueWith": "or continue with",
+    "placeholders": {
+      "confirmPassword": "Re-enter password",
+      "email": "user@gmail.com",
+      "name": "Nguyen Van A",
+      "password": "Enter password"
+    },
+    "providers": {
+      "email": "Email & Password",
+      "google": "Google Account"
+    },
+    "registerDone": "You’re in! Welcome",
+    "registerSubtitle": "Takes about a minute",
+    "registerTitle": "Sign up",
+    "reset": {
+      "backToLogin": "Back to sign in",
+      "changeEmail": "Use another Gmail",
+      "codeLabel": "6-digit verification code",
+      "codeSent": "A 6-digit code was sent to {{email}}",
+      "codeWrong": "That code didn’t match. Please try again.",
+      "confirmNewPassword": "Confirm new password",
+      "emailStepSubtitle": "Enter your registered Gmail to receive a 6-digit verification code",
+      "emailStepTitle": "Forgot password",
+      "newPassword": "New password",
+      "newPasswordPlaceholder": "At least 6 characters",
+      "newStepSubtitle": "Create a new password for {{email}}",
+      "newStepTitle": "Set new password",
+      "otpStepSubtitle": "Enter the 6-digit code sent to {{email}} (valid for {{minutes}} min)",
+      "otpStepTitle": "Check your Gmail",
+      "resendAction": "Resend code",
+      "resendWait": "Resend code ({{seconds}}s)",
+      "resetSuccess": "Password updated! Sign in with your new password.",
+      "savePassword": "Reset password",
+      "savedDone": "Password updated",
+      "sendCode": "Send verification code",
+      "verified": "Code verified"
+    },
+    "roles": {
+      "admin": "Admin",
+      "learner": "Learner"
+    },
+    "showPassword": "Show password",
+    "summaryAttention_one": "{{count}} field needs attention",
+    "summaryAttention_other": "{{count}} fields need attention",
+    "switchPrompt": {
+      "haveAccount": "Already have an account?",
+      "noAccount": "Don’t have an account?"
+    },
+    "tabs": {
+      "login": "Sign in",
+      "register": "Sign up"
+    },
+    "termsLabel": "I agree to the terms and privacy policy",
+    "toast": {
+      "googleSuccess": "Signed in with Google as {{name}}",
+      "loginSuccess": "Welcome back, {{name}}!",
+      "registerSuccess": "Account created for {{name}}!",
+      "signOutSuccess": "Signed out & revoked refresh token"
+    },
+    "welcomeIn": "Welcome in, {{name}}",
+    "welcomeStatus": "Signed in · {{role}}"
+  },
   "collect": {
     "dueReview": {
       "caption_one": "card waiting for review",
@@ -48,6 +146,20 @@
     "untitled": "Untitled"
   },
   "settings": {
+    "account": {
+      "accessTokenLine": "Access ({{ttl}}): {{token}}",
+      "adminAccessHint": "Admin authorization active: you have access to admin-protected endpoints and content management.",
+      "jwtSessionTitle": "JWT + Refresh Token",
+      "refreshFailed": "Failed to refresh JWT session",
+      "refreshJwt": "Rotate JWT & Refresh Token",
+      "refreshSuccess": "Rotated new Access & Refresh tokens",
+      "refreshTokenLine": "Refresh ({{ttl}}): {{token}}",
+      "roleLabel": "Role: {{role}}",
+      "roleSwitched": "Switched role to {{role}}",
+      "rotationBadge": "Rotated {{count}}x",
+      "signOut": "Sign out",
+      "switchRole": "Switch role"
+    },
     "appLanguage": {
       "title": "Display language"
     },

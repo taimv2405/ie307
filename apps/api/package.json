@@ -25,6 +25,7 @@
     "db:seed:speaking": "node --env-file-if-exists=.env dist/db/seed-speaking.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@ie307/contracts": "workspace:*",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",

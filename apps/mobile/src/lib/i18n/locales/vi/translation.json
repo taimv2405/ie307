@@ -1,4 +1,102 @@
 {
+  "auth": {
+    "actions": {
+      "continueToApp": "Vào ứng dụng",
+      "forgotPassword": "Quên mật khẩu?",
+      "google": "Tiếp tục với Google",
+      "login": "Đăng nhập",
+      "register": "Đăng ký",
+      "useAnotherAccount": "Dùng tài khoản khác"
+    },
+    "capsLockOn": "Đang bật Caps Lock",
+    "errors": {
+      "generic": "Xác thực thất bại. Vui lòng thử lại.",
+      "googleFailed": "Đăng nhập Google thất bại. Vui lòng thử lại.",
+      "googleNotConfigured": "Chưa cấu hình Google Sign-In. Hãy điền EXPO_PUBLIC_GOOGLE_CLIENT_ID trong apps/mobile/.env.",
+      "invalidEmail": "Email chưa đúng định dạng (vd: user@gmail.com)",
+      "lockedOut": "Vui lòng thử lại sau hoặc đặt lại mật khẩu",
+      "nameShort": "Vui lòng nhập họ tên (ít nhất 2 ký tự)",
+      "passwordMismatch": "Mật khẩu xác nhận không khớp",
+      "passwordShort": "Dùng tối thiểu 6 ký tự",
+      "termsRequired": "Vui lòng đồng ý điều khoản và chính sách bảo mật",
+      "wrongPassword_one": "Sai mật khẩu · còn {{count}} lần thử",
+      "wrongPassword_other": "Sai mật khẩu · còn {{count}} lần thử"
+    },
+    "fields": {
+      "confirmPassword": "Xác nhận mật khẩu",
+      "email": "Email",
+      "name": "Họ và tên",
+      "password": "Mật khẩu",
+      "role": "Vai trò tài khoản",
+      "terms": "Điều khoản"
+    },
+    "forgotPasswordHint": "Vui lòng đặt lại mật khẩu hoặc đăng nhập bằng Google.",
+    "googleCallbackLoading": "Đang hoàn tất đăng nhập Google…",
+    "hidePassword": "Ẩn mật khẩu",
+    "loginSubtitle": "Đăng nhập để tiếp tục",
+    "loginTitle": "Chào mừng quay lại",
+    "orContinueWith": "hoặc tiếp tục với",
+    "placeholders": {
+      "confirmPassword": "Nhập lại mật khẩu",
+      "email": "user@gmail.com",
+      "name": "Nguyễn Văn A",
+      "password": "Nhập mật khẩu"
+    },
+    "providers": {
+      "email": "Email & Mật khẩu",
+      "google": "Tài khoản Google"
+    },
+    "registerDone": "Đăng ký thành công! Chào mừng",
+    "registerSubtitle": "Chỉ mất khoảng một phút",
+    "registerTitle": "Đăng ký",
+    "reset": {
+      "backToLogin": "Quay lại đăng nhập",
+      "changeEmail": "Đổi địa chỉ Gmail",
+      "codeLabel": "Mã xác nhận 6 chữ số",
+      "codeSent": "Đã gửi mã 6 chữ số tới {{email}}",
+      "codeWrong": "Mã xác nhận không đúng. Vui lòng thử lại.",
+      "confirmNewPassword": "Xác nhận mật khẩu mới",
+      "emailStepSubtitle": "Nhập địa chỉ Gmail đã đăng ký để nhận mã xác nhận 6 chữ số",
+      "emailStepTitle": "Quên mật khẩu",
+      "newPassword": "Mật khẩu mới",
+      "newPasswordPlaceholder": "Tối thiểu 6 ký tự",
+      "newStepSubtitle": "Tạo mật khẩu mới cho tài khoản {{email}}",
+      "newStepTitle": "Đặt mật khẩu mới",
+      "otpStepSubtitle": "Nhập mã 6 chữ số đã gửi tới {{email}} (hiệu lực {{minutes}} phút)",
+      "otpStepTitle": "Kiểm tra Gmail của bạn",
+      "resendAction": "Gửi lại mã",
+      "resendWait": "Gửi lại mã ({{seconds}}s)",
+      "resetSuccess": "Đổi mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.",
+      "savePassword": "Cập nhật mật khẩu",
+      "savedDone": "Đã đổi mật khẩu",
+      "sendCode": "Gửi mã xác nhận",
+      "verified": "Xác nhận thành công"
+    },
+    "roles": {
+      "admin": "Quản trị",
+      "learner": "Người học"
+    },
+    "showPassword": "Hiện mật khẩu",
+    "summaryAttention_one": "{{count}} mục cần kiểm tra",
+    "summaryAttention_other": "{{count}} mục cần kiểm tra",
+    "switchPrompt": {
+      "haveAccount": "Đã có tài khoản?",
+      "noAccount": "Chưa có tài khoản?"
+    },
+    "tabs": {
+      "login": "Đăng nhập",
+      "register": "Đăng ký"
+    },
+    "termsLabel": "Tôi đồng ý với điều khoản và chính sách bảo mật",
+    "toast": {
+      "googleSuccess": "Đã đăng nhập bằng Google: {{name}}",
+      "loginSuccess": "Chào mừng quay lại, {{name}}!",
+      "registerSuccess": "Đăng ký thành công cho {{name}}!",
+      "signOutSuccess": "Đã đăng xuất & thu hồi Refresh Token"
+    },
+    "welcomeIn": "Chào mừng, {{name}}",
+    "welcomeStatus": "Đã đăng nhập · {{role}}"
+  },
   "collect": {
     "dueReview": {
       "caption_one": "thẻ đang chờ bạn ôn",
@@ -48,6 +146,20 @@
     "untitled": "Không có tiêu đề"
   },
   "settings": {
+    "account": {
+      "accessTokenLine": "Access ({{ttl}}): {{token}}",
+      "adminAccessHint": "Đang bật quyền Quản trị (Admin): có quyền truy cập các API quản trị và quản lý nội dung.",
+      "jwtSessionTitle": "Phiên JWT + Refresh Token",
+      "refreshFailed": "Không thể làm mới phiên JWT",
+      "refreshJwt": "Xoay vòng JWT & Refresh Token",
+      "refreshSuccess": "Đã cấp cặp Access & Refresh Token mới",
+      "refreshTokenLine": "Refresh ({{ttl}}): {{token}}",
+      "roleLabel": "Vai trò: {{role}}",
+      "roleSwitched": "Đã đổi vai trò sang {{role}}",
+      "rotationBadge": "Đã xoay {{count}} lần",
+      "signOut": "Đăng xuất",
+      "switchRole": "Đổi quyền"
+    },
     "appLanguage": {
       "title": "Ngôn ngữ hiển thị"
     },

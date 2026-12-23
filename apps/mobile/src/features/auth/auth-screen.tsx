@@ -1,0 +1,537 @@
+// Lucian UX/UI Prompt #062 & #244 · MIT License (c) 2026 Seokwoooo
+// https://lucianlabs.dev/uxui-prompt/#062 · https://lucianlabs.dev/uxui-prompt/#244
+
+import { Globe } from "lucide-react-native";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
+import { toast } from "sonner-native";
+
+import { useAuthActions, type AuthSessionInput } from "@/lib/auth";
+import { signInWithGoogleCredentials } from "@/lib/auth/auth-api";
+import {
+  consumePendingOAuthState,
+  extractGoogleOAuthResult,
+  GoogleAuthError,
+  isGoogleOAuthConfigured,
+  launchGoogleOAuth,
+} from "@/lib/auth/google-auth";
+import { setAppLanguage, toAppLanguage } from "@/lib/i18n";
+
+import { ForgotPasswordCard } from "./components/forgot-password-card";
+import { GoogleIcon } from "./components/google-icon";
+import { SignInCard } from "./components/sign-in-card";
+import { SignUpCard } from "./components/sign-up-card";
+import { LUCIAN_LIGHT, UX_SPRING } from "./lucian-tokens";
+
+export type AuthMode = "login" | "register" | "forgot";
+
+type AuthScreenProps = {
+  initialMode?: "login" | "register";
+};
+
+export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
+  const { t, i18n } = useTranslation();
+  const { setSession } = useAuthActions();
+  const reducedMotion = useReducedMotion();
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [prefillEmail, setPrefillEmail] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [tabWidth, setTabWidth] = useState(0);
+
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const cardTopRef = useRef(0);
+  const pillX = useSharedValue(0);
+
+  const currentLang = toAppLanguage(i18n.language);
+
+  // Handle full-tab Google OAuth redirect fallback when redirect URI is root (http://localhost:8081)
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    if (window.opener && window.opener !== window) return;
+
+    const href = window.location.href;
+    if (
+      !href.includes("access_token=") &&
+      !href.includes("id_token=") &&
+      !href.includes("code=") &&
+      !href.includes("error=")
+    ) {
+      return;
+    }
+
+    const pending = consumePendingOAuthState();
+    if (!pending) return;
+
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setGoogleLoading(true);
+      try {
+        const oauthResult = extractGoogleOAuthResult(href, pending);
+        window.history.replaceState(null, "", window.location.pathname);
+        const session = await signInWithGoogleCredentials(oauthResult);
+        if (!active) return;
+        setSession(session);
+        toast.success(
+          t("auth.toast.googleSuccess", { name: session.user.name }),
+        );
+      } catch (error) {
+        if (!active) return;
+        window.history.replaceState(null, "", window.location.pathname);
+        if (error instanceof GoogleAuthError && error.code === "CANCELLED") {
+          return;
+        }
+        const msg =
+          error instanceof Error
+            ? error.message
+            : t("auth.errors.googleFailed");
+        toast.error(msg);
+      } finally {
+        if (active) setGoogleLoading(false);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [setSession, t]);
+
+  useEffect(() => {
+    const target = mode === "login" ? 0 : tabWidth;
+    pillX.value = withTiming(target, {
+      duration: reducedMotion ? 0 : 280,
+      easing: UX_SPRING,
+    });
+  }, [mode, tabWidth, reducedMotion, pillX]);
+
+  const slidingTabStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillX.value }],
+  }));
+
+  function handleSwitcherLayout(event: LayoutChangeEvent) {
+    const inner = Math.max(0, event.nativeEvent.layout.width - 8);
+    setTabWidth(inner / 2);
+  }
+
+  function handleCompleteSession(session: AuthSessionInput) {
+    setSession(session);
+  }
+
+  function handleToggleLanguage() {
+    setAppLanguage(currentLang === "vi" ? "en" : "vi");
+  }
+
+  async function handleGooglePress() {
+    if (!isGoogleOAuthConfigured()) {
+      toast.error(t("auth.errors.googleNotConfigured"));
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      const oauthResult = await launchGoogleOAuth();
+      if (!oauthResult) return;
+      const session = await signInWithGoogleCredentials(oauthResult);
+      setSession(session);
+      toast.success(t("auth.toast.googleSuccess", { name: session.user.name }));
+    } catch (error) {
+      if (error instanceof GoogleAuthError && error.code === "CANCELLED") {
+        return;
+      }
+      if (error instanceof GoogleAuthError && error.code === "NOT_CONFIGURED") {
+        toast.error(t("auth.errors.googleNotConfigured"));
+        return;
+      }
+      const msg =
+        error instanceof Error ? error.message : t("auth.errors.googleFailed");
+      toast.error(msg);
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
+
+  function handleScrollToField(fieldY: number) {
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, cardTopRef.current + fieldY - 24),
+      animated: !reducedMotion,
+    });
+  }
+
+  return (
+    <SafeAreaView
+      edges={["top", "left", "right", "bottom"]}
+      style={styles.page}
+    >
+      {/* Soft warm light ambient backdrop */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <RadialGradient id="lucianLightViolet" cx="18%" cy="10%" r="58%">
+              <Stop offset="0%" stopColor="#7B61FF" stopOpacity={0.11} />
+              <Stop offset="100%" stopColor="#F4F2EE" stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="lucianLightMint" cx="86%" cy="22%" r="54%">
+              <Stop offset="0%" stopColor="#1FB89A" stopOpacity={0.1} />
+              <Stop offset="100%" stopColor="#F4F2EE" stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="lucianLightBlue" cx="50%" cy="92%" r="60%">
+              <Stop offset="0%" stopColor="#3D8BFF" stopOpacity={0.07} />
+              <Stop offset="100%" stopColor="#F4F2EE" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={LUCIAN_LIGHT.page} />
+          <Rect width="100%" height="440" fill="url(#lucianLightViolet)" />
+          <Rect width="100%" height="440" fill="url(#lucianLightMint)" />
+          <Rect width="100%" height="100%" fill="url(#lucianLightBlue)" />
+        </Svg>
+      </View>
+
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Top bar: mode switcher pill + language toggle */}
+          <View style={styles.topRow}>
+            {mode === "forgot" ? (
+              <View style={styles.topSpacer} />
+            ) : (
+              <View
+                onLayout={handleSwitcherLayout}
+                style={styles.switcherTrack}
+              >
+                {tabWidth > 0 && (
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[
+                      styles.switcherPill,
+                      { width: tabWidth },
+                      slidingTabStyle,
+                    ]}
+                  />
+                )}
+                {(["login", "register"] as const).map((tab) => {
+                  const active = mode === tab;
+                  return (
+                    <Pressable
+                      key={tab}
+                      testID={`auth-tab-${tab}`}
+                      role="tab"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setMode(tab)}
+                      style={styles.switcherTab}
+                    >
+                      <Text
+                        style={[
+                          styles.switcherLabel,
+                          active && styles.switcherLabelActive,
+                        ]}
+                      >
+                        {tab === "login"
+                          ? t("auth.tabs.login")
+                          : t("auth.tabs.register")}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
+            <Pressable
+              role="button"
+              accessibilityLabel="Switch language"
+              onPress={handleToggleLanguage}
+              style={({ pressed }) => [
+                styles.langBtn,
+                pressed && styles.langBtnPressed,
+              ]}
+            >
+              <Globe size={14} color={LUCIAN_LIGHT.ink2} />
+              <Text style={styles.langBtnText}>
+                {currentLang.toUpperCase()}
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Main Lucian card (#062 Sign-in / #244 Sign-up / #406 Forgot password) */}
+          <View
+            style={styles.cardStage}
+            onLayout={(event) => {
+              cardTopRef.current = event.nativeEvent.layout.y;
+            }}
+          >
+            {mode === "login" && (
+              <SignInCard
+                key={`login-${prefillEmail}`}
+                disabled={googleLoading}
+                initialEmail={prefillEmail}
+                onForgotPassword={(currentEmail) => {
+                  setPrefillEmail(currentEmail);
+                  setMode("forgot");
+                }}
+                onCompleteSession={handleCompleteSession}
+              />
+            )}
+            {mode === "register" && (
+              <SignUpCard
+                disabled={googleLoading}
+                onScrollToField={handleScrollToField}
+                onCompleteSession={handleCompleteSession}
+              />
+            )}
+            {mode === "forgot" && (
+              <ForgotPasswordCard
+                initialEmail={prefillEmail}
+                onBackToLogin={(nextEmail) => {
+                  if (nextEmail !== undefined) {
+                    setPrefillEmail(nextEmail);
+                  }
+                  setMode("login");
+                }}
+              />
+            )}
+          </View>
+
+          {/* Google OAuth & quick mode switch footer */}
+          {mode !== "forgot" && (
+            <View style={styles.footer}>
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>
+                  {t("auth.orContinueWith")}
+                </Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <Pressable
+                role="button"
+                disabled={googleLoading}
+                onPress={() => {
+                  void handleGooglePress();
+                }}
+                style={({ pressed }) => [
+                  styles.googleBtn,
+                  pressed && styles.googleBtnPressed,
+                ]}
+              >
+                {googleLoading ? (
+                  <ActivityIndicator size="small" color={LUCIAN_LIGHT.ink} />
+                ) : (
+                  <>
+                    <GoogleIcon size={18} />
+                    <Text style={styles.googleBtnText}>
+                      {t("auth.actions.google")}
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+
+              <View style={styles.switchPromptRow}>
+                <Text style={styles.switchPromptText}>
+                  {mode === "login"
+                    ? t("auth.switchPrompt.noAccount")
+                    : t("auth.switchPrompt.haveAccount")}
+                </Text>
+                <Pressable
+                  role="button"
+                  hitSlop={8}
+                  onPress={() =>
+                    setMode((prev) => (prev === "login" ? "register" : "login"))
+                  }
+                >
+                  <Text style={styles.switchPromptLink}>
+                    {mode === "login"
+                      ? t("auth.tabs.register")
+                      : t("auth.tabs.login")}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+export function LoginScreen() {
+  return <AuthScreen initialMode="login" />;
+}
+
+export function RegisterScreen() {
+  return <AuthScreen initialMode="register" />;
+}
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    backgroundColor: LUCIAN_LIGHT.page,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 34,
+    gap: 18,
+  },
+  topRow: {
+    width: "100%",
+    maxWidth: 360,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  topSpacer: {
+    flex: 1,
+  },
+  switcherTrack: {
+    flex: 1,
+    height: 44,
+    borderRadius: 999,
+    backgroundColor: LUCIAN_LIGHT.surface3,
+    padding: 4,
+    flexDirection: "row",
+    position: "relative",
+    borderWidth: 1,
+    borderColor: LUCIAN_LIGHT.line,
+  },
+  switcherPill: {
+    position: "absolute",
+    top: 3,
+    bottom: 3,
+    left: 3,
+    borderRadius: 999,
+    backgroundColor: LUCIAN_LIGHT.surface,
+    borderWidth: 1,
+    borderColor: LUCIAN_LIGHT.line,
+  },
+  switcherTab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+  },
+  switcherLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: LUCIAN_LIGHT.ink2,
+  },
+  switcherLabelActive: {
+    color: LUCIAN_LIGHT.ink,
+    fontWeight: "800",
+  },
+  langBtn: {
+    height: 44,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: LUCIAN_LIGHT.surface,
+    borderWidth: 1,
+    borderColor: LUCIAN_LIGHT.line,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  langBtnPressed: {
+    backgroundColor: LUCIAN_LIGHT.surface2,
+  },
+  langBtnText: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: LUCIAN_LIGHT.ink,
+  },
+  cardStage: {
+    width: "100%",
+    alignItems: "center",
+  },
+  footer: {
+    width: "100%",
+    maxWidth: 360,
+    gap: 12,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 6,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: LUCIAN_LIGHT.line2,
+  },
+  dividerText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: LUCIAN_LIGHT.ink3,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  googleBtn: {
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: LUCIAN_LIGHT.surface,
+    borderWidth: 1,
+    borderColor: LUCIAN_LIGHT.line2,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  googleBtnPressed: {
+    backgroundColor: LUCIAN_LIGHT.surface2,
+    transform: [{ scale: 0.99 }],
+  },
+  googleBtnText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: LUCIAN_LIGHT.ink,
+  },
+  switchPromptRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  switchPromptText: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: LUCIAN_LIGHT.ink2,
+  },
+  switchPromptLink: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: LUCIAN_LIGHT.accent,
+  },
+});
