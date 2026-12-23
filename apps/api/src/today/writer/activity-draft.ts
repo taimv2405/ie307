@@ -1,0 +1,137 @@
+import type { LearningLanguage } from "@ie307/contracts";
+import { z } from "zod";
+import { parseMarkedText } from "../phrases/marked-text.js";
+
+/** Fewer good phrases than this are not worth calling a pack. */
+export const MIN_PHRASES = 3;
+const DEFAULT_EMOJI = "✨";
+
+const phraseSchema = z.object({
+  text: z
+    .string()
+    .describe("The word or phrase in dictionary form, such as 'run out of'"),
+  pronunciation: z
+    .string()
+    .nullable()
+    .describe(
+      "English: American IPA of the whole phrase between slashes, with stress marks. Japanese: the reading in hiragana, or null when the text has no kanji",
+    ),
+  meaning: z.string().describe("The meaning in Vietnamese, a few words"),
+  usage: z
+    .string()
+    .describe(
+      "One short Vietnamese sentence: when, to whom, and how formal it is",
+    ),
+  grammarPattern: z
+    .string()
+    .describe(
+      "A pattern the learner can reuse with other words: the fixed words in the language being learned, plus slots in Vietnamese, such as 'Can I get + món + to go?', 'run out of + danh từ' or 'danh từ + で'. Never only 'cụm từ'",
+    ),
+  example: z
+    .string()
+    .describe(
+      "One natural sentence the learner could say, with the phrase itself in [square brackets], such as 'Have you [run out of] oat milk?'",
+    ),
+  exampleTranslation: z
+    .string()
+    .describe("The example in natural, casual Vietnamese"),
+});
+
+/** What the model is asked to fill in. */
+export const activityDraftSchema = z.object({
+  isActivity: z
+    .boolean()
+    .describe(
+      "False when the text does not say what a person will do, or is about something harmful, illegal or sexual",
+    ),
+  title: z
+    .string()
+    .describe("The activity in Vietnamese, 1 to 3 words, such as 'Cắt tóc'"),
+  emoji: z.string().describe("One emoji that stands for the activity"),
+  phrases: z.array(phraseSchema),
+});
+export type ActivityDraft = z.infer<typeof activityDraftSchema>;
+
+const pictograph = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const kanji = /\p{Script=Han}/u;
+const latinWord = /\p{Script=Latin}+/gu;
+const vietnameseLetter = /[ăâđêôơư\u1EA0-\u1EF9]/iu;
+const otherThanLatin = /[^\P{L}\p{Script=Latin}]/u;
+
+function isSingleEmoji(text: string) {
+  const characters = [...new Intl.Segmenter().segment(text)];
+  return characters.length === 1 && pictograph.test(text);
+}
+
+function clean(text: string, maxLength: number) {
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  return trimmed.length <= maxLength ? trimmed : "";
+}
+
+/** Small models sometimes slip Vietnamese into the sentence to learn. */
+function isWrittenIn(language: LearningLanguage, text: string) {
+  if (vietnameseLetter.test(text)) {
+    return false;
+  }
+  // Japanese has room for one word such as "OK", not for a sentence.
+  return language !== "ja" || (text.match(latinWord) ?? []).length <= 1;
+}
+
+function hasReading(text: string, pronunciation: string | null) {
+  // A learner cannot read kanji without its reading.
+  return pronunciation === null
+    ? !kanji.test(text)
+    : !kanji.test(pronunciation);
+}
+
+function toPhrase(
+  draft: ActivityDraft["phrases"][number],
+  language: LearningLanguage,
+) {
+  const example = parseMarkedText(clean(draft.example, 200));
+  const phrase = {
+    text: clean(draft.text, 60),
+    pronunciation: clean(draft.pronunciation ?? "", 80) || null,
+    meaning: clean(draft.meaning, 80),
+    usage: clean(draft.usage, 200),
+    grammarPattern: clean(draft.grammarPattern, 100),
+    exampleText: example.text,
+    exampleTranslation: clean(draft.exampleTranslation, 200),
+    exampleSpans: example.spans,
+  };
+  const isComplete =
+    phrase.text &&
+    phrase.meaning &&
+    phrase.usage &&
+    phrase.grammarPattern &&
+    phrase.exampleTranslation &&
+    phrase.exampleSpans.some(({ start, end }) => end > start) &&
+    hasReading(phrase.text, phrase.pronunciation) &&
+    isWrittenIn(language, phrase.text) &&
+    isWrittenIn(language, phrase.exampleText) &&
+    !otherThanLatin.test(phrase.meaning) &&
+    !otherThanLatin.test(phrase.exampleTranslation);
+  return isComplete ? [phrase] : [];
+}
+
+/** Keeps what can be shown, or returns null when too little is left. */
+export function readActivityDraft(
+  draft: ActivityDraft,
+  language: LearningLanguage,
+) {
+  const title = clean(draft.title, 40);
+  const byText = new Map(
+    draft.phrases
+      .flatMap((phrase) => toPhrase(phrase, language))
+      .map((phrase) => [phrase.text, phrase]),
+  );
+  if (!title || byText.size < MIN_PHRASES) {
+    return null;
+  }
+  const emoji = draft.emoji.trim();
+  return {
+    title,
+    emoji: isSingleEmoji(emoji) ? emoji : DEFAULT_EMOJI,
+    phrases: [...byText.values()],
+  };
+}

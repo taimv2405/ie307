@@ -1,0 +1,416 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1125e66a-036d-4ee5-a6d6-7aed6aa37428",
+  "prevIds": ["eadfecf9-0ca9-4d28-a736-ca96448d16ac"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "custom_activities"],
+      "writes": [
+        "s|tbl|public.custom_activities",
+        "n|tbl|public.custom_activities",
+        "e|tbl|public.custom_activities",
+        "n|rel|public.custom_activities",
+        "n|type|public.custom_activities",
+        "n|rel|public.custom_activities_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.learning_language"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_phrases",
+        "custom_activity_id"
+      ],
+      "writes": [
+        "s|col|public.activity_phrases.custom_activity_id",
+        "n|col|public.activity_phrases.custom_activity_id",
+        "e|col|public.activity_phrases.custom_activity_id"
+      ],
+      "reads": ["n|tbl|public.activity_phrases", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activity_phrases",
+        "activity_phrase_custom_activity_idx"
+      ],
+      "writes": [
+        "s|idx|public.activity_phrase_custom_activity_idx",
+        "n|idx|public.activity_phrase_custom_activity_idx",
+        "e|idx|public.activity_phrase_custom_activity_idx",
+        "n|rel|public.activity_phrase_custom_activity_idx"
+      ],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.activity_phrases.custom_activity_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "custom_activities",
+        "custom_activity_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.custom_activity_user_idx",
+        "n|idx|public.custom_activity_user_idx",
+        "e|idx|public.custom_activity_user_idx",
+        "n|rel|public.custom_activity_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.custom_activities",
+        "n|sch|public",
+        "n|col|public.custom_activities.user_id",
+        "n|col|public.custom_activities.language"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "activity_phrases"],
+      "writes": [
+        "s|fk|public.activity_phrases.activity_phrases_custom_activity_id_custom_activities_id_fkey",
+        "n|fk|public.activity_phrases.activity_phrases_custom_activity_id_custom_activities_id_fkey",
+        "e|fk|public.activity_phrases.activity_phrases_custom_activity_id_custom_activities_id_fkey",
+        "n|con|public.activity_phrases.activity_phrases_custom_activity_id_custom_activities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|tbl|public.custom_activities",
+        "n|sch|public",
+        "n|col|public.activity_phrases.custom_activity_id",
+        "n|col|public.custom_activities.id",
+        "e|uniqueness|public.custom_activities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "custom_activities"],
+      "writes": [
+        "s|fk|public.custom_activities.custom_activities_user_id_users_id_fkey",
+        "n|fk|public.custom_activities.custom_activities_user_id_users_id_fkey",
+        "e|fk|public.custom_activities.custom_activities_user_id_users_id_fkey",
+        "n|con|public.custom_activities.custom_activities_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.custom_activities",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.custom_activities.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": ["table", "public", "day_plan_phrases"],
+      "writes": [
+        "s|fk|public.day_plan_phrases.day_plan_phrases_phrase_id_activity_phrases_id_fkey",
+        "n|fk|public.day_plan_phrases.day_plan_phrases_phrase_id_activity_phrases_id_fkey",
+        "e|fk|public.day_plan_phrases.day_plan_phrases_phrase_id_activity_phrases_id_fkey",
+        "n|con|public.day_plan_phrases.day_plan_phrases_phrase_id_activity_phrases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.day_plan_phrases",
+        "n|sch|public",
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.day_plan_phrases.phrase_id",
+        "n|col|public.activity_phrases.id",
+        "e|uniqueness|public.activity_phrases.id"
+      ],
+      "sqlHash": "01f7cf500bc9c803"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": ["table", "public", "phrase_cards"],
+      "writes": [
+        "s|fk|public.phrase_cards.phrase_cards_phrase_id_activity_phrases_id_fkey",
+        "n|fk|public.phrase_cards.phrase_cards_phrase_id_activity_phrases_id_fkey",
+        "e|fk|public.phrase_cards.phrase_cards_phrase_id_activity_phrases_id_fkey",
+        "n|con|public.phrase_cards.phrase_cards_phrase_id_activity_phrases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.phrase_cards",
+        "n|sch|public",
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.phrase_cards.phrase_id",
+        "n|col|public.activity_phrases.id",
+        "e|uniqueness|public.activity_phrases.id"
+      ],
+      "sqlHash": "54f9d6912c6af41e"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": ["table", "public", "used_phrases"],
+      "writes": [
+        "s|fk|public.used_phrases.used_phrases_phrase_id_activity_phrases_id_fkey",
+        "n|fk|public.used_phrases.used_phrases_phrase_id_activity_phrases_id_fkey",
+        "e|fk|public.used_phrases.used_phrases_phrase_id_activity_phrases_id_fkey",
+        "n|con|public.used_phrases.used_phrases_phrase_id_activity_phrases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.used_phrases",
+        "n|sch|public",
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.used_phrases.phrase_id",
+        "n|col|public.activity_phrases.id",
+        "e|uniqueness|public.activity_phrases.id"
+      ],
+      "sqlHash": "1daf96bc7e6a26ba"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "custom_activities",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "custom_activity_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "user_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "language",
+        "type": "learning_language",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "emoji",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "activity_phrase_custom_activity_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "custom_activity_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "custom_activity_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "language",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "activity_phrases_custom_activity_id_custom_activities_id_fkey",
+        "nameExplicit": false,
+        "columns": ["custom_activity_id"],
+        "schemaTo": "public",
+        "tableTo": "custom_activities",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "custom_activities_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "custom_activities",
+        "name": "custom_activities_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"day_plan_phrases\",\"day_plan_phrases_phrase_id_activity_phrases_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"phrase_cards\",\"phrase_cards_phrase_id_activity_phrases_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"used_phrases\",\"used_phrases_phrase_id_activity_phrases_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    }
+  ]
+}

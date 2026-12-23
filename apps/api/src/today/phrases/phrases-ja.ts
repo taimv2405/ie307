@@ -1,4 +1,5 @@
-import type { ActivityId, ActivityPhraseRow } from "./types";
+import type { ActivityId } from "@ie307/contracts";
+import type { ActivityPhraseRow } from "./phrase-row.js";
 
 export const JA_PHRASES: Record<ActivityId, ActivityPhraseRow[]> = {
   coffee: [
