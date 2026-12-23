@@ -174,6 +174,38 @@ pnpm exec expo run:android --device
 
 Lệnh build native và cài app lên máy thật, có thể mất thời gian lần đầu. Không cần emulator. Nếu nhóm đã có APK development tương thích với native dependencies hiện tại thì bỏ qua build, cài APK tin cậy của nhóm. Không commit thư mục native generated nếu nhóm dùng Expo CNG; không chạy prebuild --clean nếu có native code cần giữ.
 
+#### Build lỗi ở phần C++ trên Windows
+
+Trên Windows, `expo run:android` có thể lỗi ở các module C++ như react-native-screens, react-native-nitro-modules và react-native-worklets. Đã gặp hai lỗi, cả hai đều do máy chứ không do code:
+
+- **`ninja: error: mkdir(...): No such file or directory`** hoặc **`manifest 'build.ninja' still dirty after 100 tries`**: pnpm tạo đường dẫn file dài khoảng 340 ký tự, mà ninja 1.10.2 đi kèm CMake của Android SDK không xử lý được đường dẫn quá 260 ký tự. Cần ninja 1.12 trở lên. Các bản CMake 3.22.1 và 3.30.5 trong SDK đều đi kèm ninja 1.10.2, nên đổi bản CMake không giải quyết được.
+- **`ld.lld: error: undefined symbol: operator new`** (hoặc `operator delete`): Android SDK nằm trong đường dẫn có dấu cách, thường vì tên user Windows có dấu cách. CMake đổi đường dẫn đó sang tên ngắn 8.3, `clang++.exe` thành `CLANG_~1.EXE`, và clang không còn link thư viện C++.
+
+Cách sửa chỉ áp dụng trên máy mình, không commit gì. Tên user không có dấu cách thì bỏ qua bước 1 và dùng thẳng đường dẫn SDK.
+
+1. Kiểm tra Windows đã bật long paths: `(Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem).LongPathsEnabled` phải ra `1`. Nếu ra `0` thì cần quyền admin để bật.
+2. Tạo đường dẫn SDK không có dấu cách và một bản CMake 3.22.1 dùng ninja mới. Tải `ninja-win.zip` từ trang phát hành chính thức <https://github.com/ninja-build/ninja/releases> (đã dùng bản 1.13.2) rồi giải nén.
+
+   ```powershell
+   New-Item -ItemType Directory C:\Android
+   New-Item -ItemType Junction -Path C:\Android\Sdk -Target "$env:LOCALAPPDATA\Android\Sdk"
+   Copy-Item C:\Android\Sdk\cmake\3.22.1 C:\Android\cmake-3.22.1-ninja -Recurse
+   Copy-Item <thư mục giải nén>\ninja.exe C:\Android\cmake-3.22.1-ninja\bin\ninja.exe -Force
+   ```
+
+3. Ghi vào `apps/mobile/android/local.properties`. Thư mục `android/` do Expo sinh ra và không commit, nên mỗi khi nó bị xoá hoặc sinh lại thì phải ghi lại file này.
+
+   ```properties
+   sdk.dir=C:/Android/Sdk
+   cmake.dir=C:/Android/cmake-3.22.1-ninja
+   ```
+
+4. Đặt `ANDROID_HOME=C:\Android\Sdk`. Nếu trước đó đã build hỏng, xoá cache C++ cũ rồi mới chạy lại `pnpm exec expo run:android --device`:
+
+   ```powershell
+   Get-ChildItem node_modules\.pnpm -Directory | ForEach-Object { Get-ChildItem "$($_.FullName)\node_modules\*\android\.cxx" -Directory -Force -ErrorAction SilentlyContinue } | ForEach-Object { Remove-Item -LiteralPath ("\\?\" + $_.FullName) -Recurse -Force }
+   ```
+
 ### B. EAS Cloud Build (máy yếu hoặc chia sẻ APK)
 
 Khuyến nghị nhóm trưởng tạo/quản lý một Expo project chung, cấp quyền thành viên cần build, giữ signing credentials trong tài khoản nhóm. Một người build APK rồi chia sẻ cho nhóm qua link nội bộ; không cần mỗi người build riêng. Không tự relink project đã thuộc nhóm.
@@ -265,19 +297,20 @@ Có thể đặt EXPO_PUBLIC_API_URL trong apps/mobile/.env.local thay cho biế
 
 ## 8. Troubleshooting
 
-| Triệu chứng            | Kiểm tra                                                         |
-| ---------------------- | ---------------------------------------------------------------- |
-| Catalog trống          | DATABASE_URL, migrate, seed, GET /speaking/groups                |
-| Network request failed | API URL, adb reverse, LAN/firewall, API đang chạy                |
-| Metro không kết nối    | Dev client đúng SDK/native build, port 8081, USB/LAN             |
-| Native module missing  | Không dùng Expo Go; rebuild dev client tương thích               |
-| Không có điểm          | Mock provider, unreliable result hoặc model chưa ready           |
-| 503/504                | /ready, worker log, đợi recovery; không chạy nhiều inference     |
-| 502                    | Nest log, OpenPronounce URL, response schema, worker log         |
-| 400/422                | WAV/M4A hợp lệ, audio không rỗng, giới hạn file/thời lượng       |
-| Model cache missing    | Provision online cùng Linux user/venv trước offline startup      |
-| Không nghe được        | Quyền mic, media volume, TTS English voice, audio route          |
-| Port đã dùng           | Xác định process đang chiếm port, không kill DB/service của nhóm |
+| Triệu chứng             | Kiểm tra                                                         |
+| ----------------------- | ---------------------------------------------------------------- |
+| Catalog trống           | DATABASE_URL, migrate, seed, GET /speaking/groups                |
+| Network request failed  | API URL, adb reverse, LAN/firewall, API đang chạy                |
+| Metro không kết nối     | Dev client đúng SDK/native build, port 8081, USB/LAN             |
+| Native module missing   | Không dùng Expo Go; rebuild dev client tương thích               |
+| Build C++ lỗi (Windows) | Đường dẫn quá dài hoặc có dấu cách, xem mục 5.A                  |
+| Không có điểm           | Mock provider, unreliable result hoặc model chưa ready           |
+| 503/504                 | /ready, worker log, đợi recovery; không chạy nhiều inference     |
+| 502                     | Nest log, OpenPronounce URL, response schema, worker log         |
+| 400/422                 | WAV/M4A hợp lệ, audio không rỗng, giới hạn file/thời lượng       |
+| Model cache missing     | Provision online cùng Linux user/venv trước offline startup      |
+| Không nghe được         | Quyền mic, media volume, TTS English voice, audio route          |
+| Port đã dùng            | Xác định process đang chiếm port, không kill DB/service của nhóm |
 
 ## 9. Test và trạng thái bàn giao
 
