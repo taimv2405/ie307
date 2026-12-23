@@ -30,4 +30,13 @@ jobs:
       - run: pnpm -F mobile exec expo install --check
         env:
           EXPO_OFFLINE: 1
+      - uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
       - run: pnpm exec turbo run lint typecheck test build
+      - name: OpenPronounce supervisor tests (no models)
+        working-directory: tools/openpronounce
+        run: python3 -m unittest -v test_supervisor

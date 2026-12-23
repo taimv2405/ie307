@@ -1,0 +1,9 @@
+openpronounce[tts-piper]==1.1.0
+piper-tts==1.9.2
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
+onnxruntime==1.32.0
+huggingface-hub==1.16.1
+transformers==5.17.0
+# Install torch==2.16.0+cpu separately from the PyTorch CPU index.

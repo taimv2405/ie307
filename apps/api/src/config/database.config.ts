@@ -7,6 +7,7 @@ import type { ConfigService } from "@nestjs/config";
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
+import { relations } from "../db/relations.js";
 
 const logger = new Logger("DatabaseConfig");
 
@@ -38,7 +39,7 @@ export async function createDrizzleConfig(config: ConfigService) {
 
     const client = dataDir ? new PGlite(dataDir) : new PGlite();
     await client.waitReady;
-    const db = drizzlePglite({ client });
+    const db = drizzlePglite({ client, relations });
 
     const migrationsFolder = path.join(apiRoot, "drizzle");
     await migratePglite(db, { migrationsFolder });
@@ -52,5 +53,6 @@ export async function createDrizzleConfig(config: ConfigService) {
   return {
     drizzle: drizzlePg,
     connection: databaseUrl,
+    relations,
   };
 }
