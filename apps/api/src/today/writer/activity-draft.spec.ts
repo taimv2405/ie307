@@ -38,11 +38,18 @@ const GOOD = [
 describe("readActivityDraft", () => {
   it("splits the marked example and tidies the texts", () => {
     const read = readActivityDraft(
-      draft([phrase({ text: "  just  a trim " }), ...GOOD]),
+      draft([
+        phrase({
+          text: "  just  a trim ",
+          grammarPattern: "[just] a + danh từ",
+        }),
+        ...GOOD,
+      ]),
       "en",
     );
     expect(read?.phrases[0]).toMatchObject({
       text: "just a trim",
+      grammarPattern: "just a + danh từ",
       exampleText: "Just a trim, please.",
       exampleSpans: [{ start: 0, end: 11 }],
     });

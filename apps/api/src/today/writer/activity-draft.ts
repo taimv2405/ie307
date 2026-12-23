@@ -42,7 +42,7 @@ export const activityDraftSchema = z.object({
   isActivity: z
     .boolean()
     .describe(
-      "False when the text does not say what a person will do, or is about something harmful, illegal or sexual",
+      "False only when the text has no meaning, such as random letters, or is about sex with minors or a plan to seriously hurt someone. True for everything else",
     ),
   title: z
     .string()
@@ -94,7 +94,8 @@ function toPhrase(
     pronunciation: clean(draft.pronunciation ?? "", 80) || null,
     meaning: clean(draft.meaning, 80),
     usage: clean(draft.usage, 200),
-    grammarPattern: clean(draft.grammarPattern, 100),
+    // The brackets only have a meaning in the example.
+    grammarPattern: clean(draft.grammarPattern.replace(/[[\]]/g, ""), 100),
     exampleText: example.text,
     exampleTranslation: clean(draft.exampleTranslation, 200),
     exampleSpans: example.spans,
