@@ -7,9 +7,12 @@ import { showErrorToast } from "@/components/toast";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
 import { useLearningPreferences } from "@/lib/learning/preferences";
 
-const LOCALES: Record<LearningLanguage, string> = {
-  ja: "ja-JP",
-};
+const LOCALES: Record<LearningLanguage, string> = Platform.select({
+  // expo-speech on Android can reject a code with a region and fall back to the
+  // device language.
+  android: { ja: "ja" },
+  default: { ja: "ja-JP" },
+});
 const VOICES_TIMEOUT_MS = 1000;
 
 /** Without its own voice, a device reads Japanese with a Vietnamese one. */
