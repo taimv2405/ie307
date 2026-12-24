@@ -39,7 +39,23 @@ export class GoogleAuthError extends Error {
 let inMemoryPending: PendingOAuthState | null = null;
 
 export function getGoogleClientId(): string {
-  return process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
+  const shared = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
+  if (Platform.OS === "web") {
+    return (
+      (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "") || shared
+    );
+  }
+  if (Platform.OS === "android") {
+    return (
+      (process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() ?? "") || shared
+    );
+  }
+  if (Platform.OS === "ios") {
+    return (
+      (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "") || shared
+    );
+  }
+  return shared;
 }
 
 export function isGoogleOAuthConfigured(): boolean {
@@ -54,6 +70,21 @@ export function getGoogleRedirectUri(): string {
 
   if (Platform.OS === "web" && typeof window !== "undefined") {
     return `${window.location.origin}/auth/google`;
+  }
+
+  const nativeClientId =
+    Platform.OS === "android"
+      ? (process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() ?? "")
+      : Platform.OS === "ios"
+        ? (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "")
+        : "";
+
+  if (nativeClientId.endsWith(".apps.googleusercontent.com")) {
+    const prefix = nativeClientId.replace(
+      /\.apps\.googleusercontent\.com$/,
+      "",
+    );
+    return `com.googleusercontent.apps.${prefix}:/oauth2redirect/google`;
   }
 
   return Linking.createURL("auth/google");
@@ -360,14 +391,12 @@ export async function exchangeGoogleAuthCode(params: {
   };
 }
 
-async function launchNativeGoogleSignIn(
-  webClientId: string,
-): Promise<GoogleOAuthResult | null> {
+async function launchNativeGoogleSignIn(): Promise<GoogleOAuthResult | null> {
   const { GoogleOneTapSignIn, isSuccessResponse } =
     await import("react-native-nitro-google-signin");
 
   GoogleOneTapSignIn.configure({
-    webClientId,
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "",
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim(),
   });
   await GoogleOneTapSignIn.checkPlayServices();
@@ -387,12 +416,13 @@ export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
   }
 
   if (Platform.OS !== "web") {
-    return launchNativeGoogleSignIn(clientId);
+    return launchNativeGoogleSignIn();
   }
 
   const redirectUri = getGoogleRedirectUri();
   const state = randomBase64Url(24);
   const usePkceCodeFlow =
+    Platform.OS !== "web" ||
     (process.env.EXPO_PUBLIC_GOOGLE_AUTH_MODE?.trim() ?? "") === "code";
 
   let codeVerifier: string | undefined;
