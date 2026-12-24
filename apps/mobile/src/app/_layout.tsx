@@ -98,6 +98,8 @@ export default function RootLayout() {
               <Stack.Screen name="cards" />
               <Stack.Screen name="chats" />
               <Stack.Screen name="pack/[activity]" />
+              <Stack.Screen name="readings/index" />
+              <Stack.Screen name="readings/[id]" />
               <Stack.Screen name="review" options={{ headerShown: false }} />
               <Stack.Screen
                 name="exam-session"
