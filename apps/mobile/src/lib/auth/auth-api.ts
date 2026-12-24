@@ -1,6 +1,3 @@
-import { Platform } from "react-native";
-
-import { exchangeGoogleAuthCode } from "./google-auth";
 import {
   useAuthStore,
   type AuthSessionInput,
@@ -190,21 +187,6 @@ export async function signInWithGoogleCredentials(
     !(payload.code && payload.redirectUri)
   ) {
     throw new Error("Missing Google authentication credentials");
-  }
-
-  if (
-    Platform.OS !== "web" &&
-    payload.code &&
-    payload.codeVerifier &&
-    payload.redirectUri
-  ) {
-    return signInWithGoogleCredentials(
-      await exchangeGoogleAuthCode({
-        code: payload.code,
-        codeVerifier: payload.codeVerifier,
-        redirectUri: payload.redirectUri,
-      }),
-    );
   }
 
   const data = await apiJsonFetch<ApiAuthPayload>("/auth/google", {

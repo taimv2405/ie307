@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
@@ -6,7 +5,6 @@ import { Platform } from "react-native";
 WebBrowser.maybeCompleteAuthSession();
 
 const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
-const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const PENDING_STATE_KEY = "ie307.googleOAuth.pending";
 
 export type GoogleOAuthResult = {
@@ -14,7 +12,7 @@ export type GoogleOAuthResult = {
   idToken?: string;
   code?: string;
   codeVerifier?: string;
-  redirectUri: string;
+  redirectUri?: string;
 };
 
 type PendingOAuthState = {
@@ -40,23 +38,10 @@ export class GoogleAuthError extends Error {
 let inMemoryPending: PendingOAuthState | null = null;
 
 export function getGoogleClientId(): string {
-  const shared = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
-  if (Platform.OS === "web") {
-    return (
-      (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "") || shared
-    );
-  }
-  if (Platform.OS === "android") {
-    return (
-      (process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() ?? "") || shared
-    );
-  }
-  if (Platform.OS === "ios") {
-    return (
-      (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "") || shared
-    );
-  }
-  return shared;
+  return (
+    (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "") ||
+    (process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "")
+  );
 }
 
 export function isGoogleOAuthConfigured(): boolean {
@@ -71,21 +56,6 @@ export function getGoogleRedirectUri(): string {
 
   if (Platform.OS === "web" && typeof window !== "undefined") {
     return `${window.location.origin}/auth/google`;
-  }
-
-  const androidPackage = Constants.expoConfig?.android?.package;
-  if (Platform.OS === "android" && androidPackage) {
-    return `${androidPackage}:/auth/google`;
-  }
-
-  const iosClientId =
-    Platform.OS === "ios"
-      ? (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "")
-      : "";
-
-  if (iosClientId.endsWith(".apps.googleusercontent.com")) {
-    const prefix = iosClientId.replace(/\.apps\.googleusercontent\.com$/, "");
-    return `com.googleusercontent.apps.${prefix}:/oauth2redirect/google`;
   }
 
   return Linking.createURL("auth/google");
@@ -338,58 +308,21 @@ export function extractGoogleOAuthResult(
   );
 }
 
-export async function exchangeGoogleAuthCode(params: {
-  code: string;
-  codeVerifier: string;
-  redirectUri: string;
-}): Promise<{ accessToken?: string; idToken?: string }> {
-  const clientId = getGoogleClientId();
-  if (!clientId) {
-    throw new GoogleAuthError(
-      "NOT_CONFIGURED",
-      "Missing Google OAuth Client ID.",
-    );
-  }
+async function launchNativeGoogleSignIn(
+  webClientId: string,
+): Promise<GoogleOAuthResult | null> {
+  const { GoogleOneTapSignIn, isSuccessResponse } =
+    await import("react-native-nitro-google-signin");
 
-  const body = new URLSearchParams({
-    client_id: clientId,
-    code: params.code,
-    code_verifier: params.codeVerifier,
-    redirect_uri: params.redirectUri,
-    grant_type: "authorization_code",
+  GoogleOneTapSignIn.configure({
+    webClientId,
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim(),
   });
-
-  const response = await fetch(GOOGLE_TOKEN_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
-
-  if (!response.ok) {
-    let detail = `HTTP ${response.status}`;
-    try {
-      const errBody = (await response.json()) as {
-        error_description?: string;
-        error?: string;
-      };
-      detail = errBody.error_description || errBody.error || detail;
-    } catch {
-      // ignore
-    }
-    throw new GoogleAuthError(
-      "OAUTH_ERROR",
-      `Failed to exchange Google code: ${detail}`,
-    );
-  }
-
-  const data = (await response.json()) as {
-    access_token?: string;
-    id_token?: string;
-  };
-  return {
-    accessToken: data.access_token,
-    idToken: data.id_token,
-  };
+  await GoogleOneTapSignIn.checkPlayServices();
+  const response = await GoogleOneTapSignIn.presentExplicitSignIn();
+  return isSuccessResponse(response)
+    ? { idToken: response.data.idToken }
+    : null;
 }
 
 export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
@@ -401,10 +334,13 @@ export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
     );
   }
 
+  if (Platform.OS !== "web") {
+    return launchNativeGoogleSignIn(clientId);
+  }
+
   const redirectUri = getGoogleRedirectUri();
   const state = randomBase64Url(24);
   const usePkceCodeFlow =
-    Platform.OS !== "web" ||
     (process.env.EXPO_PUBLIC_GOOGLE_AUTH_MODE?.trim() ?? "") === "code";
 
   let codeVerifier: string | undefined;
@@ -435,9 +371,7 @@ export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
   savePendingState(pending);
 
   const authUrl = `${GOOGLE_AUTH_ENDPOINT}?${query.toString()}`;
-  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri, {
-    createTask: false,
-  });
+  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
 
   if (result.type === "cancel" || result.type === "dismiss") {
     consumePendingOAuthState();
