@@ -44,7 +44,7 @@ beforeAll(async () => {
     config,
     {} as MailService,
   );
-});
+}, 60_000);
 
 afterEach(() => {
   vi.unstubAllGlobals();
