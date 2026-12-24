@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
@@ -72,18 +73,18 @@ export function getGoogleRedirectUri(): string {
     return `${window.location.origin}/auth/google`;
   }
 
-  const nativeClientId =
-    Platform.OS === "android"
-      ? (process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() ?? "")
-      : Platform.OS === "ios"
-        ? (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "")
-        : "";
+  const androidPackage = Constants.expoConfig?.android?.package;
+  if (Platform.OS === "android" && androidPackage) {
+    return `${androidPackage}:/auth/google`;
+  }
 
-  if (nativeClientId.endsWith(".apps.googleusercontent.com")) {
-    const prefix = nativeClientId.replace(
-      /\.apps\.googleusercontent\.com$/,
-      "",
-    );
+  const iosClientId =
+    Platform.OS === "ios"
+      ? (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "")
+      : "";
+
+  if (iosClientId.endsWith(".apps.googleusercontent.com")) {
+    const prefix = iosClientId.replace(/\.apps\.googleusercontent\.com$/, "");
     return `com.googleusercontent.apps.${prefix}:/oauth2redirect/google`;
   }
 

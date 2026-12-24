@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "io.github.taimv2405.ie307",
+      "scheme": "io.github.taimv2405.ie307",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
