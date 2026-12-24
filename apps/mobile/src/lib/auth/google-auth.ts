@@ -435,7 +435,9 @@ export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
   savePendingState(pending);
 
   const authUrl = `${GOOGLE_AUTH_ENDPOINT}?${query.toString()}`;
-  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri, {
+    createTask: false,
+  });
 
   if (result.type === "cancel" || result.type === "dismiss") {
     consumePendingOAuthState();
