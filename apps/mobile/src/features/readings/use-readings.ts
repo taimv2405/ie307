@@ -1,32 +1,46 @@
 import { readingSchema, readingSummarySchema } from "@ie307/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ApiError, apiGet } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { useAuthUser } from "@/lib/auth";
+import { authorizedRequest } from "@/lib/auth/authorized-request";
 
 export function useReadings() {
+  const userId = useAuthUser()?.id;
+
   return useQuery({
-    queryKey: ["readings"],
-    queryFn: ({ signal }) =>
-      apiGet("/readings", z.array(readingSummarySchema), signal),
+    queryKey: ["readings", userId],
+    queryFn: userId
+      ? ({ signal }) =>
+          authorizedRequest("/readings", z.array(readingSummarySchema), {
+            signal,
+          })
+      : skipToken,
   });
 }
 
 export function useReading(id: number) {
+  const userId = useAuthUser()?.id;
+
   return useQuery({
-    queryKey: ["readings", id],
-    queryFn: async ({ signal }) => {
-      try {
-        return await apiGet(`/readings/${id}`, readingSchema, signal);
-      } catch (error) {
-        if (
-          error instanceof ApiError &&
-          (error.status === 400 || error.status === 404)
-        ) {
-          return null;
+    queryKey: ["readings", userId, id],
+    queryFn: userId
+      ? async ({ signal }) => {
+          try {
+            return await authorizedRequest(`/readings/${id}`, readingSchema, {
+              signal,
+            });
+          } catch (error) {
+            if (
+              error instanceof ApiError &&
+              (error.status === 400 || error.status === 404)
+            ) {
+              return null;
+            }
+            throw error;
+          }
         }
-        throw error;
-      }
-    },
+      : skipToken,
   });
 }

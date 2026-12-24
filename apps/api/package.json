@@ -22,7 +22,8 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed:speaking": "node --env-file-if-exists=.env dist/db/seed-speaking.js"
+    "db:seed:speaking": "node --env-file-if-exists=.env dist/db/seed-speaking.js",
+    "db:seed:readings": "node --env-file-if-exists=.env dist/db/seed-readings.js"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.148",

@@ -8,8 +8,7 @@ import { readings, sentences } from "../db/schema.js";
 export class ReadingsService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  // TODO: list only the signed-in user's readings once sign-in exists.
-  findAll() {
+  findAll(userId: number) {
     const firstSentence = this.db
       .select({ text: sentences.text })
       .from(sentences)
@@ -27,14 +26,15 @@ export class ReadingsService {
       })
       .from(readings)
       .leftJoin(sentences, eq(sentences.readingId, readings.id))
+      .where(eq(readings.userId, userId))
       .groupBy(readings.id)
       .orderBy(desc(readings.id));
   }
 
-  findOne(id: number) {
+  findOne(userId: number, id: number) {
     return this.db.query.readings.findFirst({
       columns: { id: true, title: true, createdAt: true },
-      where: { id },
+      where: { id, userId },
       with: {
         sentences: {
           columns: { id: true, sortOrder: true, text: true },
