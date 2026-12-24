@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 WebBrowser.maybeCompleteAuthSession();
 
 const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const PENDING_STATE_KEY = "ie307.googleOAuth.pending";
 
 export type GoogleOAuthResult = {
@@ -306,6 +307,60 @@ export function extractGoogleOAuthResult(
     "OAUTH_ERROR",
     "Google did not return valid authentication credentials.",
   );
+}
+
+export async function exchangeGoogleAuthCode(params: {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}): Promise<{ accessToken?: string; idToken?: string }> {
+  const clientId = getGoogleClientId();
+  if (!clientId) {
+    throw new GoogleAuthError(
+      "NOT_CONFIGURED",
+      "Missing Google OAuth Client ID.",
+    );
+  }
+
+  const body = new URLSearchParams({
+    client_id: clientId,
+    code: params.code,
+    code_verifier: params.codeVerifier,
+    redirect_uri: params.redirectUri,
+    grant_type: "authorization_code",
+  });
+
+  const response = await fetch(GOOGLE_TOKEN_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  });
+
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const errBody = (await response.json()) as {
+        error_description?: string;
+        error?: string;
+      };
+      detail = errBody.error_description || errBody.error || detail;
+    } catch {
+      // ignore
+    }
+    throw new GoogleAuthError(
+      "OAUTH_ERROR",
+      `Failed to exchange Google code: ${detail}`,
+    );
+  }
+
+  const data = (await response.json()) as {
+    access_token?: string;
+    id_token?: string;
+  };
+  return {
+    accessToken: data.access_token,
+    idToken: data.id_token,
+  };
 }
 
 async function launchNativeGoogleSignIn(
