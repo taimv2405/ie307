@@ -1,5 +1,8 @@
 import { Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
+import { AiModule } from "@nestjs/ai";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { hours, minutes, ThrottlerModule } from "@nestjs/throttler";
+import { createAiOptions } from "./config/ai.config.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
@@ -10,6 +13,16 @@ import { TodayModule } from "./today/today.module.js";
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    AiModule.forRootAsync({
+      isGlobal: true,
+      inject: [ConfigService],
+      useFactory: createAiOptions,
+    }),
+    // One learner must not use up the free AI requests of everyone else.
+    ThrottlerModule.forRoot([
+      { name: "burst", ttl: minutes(1), limit: 5 },
+      { name: "daily", ttl: hours(24), limit: 30 },
+    ]),
     DatabaseModule,
     HealthModule,
     AuthModule,
