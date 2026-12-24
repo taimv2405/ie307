@@ -203,8 +203,6 @@ export class AuthService {
   private getAllowedGoogleClientIds(): string[] {
     return [
       this.config.get<string>("GOOGLE_CLIENT_ID"),
-      this.config.get<string>("GOOGLE_WEB_CLIENT_ID"),
-      this.config.get<string>("GOOGLE_ANDROID_CLIENT_ID"),
       this.config.get<string>("GOOGLE_IOS_CLIENT_ID"),
     ]
       .map((value) => value?.trim() ?? "")
@@ -216,10 +214,7 @@ export class AuthService {
     codeVerifier?: string;
     redirectUri: string;
   }): Promise<{ idToken?: string; accessToken?: string }> {
-    const clientId =
-      this.config.get<string>("GOOGLE_WEB_CLIENT_ID")?.trim() ||
-      this.config.get<string>("GOOGLE_CLIENT_ID")?.trim() ||
-      "";
+    const clientId = this.config.get<string>("GOOGLE_CLIENT_ID")?.trim() ?? "";
     if (!clientId) {
       throw new BadRequestException(
         "GOOGLE_CLIENT_ID is not configured on API",
