@@ -39,10 +39,7 @@ export class GoogleAuthError extends Error {
 let inMemoryPending: PendingOAuthState | null = null;
 
 export function getGoogleClientId(): string {
-  return (
-    (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "") ||
-    (process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "")
-  );
+  return process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
 }
 
 export function isGoogleOAuthConfigured(): boolean {
