@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -41,6 +42,26 @@ export const sentences = pgTable(
     audioUrl: text("audio_url"),
   },
   (t) => [unique().on(t.readingId, t.sortOrder)],
+);
+
+export const wordLookups = pgTable(
+  "word_lookups",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => `lookup-${randomUUID()}`),
+    sentenceId: bigint("sentence_id", { mode: "number" })
+      .notNull()
+      .references(() => sentences.id, { onDelete: "cascade" }),
+    wordIndexes: integer("word_indexes").array().notNull(),
+    headword: text("headword").notNull(),
+    pronunciation: text("pronunciation"),
+    meaning: text("meaning"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [unique().on(t.sentenceId, t.wordIndexes)],
 );
 
 export const speakingGroups = pgTable("speaking_groups", {
