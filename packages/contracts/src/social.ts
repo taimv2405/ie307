@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { shownCitySchema } from "./cities.js";
 import { JLPT_LEVELS, jlptLevelSchema } from "./exam.js";
-
-export const MATCH_LEVEL_FILTERS = ["ANY", ...JLPT_LEVELS] as const;
-export const matchLevelFilterSchema = z.enum(MATCH_LEVEL_FILTERS);
-export type MatchLevelFilter = z.infer<typeof matchLevelFilterSchema>;
+import {
+  INTERESTS,
+  interestIdSchema,
+  shownInterestsSchema,
+} from "./interests.js";
+import { shownLookSchema } from "./look.js";
 
 export const LEADERBOARD_SCOPES = ["friends", "world"] as const;
 export const leaderboardScopeSchema = z.enum(LEADERBOARD_SCOPES);
@@ -15,6 +17,7 @@ export const leaderboardEntrySchema = z.object({
   userId: z.number().int().positive(),
   name: z.string().min(1),
   avatarUrl: z.string().nullable(),
+  look: shownLookSchema,
   level: jlptLevelSchema,
   streakDays: z.number().int().nonnegative(),
   examsPassed: z.number().int().nonnegative(),
@@ -36,6 +39,7 @@ export const chatPartnerSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
   avatarUrl: z.string().nullable(),
+  look: shownLookSchema,
   level: jlptLevelSchema,
   isOnline: z.boolean(),
   city: shownCitySchema,
@@ -46,11 +50,12 @@ export const learnerProfileResponseSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
   avatarUrl: z.string().nullable(),
+  look: shownLookSchema,
   level: jlptLevelSchema,
   isOnline: z.boolean(),
   city: shownCitySchema,
   bio: z.string(),
-  interests: z.array(z.string()),
+  interests: shownInterestsSchema,
   totalPoints: z.number().int().nonnegative(),
   rank: z.number().int().positive().nullable(),
   streakDays: z.number().int().nonnegative(),
@@ -127,15 +132,88 @@ export type ChatRoomDetailResponse = z.infer<
   typeof chatRoomDetailResponseSchema
 >;
 
-export const joinMatchRequestSchema = z.object({
-  filterLevel: matchLevelFilterSchema.default("ANY"),
-  myLevel: jlptLevelSchema.default("N5"),
+/** "country" and "city" mean the learner's own. */
+export const MATCH_PLACES = ["anywhere", "country", "city", "japan"] as const;
+export type MatchPlace = (typeof MATCH_PLACES)[number];
+
+/** What the learner wants to do in the chat. */
+export const MATCH_GOALS = ["any", "chat", "exam", "correction"] as const;
+export type MatchGoal = (typeof MATCH_GOALS)[number];
+
+/** Who the learner wants to meet. An empty list accepts everyone. */
+export const matchFiltersSchema = z.object({
+  levels: z.array(jlptLevelSchema).max(JLPT_LEVELS.length),
+  place: z.enum(MATCH_PLACES),
+  goal: z.enum(MATCH_GOALS),
+  /** Sharing one of these is enough. */
+  interests: z.array(interestIdSchema).max(INTERESTS.length),
 });
-export type JoinMatchRequest = z.infer<typeof joinMatchRequestSchema>;
+export type MatchFilters = z.infer<typeof matchFiltersSchema>;
+
+export const MATCH_CONDITIONS = [
+  "levels",
+  "place",
+  "goal",
+  "interests",
+] as const satisfies readonly (keyof MatchFilters)[];
+export type MatchCondition = (typeof MATCH_CONDITIONS)[number];
+
+export const NO_MATCH_FILTERS: MatchFilters = {
+  levels: [],
+  place: "anywhere",
+  goal: "any",
+  interests: [],
+};
+
+export function isMatchConditionSet(
+  filters: MatchFilters,
+  condition: MatchCondition,
+): boolean {
+  const value = filters[condition];
+  return typeof value === "string"
+    ? value !== NO_MATCH_FILTERS[condition]
+    : value.length > 0;
+}
+
+export function clearMatchCondition(
+  filters: MatchFilters,
+  condition: MatchCondition,
+): MatchFilters {
+  return { ...filters, [condition]: NO_MATCH_FILTERS[condition] };
+}
+
+export const matchRequestSchema = z.object({
+  filters: matchFiltersSchema,
+  myLevel: jlptLevelSchema,
+});
+export type MatchRequest = z.infer<typeof matchRequestSchema>;
+
+/** Some of the learners who are online, to show around the match button. */
+export const matchPeopleResponseSchema = z.object({
+  people: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      name: z.string().min(1),
+      avatarUrl: z.string().nullable(),
+      look: shownLookSchema,
+    }),
+  ),
+});
+export type MatchPeopleResponse = z.infer<typeof matchPeopleResponseSchema>;
+
+export const matchPreviewResponseSchema = z.object({
+  /** Everyone online who fits, which can be more people than are shown. */
+  fitIds: z.array(z.number().int().positive()),
+  /** How many would fit without each of the conditions that are set. */
+  fitCountWithout: z.partialRecord(
+    z.enum(MATCH_CONDITIONS),
+    z.number().int().nonnegative(),
+  ),
+});
+export type MatchPreviewResponse = z.infer<typeof matchPreviewResponseSchema>;
 
 export const matchStatusResponseSchema = z.object({
   status: z.enum(["idle", "waiting", "matched"]),
-  filterLevel: matchLevelFilterSchema.optional(),
   waitingCount: z.number().int().nonnegative(),
   onlineCount: z.number().int().nonnegative(),
   room: chatRoomSummarySchema.optional(),

@@ -201,6 +201,10 @@ export class SocialRealtimeHub implements OnModuleDestroy {
     return Boolean(set && set.size > 0);
   }
 
+  getOnlineUserIds(): number[] {
+    return [...this.connections.keys()];
+  }
+
   getOnlineCount(): number {
     return this.connections.size;
   }

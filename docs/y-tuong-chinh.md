@@ -14,61 +14,64 @@ Các phần khác phục vụ việc này: Exam và Study giúp biết mình đa
 
 ## Điều kiện lọc
 
-| Điều kiện     | Hiện tại                                                                             | Cần làm                                                |
-| ------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| Trình độ JLPT | Đã lọc được: một cấp từ N5 đến N1, hoặc bất kỳ                                       | Cho chọn nhiều cấp cùng lúc                            |
-| Vị trí        | Có trong hồ sơ và hiện sau khi ghép, **chưa lọc được**                               | Lọc theo cùng thành phố, cùng nước, hoặc bất kỳ        |
-| Sở thích      | Chỉ người học giả lập có sở thích riêng, người dùng thật đang hiện nội dung mặc định | Cho người dùng tự chọn, rồi mới lọc theo sở thích được |
-| Mục đích học  | Chưa có                                                                              | Luyện thi, trò chuyện, hoặc sửa câu cho nhau           |
+| Điều kiện     | Người dùng chọn được                                                     | Hợp khi                                                 |
+| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Trình độ JLPT | Nhiều cấp cùng lúc từ N5 đến N1, bỏ trống là cấp nào cũng được           | Người kia ở một trong các cấp đã chọn                   |
+| Nơi ở         | Mọi nơi, cùng quốc gia, cùng thành phố, hoặc đang ở Nhật                 | Thành phố trong hồ sơ của người kia khớp                |
+| Mục đích      | Gì cũng được, trò chuyện, luyện thi, hoặc nhờ sửa bài                    | Hai bên chọn giống nhau, hoặc một bên chọn gì cũng được |
+| Sở thích      | Bao nhiêu mục cũng được trong 16 mục, bỏ trống là sở thích nào cũng được | Hồ sơ người kia có **ít nhất một** mục trong số đã chọn |
 
-Trình độ và vị trí là hai điều kiện đã chốt. Sở thích, mục đích học và cách làm ở cột "Cần làm" là đề xuất, nhóm chưa chốt.
+Bộ lọc được lưu trên máy, lần sau mở app vẫn còn.
 
-Khi làm bộ lọc cần giữ ba điều:
+Trình độ và vị trí là hai điều kiện nhóm đã chốt. Mục đích, sở thích và cách lọc vị trí là đề xuất đã làm để dùng thử, nhóm chưa chốt.
 
-- **Lọc hai chiều.** A chỉ gặp B khi B cũng chấp nhận A. Phần trình độ đang chạy đúng như vậy.
-- **Không để người dùng chờ mãi.** Càng nhiều điều kiện thì càng ít người hợp. Nên báo là chưa có ai và hỏi có muốn nới điều kiện không, thay vì tự ý bỏ qua lựa chọn của họ.
-- **Chỉ dùng thành phố, không dùng tọa độ.** Máy tự đổi tọa độ thành tên thành phố, server chỉ lưu tên đó.
+Ba nguyên tắc của bộ lọc:
 
-Khi không có người thật đang chờ, app ghép với một trong 5 người học giả lập để vẫn thử và demo được. Cả 5 đều ở Nhật, nên khi thêm bộ lọc vị trí cần thêm người giả lập ở Việt Nam.
+- **Lọc hai chiều.** A chỉ gặp B khi B cũng chấp nhận A.
+- **Không tự ý bỏ qua lựa chọn của người dùng.** Khi chưa có ai hợp, màn Match nói rõ và gợi ý bỏ điều kiện nào thì có bao nhiêu người. Người dùng tự bấm, hoặc cứ chờ.
+- **Chỉ dùng thành phố, không dùng tọa độ.** Máy tự đổi tọa độ thành tên thành phố, server chỉ lưu tên đó. Ai ẩn thành phố thì không xuất hiện khi người khác lọc theo nơi ở.
+
+Phần kiểm tra hợp hay không nằm ở `apps/api/src/social/matching.ts`. Thêm điều kiện mới thì bắt đầu từ `matchFiltersSchema` trong `packages/contracts/src/social.ts`.
+
+Khi không có người thật đang chờ, app ghép với một trong 10 người học giả lập để vẫn thử và demo được: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Người giả lập cũng phải hợp bộ lọc.
 
 ## Tùy chỉnh hồ sơ cá nhân
 
-Mục tiêu: mỗi người tự tạo được hồ sơ có nét riêng. Hiện sửa được tên, ảnh, giới thiệu, trình độ và thành phố. Trên điện thoại, ảnh chỉ đổi được bằng cách dán link.
+Mỗi người tự tạo hồ sơ có nét riêng, và người khác thấy đúng như vậy khi bấm vào avatar của họ.
 
-### Công cụ đề xuất: DiceBear
+| Phần      | Người dùng chọn được                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Avatar    | **Ảnh thật** hoặc **avatar vẽ**. Avatar vẽ có 69 kiểu của DiceBear, đổi được từng bộ phận và màu sắc nếu kiểu đó có hỗ trợ |
+| Khung     | 46 khung, dùng tự do, chưa có khung nào phải mở khóa                                                                       |
+| Ảnh bìa   | 16 mẫu phong cảnh và họa tiết, bấm để đổi sang hình khác cùng mẫu                                                          |
+| Thông tin | Tên, giới thiệu, trình độ, thành phố, tối đa 5 sở thích                                                                    |
 
-[DiceBear](https://www.dicebear.com) là thư viện mã nguồn mở để ghép avatar từ các bộ phận như tóc, mắt, miệng, quần áo và màu sắc.
+Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Ảnh bìa hiện khi mở hồ sơ.
 
-- **Hợp với project:** tài liệu của họ hướng dẫn dùng trên [React Native](https://www.dicebear.com/integrations/javascript/react-native/) qua `react-native-svg`, thư viện app đã có. Không cần build lại app và không cần gọi server của họ.
-- **Dễ làm màn chỉnh sửa:** [`OptionsDescriptor`](https://www.dicebear.com/customize/style-options/) liệt kê sẵn mọi lựa chọn của từng kiểu, nên màn hình có thể dựng từ danh sách đó.
-- **Lưu rất nhẹ:** chỉ cần lưu các lựa chọn (kiểu tóc, màu, ...), mỗi máy tự vẽ lại hình. Không cần chỗ chứa ảnh.
-- **Giấy phép:** code là MIT, còn mỗi kiểu vẽ có [giấy phép riêng](https://www.dicebear.com/licenses/). Các kiểu đề xuất dưới đây đều là CC0, dùng tự do.
+### Cách làm
 
-| Dùng cho      | Kiểu đề xuất                                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| Avatar người  | [Jonna](https://www.dicebear.com/styles/jonna/): 47 kiểu tóc và mũ, 29 kiểu áo, đổi được màu da, tóc, áo |
-| Avatar thú    | [Bears](https://www.dicebear.com/styles/bears/), [Cats](https://www.dicebear.com/styles/cats/)           |
-| Ảnh bìa hồ sơ | [Landscape](https://www.dicebear.com/styles/landscape/), [Waves](https://www.dicebear.com/styles/waves/) |
+- **Chỉ lưu lựa chọn, không lưu hình vẽ.** Server giữ kiểu vẽ, bộ phận và màu; mỗi máy tự vẽ lại bằng [DiceBear](https://www.dicebear.com). Không gọi server của họ.
+- **Mỗi kiểu vẽ chỉ được đọc khi cần.** Cả 69 kiểu nặng khoảng 3,4 MB nên không nạp cùng lúc.
+- **Người khác chỉ nhận thứ đang hiện.** Ai đang dùng avatar vẽ thì server không gửi ảnh thật của họ cho người khác.
+- **Khung do nhóm tự làm:** viền vẽ bằng `react-native-svg`, hình trang trí lấy từ [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) của Microsoft (giấy phép MIT).
+- **Thêm khung mới:** thêm tên vào `AVATAR_FRAMES` trong `packages/contracts/src/look.ts`, hình vào `apps/mobile/src/components/look/frames.ts`, và tên hiển thị vào hai file dịch. Test sẽ báo nếu thiếu.
 
-Đã vẽ thử các kiểu này bằng DiceBear 11.2.1 trên máy tính, chưa chạy thử trong app.
+### Giấy phép hình vẽ
+
+Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https://www.dicebear.com/licenses/). Một số kiểu bắt buộc ghi tên tác giả, nên màn chỉnh sửa có mục "Nguồn hình". Khi thêm hình của người khác, phải thêm vào `apps/mobile/src/features/look/credits.ts`.
 
 ### Đã xem và không chọn
 
-- **rn-customize-avatar:** làm cho React Native nhưng không có bản mới từ tháng 4/2024 và phụ thuộc bản Skia rất cũ (0.1).
+- **Các bộ khung "Discord decoration" trên GitHub và npm (gồm decoprofile):** hình là của Discord. Người đăng ghi MIT hoặc CC0 không có nghĩa là họ có quyền cho dùng.
+- **rn-customize-avatar:** không có bản mới từ tháng 4/2024 và phụ thuộc bản Skia rất cũ (0.1).
 - **react-native-bigheads, react-native-peeps:** không có bản mới từ 2022.
-- **decoprofile** (khung avatar kiểu Discord): chỉ chạy trên web. Hình có vẻ lấy từ bộ trang trí của chính Discord, nên giấy phép MIT của gói này chưa chắc áp dụng cho phần hình.
 
-Chưa tìm được thư viện khung avatar nào dùng tốt trên React Native. Khung nên tự vẽ bằng `react-native-svg`, và có thể mở khóa theo chuỗi ngày học hoặc cấp JLPT đã đậu.
+### Có thể làm tiếp
 
-### Thứ tự làm đề xuất
-
-1. Tạo avatar bằng DiceBear, hiện ở mọi nơi đang dùng ảnh đại diện.
-2. Ảnh bìa, màu chủ đạo và sở thích. Sở thích dùng luôn cho bộ lọc ghép đôi.
-3. Khung avatar mở khóa theo thành tích.
-4. Chọn ảnh từ thư viện của điện thoại. Cần thêm `expo-image-picker` và build lại app.
+- Khung chỉ mở khi đạt thành tích, ví dụ chuỗi ngày học hoặc cấp JLPT đã đậu.
 
 ## Cần nhóm quyết định
 
-1. Ngoài trình độ và vị trí, có thêm điều kiện lọc nào nữa?
-2. Lọc vị trí theo thành phố, theo nước, hay theo khoảng cách?
-3. Avatar tự tạo thay hẳn ảnh thật, hay cho dùng cả hai?
+1. Giữ cả bốn điều kiện lọc hiện có, hay bỏ bớt hoặc thêm điều kiện khác?
+2. Lọc vị trí theo thành phố và theo nước như hiện tại, hay thêm lọc theo khoảng cách?
+3. Tất cả khung đều dùng tự do như hiện tại, hay một số khung phải mở khóa bằng thành tích?

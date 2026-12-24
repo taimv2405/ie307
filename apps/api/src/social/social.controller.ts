@@ -3,12 +3,14 @@ import {
   type ChatReaction,
   type ChatRoomDetailResponse,
   type ChatRoomsResponse,
-  type JoinMatchRequest,
-  joinMatchRequestSchema,
   type LeaderboardResponse,
   type LeaderboardScope,
   leaderboardScopeSchema,
   type LearnerProfileResponse,
+  type MatchPeopleResponse,
+  type MatchPreviewResponse,
+  type MatchRequest,
+  matchRequestSchema,
   type MatchStatusResponse,
   type ReactToMessageRequest,
   reactToMessageRequestSchema,
@@ -68,11 +70,27 @@ export class SocialController {
     return this.socialService.getMatchStatus(user.sub);
   }
 
+  @Get("match/people")
+  matchPeople(
+    @CurrentUser() user: AccessTokenPayload,
+  ): Promise<MatchPeopleResponse> {
+    return this.socialService.getMatchPeople(user.sub);
+  }
+
+  @Post("match/preview")
+  @HttpCode(HttpStatus.OK)
+  previewMatch(
+    @CurrentUser() user: AccessTokenPayload,
+    @Body({ schema: matchRequestSchema }) body: MatchRequest,
+  ): Promise<MatchPreviewResponse> {
+    return this.socialService.previewMatch(user.sub, body);
+  }
+
   @Post("match/join")
   @HttpCode(HttpStatus.OK)
   joinMatch(
     @CurrentUser() user: AccessTokenPayload,
-    @Body({ schema: joinMatchRequestSchema }) body: JoinMatchRequest,
+    @Body({ schema: matchRequestSchema }) body: MatchRequest,
   ): Promise<MatchStatusResponse> {
     return this.socialService.joinMatch(user.sub, body);
   }

@@ -10,15 +10,21 @@ import {
   cityIdSchema,
   JLPT_LEVELS,
   type JlptLevel,
-  type JoinMatchRequest,
   type LeaderboardEntry,
   type LeaderboardResponse,
   type LeaderboardScope,
   type LearnerProfileResponse,
-  type MatchLevelFilter,
+  clearMatchCondition,
+  isMatchConditionSet,
+  MATCH_CONDITIONS,
+  type MatchFilters,
+  type MatchPeopleResponse,
+  type MatchPreviewResponse,
+  type MatchRequest,
   type MatchStatusResponse,
   type SendChatMessageRequest,
   type SocialWsEvent,
+  shownInterestsSchema,
 } from "@ie307/contracts";
 import {
   BadRequestException,
@@ -54,6 +60,8 @@ import {
 } from "../db/schema.js";
 import { getLatestRun } from "../today/review-schedule.js";
 import { pickConversationStarter } from "./conversation-starters.js";
+import { accepts, getEasierLevel, type MatchLearner } from "./matching.js";
+import { toShownPicture } from "./shown-picture.js";
 import {
   generateVirtualReply,
   VIRTUAL_PARTNERS,
@@ -63,8 +71,8 @@ import { type ClientWsMessage, SocialRealtimeHub } from "./ws-hub.js";
 
 type QueueEntry = {
   userId: number;
-  filterLevel: MatchLevelFilter;
-  myLevel: JlptLevel;
+  filters: MatchFilters;
+  learner: MatchLearner;
   joinedAt: number;
 };
 
@@ -72,7 +80,7 @@ type RoomRow = typeof chatRooms.$inferSelect;
 type MessageRow = typeof chatMessages.$inferSelect;
 type PartnerRow = Pick<
   typeof users.$inferSelect,
-  "id" | "name" | "avatarUrl" | "jlptLevel" | "city"
+  "id" | "name" | "avatarUrl" | "jlptLevel" | "city" | "look"
 >;
 
 const PARTNER_COLUMNS = {
@@ -81,6 +89,7 @@ const PARTNER_COLUMNS = {
   avatarUrl: users.avatarUrl,
   jlptLevel: users.jlptLevel,
   city: users.city,
+  look: users.look,
 };
 
 type RecentMatch = {
@@ -90,6 +99,7 @@ type RecentMatch = {
 
 const MAX_LEADERBOARD_ENTRIES = 20;
 const MAX_ROOM_MESSAGES = 100;
+const MAX_MATCH_PEOPLE = 9;
 const AUTO_MATCH_DELAY_MS = 950;
 const RECENT_MATCH_TTL_MS = 30_000;
 const VALID_JLPT_LEVELS = new Set<string>(JLPT_LEVELS);
@@ -148,16 +158,18 @@ function toChatMessage(
 }
 
 function isCompatible(a: QueueEntry, b: QueueEntry): boolean {
-  if (a.userId === b.userId) return false;
-  const aAcceptsB = a.filterLevel === "ANY" || a.filterLevel === b.myLevel;
-  const bAcceptsA = b.filterLevel === "ANY" || b.filterLevel === a.myLevel;
-  return aAcceptsB && bAcceptsA;
+  return (
+    a.userId !== b.userId &&
+    accepts(a.filters, a.learner, b.learner) &&
+    accepts(b.filters, b.learner, a.learner)
+  );
 }
 
-function chooseRoomLevel(a: QueueEntry, b: QueueEntry): JlptLevel {
-  if (a.filterLevel !== "ANY") return a.filterLevel;
-  if (b.filterLevel !== "ANY") return b.filterLevel;
-  return a.myLevel;
+function shuffle<T>(items: readonly T[]): T[] {
+  return items
+    .map((item) => ({ item, order: Math.random() }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ item }) => item);
 }
 
 @Injectable()
@@ -340,6 +352,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
               name: users.name,
               avatarUrl: users.avatarUrl,
               jlptLevel: users.jlptLevel,
+              look: users.look,
             })
             .from(users)
             .where(inArray(users.id, [...allowedUserIds]))
@@ -349,6 +362,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
               name: users.name,
               avatarUrl: users.avatarUrl,
               jlptLevel: users.jlptLevel,
+              look: users.look,
             })
             .from(users),
       this.db
@@ -429,7 +443,10 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       return {
         userId: u.id,
         name: u.name,
-        avatarUrl: u.avatarUrl,
+        ...toShownPicture(
+          u.avatarUrl,
+          u.look ?? this.virtualPartners.get(u.id)?.look,
+        ),
         level,
         streakDays: streak.days,
         examsPassed: examStat.passed,
@@ -474,6 +491,8 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         bio: users.bio,
         jlptLevel: users.jlptLevel,
         city: users.city,
+        look: users.look,
+        interests: users.interests,
         createdAt: users.createdAt,
       })
       .from(users)
@@ -503,7 +522,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return {
       id: target.id,
       name: target.name,
-      avatarUrl: target.avatarUrl,
+      ...toShownPicture(target.avatarUrl, target.look ?? virtualSeed?.look),
       level,
       isOnline: this.isPartnerOnline(target.id),
       city: virtualSeed?.city ?? toCityId(target.city),
@@ -513,7 +532,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         `Đang luyện tiếng Nhật mục tiêu JLPT ${level} và kết bạn giao lưu mỗi ngày.`,
       interests: virtualSeed
         ? [...virtualSeed.interests]
-        : [`JLPT ${level}`, "Giao tiếp tiếng Nhật", "Luyện thi"],
+        : shownInterestsSchema.parse(target.interests),
       totalPoints: ranked?.totalPoints ?? 0,
       rank: ranked?.rank ?? null,
       streakDays: ranked?.streakDays ?? 0,
@@ -537,28 +556,144 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    const waiting = this.queue.get(userId);
     return {
-      status: waiting ? "waiting" : "idle",
-      filterLevel: waiting?.filterLevel,
+      status: this.queue.has(userId) ? "waiting" : "idle",
       waitingCount: this.queue.size,
       onlineCount: this.getEffectiveOnlineCount(),
     };
   }
 
+  /** A few of the learners who are online, real ones first. */
+  async getMatchPeople(userId: number): Promise<MatchPeopleResponse> {
+    await this.ensureVirtualPartners();
+    const realIds = this.hub
+      .getOnlineUserIds()
+      .filter((id) => id !== userId && !this.virtualPartners.has(id));
+    const virtualIds = [...this.virtualPartners.entries()]
+      .filter(([, { isOnline }]) => isOnline)
+      .map(([id]) => id);
+    const ids = [...shuffle(realIds), ...shuffle(virtualIds)].slice(
+      0,
+      MAX_MATCH_PEOPLE,
+    );
+    if (ids.length === 0) return { people: [] };
+
+    const rows = await this.db
+      .select(PARTNER_COLUMNS)
+      .from(users)
+      .where(inArray(users.id, ids));
+    return {
+      people: rows.map(({ id, name, avatarUrl, look }) => ({
+        id,
+        name,
+        ...toShownPicture(
+          avatarUrl,
+          look ?? this.virtualPartners.get(id)?.look,
+        ),
+      })),
+    };
+  }
+
+  /** Who online would fit, so the filters can show it before searching. */
+  async previewMatch(
+    userId: number,
+    { filters, myLevel }: MatchRequest,
+  ): Promise<MatchPreviewResponse> {
+    await this.ensureVirtualPartners();
+    const [me, others] = await Promise.all([
+      this.getMatchLearner(userId, myLevel),
+      this.getOnlineLearners(userId),
+    ]);
+
+    const findFits = (wanted: MatchFilters) =>
+      [...others]
+        .filter(([id, other]) => {
+          const waiting = this.queue.get(id);
+          return (
+            accepts(wanted, me, waiting?.learner ?? other) &&
+            (!waiting || accepts(waiting.filters, waiting.learner, me))
+          );
+        })
+        .map(([id]) => id);
+
+    return {
+      fitIds: findFits(filters),
+      fitCountWithout: Object.fromEntries(
+        MATCH_CONDITIONS.filter((condition) =>
+          isMatchConditionSet(filters, condition),
+        ).map((condition) => [
+          condition,
+          findFits(clearMatchCondition(filters, condition)).length,
+        ]),
+      ),
+    };
+  }
+
+  private async getMatchLearner(
+    userId: number,
+    level: JlptLevel,
+    goal: MatchFilters["goal"] = "any",
+  ): Promise<MatchLearner> {
+    const [row] = await this.db
+      .select({ city: users.city, interests: users.interests })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return {
+      level,
+      city: toCityId(row?.city ?? null),
+      interests: shownInterestsSchema.parse(row?.interests),
+      goals: goal === "any" ? null : [goal],
+    };
+  }
+
+  private async getOnlineLearners(
+    exceptId: number,
+  ): Promise<Map<number, MatchLearner>> {
+    const online = new Map<number, MatchLearner>();
+    for (const [id, seed] of this.virtualPartners) {
+      if (seed.isOnline && id !== exceptId) online.set(id, seed);
+    }
+
+    const realIds = this.hub
+      .getOnlineUserIds()
+      .filter((id) => id !== exceptId && !this.virtualPartners.has(id));
+    if (realIds.length > 0) {
+      const rows = await this.db
+        .select({
+          id: users.id,
+          jlptLevel: users.jlptLevel,
+          city: users.city,
+          interests: users.interests,
+        })
+        .from(users)
+        .where(inArray(users.id, realIds));
+      for (const { id, jlptLevel, city, interests } of rows) {
+        online.set(id, {
+          level: toJlptLevel(jlptLevel),
+          city: toCityId(city),
+          interests: shownInterestsSchema.parse(interests),
+          goals: null,
+        });
+      }
+    }
+    return online;
+  }
+
   async joinMatch(
     userId: number,
-    request: JoinMatchRequest,
+    { filters, myLevel }: MatchRequest,
   ): Promise<MatchStatusResponse> {
     await this.ensureVirtualPartners();
+    const learner = await this.getMatchLearner(userId, myLevel, filters.goal);
     this.recentMatches.delete(userId);
     this.cancelPendingMatch(userId);
-    this.userLevels.set(userId, request.myLevel);
+    this.userLevels.set(userId, myLevel);
 
     const selfEntry: QueueEntry = {
       userId,
-      filterLevel: request.filterLevel,
-      myLevel: request.myLevel,
+      filters,
+      learner,
       joinedAt: Date.now(),
     };
 
@@ -577,16 +712,14 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       this.queue.delete(userId);
       this.queue.delete(partnerEntry.userId);
 
-      const roomLevel = chooseRoomLevel(selfEntry, partnerEntry);
       const summaryForSelf = await this.createMatchedRoom(
         partnerEntry.userId,
         userId,
-        roomLevel,
+        getEasierLevel(myLevel, partnerEntry.learner.level),
       );
 
       return {
         status: "matched",
-        filterLevel: request.filterLevel,
         waitingCount: this.queue.size,
         onlineCount: this.getEffectiveOnlineCount(),
         room: summaryForSelf ?? undefined,
@@ -599,7 +732,6 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
 
     return {
       status: "waiting",
-      filterLevel: request.filterLevel,
       waitingCount: this.queue.size,
       onlineCount: this.getEffectiveOnlineCount(),
     };
@@ -634,7 +766,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       [];
     for (const [id, seed] of this.virtualPartners.entries()) {
       if (!seed.isOnline || id === entry.userId) continue;
-      if (entry.filterLevel === "ANY" || entry.filterLevel === seed.level) {
+      if (accepts(entry.filters, entry.learner, seed)) {
         onlineCandidates.push({ id, seed });
       }
     }
@@ -672,12 +804,10 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     if (!this.queue.has(entry.userId)) return;
     this.queue.delete(entry.userId);
 
-    const roomLevel =
-      entry.filterLevel === "ANY" ? picked.seed.level : entry.filterLevel;
     const summary = await this.createMatchedRoom(
       picked.id,
       entry.userId,
-      roomLevel,
+      getEasierLevel(entry.learner.level, picked.seed.level),
       picked.seed.greetingJp,
     );
 
@@ -1257,7 +1387,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       partner: {
         id: partner.id,
         name: partner.name,
-        avatarUrl: partner.avatarUrl,
+        ...toShownPicture(partner.avatarUrl, partner.look ?? virtualSeed?.look),
         level: virtualSeed?.level ?? toJlptLevel(partner.jlptLevel),
         isOnline: this.isPartnerOnline(partner.id),
         city: virtualSeed?.city ?? toCityId(partner.city),

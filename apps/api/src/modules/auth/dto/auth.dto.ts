@@ -59,6 +59,8 @@ export interface UpdateProfileDto {
   bio?: string | null;
   jlptLevel?: JlptLevel;
   city?: string | null;
+  look?: unknown;
+  interests?: unknown;
 }
 
 export interface ChangePasswordDto {

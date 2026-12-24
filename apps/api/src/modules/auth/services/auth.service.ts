@@ -1,4 +1,12 @@
-import { cityIdSchema, JLPT_LEVELS, type JlptLevel } from "@ie307/contracts";
+import {
+  cityIdSchema,
+  interestsSchema,
+  JLPT_LEVELS,
+  type JlptLevel,
+  profileLookSchema,
+  shownInterestsSchema,
+  shownLookSchema,
+} from "@ie307/contracts";
 import {
   BadRequestException,
   ConflictException,
@@ -105,6 +113,8 @@ export class AuthService {
       bio: row.bio ?? null,
       jlptLevel: normalizeJlptLevel(row.jlptLevel),
       city: cityIdSchema.safeParse(row.city).data ?? null,
+      look: shownLookSchema.parse(row.look),
+      interests: shownInterestsSchema.parse(row.interests),
     };
   }
 
@@ -395,7 +405,8 @@ export class AuthService {
         .update(users)
         .set({
           googleId: profile.sub,
-          avatarUrl: profile.picture ?? existing.avatarUrl,
+          // A photo the learner picked here wins over the Google one.
+          avatarUrl: existing.avatarUrl ?? profile.picture,
           name: existing.name || profile.name,
         })
         .where(eq(users.id, existing.id))
@@ -590,6 +601,22 @@ export class AuthService {
         throw new BadRequestException("Unknown city");
       }
       patch.city = city.data;
+    }
+
+    if (input.look !== undefined) {
+      const look = profileLookSchema.nullable().safeParse(input.look);
+      if (!look.success) {
+        throw new BadRequestException("Invalid profile look");
+      }
+      patch.look = look.data;
+    }
+
+    if (input.interests !== undefined) {
+      const interests = interestsSchema.safeParse(input.interests);
+      if (!interests.success) {
+        throw new BadRequestException("Invalid interests");
+      }
+      patch.interests = interests.data;
     }
 
     if (Object.keys(patch).length === 0) {
