@@ -97,6 +97,11 @@ export default function RootLayout() {
               />
               <Stack.Screen name="cards" />
               <Stack.Screen name="chats" />
+              <Stack.Screen
+                name="look"
+                // Swiping back would skip the question about unsaved changes.
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
               <Stack.Screen name="pack/[activity]" />
               <Stack.Screen name="readings/index" />
               <Stack.Screen name="readings/[id]" />

@@ -37,6 +37,8 @@ function signIn(id: string) {
       bio: null,
       jlptLevel: "N5",
       city: null,
+      look: null,
+      interests: [],
     },
   });
 }

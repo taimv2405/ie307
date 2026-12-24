@@ -1,4 +1,9 @@
-import type { CityId, JlptLevel } from "@ie307/contracts";
+import type {
+  CityId,
+  InterestId,
+  JlptLevel,
+  ProfileLook,
+} from "@ie307/contracts";
 
 import {
   useAuthStore,
@@ -42,6 +47,8 @@ export type UpdateProfilePayload = {
   bio?: string | null;
   jlptLevel?: JlptLevel;
   city?: CityId | null;
+  look?: ProfileLook | null;
+  interests?: InterestId[];
 };
 
 export type ChangePasswordPayload = {
@@ -57,11 +64,16 @@ export type GoogleAuthPayload = {
   redirectUri?: string;
 };
 
-type ApiAuthUser = Omit<AuthUser, "id" | "bio" | "jlptLevel" | "city"> & {
+type ApiAuthUser = Omit<
+  AuthUser,
+  "id" | "bio" | "jlptLevel" | "city" | "look" | "interests"
+> & {
   id: string | number;
   bio?: string | null;
   jlptLevel?: JlptLevel;
   city?: CityId | null;
+  look?: ProfileLook | null;
+  interests?: InterestId[];
 };
 
 type ApiAuthPayload = {
@@ -79,6 +91,8 @@ function mapApiUser(user: ApiAuthUser): AuthUser {
     bio: user.bio ?? null,
     jlptLevel: user.jlptLevel ?? "N5",
     city: user.city ?? null,
+    look: user.look ?? null,
+    interests: user.interests ?? [],
   };
 }
 

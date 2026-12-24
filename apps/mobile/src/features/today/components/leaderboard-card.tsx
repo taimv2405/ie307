@@ -249,6 +249,7 @@ function PodiumColumn({
   youLabel: string;
   onSelectProfile: (entry: LeaderboardEntry) => void;
 }) {
+  const { t } = useTranslation();
   const ms = useMotionMs();
   const cfg = PODIUM_THEME[rank];
   const riseY = useSharedValue(22);
@@ -292,6 +293,8 @@ function PodiumColumn({
       {/* Avatar framed inside metallic rank ring (#386 aesthetic) — tap to view profile */}
       <Pressable
         role="button"
+        testID={`leaderboard-avatar-${rank}`}
+        aria-label={t("social.profile.viewPartner", { name: entry.name })}
         onPress={() => onSelectProfile(entry)}
         className="relative items-center justify-center active:opacity-80"
       >
@@ -300,13 +303,15 @@ function PodiumColumn({
             padding: 3,
             borderRadius: 999,
             borderWidth: rank === 1 ? 3 : 2.5,
-            borderColor: cfg.ring,
+            // Their own frame takes the place of the metal ring.
+            borderColor: entry.look?.frame ? "transparent" : cfg.ring,
             backgroundColor: isDark ? "#131C2E" : "#FFFFFF",
           }}
         >
           <UserAvatar
             name={entry.name}
             avatarUrl={entry.avatarUrl}
+            look={entry.look}
             size={cfg.avatarSize}
           />
         </View>
@@ -420,6 +425,7 @@ function RankedRowCard({
   direction: number;
   onSelectProfile: (entry: LeaderboardEntry) => void;
 }) {
+  const { t } = useTranslation();
   const ms = useMotionMs();
   const slideX = useSharedValue(0);
   const opacity = useSharedValue(1);
@@ -478,11 +484,18 @@ function RankedRowCard({
         {/* Avatar + live status dot — tap to inspect profile */}
         <Pressable
           role="button"
+          testID={`leaderboard-avatar-${entry.rank}`}
+          aria-label={t("social.profile.viewPartner", { name: entry.name })}
           hitSlop={6}
           onPress={() => onSelectProfile(entry)}
           className="relative active:opacity-75"
         >
-          <UserAvatar name={entry.name} avatarUrl={entry.avatarUrl} size={42} />
+          <UserAvatar
+            name={entry.name}
+            avatarUrl={entry.avatarUrl}
+            look={entry.look}
+            size={42}
+          />
           {entry.isOnline && (
             <View className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-success" />
           )}
@@ -842,6 +855,7 @@ export function LeaderboardCard() {
             ? {
                 name: selectedProfile.name,
                 avatarUrl: selectedProfile.avatarUrl,
+                look: selectedProfile.look,
                 level: selectedProfile.level,
                 isOnline: selectedProfile.isOnline,
               }

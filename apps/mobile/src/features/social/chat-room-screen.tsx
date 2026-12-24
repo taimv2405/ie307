@@ -199,7 +199,10 @@ function ChatRoom({ roomId }: { roomId: string }) {
         {room ? (
           <>
             <MessageList sentKey={outbox.pending.at(-1)?.key ?? null}>
-              <ChatIntro partner={room.partner} />
+              <ChatIntro
+                partner={room.partner}
+                onOpenProfile={() => setProfileOpen(true)}
+              />
               {timeline.map((item) => {
                 const { message } = item;
                 const isMine = message.senderId === myUserId;
@@ -238,6 +241,7 @@ function ChatRoom({ roomId }: { roomId: string }) {
                   <UserAvatar
                     name={room.partner.name}
                     avatarUrl={room.partner.avatarUrl}
+                    look={room.partner.look}
                     size={32}
                   />
                   <TypingDots />
@@ -382,12 +386,28 @@ function MessageList({ sentKey, children }: MessageListProps) {
 }
 
 /** Who this is and where they are, above the first message. */
-function ChatIntro({ partner }: { partner: ChatPartner }) {
+type ChatIntroProps = { partner: ChatPartner; onOpenProfile: () => void };
+
+function ChatIntro({ partner, onOpenProfile }: ChatIntroProps) {
   const { t } = useTranslation();
 
   return (
     <View className="mb-auto items-center gap-1.5 px-6 pb-4">
-      <UserAvatar name={partner.name} avatarUrl={partner.avatarUrl} size={76} />
+      <Pressable
+        role="button"
+        testID="chat-intro-avatar"
+        aria-label={t("social.profile.viewPartner", { name: partner.name })}
+        onPress={onOpenProfile}
+        className="active:opacity-75"
+      >
+        <UserAvatar
+          name={partner.name}
+          avatarUrl={partner.avatarUrl}
+          look={partner.look}
+          size={76}
+          animated
+        />
+      </Pressable>
       <Text className="mt-1 text-center text-lg font-black">
         {partner.name}
       </Text>

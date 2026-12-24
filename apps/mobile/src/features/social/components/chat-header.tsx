@@ -86,6 +86,7 @@ export function ChatHeader({
             <UserAvatar
               name={partner.name}
               avatarUrl={partner.avatarUrl}
+              look={partner.look}
               size={44}
             />
             {partner.isOnline && (

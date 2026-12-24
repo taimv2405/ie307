@@ -144,6 +144,7 @@ export function ChatsScreen() {
                 isTyping={typingRooms.has(item.id)}
                 onPress={() => openRoom(item.id)}
                 onLongPress={() => setPeeked(item)}
+                onOpenProfile={() => setProfiled(item)}
               />
             )}
             ListEmptyComponent={
@@ -186,9 +187,16 @@ type ChatRowProps = {
   isTyping: boolean;
   onPress: () => void;
   onLongPress: () => void;
+  onOpenProfile: () => void;
 };
 
-function ChatRow({ room, isTyping, onPress, onLongPress }: ChatRowProps) {
+function ChatRow({
+  room,
+  isTyping,
+  onPress,
+  onLongPress,
+  onOpenProfile,
+}: ChatRowProps) {
   const { t, i18n } = useTranslation();
   const { partner, lastMessage, unreadCount } = room;
   const isUnread = unreadCount > 0;
@@ -199,35 +207,44 @@ function ChatRow({ room, isTyping, onPress, onLongPress }: ChatRowProps) {
   const isMine = lastMessage !== null && lastMessage.senderId !== partner.id;
 
   return (
-    <Pressable
-      role="button"
-      testID={`chat-room-row-${room.id}`}
-      delayLongPress={320}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      accessibilityActions={[
-        { name: "longpress", label: t("social.rooms.peek") },
-      ]}
-      onAccessibilityAction={onLongPress}
-      className={cn(
-        "flex-row items-center gap-3.5 rounded-3xl px-3 py-3 active:bg-muted",
-        Platform.select({
-          web: "outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/60",
-        }),
-      )}
-    >
-      <View>
+    <View className="flex-row items-center px-3">
+      <Pressable
+        role="button"
+        testID={`chat-room-avatar-${room.id}`}
+        aria-label={t("social.profile.viewPartner", { name: partner.name })}
+        delayLongPress={320}
+        onPress={onOpenProfile}
+        onLongPress={onLongPress}
+        className="active:opacity-75"
+      >
         <UserAvatar
           name={partner.name}
           avatarUrl={partner.avatarUrl}
+          look={partner.look}
           size={56}
         />
         {partner.isOnline && (
           <View className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-[2.5px] border-background bg-success" />
         )}
-      </View>
+      </Pressable>
 
-      <View className="min-w-0 flex-1 gap-0.5">
+      <Pressable
+        role="button"
+        testID={`chat-room-row-${room.id}`}
+        delayLongPress={320}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        accessibilityActions={[
+          { name: "longpress", label: t("social.rooms.peek") },
+        ]}
+        onAccessibilityAction={onLongPress}
+        className={cn(
+          "ml-1.5 min-w-0 flex-1 gap-0.5 rounded-2xl py-4 pl-2 active:bg-muted",
+          Platform.select({
+            web: "outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/60",
+          }),
+        )}
+      >
         <View className="flex-row items-center gap-2">
           <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
             <Text
@@ -292,7 +309,7 @@ function ChatRow({ room, isTyping, onPress, onLongPress }: ChatRowProps) {
         </View>
 
         {partner.city && <CityLabel city={partner.city} />}
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }

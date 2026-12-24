@@ -40,6 +40,13 @@
       "expo-status-bar",
       "expo-image",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to use a photo you choose as your profile picture.",
+          "cameraPermission": false
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "Allow $(PRODUCT_NAME) to record your speaking practice.",

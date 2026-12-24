@@ -1,9 +1,13 @@
-import type { CityId, JlptLevel } from "@ie307/contracts";
+import type { CityId, JlptLevel, ProfileLook } from "@ie307/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Award, Calendar, MessageCircle, Trophy, X } from "lucide-react-native";
+import { router } from "expo-router";
+import { useIsFocused } from "expo-router/react-navigation";
+import { Award, BadgeCheck, Calendar, Trophy, X } from "lucide-react-native";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -12,9 +16,16 @@ import {
 } from "react-native";
 
 import { CityLabel } from "@/components/city-label";
+import { InterestTags } from "@/components/interest-chips";
+import { type LookTab, ProfileBanner } from "@/components/look/profile-banner";
+import {
+  MyProfileFields,
+  type ProfileField,
+} from "@/components/my-profile-fields";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { UserAvatar } from "@/components/user-avatar";
+import { useAuthUser } from "@/lib/auth";
+import { getStyleName } from "@/lib/look/style-parts";
 import { fetchLearnerProfile } from "@/lib/social/social-api";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +39,7 @@ type LearnerProfileModalProps = {
   fallback?: {
     name: string;
     avatarUrl: string | null;
+    look: ProfileLook | null;
     level: JlptLevel;
     isOnline: boolean;
     city?: CityId | null;
@@ -41,6 +53,40 @@ function formatJoinDate(iso: string): string {
   return `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
+/** Names what they picked, so it can be found in the look studio. */
+function LookTags({ look }: { look: ProfileLook | null }) {
+  const { t } = useTranslation();
+  if (!look) return null;
+
+  const tags = [
+    look.picture === "drawing" &&
+      look.drawing &&
+      t("social.profile.style", { name: getStyleName(look.drawing.style) }),
+    look.frame &&
+      t("social.profile.frame", { name: t(`look.frames.${look.frame}`) }),
+    look.cover &&
+      t("social.profile.cover", { name: getStyleName(look.cover.style) }),
+  ].filter((tag) => typeof tag === "string");
+
+  return (
+    tags.length > 0 && (
+      <View
+        testID="profile-look-tags"
+        className="flex-row flex-wrap justify-center gap-1.5"
+      >
+        {tags.map((tag) => (
+          <View key={tag} className="rounded-full bg-muted px-2.5 py-1">
+            <Text className="text-[11px] font-bold text-muted-foreground">
+              {tag}
+            </Text>
+          </View>
+        ))}
+      </View>
+    )
+  );
+}
+
+/** Someone's profile. On one's own, everything they can change is editable. */
 export function LearnerProfileModal({
   visible,
   userId,
@@ -48,6 +94,11 @@ export function LearnerProfileModal({
   onClose,
 }: LearnerProfileModalProps) {
   const { t } = useTranslation();
+  const user = useAuthUser();
+  const me = user?.id === String(userId) ? user : null;
+  // Steps aside for the look studio and is back, updated, when that closes.
+  const isFocused = useIsFocused();
+  const [editing, setEditing] = useState<ProfileField | null>(null);
 
   const { data, isPending } = useQuery({
     queryKey: ["socialProfile", userId],
@@ -57,23 +108,67 @@ export function LearnerProfileModal({
     retry: 1,
   });
 
-  const name = data?.name ?? fallback?.name ?? "";
-  const avatarUrl = data?.avatarUrl ?? fallback?.avatarUrl ?? null;
+  const name = me?.name ?? data?.name ?? fallback?.name ?? "";
+  // The photo and the look belong together: taking the photo from one answer
+  // and the look from another could show a photo its owner replaced.
+  const { avatarUrl, look } = me ??
+    data ??
+    fallback ?? { avatarUrl: null, look: null };
   const level = data?.level ?? fallback?.level ?? "N5";
-  const isOnline = data?.isOnline ?? fallback?.isOnline ?? false;
+  const isOnline = data?.isOnline ?? fallback?.isOnline ?? me !== null;
   const city = data ? data.city : (fallback?.city ?? null);
+
+  function requestClose() {
+    if (editing) setEditing(null);
+    else onClose();
+  }
+
+  function openLook(tab: LookTab) {
+    setEditing(null);
+    router.push({ pathname: "/look", params: { tab } });
+  }
+
+  const status = (
+    <View
+      className={cn(
+        "flex-row items-center gap-1.5 rounded-full px-3 py-1",
+        isOnline ? "bg-success-container" : "bg-muted",
+      )}
+    >
+      <View
+        className={cn(
+          "h-2 w-2 rounded-full",
+          isOnline ? "bg-success" : "bg-muted-foreground",
+        )}
+      />
+      <Text
+        className={cn(
+          "text-xs font-extrabold",
+          isOnline ? "text-success" : "text-muted-foreground",
+        )}
+      >
+        {isOnline ? t("social.chat.online") : t("social.chat.offline")}
+      </Text>
+    </View>
+  );
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && isFocused}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={requestClose}
     >
-      <View className="flex-1 justify-end bg-black/50">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1 justify-end bg-black/50"
+      >
         <Pressable
           aria-label={t("social.profile.close")}
-          onPress={onClose}
+          // A stray tap should not lose what is not saved yet.
+          onPress={
+            editing === null || editing === "level" ? onClose : undefined
+          }
           className="flex-1"
         />
 
@@ -81,13 +176,23 @@ export function LearnerProfileModal({
           <View className="mb-3 h-1.5 w-11 self-center rounded-full bg-muted" />
 
           <View className="mb-2 flex-row items-center justify-between">
-            <Text className="text-base font-black text-foreground">
-              {t("social.profile.title")}
-            </Text>
+            <View className="flex-1">
+              <Text role="heading" className="text-base font-black">
+                {me
+                  ? t("social.profile.mine.title")
+                  : t("social.profile.title")}
+              </Text>
+              {me && (
+                <Text className="text-xs font-semibold text-muted-foreground">
+                  {t("social.profile.mine.hint")}
+                </Text>
+              )}
+            </View>
             <Pressable
               role="button"
               aria-label={t("social.profile.close")}
-              onPress={onClose}
+              testID="profile-close"
+              onPress={requestClose}
               className={cn(
                 "h-9 w-9 items-center justify-center rounded-full bg-muted active:opacity-75",
                 WEB_FOCUS_RING,
@@ -99,61 +204,48 @@ export function LearnerProfileModal({
 
           <ScrollView
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             contentContainerClassName="items-center gap-4 pb-2 pt-2"
           >
-            {/* Large Avatar + live presence */}
-            <View className="relative">
-              <View className="rounded-full border-[3px] border-primary/35 p-1">
-                <UserAvatar name={name} avatarUrl={avatarUrl} size={84} />
-              </View>
-              {isOnline && (
-                <View className="absolute bottom-1 right-1 h-4 w-4 rounded-full border-[2.5px] border-card bg-success" />
-              )}
-            </View>
+            <ProfileBanner
+              name={name}
+              avatarUrl={avatarUrl}
+              look={look}
+              isOnline={isOnline}
+              onEdit={me ? openLook : undefined}
+            />
 
-            {/* Name + Level + Online status */}
-            <View className="items-center gap-1.5">
-              <Text className="text-center text-xl font-black text-foreground">
-                {name}
-              </Text>
-              <View className="flex-row items-center gap-2">
-                <View className="rounded-full bg-primary-container px-3 py-1">
-                  <Text className="text-xs font-extrabold text-primary-container-foreground">
-                    JLPT {level}
-                  </Text>
-                </View>
-                <View
-                  className={cn(
-                    "flex-row items-center gap-1.5 rounded-full px-3 py-1",
-                    isOnline ? "bg-success-container" : "bg-muted",
+            {me ? (
+              <MyProfileFields
+                user={me}
+                status={status}
+                editing={editing}
+                onEdit={setEditing}
+                onOpenLook={openLook}
+              />
+            ) : (
+              <>
+                <View className="items-center gap-1.5">
+                  <Text className="text-center text-xl font-black">{name}</Text>
+                  <View className="flex-row items-center gap-2">
+                    <View className="rounded-full bg-primary-container px-3 py-1">
+                      <Text className="text-xs font-extrabold text-primary-container-foreground">
+                        JLPT {level}
+                      </Text>
+                    </View>
+                    {status}
+                  </View>
+                  {city && (
+                    <CityLabel
+                      city={city}
+                      showDistance
+                      className="text-[13px] text-foreground"
+                    />
                   )}
-                >
-                  <View
-                    className={cn(
-                      "h-2 w-2 rounded-full",
-                      isOnline ? "bg-success" : "bg-muted-foreground",
-                    )}
-                  />
-                  <Text
-                    className={cn(
-                      "text-xs font-extrabold",
-                      isOnline ? "text-success" : "text-muted-foreground",
-                    )}
-                  >
-                    {isOnline
-                      ? t("social.chat.online")
-                      : t("social.chat.offline")}
-                  </Text>
                 </View>
-              </View>
-              {city && (
-                <CityLabel
-                  city={city}
-                  showDistance
-                  className="text-[13px] text-foreground"
-                />
-              )}
-            </View>
+                <LookTags look={look} />
+              </>
+            )}
 
             {isPending && !data ? (
               <View className="py-6">
@@ -161,10 +253,11 @@ export function LearnerProfileModal({
               </View>
             ) : data ? (
               <>
-                {/* Bio */}
-                <Text className="px-2 text-center text-sm font-medium leading-5 text-muted-foreground">
-                  {data.bio}
-                </Text>
+                {!me && (
+                  <Text className="px-2 text-center text-sm font-medium leading-5 text-muted-foreground">
+                    {data.bio}
+                  </Text>
+                )}
 
                 {/* 3-Column Stats */}
                 <View className="w-full flex-row gap-2.5">
@@ -195,11 +288,7 @@ export function LearnerProfileModal({
                   </View>
 
                   <View className="flex-1 items-center gap-1 rounded-2xl border border-outline bg-background px-2 py-3">
-                    <Icon
-                      as={MessageCircle}
-                      size={17}
-                      className="text-success"
-                    />
+                    <Icon as={BadgeCheck} size={17} className="text-success" />
                     <Text
                       style={{ fontVariant: ["tabular-nums"] }}
                       className="text-base font-black text-foreground"
@@ -213,23 +302,12 @@ export function LearnerProfileModal({
                 </View>
 
                 {/* Interests */}
-                {data.interests.length > 0 && (
+                {!me && data.interests.length > 0 && (
                   <View className="w-full gap-2">
                     <Text className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
                       {t("social.profile.interests")}
                     </Text>
-                    <View className="flex-row flex-wrap gap-2">
-                      {data.interests.map((tag) => (
-                        <View
-                          key={tag}
-                          className="rounded-full bg-secondary px-3 py-1.5"
-                        >
-                          <Text className="text-xs font-bold text-foreground">
-                            {tag}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
+                    <InterestTags ids={data.interests} />
                   </View>
                 )}
 
@@ -252,7 +330,7 @@ export function LearnerProfileModal({
             ) : null}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

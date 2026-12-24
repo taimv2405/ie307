@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
-import { updateProfile } from "@/lib/auth/auth-api";
+import { useSaveProfile } from "@/lib/auth/use-save-profile";
 import { toAppLanguage } from "@/lib/i18n";
 import { getCityName, searchCities } from "@/lib/location/cities";
 import { detectCity } from "@/lib/location/detect-city";
@@ -63,6 +63,7 @@ function CityForm({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const language = toAppLanguage(i18n.resolvedLanguage);
   const savedCity = useAuthUser()?.city ?? null;
+  const saveProfile = useSaveProfile();
 
   const [city, setCity] = useState<CityId | null>(savedCity);
   const [query, setQuery] = useState("");
@@ -88,7 +89,7 @@ function CityForm({ onClose }: { onClose: () => void }) {
     setBusy("saving");
     setErrorText("");
     try {
-      await updateProfile({ city: next });
+      await saveProfile({ city: next });
       onClose();
     } catch {
       setErrorText(t("social.place.failed.save"));

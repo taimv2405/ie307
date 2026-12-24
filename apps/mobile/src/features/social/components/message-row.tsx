@@ -167,6 +167,7 @@ export function MessageRow({
                       <UserAvatar
                         name={partner.name}
                         avatarUrl={partner.avatarUrl}
+                        look={partner.look}
                         size={32}
                       />
                     </Pressable>

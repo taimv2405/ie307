@@ -1,12 +1,10 @@
 import { JLPT_LEVELS, type JlptLevel } from "@ie307/contracts";
-import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Link2, Trash2, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,10 +17,8 @@ import { toast } from "sonner-native";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { UserAvatar } from "@/components/user-avatar";
 import { useAuthUser } from "@/lib/auth";
-import { updateProfile } from "@/lib/auth/auth-api";
-import { useLearningPreferencesActions } from "@/lib/learning/preferences";
+import { useSaveProfile } from "@/lib/auth/use-save-profile";
 import { useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -42,57 +38,6 @@ const disappear = {
 const fadeIn = { from: { opacity: 0 }, to: { opacity: 1 } };
 const fadeOut = { from: { opacity: 1 }, to: { opacity: 0 } };
 
-function pickWebImageAsDataUrl(): Promise<string | null> {
-  return new Promise((resolve) => {
-    if (Platform.OS !== "web" || typeof document === "undefined") {
-      resolve(null);
-      return;
-    }
-
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) {
-        resolve(null);
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onerror = () => resolve(null);
-      reader.onload = () => {
-        const raw = typeof reader.result === "string" ? reader.result : null;
-        if (!raw) {
-          resolve(null);
-          return;
-        }
-        const img = new window.Image();
-        img.onerror = () => resolve(raw);
-        img.onload = () => {
-          const size = 256;
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            resolve(raw);
-            return;
-          }
-          const side = Math.min(img.width, img.height);
-          const sx = (img.width - side) / 2;
-          const sy = (img.height - side) / 2;
-          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-          resolve(canvas.toDataURL("image/jpeg", 0.82));
-        };
-        img.src = raw;
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
-  });
-}
-
 type EditProfileDialogProps = {
   onClose: () => void;
 };
@@ -100,21 +45,13 @@ type EditProfileDialogProps = {
 export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
   const { t } = useTranslation();
   const user = useAuthUser();
-  const queryClient = useQueryClient();
-  const { setLevel } = useLearningPreferencesActions();
+  const saveProfile = useSaveProfile();
   const ms = useMotionMs();
 
   const [name, setName] = useState(user?.name ?? "");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(
-    user?.avatarUrl ?? null,
-  );
   const [bio, setBio] = useState(user?.bio ?? "");
   const [jlptLevel, setJlptLevel] = useState<JlptLevel>(
     user?.jlptLevel ?? "N5",
-  );
-  const [showUrlInput, setShowUrlInput] = useState(false);
-  const [urlDraft, setUrlDraft] = useState(
-    user?.avatarUrl?.startsWith("http") ? user.avatarUrl : "",
   );
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -135,35 +72,6 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
     setClosing(true);
   }
 
-  async function handlePickPhoto() {
-    if (Platform.OS === "web") {
-      const picked = await pickWebImageAsDataUrl();
-      if (picked) {
-        setAvatarUrl(picked);
-        setShowUrlInput(false);
-        setErrorText("");
-      }
-      return;
-    }
-    setShowUrlInput((prev) => !prev);
-  }
-
-  function handleApplyUrl() {
-    const trimmed = urlDraft.trim();
-    if (!trimmed) {
-      setAvatarUrl(null);
-      setShowUrlInput(false);
-      return;
-    }
-    if (!/^https?:\/\/.+/i.test(trimmed)) {
-      setErrorText(t("settings.profile.invalidUrl"));
-      return;
-    }
-    setAvatarUrl(trimmed);
-    setShowUrlInput(false);
-    setErrorText("");
-  }
-
   async function handleSave() {
     const trimmedName = name.trim();
     if (trimmedName.length < 2) {
@@ -174,16 +82,11 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
     setSaving(true);
     setErrorText("");
     try {
-      await updateProfile({
+      await saveProfile({
         name: trimmedName,
-        avatarUrl,
         bio: bio.trim() || null,
         jlptLevel,
       });
-      setLevel(jlptLevel);
-      void queryClient.invalidateQueries({ queryKey: ["socialLeaderboard"] });
-      void queryClient.invalidateQueries({ queryKey: ["socialProfile"] });
-      void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
       toast.success(t("settings.profile.saved"));
       setClosing(true);
     } catch (error) {
@@ -261,103 +164,6 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {/* Avatar preview & quick photo actions */}
-              <View className="mb-5 items-center gap-3">
-                <Pressable
-                  role="button"
-                  onPress={() => void handlePickPhoto()}
-                  className="relative active:opacity-80"
-                >
-                  <UserAvatar
-                    name={name.trim() || user.name}
-                    avatarUrl={avatarUrl}
-                    size={84}
-                  />
-                  <View className="absolute bottom-0 right-0 h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-primary">
-                    <Icon
-                      as={Camera}
-                      size={15}
-                      className="text-primary-foreground"
-                    />
-                  </View>
-                </Pressable>
-
-                <View className="flex-row flex-wrap items-center justify-center gap-2">
-                  <Pressable
-                    role="button"
-                    onPress={() => void handlePickPhoto()}
-                    className="flex-row items-center gap-1.5 rounded-full bg-primary-container px-3.5 py-1.5 active:opacity-75"
-                  >
-                    <Icon
-                      as={Camera}
-                      size={14}
-                      className="text-primary-container-foreground"
-                    />
-                    <Text className="text-xs font-bold text-primary-container-foreground">
-                      {t("settings.profile.choosePhoto")}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    role="button"
-                    onPress={() => setShowUrlInput((prev) => !prev)}
-                    className="flex-row items-center gap-1.5 rounded-full bg-muted px-3.5 py-1.5 active:opacity-75"
-                  >
-                    <Icon
-                      as={Link2}
-                      size={14}
-                      className="text-muted-foreground"
-                    />
-                    <Text className="text-xs font-bold text-muted-foreground">
-                      {t("settings.profile.pasteUrl")}
-                    </Text>
-                  </Pressable>
-
-                  {avatarUrl && (
-                    <Pressable
-                      role="button"
-                      onPress={() => {
-                        setAvatarUrl(null);
-                        setUrlDraft("");
-                      }}
-                      className="flex-row items-center gap-1 rounded-full bg-destructive-container px-3 py-1.5 active:opacity-75"
-                    >
-                      <Icon
-                        as={Trash2}
-                        size={13}
-                        className="text-destructive"
-                      />
-                      <Text className="text-xs font-bold text-destructive">
-                        {t("settings.profile.removePhoto")}
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
-
-                {showUrlInput && (
-                  <View className="w-full flex-row items-center gap-2 pt-1">
-                    <TextInput
-                      value={urlDraft}
-                      onChangeText={setUrlDraft}
-                      placeholder="https://example.com/avatar.jpg"
-                      placeholderTextColor="#8E8A97"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      className="h-10 flex-1 rounded-xl border border-outline bg-muted/60 px-3 text-xs font-semibold text-foreground"
-                    />
-                    <Pressable
-                      role="button"
-                      onPress={handleApplyUrl}
-                      className="h-10 items-center justify-center rounded-xl bg-primary px-3.5 active:opacity-80"
-                    >
-                      <Text className="text-xs font-bold text-primary-foreground">
-                        {t("settings.profile.apply")}
-                      </Text>
-                    </Pressable>
-                  </View>
-                )}
-              </View>
-
               {/* Name field */}
               <View className="mb-3.5 gap-1.5">
                 <Text className="text-xs font-bold text-muted-foreground">

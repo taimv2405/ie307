@@ -90,6 +90,7 @@ export function ChatPeek({
                 <UserAvatar
                   name={partner.name}
                   avatarUrl={partner.avatarUrl}
+                  look={partner.look}
                   size={40}
                 />
                 <View className="min-w-0 flex-1">

@@ -1,4 +1,9 @@
-import { JLPT_LEVELS, shownCitySchema } from "@ie307/contracts";
+import {
+  JLPT_LEVELS,
+  shownCitySchema,
+  shownInterestsSchema,
+  shownLookSchema,
+} from "@ie307/contracts";
 import { z } from "zod";
 import { create } from "zustand";
 
@@ -24,6 +29,8 @@ export const authUserSchema = z.object({
   jlptLevel: z.enum(JLPT_LEVELS).default("N5"),
   // Also null for sessions saved before learners could set a city.
   city: shownCitySchema,
+  look: shownLookSchema,
+  interests: shownInterestsSchema,
 });
 
 export type AuthUser = z.infer<typeof authUserSchema>;

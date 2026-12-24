@@ -7,12 +7,16 @@ import {
   chatRoomDetailResponseSchema,
   type ChatRoomsResponse,
   chatRoomsResponseSchema,
-  type JoinMatchRequest,
   type LeaderboardResponse,
   leaderboardResponseSchema,
   type LeaderboardScope,
   type LearnerProfileResponse,
   learnerProfileResponseSchema,
+  type MatchPeopleResponse,
+  matchPeopleResponseSchema,
+  type MatchPreviewResponse,
+  matchPreviewResponseSchema,
+  type MatchRequest,
   type MatchStatusResponse,
   matchStatusResponseSchema,
   type SendChatMessageRequest,
@@ -67,8 +71,22 @@ export function fetchMatchStatus(): Promise<MatchStatusResponse> {
   return request("/social/match", matchStatusResponseSchema);
 }
 
+export function fetchMatchPeople(): Promise<MatchPeopleResponse> {
+  return request("/social/match/people", matchPeopleResponseSchema);
+}
+
+export function previewMatch(
+  body: MatchRequest,
+): Promise<MatchPreviewResponse> {
+  return request("/social/match/preview", matchPreviewResponseSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 export function joinMatchQueue(
-  body: JoinMatchRequest,
+  body: MatchRequest,
 ): Promise<MatchStatusResponse> {
   return request("/social/match/join", matchStatusResponseSchema, {
     method: "POST",

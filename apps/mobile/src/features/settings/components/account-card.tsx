@@ -1,10 +1,12 @@
-import { Globe, MapPin, Pencil } from "lucide-react-native";
+import { router } from "expo-router";
+import { Globe, MapPin, Palette, Pencil } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { CitySheet } from "@/components/city-sheet";
+import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
@@ -46,17 +48,26 @@ export function AccountCard() {
     <>
       <View className="gap-3.5 rounded-3xl border-2 border-outline bg-card p-5">
         <View className="flex-row items-center gap-3.5">
-          {/* Clickable avatar */}
           <Pressable
             role="button"
             testID="profile-avatar-button"
-            aria-label={t("settings.profile.editTitle")}
-            onPress={() => setEditingProfile(true)}
+            aria-label={t("look.customize")}
+            onPress={() => router.push("/look")}
             className="relative active:opacity-80"
           >
-            <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size={68} />
+            <UserAvatar
+              name={user.name}
+              avatarUrl={user.avatarUrl}
+              look={user.look}
+              size={68}
+              animated
+            />
             <View className="absolute -bottom-0.5 -right-0.5 h-6 w-6 items-center justify-center rounded-full border-2 border-card bg-primary">
-              <Icon as={Pencil} size={11} className="text-primary-foreground" />
+              <Icon
+                as={Palette}
+                size={12}
+                className="text-primary-foreground"
+              />
             </View>
           </Pressable>
 
@@ -121,6 +132,30 @@ export function AccountCard() {
               </Pressable>
             </View>
           </View>
+        </View>
+
+        <View className="flex-row gap-2.5">
+          <Button
+            testID="profile-customize-look"
+            className="flex-1 gap-1.5 px-1"
+            onPress={() => router.push("/look")}
+          >
+            <Icon as={Palette} size={16} className="text-primary-foreground" />
+            <Text numberOfLines={1} className="text-sm">
+              {t("look.customize")}
+            </Text>
+          </Button>
+          <Button
+            testID="profile-edit"
+            variant="secondary"
+            className="flex-1 gap-1.5 px-1"
+            onPress={() => setEditingProfile(true)}
+          >
+            <Icon as={Pencil} size={15} />
+            <Text numberOfLines={1} className="text-sm">
+              {t("settings.profile.editShort")}
+            </Text>
+          </Button>
         </View>
 
         <Pressable

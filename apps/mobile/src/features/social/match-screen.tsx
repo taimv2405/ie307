@@ -1,32 +1,39 @@
-import {
-  type ChatPartner,
-  type ChatRoomSummary,
-  MATCH_LEVEL_FILTERS,
-  type MatchLevelFilter,
+import type {
+  ChatPartner,
+  ChatRoomSummary,
+  MatchCondition,
+  MatchFilters,
 } from "@ie307/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Check, MapPin, Shuffle, X } from "lucide-react-native";
+import { useIsFocused } from "expo-router/react-navigation";
+import { Check, Shuffle, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { CityLabel } from "@/components/city-label";
-import { CitySheet } from "@/components/city-sheet";
 import { ScreenContainer } from "@/components/screen-container";
-import { SegmentedControl } from "@/components/segmented-control";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
-import { toAppLanguage } from "@/lib/i18n";
 import { useLearningPreferences } from "@/lib/learning/preferences";
-import { getCityName } from "@/lib/location/cities";
 import {
+  useMatchFilters,
+  useMatchFiltersActions,
+} from "@/lib/social/match-filters";
+import {
+  fetchMatchPeople,
   fetchMatchStatus,
   joinMatchQueue,
   leaveMatchQueue,
+  previewMatch,
 } from "@/lib/social/social-api";
 import {
   subscribeSocialEvents,
@@ -35,24 +42,32 @@ import {
 import { cn } from "@/lib/utils";
 
 import { ChatsButton } from "./components/chats-button";
-import { MatchRadar, type MatchState } from "./components/match-radar";
+import { MatchFilterSheet } from "./components/match-filter-sheet";
+import { MatchFilterTiles } from "./components/match-filter-tiles";
+import { MatchOrbit, type MatchState } from "./components/match-orbit";
+import { MatchSuggestions } from "./components/match-suggestions";
 import { useChatRooms } from "./use-chat-rooms";
 
 /** Long enough to see who was found, and where they are. */
 const OPEN_CHAT_DELAY_MS = 2200;
+/** Learners come and go, so who fits is asked again this often. */
+const ONLINE_REFRESH_MS = 20_000;
 
 export function MatchScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const user = useAuthUser();
   const { level: myLevel } = useLearningPreferences();
   const wsOnlineCount = useSocialPresenceStore((s) => s.onlineCount);
 
-  const [filterLevel, setFilterLevel] = useState<MatchLevelFilter>("ANY");
+  const filters = useMatchFilters();
+  const { change: changeFilters } = useMatchFiltersActions();
+  const isFocused = useIsFocused();
+
+  const [openFilter, setOpenFilter] = useState<MatchCondition | null>(null);
   const [searching, setSearching] = useState(false);
   const [partner, setPartner] = useState<ChatPartner | null>(null);
   const [busy, setBusy] = useState(false);
-  const [choosingCity, setChoosingCity] = useState(false);
 
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Socket, poll and join can all report the same match; only one opens it.
@@ -65,6 +80,24 @@ export function MatchScreen() {
     retry: 1,
   });
   const { query: roomsQuery, unreadCount } = useChatRooms();
+  const peopleQuery = useQuery({
+    queryKey: ["socialMatchPeople"],
+    queryFn: fetchMatchPeople,
+    enabled: isFocused,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const previewQuery = useQuery({
+    // My city decides who is near me.
+    queryKey: ["socialMatchPreview", filters, myLevel, user?.city],
+    queryFn: () => previewMatch({ filters, myLevel }),
+    enabled: isFocused,
+    refetchInterval: ONLINE_REFRESH_MS,
+    placeholderData: keepPreviousData,
+    retry: 1,
+  });
+  const preview = previewQuery.data;
+  const fitCount = preview?.fitIds.length ?? null;
 
   const enterMatchedRoom = useCallback(
     (room: ChatRoomSummary) => {
@@ -139,11 +172,14 @@ export function MatchScreen() {
     }
   }
 
-  async function startSearch() {
+  async function startSearch(wanted: MatchFilters = filters) {
     setBusy(true);
     openedRoomRef.current = null;
     try {
-      const res = await joinMatchQueue({ filterLevel, myLevel });
+      const res = await joinMatchQueue({
+        filters: wanted,
+        myLevel,
+      });
       void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
       if (res.status === "matched" && res.room) {
         enterMatchedRoom(res.room);
@@ -157,16 +193,39 @@ export function MatchScreen() {
     }
   }
 
-  const status = {
-    idle: t("social.match.statusIdle"),
-    searching: t("social.match.statusSearching"),
-    matched: t("social.match.statusMatched", { name: partner?.name ?? "" }),
-  }[state];
+  function applySuggestion(next: MatchFilters) {
+    changeFilters(next);
+    // The server still has the old filters of whoever is waiting.
+    if (state === "searching") void startSearch(next);
+  }
+
+  // Until the filters just picked are checked, the old answer is still shown.
+  const nobodyFits = fitCount === 0 && !previewQuery.isPlaceholderData;
+  const canLoosen =
+    nobodyFits &&
+    state !== "matched" &&
+    Object.keys(preview?.fitCountWithout ?? {}).length > 0;
+
+  function getStatus() {
+    if (state === "matched") {
+      return t("social.match.statusMatched", { name: partner?.name ?? "" });
+    }
+    if (state === "searching") {
+      return canLoosen
+        ? t("social.match.statusWaiting")
+        : t("social.match.statusSearching");
+    }
+    if (canLoosen) return t("social.match.statusNobody");
+    if (nobodyFits) return t("social.match.statusEmpty");
+    return fitCount
+      ? t("social.match.statusFit", { count: fitCount })
+      : t("social.match.statusIdle");
+  }
 
   return (
     <ScreenContainer edges={["top", "left", "right"]}>
       <ScrollView
-        contentContainerClassName="w-full max-w-xl grow gap-4 self-center px-4 pb-28 pt-5"
+        contentContainerClassName="w-full max-w-xl grow gap-3 self-center px-4 pb-3 pt-4"
         keyboardShouldPersistTaps="handled"
       >
         <View className="flex-row items-center justify-between gap-3">
@@ -177,9 +236,12 @@ export function MatchScreen() {
             >
               {t("social.match.title")}
             </Text>
-            <Text className="text-[13px] font-semibold text-muted-foreground">
-              {t("social.match.subtitle")}
-            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <View className="h-2 w-2 rounded-full bg-success" />
+              <Text className="text-[13px] font-bold text-success">
+                {t("social.onlineCount", { count: onlineCount })}
+              </Text>
+            </View>
           </View>
           <ChatsButton
             count={unreadCount}
@@ -187,122 +249,92 @@ export function MatchScreen() {
           />
         </View>
 
-        <SegmentedControl
-          label={t("social.match.levelLabel")}
-          value={filterLevel}
-          disabled={state !== "idle"}
-          style={{ height: 48 }}
-          options={MATCH_LEVEL_FILTERS.map((level) => ({
-            value: level,
-            label: level === "ANY" ? t("social.match.anyShort") : level,
-            name: level === "ANY" ? t("social.match.anyLevel") : level,
-          }))}
-          onValueChange={setFilterLevel}
-        />
-
-        <View className="items-center gap-5 rounded-[28px] border-2 border-outline bg-card px-5 pb-5 pt-7">
-          <View className="absolute right-3 top-3 z-10 flex-row items-center gap-1.5 rounded-full bg-success-container px-3 py-1.5">
-            <View className="h-2 w-2 rounded-full bg-success" />
-            <Text className="text-xs font-extrabold text-success">
-              {t("social.onlineCount", { count: onlineCount })}
-            </Text>
-          </View>
-
-          <MatchRadar
+        <View className="grow overflow-hidden rounded-[28px] border-2 border-outline bg-card">
+          <MatchOrbit
             state={state}
-            me={{ name: user?.name ?? "", avatarUrl: user?.avatarUrl ?? null }}
+            me={{
+              name: user?.name ?? "",
+              avatarUrl: user?.avatarUrl ?? null,
+              look: user?.look ?? null,
+            }}
+            people={peopleQuery.data?.people ?? []}
+            fitIds={preview?.fitIds ?? null}
             partner={partner}
           />
 
-          <View className="items-center gap-2.5">
+          <View className="items-center gap-2 px-4 pb-3.5">
             <Text
+              testID="match-status"
               accessibilityLiveRegion="polite"
-              className="text-center text-sm font-bold text-muted-foreground"
+              className="text-center text-sm font-bold text-foreground"
             >
-              {status}
+              {getStatus()}
             </Text>
-            <View className="h-10 justify-center">
-              {partner ? (
-                partner.city && (
-                  <View
-                    testID="match-partner-city"
-                    className="rounded-full bg-success-container px-3.5 py-2"
-                  >
-                    <CityLabel
-                      city={partner.city}
-                      showDistance
-                      className="text-[13px] font-extrabold text-success"
-                    />
-                  </View>
-                )
-              ) : (
-                <Pressable
-                  role="button"
-                  testID="match-my-city"
-                  aria-label={
-                    user?.city
-                      ? t("social.place.mine", {
-                          place: getCityName(
-                            user.city,
-                            toAppLanguage(i18n.resolvedLanguage),
-                          ).full,
-                        })
-                      : t("social.place.add")
-                  }
-                  disabled={state !== "idle"}
-                  onPress={() => setChoosingCity(true)}
-                  className="h-10 flex-row items-center gap-1.5 rounded-full bg-muted px-3.5 active:opacity-75"
-                >
-                  {user?.city ? (
-                    <CityLabel
-                      city={user.city}
-                      className="text-[13px] font-bold text-foreground"
-                    />
-                  ) : (
-                    <>
-                      <Icon as={MapPin} size={14} className="text-primary" />
-                      <Text className="text-[13px] font-bold text-primary">
-                        {t("social.place.add")}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-              )}
-            </View>
-          </View>
-
-          <Button
-            testID="social-find-match"
-            variant={state === "searching" ? "secondary" : "default"}
-            disabled={busy || state === "matched"}
-            onPress={() =>
-              void (state === "searching" ? cancelSearch() : startSearch())
-            }
-            className={cn(
-              "h-14 w-full sm:h-14",
-              state === "matched" && "border-success bg-success opacity-100",
+            {partner?.city && (
+              <View
+                testID="match-partner-city"
+                className="max-w-full rounded-full bg-success-container px-3.5 py-1.5"
+              >
+                <CityLabel
+                  city={partner.city}
+                  showDistance
+                  className="text-[13px] font-extrabold text-success"
+                />
+              </View>
             )}
-          >
-            <Icon
-              as={{ idle: Shuffle, searching: X, matched: Check }[state]}
-              size={20}
-              strokeWidth={2.5}
-            />
-            <Text>
-              {
-                {
-                  idle: t("social.match.start"),
-                  searching: t("social.match.cancel"),
-                  matched: t("social.match.found"),
-                }[state]
-              }
-            </Text>
-          </Button>
+            {canLoosen && preview && (
+              <MatchSuggestions
+                filters={filters}
+                fitCountWithout={preview.fitCountWithout}
+                disabled={busy}
+                onApply={applySuggestion}
+              />
+            )}
+          </View>
         </View>
+
+        <MatchFilterTiles
+          filters={filters}
+          disabled={state !== "idle"}
+          onOpen={setOpenFilter}
+        />
       </ScrollView>
-      <CitySheet
-        visible={choosingCity}
-        onClose={() => setChoosingCity(false)}
+
+      {/* Always in reach; the space below is for the tab bar's round button. */}
+      <View className="w-full max-w-xl self-center px-4 pb-11">
+        <Button
+          testID="social-find-match"
+          variant={state === "searching" ? "secondary" : "default"}
+          disabled={busy || state === "matched"}
+          onPress={() =>
+            void (state === "searching" ? cancelSearch() : startSearch())
+          }
+          className={cn(
+            "h-14 w-full sm:h-14",
+            state === "matched" && "border-success bg-success opacity-100",
+          )}
+        >
+          <Icon
+            as={{ idle: Shuffle, searching: X, matched: Check }[state]}
+            size={20}
+            strokeWidth={2.5}
+          />
+          <Text>
+            {
+              {
+                idle: t("social.match.start"),
+                searching: t("social.match.cancel"),
+                matched: t("social.match.opening"),
+              }[state]
+            }
+          </Text>
+        </Button>
+      </View>
+      <MatchFilterSheet
+        openAt={openFilter}
+        filters={filters}
+        fitCount={fitCount}
+        onClose={() => setOpenFilter(null)}
       />
     </ScreenContainer>
   );

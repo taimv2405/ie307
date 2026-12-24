@@ -73,6 +73,8 @@ beforeEach(() => {
       bio: null,
       jlptLevel: "N5",
       city: null,
+      look: null,
+      interests: [],
     },
   });
   useTodayStore.setState({
