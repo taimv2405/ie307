@@ -42,13 +42,15 @@ export function CollectScreen() {
         </View>
         <TodayGate>
           <WordMeter />
-          <LinkRow
-            icon={FileText}
-            title={t("collect.readings.title")}
-            subtitle={t("collect.readings.subtitle")}
-            testID="open-readings"
-            onPress={() => router.push("/readings")}
-          />
+          {language === "en" && (
+            <LinkRow
+              icon={FileText}
+              title={t("collect.readings.title")}
+              subtitle={t("collect.readings.subtitle")}
+              testID="open-readings"
+              onPress={() => router.push("/readings")}
+            />
+          )}
           <RecentWords />
         </TodayGate>
       </ScrollView>
