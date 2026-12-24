@@ -137,7 +137,7 @@
       "title": "Manage cards"
     },
     "readings": {
-      "subtitle": "Read and listen sentence by sentence",
+      "subtitle": "Read, listen and look up words",
       "title": "Readings"
     },
     "recent": {
@@ -296,6 +296,21 @@
       "body": "Something went wrong. Please try again.",
       "retry": "Try again",
       "title": "Couldn't load readings"
+    },
+    "lookup": {
+      "close": "Close",
+      "errors": {
+        "busy": "The AI is busy. Wait a moment, then try again.",
+        "limit": "You have reached the lookup limit. Try again later. Words you looked up before still open.",
+        "offline": "No connection. Check your network, then try again.",
+        "timeout": "This took too long, so it was stopped. Try again.",
+        "unknown": "This word could not be looked up. Try again."
+      },
+      "name": "Name",
+      "pending": "Looking it up…",
+      "playSentence": "Listen to the sentence",
+      "playWord": "Listen",
+      "retry": "Try again"
     },
     "notFound": {
       "body": "This reading may have been deleted.",

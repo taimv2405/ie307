@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { textSpanSchema } from "./today.js";
 
 export const readingSummarySchema = z.object({
   id: z.number(),
@@ -26,3 +27,20 @@ export const readingSchema = z.object({
 });
 
 export type Reading = z.infer<typeof readingSchema>;
+
+export const wordLookupRequestSchema = z.object({
+  wordIndex: z.number().int().nonnegative(),
+});
+
+export type WordLookupRequest = z.infer<typeof wordLookupRequestSchema>;
+
+export const wordLookupSchema = z.object({
+  phraseId: z.string().min(1),
+  headword: z.string().min(1),
+  pronunciation: z.string().nullable(),
+  meaning: z.string().min(1).nullable(),
+  translation: z.string().min(1),
+  spans: z.array(textSpanSchema),
+});
+
+export type WordLookup = z.infer<typeof wordLookupSchema>;

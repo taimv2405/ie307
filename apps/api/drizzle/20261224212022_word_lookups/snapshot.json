@@ -1,0 +1,204 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c87e96af-9ee0-4a30-8d54-78e2dd9f5832",
+  "prevIds": ["1125e66a-036d-4ee5-a6d6-7aed6aa37428"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "word_lookups"],
+      "writes": [
+        "s|tbl|public.word_lookups",
+        "n|tbl|public.word_lookups",
+        "e|tbl|public.word_lookups",
+        "n|rel|public.word_lookups",
+        "n|type|public.word_lookups",
+        "n|rel|public.word_lookups_pkey",
+        "n|rel|public.word_lookups_sentence_id_word_indexes_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "word_lookups"],
+      "writes": [
+        "s|fk|public.word_lookups.word_lookups_sentence_id_sentences_id_fkey",
+        "n|fk|public.word_lookups.word_lookups_sentence_id_sentences_id_fkey",
+        "e|fk|public.word_lookups.word_lookups_sentence_id_sentences_id_fkey",
+        "n|con|public.word_lookups.word_lookups_sentence_id_sentences_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.word_lookups",
+        "n|sch|public",
+        "n|tbl|public.sentences",
+        "n|sch|public",
+        "n|col|public.word_lookups.sentence_id",
+        "n|col|public.sentences.id",
+        "e|uniqueness|public.sentences.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "word_lookups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "sentence_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "word_indexes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "headword",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "pronunciation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "meaning",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "word_lookups_sentence_id_sentences_id_fkey",
+        "nameExplicit": false,
+        "columns": ["sentence_id"],
+        "schemaTo": "public",
+        "tableTo": "sentences",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "word_lookups_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "word_lookups_sentence_id_word_indexes_unique",
+        "nameExplicit": false,
+        "columns": ["sentence_id", "word_indexes"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

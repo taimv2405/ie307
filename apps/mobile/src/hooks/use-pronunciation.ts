@@ -1,6 +1,7 @@
 import type { LearningLanguage } from "@ie307/contracts";
 import * as Speech from "expo-speech";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 
 import { showErrorToast } from "@/components/toast";
 import { useLearningLanguage } from "@/lib/learning/learning-language";

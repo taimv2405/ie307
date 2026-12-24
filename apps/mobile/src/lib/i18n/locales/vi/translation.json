@@ -137,7 +137,7 @@
       "title": "Quản lý thẻ"
     },
     "readings": {
-      "subtitle": "Đọc và nghe từng câu",
+      "subtitle": "Đọc, nghe và tra từ",
       "title": "Bài đọc"
     },
     "recent": {
@@ -296,6 +296,21 @@
       "body": "Đã có lỗi xảy ra. Hãy thử lại.",
       "retry": "Thử lại",
       "title": "Không tải được bài đọc"
+    },
+    "lookup": {
+      "close": "Đóng bảng tra",
+      "errors": {
+        "busy": "AI đang bận. Chờ một chút rồi thử lại nhé.",
+        "limit": "Bạn đã tra tới giới hạn. Thử lại sau nhé, các từ đã tra vẫn mở được.",
+        "offline": "Không kết nối được. Kiểm tra mạng rồi thử lại nhé.",
+        "timeout": "Tra lâu quá nên mình đã dừng. Thử lại nhé.",
+        "unknown": "Không tra được từ này. Thử lại nhé."
+      },
+      "name": "Tên riêng",
+      "pending": "Đang tra…",
+      "playSentence": "Nghe cả câu",
+      "playWord": "Nghe phát âm",
+      "retry": "Thử lại"
     },
     "notFound": {
       "body": "Bài đọc này có thể đã bị xoá.",
