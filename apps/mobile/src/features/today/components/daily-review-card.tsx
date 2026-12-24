@@ -88,11 +88,6 @@ export function DailyReviewCard() {
           );
         })}
       </View>
-      {!hasCards && (
-        <Text testID="review-none" className="text-muted-foreground">
-          {t("today.review.none")}
-        </Text>
-      )}
       {dueCount > 0 && (
         <Button
           testID="start-review"

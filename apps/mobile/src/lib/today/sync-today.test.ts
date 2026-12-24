@@ -11,7 +11,7 @@ import { getAccountKey, selectAccount, useTodayStore } from "./today-store";
 jest.mock("./today-api", () => ({ postSync: jest.fn() }));
 const post = jest.mocked(postSync);
 
-const KEY = getAccountKey("1", "en");
+const KEY = getAccountKey("1", "ja");
 
 function markUsed(phraseId: string): TodayAction {
   return { type: "setUsed", phraseId, used: true, date: "2026-12-23" };
@@ -34,6 +34,9 @@ function signIn(id: string) {
       role: "learner",
       provider: "email",
       avatarUrl: null,
+      bio: null,
+      jlptLevel: "N5",
+      city: null,
     },
   });
 }
@@ -47,10 +50,10 @@ beforeEach(() => {
 it("sends what is pending and keeps the answer", async () => {
   enqueue("a");
   post.mockResolvedValue(answer("a"));
-  await syncToday("1", "en");
+  await syncToday("1", "ja");
 
   expect(post).toHaveBeenCalledWith({
-    language: "en",
+    language: "ja",
     actions: [markUsed("a")],
   });
   expect(getAccount()).toEqual({ state: answer("a"), pending: [] });
@@ -59,7 +62,7 @@ it("sends what is pending and keeps the answer", async () => {
 it("keeps everything when the server cannot be reached", async () => {
   enqueue("a");
   post.mockRejectedValue(new TypeError("Network request failed"));
-  await expect(syncToday("1", "en")).rejects.toThrow("Network");
+  await expect(syncToday("1", "ja")).rejects.toThrow("Network");
 
   expect(getAccount().pending).toEqual([markUsed("a")]);
 });
@@ -71,7 +74,7 @@ it("sends what was added while a request was on its way", async () => {
     return answer("a");
   });
   post.mockResolvedValueOnce(answer("a", "b"));
-  await Promise.all([syncToday("1", "en"), syncToday("1", "en")]);
+  await Promise.all([syncToday("1", "ja"), syncToday("1", "ja")]);
 
   expect(post.mock.calls.map(([body]) => body.actions)).toEqual([
     [markUsed("a")],
@@ -85,7 +88,7 @@ it("drops actions the server refuses, so later ones get through", async () => {
   enqueue("bad");
   post.mockRejectedValueOnce(new ApiError(400, "Bad request"));
   post.mockResolvedValueOnce(answer());
-  await syncToday("1", "en");
+  await syncToday("1", "ja");
 
   expect(getAccount()).toEqual({ state: answer(), pending: [] });
 });
@@ -93,7 +96,7 @@ it("drops actions the server refuses, so later ones get through", async () => {
 it("never sends one learner's actions as another", async () => {
   enqueue("a");
   signIn("2");
-  await syncToday("1", "en");
+  await syncToday("1", "ja");
 
   expect(post).not.toHaveBeenCalled();
   expect(getAccount().pending).toHaveLength(1);

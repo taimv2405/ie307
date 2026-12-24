@@ -25,8 +25,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { toast } from "sonner-native";
 
-import { useAuthActions, type AuthSessionInput } from "@/lib/auth";
-import { signInWithGoogleCredentials } from "@/lib/auth/auth-api";
+import {
+  type AuthSessionInput,
+  enterApp,
+  useAuthActions,
+  useAuthUser,
+  useIsAuthenticated,
+} from "@/lib/auth";
+import {
+  logoutAccount,
+  signInWithGoogleCredentials,
+} from "@/lib/auth/auth-api";
 import {
   consumePendingOAuthState,
   extractGoogleOAuthResult,
@@ -40,6 +49,7 @@ import { ForgotPasswordCard } from "./components/forgot-password-card";
 import { GoogleIcon } from "./components/google-icon";
 import { SignInCard } from "./components/sign-in-card";
 import { SignUpCard } from "./components/sign-up-card";
+import { WelcomeCard } from "./components/welcome-card";
 import { LUCIAN_LIGHT, UX_SPRING } from "./lucian-tokens";
 
 export type AuthMode = "login" | "register" | "forgot";
@@ -51,6 +61,9 @@ type AuthScreenProps = {
 export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   const { t, i18n } = useTranslation();
   const { setSession } = useAuthActions();
+  const user = useAuthUser();
+  const isAuthenticated = useIsAuthenticated();
+  const signedInUser = isAuthenticated ? user : null;
   const reducedMotion = useReducedMotion();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -137,6 +150,12 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setSession(session);
   }
 
+  function handleUseAnotherAccount() {
+    setMode("login");
+    setPrefillEmail("");
+    void logoutAccount();
+  }
+
   function handleToggleLanguage() {
     setAppLanguage(currentLang === "vi" ? "en" : "vi");
   }
@@ -216,162 +235,177 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Top bar: mode switcher pill + language toggle */}
-          <View style={styles.topRow}>
-            {mode === "forgot" ? (
-              <View style={styles.topSpacer} />
-            ) : (
-              <View
-                onLayout={handleSwitcherLayout}
-                style={styles.switcherTrack}
-              >
-                {tabWidth > 0 && (
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      styles.switcherPill,
-                      { width: tabWidth },
-                      slidingTabStyle,
-                    ]}
-                  />
-                )}
-                {(["login", "register"] as const).map((tab) => {
-                  const active = mode === tab;
-                  return (
-                    <Pressable
-                      key={tab}
-                      testID={`auth-tab-${tab}`}
-                      role="tab"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setMode(tab)}
-                      style={styles.switcherTab}
-                    >
-                      <Text
-                        style={[
-                          styles.switcherLabel,
-                          active && styles.switcherLabelActive,
-                        ]}
-                      >
-                        {tab === "login"
-                          ? t("auth.tabs.login")
-                          : t("auth.tabs.register")}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-
-            <Pressable
-              role="button"
-              accessibilityLabel="Switch language"
-              onPress={handleToggleLanguage}
-              style={({ pressed }) => [
-                styles.langBtn,
-                pressed && styles.langBtnPressed,
-              ]}
-            >
-              <Globe size={14} color={LUCIAN_LIGHT.ink2} />
-              <Text style={styles.langBtnText}>
-                {currentLang.toUpperCase()}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Main Lucian card (#062 Sign-in / #244 Sign-up / #406 Forgot password) */}
-          <View
-            style={styles.cardStage}
-            onLayout={(event) => {
-              cardTopRef.current = event.nativeEvent.layout.y;
-            }}
-          >
-            {mode === "login" && (
-              <SignInCard
-                key={`login-${prefillEmail}`}
-                disabled={googleLoading}
-                initialEmail={prefillEmail}
-                onForgotPassword={(currentEmail) => {
-                  setPrefillEmail(currentEmail);
-                  setMode("forgot");
-                }}
-                onCompleteSession={handleCompleteSession}
-              />
-            )}
-            {mode === "register" && (
-              <SignUpCard
-                disabled={googleLoading}
-                onScrollToField={handleScrollToField}
-                onCompleteSession={handleCompleteSession}
-              />
-            )}
-            {mode === "forgot" && (
-              <ForgotPasswordCard
-                initialEmail={prefillEmail}
-                onBackToLogin={(nextEmail) => {
-                  if (nextEmail !== undefined) {
-                    setPrefillEmail(nextEmail);
-                  }
-                  setMode("login");
-                }}
-              />
-            )}
-          </View>
-
-          {/* Google OAuth & quick mode switch footer */}
-          {mode !== "forgot" && (
-            <View style={styles.footer}>
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>
-                  {t("auth.orContinueWith")}
-                </Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <Pressable
-                role="button"
-                disabled={googleLoading}
-                onPress={() => {
-                  void handleGooglePress();
-                }}
-                style={({ pressed }) => [
-                  styles.googleBtn,
-                  pressed && styles.googleBtnPressed,
-                ]}
-              >
-                {googleLoading ? (
-                  <ActivityIndicator size="small" color={LUCIAN_LIGHT.ink} />
+          {signedInUser ? (
+            <WelcomeCard
+              user={signedInUser}
+              onContinue={enterApp}
+              onUseAnotherAccount={handleUseAnotherAccount}
+            />
+          ) : (
+            <>
+              {/* Top bar: mode switcher pill + language toggle */}
+              <View style={styles.topRow}>
+                {mode === "forgot" ? (
+                  <View style={styles.topSpacer} />
                 ) : (
-                  <>
-                    <GoogleIcon size={18} />
-                    <Text style={styles.googleBtnText}>
-                      {t("auth.actions.google")}
-                    </Text>
-                  </>
+                  <View
+                    onLayout={handleSwitcherLayout}
+                    style={styles.switcherTrack}
+                  >
+                    {tabWidth > 0 && (
+                      <Animated.View
+                        pointerEvents="none"
+                        style={[
+                          styles.switcherPill,
+                          { width: tabWidth },
+                          slidingTabStyle,
+                        ]}
+                      />
+                    )}
+                    {(["login", "register"] as const).map((tab) => {
+                      const active = mode === tab;
+                      return (
+                        <Pressable
+                          key={tab}
+                          testID={`auth-tab-${tab}`}
+                          role="tab"
+                          accessibilityState={{ selected: active }}
+                          onPress={() => setMode(tab)}
+                          style={styles.switcherTab}
+                        >
+                          <Text
+                            style={[
+                              styles.switcherLabel,
+                              active && styles.switcherLabelActive,
+                            ]}
+                          >
+                            {tab === "login"
+                              ? t("auth.tabs.login")
+                              : t("auth.tabs.register")}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 )}
-              </Pressable>
 
-              <View style={styles.switchPromptRow}>
-                <Text style={styles.switchPromptText}>
-                  {mode === "login"
-                    ? t("auth.switchPrompt.noAccount")
-                    : t("auth.switchPrompt.haveAccount")}
-                </Text>
                 <Pressable
                   role="button"
-                  hitSlop={8}
-                  onPress={() =>
-                    setMode((prev) => (prev === "login" ? "register" : "login"))
-                  }
+                  accessibilityLabel="Switch language"
+                  onPress={handleToggleLanguage}
+                  style={({ pressed }) => [
+                    styles.langBtn,
+                    pressed && styles.langBtnPressed,
+                  ]}
                 >
-                  <Text style={styles.switchPromptLink}>
-                    {mode === "login"
-                      ? t("auth.tabs.register")
-                      : t("auth.tabs.login")}
+                  <Globe size={14} color={LUCIAN_LIGHT.ink2} />
+                  <Text style={styles.langBtnText}>
+                    {currentLang.toUpperCase()}
                   </Text>
                 </Pressable>
               </View>
-            </View>
+
+              {/* Main Lucian card (#062 Sign-in / #244 Sign-up / #406 Forgot password) */}
+              <View
+                style={styles.cardStage}
+                onLayout={(event) => {
+                  cardTopRef.current = event.nativeEvent.layout.y;
+                }}
+              >
+                {mode === "login" && (
+                  <SignInCard
+                    key={`login-${prefillEmail}`}
+                    disabled={googleLoading}
+                    initialEmail={prefillEmail}
+                    onForgotPassword={(currentEmail) => {
+                      setPrefillEmail(currentEmail);
+                      setMode("forgot");
+                    }}
+                    onCompleteSession={handleCompleteSession}
+                  />
+                )}
+                {mode === "register" && (
+                  <SignUpCard
+                    disabled={googleLoading}
+                    onScrollToField={handleScrollToField}
+                    onCompleteSession={handleCompleteSession}
+                  />
+                )}
+                {mode === "forgot" && (
+                  <ForgotPasswordCard
+                    initialEmail={prefillEmail}
+                    onBackToLogin={(nextEmail) => {
+                      if (nextEmail !== undefined) {
+                        setPrefillEmail(nextEmail);
+                      }
+                      setMode("login");
+                    }}
+                  />
+                )}
+              </View>
+
+              {/* Google OAuth & quick mode switch footer */}
+              {mode !== "forgot" && (
+                <View style={styles.footer}>
+                  <View style={styles.dividerRow}>
+                    <View style={styles.dividerLine} />
+                    <Text style={styles.dividerText}>
+                      {t("auth.orContinueWith")}
+                    </Text>
+                    <View style={styles.dividerLine} />
+                  </View>
+
+                  <Pressable
+                    role="button"
+                    disabled={googleLoading}
+                    onPress={() => {
+                      void handleGooglePress();
+                    }}
+                    style={({ pressed }) => [
+                      styles.googleBtn,
+                      pressed && styles.googleBtnPressed,
+                    ]}
+                  >
+                    {googleLoading ? (
+                      <ActivityIndicator
+                        size="small"
+                        color={LUCIAN_LIGHT.ink}
+                      />
+                    ) : (
+                      <>
+                        <GoogleIcon size={18} />
+                        <Text style={styles.googleBtnText}>
+                          {t("auth.actions.google")}
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+
+                  <View style={styles.switchPromptRow}>
+                    <Text style={styles.switchPromptText}>
+                      {mode === "login"
+                        ? t("auth.switchPrompt.noAccount")
+                        : t("auth.switchPrompt.haveAccount")}
+                    </Text>
+                    <Pressable
+                      role="button"
+                      hitSlop={8}
+                      onPress={() =>
+                        setMode((prev) =>
+                          prev === "login" ? "register" : "login",
+                        )
+                      }
+                    >
+                      <Text style={styles.switchPromptLink}>
+                        {mode === "login"
+                          ? t("auth.tabs.register")
+                          : t("auth.tabs.login")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

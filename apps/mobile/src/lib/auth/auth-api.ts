@@ -1,3 +1,5 @@
+import type { CityId, JlptLevel } from "@ie307/contracts";
+
 import {
   useAuthStore,
   type AuthSessionInput,
@@ -37,6 +39,9 @@ export type ResetPasswordPayload = {
 export type UpdateProfilePayload = {
   name?: string;
   avatarUrl?: string | null;
+  bio?: string | null;
+  jlptLevel?: JlptLevel;
+  city?: CityId | null;
 };
 
 export type ChangePasswordPayload = {
@@ -52,13 +57,30 @@ export type GoogleAuthPayload = {
   redirectUri?: string;
 };
 
+type ApiAuthUser = Omit<AuthUser, "id" | "bio" | "jlptLevel" | "city"> & {
+  id: string | number;
+  bio?: string | null;
+  jlptLevel?: JlptLevel;
+  city?: CityId | null;
+};
+
 type ApiAuthPayload = {
   accessToken: string;
   refreshToken: string;
   accessTokenExpiresAt: number;
   refreshTokenExpiresAt: number;
-  user: Omit<AuthUser, "id"> & { id: string | number };
+  user: ApiAuthUser;
 };
+
+function mapApiUser(user: ApiAuthUser): AuthUser {
+  return {
+    ...user,
+    id: String(user.id),
+    bio: user.bio ?? null,
+    jlptLevel: user.jlptLevel ?? "N5",
+    city: user.city ?? null,
+  };
+}
 
 function getApiBaseUrl(): string {
   const url = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, "") ?? "";
@@ -76,7 +98,7 @@ function mapApiSession(data: ApiAuthPayload): AuthSessionInput {
     refreshToken: data.refreshToken,
     accessTokenExpiresAt: data.accessTokenExpiresAt,
     refreshTokenExpiresAt: data.refreshTokenExpiresAt,
-    user: { ...data.user, id: String(data.user.id) },
+    user: mapApiUser(data.user),
     sessionMode: "api",
   };
 }
@@ -299,6 +321,17 @@ export async function authorizedFetch(
   return response;
 }
 
+export async function fetchCurrentProfile(): Promise<AuthUser> {
+  const response = await authorizedFetch("/auth/me", { method: "GET" });
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
+  }
+  const fetched = (await response.json()) as ApiAuthUser;
+  const mapped = mapApiUser(fetched);
+  useAuthStore.getState().actions.updateUser(mapped);
+  return mapped;
+}
+
 export async function updateProfile(
   payload: UpdateProfilePayload,
 ): Promise<AuthUser> {
@@ -310,10 +343,8 @@ export async function updateProfile(
   if (!response.ok) {
     throw new Error(await parseErrorMessage(response));
   }
-  const updated = (await response.json()) as Omit<AuthUser, "id"> & {
-    id: string | number;
-  };
-  const mapped: AuthUser = { ...updated, id: String(updated.id) };
+  const updated = (await response.json()) as ApiAuthUser;
+  const mapped = mapApiUser(updated);
   useAuthStore.getState().actions.updateUser(mapped);
   return mapped;
 }

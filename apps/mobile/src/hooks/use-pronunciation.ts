@@ -7,7 +7,6 @@ import { useLearningLanguage } from "@/lib/learning/learning-language";
 import { useLearningPreferences } from "@/lib/learning/preferences";
 
 const LOCALES: Record<LearningLanguage, string> = {
-  en: "en-US",
   ja: "ja-JP",
 };
 const VOICES_TIMEOUT_MS = 1000;

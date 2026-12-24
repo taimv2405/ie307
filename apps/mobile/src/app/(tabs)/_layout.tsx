@@ -1,5 +1,11 @@
 import { Tabs } from "expo-router/js-tabs";
-import { BookOpen, CalendarCheck, MapPin, Settings } from "lucide-react-native";
+import {
+  BookMarked,
+  CalendarCheck,
+  GraduationCap,
+  Settings,
+  Users,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,8 +17,9 @@ import {
 
 const TABS = [
   { route: "index", key: "today", icon: CalendarCheck },
-  { route: "collect", key: "collect", icon: BookOpen },
-  { route: "situations", key: "situations", icon: MapPin },
+  { route: "match", key: "match", icon: Users },
+  { route: "exam", key: "exam", icon: GraduationCap },
+  { route: "study", key: "study", icon: BookMarked },
   { route: "settings", key: "settings", icon: Settings },
 ] as const;
 

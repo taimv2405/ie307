@@ -1,4 +1,6 @@
+import { JLPT_LEVELS, shownCitySchema } from "@ie307/contracts";
 import { z } from "zod";
+import { create } from "zustand";
 
 import { createPersistedStore } from "@/lib/persisted-store";
 
@@ -18,6 +20,10 @@ export const authUserSchema = z.object({
   role: z.enum(USER_ROLES),
   provider: z.enum(AUTH_PROVIDERS),
   avatarUrl: z.string().nullable(),
+  bio: z.string().nullable().default(null),
+  jlptLevel: z.enum(JLPT_LEVELS).default("N5"),
+  // Also null for sessions saved before learners could set a city.
+  city: shownCitySchema,
 });
 
 export type AuthUser = z.infer<typeof authUserSchema>;
@@ -58,9 +64,12 @@ const LEGACY_DEMO_EMAILS = new Set([
   "admin.ie307@gmail.com",
 ]);
 
+// Kept in memory on purpose: every launch starts again at the welcome card.
+const useEntryStore = create(() => ({ hasEntered: false }));
+
 export const useAuthStore = createPersistedStore({
   name: "authSession",
-  version: 4,
+  version: 5,
   schema: authStateSchema,
   initialState: INITIAL_AUTH_STATE,
   migrate: (persistedState, version) => {
@@ -82,6 +91,7 @@ export const useAuthStore = createPersistedStore({
   },
   actions: (set, get) => ({
     setSession(session: AuthSessionInput) {
+      useEntryStore.setState({ hasEntered: false });
       set({
         user: session.user,
         accessToken: session.accessToken,
@@ -104,6 +114,7 @@ export const useAuthStore = createPersistedStore({
       });
     },
     signOut() {
+      useEntryStore.setState({ hasEntered: false });
       set({
         user: null,
         accessToken: null,
@@ -173,6 +184,18 @@ export function useIsAuthenticated() {
       state.accessToken !== null &&
       state.refreshToken !== null,
   );
+}
+
+/** Leaves the welcome card for the app. */
+export function enterApp() {
+  useEntryStore.setState({ hasEntered: true });
+}
+
+/** Signed in and past the welcome card. */
+export function useCanEnterApp() {
+  const isAuthenticated = useIsAuthenticated();
+  const hasEntered = useEntryStore((state) => state.hasEntered);
+  return isAuthenticated && hasEntered;
 }
 
 export function useAuthActions() {
