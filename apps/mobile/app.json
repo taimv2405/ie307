@@ -51,7 +51,13 @@
           "supportsRTL": false
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "react-native-nitro-google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1048198557138-27er89o4i4kem6b29rqaj64uia9slta4"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
