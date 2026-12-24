@@ -1,0 +1,88 @@
+name: Deploy API
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .dockerignore
+      - .github/workflows/deploy-api.yml
+      - Dockerfile
+      - apps/api/**
+      - package.json
+      - packages/contracts/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  RESOURCE_GROUP: ie307
+  APP: ie307-api
+  JOB: ie307-migrate
+  REGISTRY: ie307acrd3f6be.azurecr.io
+
+jobs:
+  deploy:
+    name: Deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp
+      - name: Build and push the image
+        run: |
+          az acr login --name "${REGISTRY%%.*}"
+          docker build --tag "$REGISTRY/api:$GITHUB_SHA" .
+          docker push "$REGISTRY/api:$GITHUB_SHA"
+      - name: Migrate the database
+        run: |
+          az containerapp job update --resource-group "$RESOURCE_GROUP" --name "$JOB" \
+            --image "$REGISTRY/api:$GITHUB_SHA" --output none
+          execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$JOB" \
+            --query name --output tsv)
+          for _ in $(seq 60); do
+            status=$(az containerapp job execution show --resource-group "$RESOURCE_GROUP" \
+              --name "$JOB" --job-execution-name "$execution" --query properties.status --output tsv)
+            echo "$execution: $status"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed | Stopped | Degraded) exit 1 ;;
+            esac
+            sleep 5
+          done
+          exit 1
+      - name: Deploy the image
+        run: |
+          revision=$(az containerapp update --resource-group "$RESOURCE_GROUP" --name "$APP" \
+            --image "$REGISTRY/api:$GITHUB_SHA" --query properties.latestRevisionName --output tsv)
+          for _ in $(seq 60); do
+            ready=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP" \
+              --query properties.latestReadyRevisionName --output tsv)
+            echo "Waiting for $revision, ready: $ready"
+            [ "$ready" = "$revision" ] && exit 0
+            sleep 5
+          done
+          exit 1
+      - name: Check the API and its database
+        run: |
+          url="https://$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$APP" \
+            --query properties.configuration.ingress.fqdn --output tsv)"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$url/health"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header 'Content-Type: application/json' \
+            --data '{"email":"nobody@example.com","password":"nobody"}' "$url/auth/login")
+          echo "Sign-in with an unknown account: $status"
+          [ "$status" = 401 ]
