@@ -19,6 +19,9 @@ export const users = pgTable("users", {
   provider: authProviderEnum("provider").notNull().default("email"),
   googleId: text("google_id").unique(),
   avatarUrl: text("avatar_url"),
+  bio: text("bio"),
+  jlptLevel: text("jlpt_level").notNull().default("N5"),
+  city: text("city"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

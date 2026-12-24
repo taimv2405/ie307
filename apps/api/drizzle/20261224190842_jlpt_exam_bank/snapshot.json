@@ -1,0 +1,1088 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "218cd7e5-7a6c-4616-b9a0-7c6459cc2dcb",
+  "prevIds": ["1125e66a-036d-4ee5-a6d6-7aed6aa37428"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "jlpt_level"],
+      "writes": [
+        "s|enum|public.jlpt_level",
+        "n|enum|public.jlpt_level",
+        "e|enum|public.jlpt_level",
+        "n|type|public.jlpt_level"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "jlpt_section"],
+      "writes": [
+        "s|enum|public.jlpt_section",
+        "n|enum|public.jlpt_section",
+        "e|enum|public.jlpt_section",
+        "n|type|public.jlpt_section"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "exam_attempts"],
+      "writes": [
+        "s|tbl|public.exam_attempts",
+        "n|tbl|public.exam_attempts",
+        "e|tbl|public.exam_attempts",
+        "n|rel|public.exam_attempts",
+        "n|type|public.exam_attempts",
+        "n|rel|public.exam_attempts_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.jlpt_level"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "exam_papers"],
+      "writes": [
+        "s|tbl|public.exam_papers",
+        "n|tbl|public.exam_papers",
+        "e|tbl|public.exam_papers",
+        "n|rel|public.exam_papers",
+        "n|type|public.exam_papers",
+        "n|rel|public.exam_papers_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.jlpt_level"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "exam_questions"],
+      "writes": [
+        "s|tbl|public.exam_questions",
+        "n|tbl|public.exam_questions",
+        "e|tbl|public.exam_questions",
+        "n|rel|public.exam_questions",
+        "n|type|public.exam_questions",
+        "n|rel|public.exam_questions_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.jlpt_level",
+        "n|enum|public.jlpt_section"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "exam_attempts",
+        "exam_attempt_user_level_idx"
+      ],
+      "writes": [
+        "s|idx|public.exam_attempt_user_level_idx",
+        "n|idx|public.exam_attempt_user_level_idx",
+        "e|idx|public.exam_attempt_user_level_idx",
+        "n|rel|public.exam_attempt_user_level_idx"
+      ],
+      "reads": [
+        "n|tbl|public.exam_attempts",
+        "n|sch|public",
+        "n|col|public.exam_attempts.user_id",
+        "n|col|public.exam_attempts.level"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "exam_papers",
+        "exam_paper_level_year_idx"
+      ],
+      "writes": [
+        "s|idx|public.exam_paper_level_year_idx",
+        "n|idx|public.exam_paper_level_year_idx",
+        "e|idx|public.exam_paper_level_year_idx",
+        "n|rel|public.exam_paper_level_year_idx"
+      ],
+      "reads": [
+        "n|tbl|public.exam_papers",
+        "n|sch|public",
+        "n|col|public.exam_papers.level",
+        "n|col|public.exam_papers.year",
+        "n|col|public.exam_papers.month"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "exam_questions",
+        "exam_question_paper_idx"
+      ],
+      "writes": [
+        "s|idx|public.exam_question_paper_idx",
+        "n|idx|public.exam_question_paper_idx",
+        "e|idx|public.exam_question_paper_idx",
+        "n|rel|public.exam_question_paper_idx"
+      ],
+      "reads": [
+        "n|tbl|public.exam_questions",
+        "n|sch|public",
+        "n|col|public.exam_questions.paper_id",
+        "n|col|public.exam_questions.question_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "exam_questions",
+        "exam_question_level_section_idx"
+      ],
+      "writes": [
+        "s|idx|public.exam_question_level_section_idx",
+        "n|idx|public.exam_question_level_section_idx",
+        "e|idx|public.exam_question_level_section_idx",
+        "n|rel|public.exam_question_level_section_idx"
+      ],
+      "reads": [
+        "n|tbl|public.exam_questions",
+        "n|sch|public",
+        "n|col|public.exam_questions.level",
+        "n|col|public.exam_questions.section"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "exam_attempts"],
+      "writes": [
+        "s|fk|public.exam_attempts.exam_attempts_user_id_users_id_fkey",
+        "n|fk|public.exam_attempts.exam_attempts_user_id_users_id_fkey",
+        "e|fk|public.exam_attempts.exam_attempts_user_id_users_id_fkey",
+        "n|con|public.exam_attempts.exam_attempts_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.exam_attempts",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.exam_attempts.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "exam_attempts"],
+      "writes": [
+        "s|fk|public.exam_attempts.exam_attempts_paper_id_exam_papers_id_fkey",
+        "n|fk|public.exam_attempts.exam_attempts_paper_id_exam_papers_id_fkey",
+        "e|fk|public.exam_attempts.exam_attempts_paper_id_exam_papers_id_fkey",
+        "n|con|public.exam_attempts.exam_attempts_paper_id_exam_papers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.exam_attempts",
+        "n|sch|public",
+        "n|tbl|public.exam_papers",
+        "n|sch|public",
+        "n|col|public.exam_attempts.paper_id",
+        "n|col|public.exam_papers.id",
+        "e|uniqueness|public.exam_papers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "exam_questions"],
+      "writes": [
+        "s|fk|public.exam_questions.exam_questions_paper_id_exam_papers_id_fkey",
+        "n|fk|public.exam_questions.exam_questions_paper_id_exam_papers_id_fkey",
+        "e|fk|public.exam_questions.exam_questions_paper_id_exam_papers_id_fkey",
+        "n|con|public.exam_questions.exam_questions_paper_id_exam_papers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.exam_questions",
+        "n|sch|public",
+        "n|tbl|public.exam_papers",
+        "n|sch|public",
+        "n|col|public.exam_questions.paper_id",
+        "n|col|public.exam_papers.id",
+        "e|uniqueness|public.exam_papers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "exam_attempts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "exam_papers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "exam_questions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "jlpt_level",
+        "values": ["N5", "N4", "N3", "N2", "N1"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "jlpt_section",
+        "values": ["vocab", "grammar", "reading", "listening"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "exam_attempts_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "user_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "paper_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "level",
+        "type": "jlpt_level",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "correct",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "total",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "percentage",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "passed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "duration_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "wrong_question_ids",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "correct_question_ids",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "level",
+        "type": "jlpt_level",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "month",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "time_limit_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "paper_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "level",
+        "type": "jlpt_level",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "section",
+        "type": "jlpt_section",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "question_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "question_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "prompt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "passage",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "audio_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "furigana",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "options",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "correct_index",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "explanation_vi",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "explanation_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "exam_attempt_user_level_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "level",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "exam_paper_level_year_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "level",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "year",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "month",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "exam_question_paper_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "paper_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "question_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "exam_question_level_section_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "level",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "section",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "exam_attempts_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "exam_attempts_paper_id_exam_papers_id_fkey",
+        "nameExplicit": false,
+        "columns": ["paper_id"],
+        "schemaTo": "public",
+        "tableTo": "exam_papers",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "exam_questions_paper_id_exam_papers_id_fkey",
+        "nameExplicit": false,
+        "columns": ["paper_id"],
+        "schemaTo": "public",
+        "tableTo": "exam_papers",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "exam_attempts_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_papers",
+        "name": "exam_papers_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_questions",
+        "name": "exam_questions_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

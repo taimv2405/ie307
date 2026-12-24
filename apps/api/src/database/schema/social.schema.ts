@@ -1,0 +1,83 @@
+import type { ChatMessageKind } from "@ie307/contracts";
+import {
+  bigint,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { users } from "./auth.schema.js";
+import { jlptLevelEnum } from "./exam.schema.js";
+
+/** 1-on-1 Japanese learning chat room created when two learners match. */
+export const chatRooms = pgTable(
+  "chat_rooms",
+  {
+    id: uuid("id").primaryKey(),
+    userAId: bigint("user_a_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userBId: bigint("user_b_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    level: jlptLevelEnum("level").notNull().default("N5"),
+    topicPromptJp: text("topic_prompt_jp").notNull(),
+    topicPromptVi: text("topic_prompt_vi").notNull(),
+    topicPromptEn: text("topic_prompt_en").notNull(),
+    status: text("status").notNull().default("active"),
+    userALastReadId: bigint("user_a_last_read_id", { mode: "number" }),
+    userBLastReadId: bigint("user_b_last_read_id", { mode: "number" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("chat_room_user_a_idx").on(t.userAId, t.updatedAt),
+    index("chat_room_user_b_idx").on(t.userBId, t.updatedAt),
+  ],
+);
+
+/** Messages exchanged inside a 1-on-1 chat room, with optional Japanese correction. */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    senderId: bigint("sender_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<ChatMessageKind>().notNull().default("text"),
+    content: text("content").notNull(),
+    mediaId: text("media_id"),
+    correction: text("correction"),
+    replyToMessageId: bigint("reply_to_message_id", { mode: "number" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("chat_message_room_idx").on(t.roomId, t.id)],
+);
+
+/** One emoji per learner and message, like in most chat apps. */
+export const chatMessageReactions = pgTable(
+  "chat_message_reactions",
+  {
+    messageId: bigint("message_id", { mode: "number" })
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    emoji: text("emoji").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.userId] })],
+);

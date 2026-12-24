@@ -23,25 +23,28 @@ import { ActivityWriterService } from "./writer/activity-writer.service.js";
 
 const TODAY = "2026-12-23";
 const HAIRCUT: CreateActivityRequest = {
-  language: "en",
-  level: "B1",
+  language: "ja",
+  level: "N3",
   text: "chiều nay đi cắt tóc",
 };
 const DRAFT = {
   isActivity: true,
   title: "Cắt tóc",
   emoji: "💇",
-  phrases: ["just a trim", "a bit shorter", "off the sides", "blow-dry"].map(
-    (text) => ({
-      text,
-      pronunciation: "/x/",
-      meaning: "nghĩa",
-      usage: "Nói với thợ.",
-      grammarPattern: "I'd like + danh từ",
-      example: `I'd like [${text}].`,
-      exampleTranslation: "Cho mình…",
-    }),
-  ),
+  phrases: [
+    ["短くして", "みじかくして"],
+    ["前髪", "まえがみ"],
+    ["おまかせ", null],
+    ["シャンプー", null],
+  ].map(([text, pronunciation]) => ({
+    text: text as string,
+    pronunciation,
+    meaning: "nghĩa",
+    usage: "Nói với thợ.",
+    grammarPattern: "danh từ + お願いします",
+    example: `[${text}]お願いします。`,
+    exampleTranslation: "Cho mình…",
+  })),
 };
 
 let db: Database;
@@ -109,7 +112,7 @@ describe("writing", () => {
     expect(created.activity).toMatchObject({ title: "Cắt tóc", emoji: "💇" });
     expect(created.phrases).toHaveLength(4);
     expect(model.lastCall?.lastUserMessage).toContain(HAIRCUT.text);
-    expect(model.lastCall?.instructions).toContain("B1");
+    expect(model.lastCall?.instructions).toContain("N3");
     const sent = JSON.stringify(model.lastCall?.options.prompt);
     expect(sent).not.toMatch(/Secret Name|example\.com/);
   });
@@ -152,7 +155,7 @@ describe("writing", () => {
     const service = await createService(answering(answer));
     await expect(service.create(learner, HAIRCUT)).rejects.toThrow(error);
     expect(
-      (await today.sync(learner, { language: "en", actions: [] })).activities,
+      (await today.sync(learner, { language: "ja", actions: [] })).activities,
     ).toEqual([]);
   });
 });
@@ -163,7 +166,7 @@ describe("using", () => {
     const phraseIds = phrases.map(({ id }) => id);
     const state = todayStateSchema.parse(
       await today.sync(learner, {
-        language: "en",
+        language: "ja",
         actions: [
           { type: "addPlan", date: TODAY, activityId: activity.id, phraseIds },
           { type: "setUsed", phraseId: phraseIds[0], used: true, date: TODAY },
@@ -185,19 +188,18 @@ describe("using", () => {
     expect(state.streak.days).toBe(1);
   });
 
-  it("stays with the learner who typed it, in that language", async () => {
+  it("stays with the learner who typed it", async () => {
     const { activity, phrases } = await createHaircut();
     const ids = phrases.map(({ id }) => id);
-    async function getOwnIds(userId: number, language: "en" | "ja") {
-      const visible = await today.getPhrases(userId, language);
+    async function getOwnIds(userId: number) {
+      const visible = await today.getPhrases(userId, "ja");
       return visible.map(({ id }) => id).filter((id) => ids.includes(id));
     }
-    expect(await getOwnIds(learner, "en")).toEqual(ids);
-    expect(await getOwnIds(learner, "ja")).toEqual([]);
-    expect(await getOwnIds(stranger, "en")).toEqual([]);
+    expect(await getOwnIds(learner)).toEqual(ids);
+    expect(await getOwnIds(stranger)).toEqual([]);
 
     const state = await today.sync(stranger, {
-      language: "en",
+      language: "ja",
       actions: [
         {
           type: "addPlan",
@@ -219,14 +221,14 @@ describe("using", () => {
   it("is still there after a restart", async () => {
     const { phrases } = await createHaircut();
     await today.onModuleInit();
-    const visible = await today.getPhrases(learner, "en");
+    const visible = await today.getPhrases(learner, "ja");
     expect(visible.map(({ id }) => id)).toContain(phrases[0].id);
   });
 
   it("goes away with the account", async () => {
     const { activity, phrases } = await createHaircut();
     await today.sync(learner, {
-      language: "en",
+      language: "ja",
       actions: [
         {
           type: "addPlan",

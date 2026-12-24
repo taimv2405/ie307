@@ -1,3 +1,4 @@
+import type { JlptLevel } from "@ie307/contracts";
 import type { AuthUser } from "../../../common/types/auth.types.js";
 
 export interface RegisterDto {
@@ -55,6 +56,9 @@ export interface ResetPasswordDto {
 export interface UpdateProfileDto {
   name?: string;
   avatarUrl?: string | null;
+  bio?: string | null;
+  jlptLevel?: JlptLevel;
+  city?: string | null;
 }
 
 export interface ChangePasswordDto {

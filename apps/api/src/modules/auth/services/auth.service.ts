@@ -1,3 +1,4 @@
+import { cityIdSchema, JLPT_LEVELS, type JlptLevel } from "@ie307/contracts";
 import {
   BadRequestException,
   ConflictException,
@@ -60,6 +61,16 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+const VALID_JLPT_LEVELS = new Set<string>(JLPT_LEVELS);
+const MAX_BIO_LENGTH = 240;
+
+function normalizeJlptLevel(raw: string | null | undefined): JlptLevel {
+  if (raw && VALID_JLPT_LEVELS.has(raw)) {
+    return raw as JlptLevel;
+  }
+  return "N5";
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -91,6 +102,9 @@ export class AuthService {
       role: row.role,
       provider: row.provider,
       avatarUrl: row.avatarUrl,
+      bio: row.bio ?? null,
+      jlptLevel: normalizeJlptLevel(row.jlptLevel),
+      city: cityIdSchema.safeParse(row.city).data ?? null,
     };
   }
 
@@ -547,6 +561,35 @@ export class AuthService {
         }
         patch.avatarUrl = trimmedUrl;
       }
+    }
+
+    if (input.bio !== undefined) {
+      if (input.bio === null || input.bio.trim() === "") {
+        patch.bio = null;
+      } else {
+        const trimmedBio = input.bio.trim();
+        if (trimmedBio.length > MAX_BIO_LENGTH) {
+          throw new BadRequestException(
+            `Bio must be at most ${MAX_BIO_LENGTH} characters`,
+          );
+        }
+        patch.bio = trimmedBio;
+      }
+    }
+
+    if (input.jlptLevel !== undefined) {
+      if (!VALID_JLPT_LEVELS.has(input.jlptLevel)) {
+        throw new BadRequestException("Invalid JLPT level");
+      }
+      patch.jlptLevel = input.jlptLevel;
+    }
+
+    if (input.city !== undefined) {
+      const city = cityIdSchema.nullable().safeParse(input.city);
+      if (!city.success) {
+        throw new BadRequestException("Unknown city");
+      }
+      patch.city = city.data;
     }
 
     if (Object.keys(patch).length === 0) {

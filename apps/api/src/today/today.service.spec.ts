@@ -13,7 +13,7 @@ import { activityPhrases, phraseCards, users } from "../db/schema.js";
 import { TodayService } from "./today.service.js";
 
 const TODAY = "2026-12-23";
-const COFFEE = ["en:coffee:to go", "en:coffee:grab a coffee"];
+const COFFEE = ["ja:coffee:店内で", "ja:coffee:持ち帰り"];
 
 let db: Database;
 let service: TodayService;
@@ -32,7 +32,7 @@ async function addUser() {
 function sync(
   actions: TodayAction[],
   {
-    language = "en",
+    language = "ja",
     as = userId,
   }: { language?: LearningLanguage; as?: number } = {},
 ) {
@@ -63,9 +63,9 @@ beforeEach(async () => {
 });
 
 describe("phrases", () => {
-  it.each(["en", "ja"] as const)("fills every %s pack", async (language) => {
+  it("fills every Japanese pack", async () => {
     const phrases = activityPhrasesSchema.parse(
-      await service.getPhrases(userId, language),
+      await service.getPhrases(userId, "ja"),
     );
     for (const activityId of ACTIVITY_IDS) {
       const items = phrases.filter(
@@ -85,8 +85,8 @@ describe("phrases", () => {
       .set({ meaning: "outdated" })
       .where(eq(activityPhrases.id, COFFEE[0]));
     await db.insert(activityPhrases).values({
-      id: "en:coffee:gone",
-      language: "en",
+      id: "ja:coffee:gone",
+      language: "ja",
       activityId: "coffee",
       text: "gone",
       meaning: "x",
@@ -99,9 +99,11 @@ describe("phrases", () => {
     });
     await service.onModuleInit();
 
-    const phrases = await service.getPhrases(userId, "en");
-    expect(phrases.find(({ id }) => id === COFFEE[0])?.meaning).toBe("mang đi");
-    expect(phrases.some(({ id }) => id === "en:coffee:gone")).toBe(false);
+    const phrases = await service.getPhrases(userId, "ja");
+    expect(phrases.find(({ id }) => id === COFFEE[0])?.meaning).toBe(
+      "dùng tại quán",
+    );
+    expect(phrases.some(({ id }) => id === "ja:coffee:gone")).toBe(false);
   });
 });
 
@@ -137,13 +139,13 @@ describe("plans", () => {
     expect(await sync(actions)).toEqual(once);
   });
 
-  it("ignores unknown phrases and those of another activity or language", async () => {
+  it("ignores unknown phrases and those of another activity", async () => {
     const state = await sync([
       {
         type: "addPlan",
         date: TODAY,
         activityId: "coffee",
-        phraseIds: ["en:coffee:nope", "ja:coffee:店内で", "en:gym:work out"],
+        phraseIds: ["ja:coffee:nope", "en:coffee:to go", "ja:gym:筋トレ"],
       },
       { type: "setUsed", phraseId: "nope", used: true, date: TODAY },
       { type: "review", phraseId: "nope", rating: "good", date: TODAY },
@@ -230,14 +232,9 @@ describe("reviews", () => {
   });
 });
 
-it("keeps accounts and languages apart", async () => {
+it("keeps accounts apart", async () => {
   await sync([addCoffee(), review(TODAY)]);
   const other = await addUser();
   expect((await sync([], { as: other })).cards).toEqual([]);
-
-  const japanese = await sync([], { language: "ja" });
-  expect(japanese.cards).toEqual([]);
-  expect(japanese.plans).toEqual([]);
-  // The streak is about the habit, so it is shared.
-  expect(japanese.streak.days).toBe(1);
+  expect((await sync([], { as: other })).streak.days).toBe(0);
 });
