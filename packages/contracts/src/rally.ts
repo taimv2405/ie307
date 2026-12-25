@@ -464,17 +464,19 @@ export function listRallyPieces(sentence: RallySentence): RallyPiece[] {
   return all.filter((piece) => fitsRally(sentence, piece));
 }
 
-function isClearOrder(order: RallyChunkId[]): boolean {
+export function getRallyOrderProblem(
+  order: RallyChunkId[],
+): "before" | "companion" | null {
   const before = order.indexOf("before");
   if (order.slice(0, Math.max(0, before)).some((id) => id !== "ga")) {
-    return false;
+    return "before";
   }
   const companion = order.indexOf("companion");
   const previous = order
     .slice(0, Math.max(0, companion))
     .filter((id) => id !== "times")
     .at(-1);
-  return previous !== "wo" && previous !== "ni";
+  return previous === "wo" || previous === "ni" ? "companion" : null;
 }
 
 export function isRallyOrder(
@@ -485,7 +487,7 @@ export function isRallyOrder(
     order.length === sentence.order.length &&
     new Set(order).size === order.length &&
     order.every((id) => sentence.order.includes(id)) &&
-    isClearOrder(order)
+    getRallyOrderProblem(order) === null
   );
 }
 
@@ -500,7 +502,7 @@ function permute<T>(items: T[]): T[][] {
 }
 
 export function listRallyOrders({ order }: RallySentence): RallyChunkId[][] {
-  return permute(order).filter(isClearOrder);
+  return permute(order).filter((other) => getRallyOrderProblem(other) === null);
 }
 
 export function reorderRally(
@@ -665,14 +667,6 @@ export function getRallyText(sentence: RallySentence): string {
   return renderRally(sentence)
     .flatMap(({ parts }) => parts.map(({ text }) => text))
     .join("");
-}
-
-export function getRallyReading(sentence: RallySentence): string {
-  return renderRally(sentence)
-    .map(({ parts }) =>
-      parts.map(({ text, reading }) => reading ?? text).join(""),
-    )
-    .join(" ");
 }
 
 export function renderRallyPiece(

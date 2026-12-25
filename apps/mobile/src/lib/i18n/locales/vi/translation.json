@@ -1177,6 +1177,126 @@
       "score_one": "đồ vật tìm được",
       "score_other": "đồ vật tìm được",
       "updateApp": "Bạn cần cài bản app mới nhất để dùng camera ở đây."
+    },
+    "rally": {
+      "name": "Quần vợt câu",
+      "rules": "Câu tiếng Nhật là quả bóng. Nhìn trợ từ, kéo rối diễn lại cho đúng, gắn thêm một mảnh rồi đánh trả. Ai hiểu sai thì mất điểm.",
+      "serve": "Bạn giao bóng: chọn một mảnh để gắn",
+      "return": "Đúng rồi! Gắn một mảnh rồi đánh trả",
+      "hitServe": "Giao bóng",
+      "hitReturn": "Đánh trả",
+      "reorder": "Kéo một mảnh sang chỗ khác, hoặc chạm hai mảnh để đổi chỗ",
+      "orderProblem": {
+        "before": "Trước cụm 〜てから chỉ đặt được 〜が, nếu không câu sẽ đổi nghĩa.",
+        "companion": "〜と一緒に không đứng ngay sau 〜を hay 〜に, vì dễ hiểu nhầm là cùng với ai."
+      },
+      "nothingFits": "Không còn mảnh nào hợp. Bạn vẫn đổi thứ tự được.",
+      "drag": "Kéo từ người làm sang người bị tác động, hoặc chạm lần lượt hai con rối",
+      "stampHint": "Chạm vào hình trên mũi tên để đổi số lần, chọn “không” hoặc xoá",
+      "clear": "Xoá hết mũi tên",
+      "act": "Diễn!",
+      "delete": "Xoá",
+      "not": "không",
+      "stamps": {
+        "times_one": "{{count}} lần",
+        "times_other": "{{count}} lần",
+        "not": "không"
+      },
+      "arrow": "{{from}} → {{action}} → {{to}}, {{stamp}}",
+      "listen": "Nghe cả câu",
+      "new": "mới",
+      "waiting": {
+        "acting": "{{name}} đang diễn câu của bạn…",
+        "serving": "{{name}} đang chuẩn bị giao bóng…",
+        "right": "{{name}} diễn đúng rồi! Đang gắn thêm mảnh…"
+      },
+      "actions": {
+        "eat": "ăn",
+        "chase": "đuổi",
+        "push": "đẩy",
+        "save": "cứu",
+        "wake": "đánh thức",
+        "bite": "cắn",
+        "call": "gọi",
+        "wash": "tắm cho",
+        "order": "ra lệnh"
+      },
+      "pieces": {
+        "passive": {
+          "name": "bị động",
+          "body": "Bên có が là bên bị tác động. Bên có に mới là bên ra tay."
+        },
+        "causative": {
+          "name": "sai khiến",
+          "body": "Bên có が ra lệnh, bên có に phải làm, bên có を bị tác động."
+        },
+        "negative": {
+          "name": "phủ định",
+          "body": "Việc này không xảy ra. Vẽ mũi tên như thường rồi đóng dấu “không”."
+        },
+        "times": {
+          "name": "số lần",
+          "body": "二回 là hai lần, 三回 là ba lần. Đóng dấu ×2 hoặc ×3 lên mũi tên."
+        },
+        "companion": {
+          "name": "cùng nhau",
+          "body": "Bên có と一緒に chung vai với bên có が, nên phải vẽ hai mũi tên."
+        },
+        "before": {
+          "name": "làm trước",
+          "body": "Bên có が làm việc trước 〜てから trước, rồi mới tới việc ở cuối câu. Vẽ đúng thứ tự đó."
+        }
+      },
+      "guide": {
+        "open": "Xem các mảnh đặc biệt",
+        "title": "Các mảnh đặc biệt",
+        "body": "Thua một điểm thì được giữ mảnh đã làm khó mình, để lần sau dùng lại. Trợ từ cho biết ai làm gì, thứ tự trong câu thì không."
+      },
+      "reveal": {
+        "lost": "Bạn mất điểm này",
+        "won": "{{name}} hiểu sai, bạn được điểm!",
+        "limit": {
+          "lost": "Đánh qua lại 20 lần không ai sai! Điểm này về {{name}}.",
+          "won": "Đánh qua lại 20 lần không ai sai! Bạn được điểm."
+        },
+        "youDrew": "Bạn đã diễn",
+        "theyDrew": "{{name}} đã diễn",
+        "nothingDrawn": "Chưa vẽ mũi tên nào",
+        "youKeep": "Bạn được giữ mảnh này",
+        "theyKeep": "{{name}} được giữ mảnh này",
+        "next": "Tiếp",
+        "wait": "Đang chờ {{name}}…"
+      },
+      "mistakes": {
+        "timeUp": "Hết giờ rồi.",
+        "nothing": "Chưa có mũi tên nào.",
+        "who": "Nhầm người làm. Nhìn {{mark}}: người làm là {{name}}.",
+        "toWhom": "Nhầm người bị tác động. Nhìn {{mark}}: phải là {{name}}.",
+        "twin": "Nhầm con rồi. Câu nói là {{name}}.",
+        "same": "Trong một câu, {{name}} luôn là cùng một con.",
+        "action": "Nhầm hành động. Đúng ra là “{{action}}”.",
+        "count_one": "Sai số lần. Đúng ra là ×{{count}}.",
+        "count_other": "Sai số lần. Đúng ra là ×{{count}}.",
+        "not": "Đây là câu phủ định, cần đóng dấu “không”.",
+        "notNot": "Câu này không phải câu phủ định.",
+        "missing": "Còn thiếu: {{from}} → {{action}} → {{to}}.",
+        "extra": "Có mũi tên thừa.",
+        "order": "Sai thứ tự. Việc có 〜てから phải diễn trước."
+      },
+      "recap": {
+        "sentences": "Các câu quyết định điểm",
+        "verbs": "Động từ đã gặp",
+        "pieces": "Mảnh đặc biệt đã gặp",
+        "won": "Bạn được điểm",
+        "lost": "Bạn mất điểm"
+      },
+      "resultHint": {
+        "won": "Bạn đọc trợ từ chắc hơn {{name}}.",
+        "lost": "Lần này {{name}} đọc trợ từ chắc hơn.",
+        "draw": "Hai bạn ngang nhau."
+      },
+      "score_one": "điểm",
+      "score_other": "điểm"
     }
   },
   "notifications": {
@@ -1184,7 +1304,8 @@
     "close": "Ẩn",
     "invite": {
       "shiritori": "Thách bạn chơi nối từ shiritori",
-      "hunt": "Thách bạn chơi săn đồ vật"
+      "hunt": "Thách bạn chơi săn đồ vật",
+      "rally": "Thách bạn chơi quần vợt câu"
     },
     "settings": {
       "title": "Thông báo app",

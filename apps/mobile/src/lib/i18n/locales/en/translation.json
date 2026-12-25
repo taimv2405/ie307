@@ -1177,6 +1177,126 @@
       "score_one": "object found",
       "score_other": "objects found",
       "updateApp": "Install the newest version of the app to use the camera here."
+    },
+    "rally": {
+      "name": "Sentence rally",
+      "rules": "A Japanese sentence is the ball. Read the particles, act it out with puppets, add a piece and hit it back. Whoever misreads it loses the point.",
+      "serve": "Your serve: pick a piece to add",
+      "return": "Right! Add a piece and hit it back",
+      "hitServe": "Serve",
+      "hitReturn": "Hit it back",
+      "reorder": "Drag a piece to another place, or tap two pieces to move one",
+      "orderProblem": {
+        "before": "Only 〜が can stand before 〜てから, anything else changes the meaning.",
+        "companion": "〜と一緒に cannot stand right behind 〜を or 〜に, it would be unclear who is together."
+      },
+      "nothingFits": "No piece fits any more. You can still change the order.",
+      "drag": "Drag from the one who does it to the one it is done to, or tap both",
+      "stampHint": "Tap the picture on an arrow to change how often, say “not” or delete it",
+      "clear": "Delete all arrows",
+      "act": "Act it out!",
+      "delete": "Delete",
+      "not": "not",
+      "stamps": {
+        "times_one": "once",
+        "times_other": "{{count}} times",
+        "not": "not"
+      },
+      "arrow": "{{from}} → {{action}} → {{to}}, {{stamp}}",
+      "listen": "Hear the sentence",
+      "new": "new",
+      "waiting": {
+        "acting": "{{name}} is acting out your sentence…",
+        "serving": "{{name}} is getting ready to serve…",
+        "right": "{{name}} got it right and is adding a piece…"
+      },
+      "actions": {
+        "eat": "eat",
+        "chase": "chase",
+        "push": "push",
+        "save": "save",
+        "wake": "wake up",
+        "bite": "bite",
+        "call": "call",
+        "wash": "wash",
+        "order": "order"
+      },
+      "pieces": {
+        "passive": {
+          "name": "passive",
+          "body": "The one with が has it done to them. The one with に does it."
+        },
+        "causative": {
+          "name": "causative",
+          "body": "The one with が gives the order, the one with に has to do it to the one with を."
+        },
+        "negative": {
+          "name": "negative",
+          "body": "It does not happen. Draw the arrow as usual, then stamp it “not”."
+        },
+        "times": {
+          "name": "how often",
+          "body": "二回 is twice, 三回 is three times. Stamp the arrow ×2 or ×3."
+        },
+        "companion": {
+          "name": "together",
+          "body": "The one with と一緒に shares the role of the one with が, so draw two arrows."
+        },
+        "before": {
+          "name": "first this",
+          "body": "The one with が first does what stands before 〜てから, then what ends the sentence. Draw them in that order."
+        }
+      },
+      "guide": {
+        "open": "Show the special pieces",
+        "title": "Special pieces",
+        "body": "Lose a point and you keep the piece that beat you, to use it yourself. Particles tell who does what, the word order does not."
+      },
+      "reveal": {
+        "lost": "You lose this point",
+        "won": "{{name}} misread it, your point!",
+        "limit": {
+          "lost": "20 hits and nobody was wrong! The point goes to {{name}}.",
+          "won": "20 hits and nobody was wrong! The point is yours."
+        },
+        "youDrew": "You acted out",
+        "theyDrew": "{{name}} acted out",
+        "nothingDrawn": "No arrows drawn",
+        "youKeep": "You keep this piece",
+        "theyKeep": "{{name}} keeps this piece",
+        "next": "Next",
+        "wait": "Waiting for {{name}}…"
+      },
+      "mistakes": {
+        "timeUp": "Out of time.",
+        "nothing": "There was no arrow.",
+        "who": "Wrong doer. Look at {{mark}}: it is {{name}}.",
+        "toWhom": "Wrong target. Look at {{mark}}: it is {{name}}.",
+        "twin": "Wrong one. The sentence says {{name}}.",
+        "same": "In one sentence, {{name}} is always the same one.",
+        "action": "Wrong action. It should be “{{action}}”.",
+        "count_one": "Wrong count. It should be ×{{count}}.",
+        "count_other": "Wrong count. It should be ×{{count}}.",
+        "not": "The sentence is negative, so it needs the “not” stamp.",
+        "notNot": "The sentence is not negative.",
+        "missing": "Missing: {{from}} → {{action}} → {{to}}.",
+        "extra": "There is an arrow too many.",
+        "order": "Wrong order. What stands with 〜てから comes first."
+      },
+      "recap": {
+        "sentences": "The sentences that decided the points",
+        "verbs": "Verbs you met",
+        "pieces": "Special pieces you met",
+        "won": "Your point",
+        "lost": "Point lost"
+      },
+      "resultHint": {
+        "won": "You read the particles better than {{name}}.",
+        "lost": "{{name}} read the particles better this time.",
+        "draw": "You were equally good."
+      },
+      "score_one": "point",
+      "score_other": "points"
     }
   },
   "notifications": {
@@ -1184,7 +1304,8 @@
     "close": "Dismiss",
     "invite": {
       "shiritori": "Challenges you to a game of shiritori",
-      "hunt": "Challenges you to an object hunt"
+      "hunt": "Challenges you to an object hunt",
+      "rally": "Challenges you to a sentence rally"
     },
     "settings": {
       "title": "App notifications",
