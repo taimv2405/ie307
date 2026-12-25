@@ -6,6 +6,12 @@ import {
   type HuntPhotoResponse,
   type InviteToGameRequest,
   inviteToGameRequestSchema,
+  type RallyActRequest,
+  rallyActRequestSchema,
+  type RallyHitRequest,
+  rallyHitRequestSchema,
+  type RallyNextRequest,
+  rallyNextRequestSchema,
   type RoomGamesResponse,
   type SayWordRequest,
   sayWordRequestSchema,
@@ -106,6 +112,36 @@ export class GamesController {
     @Param("roomId") roomId: string,
   ): Promise<ShiritoriHintResponse> {
     return this.gamesService.getHint(user.sub, roomId);
+  }
+
+  @Post("rally/act")
+  @HttpCode(HttpStatus.OK)
+  actInRally(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @Body({ schema: rallyActRequestSchema }) body: RallyActRequest,
+  ): Promise<GameState> {
+    return this.gamesService.actInRally(user.sub, roomId, body);
+  }
+
+  @Post("rally/hit")
+  @HttpCode(HttpStatus.OK)
+  hitInRally(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @Body({ schema: rallyHitRequestSchema }) body: RallyHitRequest,
+  ): Promise<GameState> {
+    return this.gamesService.hitInRally(user.sub, roomId, body);
+  }
+
+  @Post("rally/next")
+  @HttpCode(HttpStatus.OK)
+  nextInRally(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @Body({ schema: rallyNextRequestSchema }) body: RallyNextRequest,
+  ): Promise<GameState> {
+    return this.gamesService.nextInRally(user.sub, roomId, body.turn);
   }
 
   @Post("photo")
