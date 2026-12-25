@@ -1,5 +1,4 @@
 import type { ReviewRating } from "@ie307/contracts";
-import { router } from "expo-router";
 import { useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
@@ -9,6 +8,7 @@ import { TodayGate } from "@/components/today-gate";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
+import { goHome } from "@/lib/go-home";
 import { useDueCards, useReviewCard } from "@/lib/learning";
 
 import { RatingButtons } from "./components/rating-buttons";
@@ -51,7 +51,7 @@ function ReviewSession() {
       <ReviewTopBar
         done={session.total - session.queue.length}
         total={session.total}
-        onClose={() => router.back()}
+        onClose={goHome}
       />
       <ScrollView
         key={`${card.id}-${session.queue.length}`}
@@ -79,6 +79,6 @@ function ReviewSession() {
       </View>
     </View>
   ) : (
-    <ReviewSummary session={session} onFinish={() => router.back()} />
+    <ReviewSummary session={session} onFinish={goHome} />
   );
 }

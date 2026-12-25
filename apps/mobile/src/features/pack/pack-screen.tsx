@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ScrollView } from "react-native";
 
@@ -19,6 +19,7 @@ import {
   type AnyActivityId,
   anyActivityIdSchema,
 } from "@/lib/activities/types";
+import { goHome } from "@/lib/go-home";
 import { useToday } from "@/lib/today";
 
 import { PackHeader } from "./components/pack-header";
@@ -57,14 +58,6 @@ function PackNotFound() {
       illustration="whale"
     />
   );
-}
-
-function goHome() {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/");
-  }
 }
 
 function ActivityPack({ activityId }: { activityId: AnyActivityId }) {
