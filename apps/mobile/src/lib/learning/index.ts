@@ -1,6 +1,11 @@
 import type { ReviewRating } from "@ie307/contracts";
 
-import { useActivityPhrases, useToday, useTodayDispatch } from "@/lib/today";
+import {
+  useActivityPhrases,
+  useStreakState,
+  useToday,
+  useTodayDispatch,
+} from "@/lib/today";
 import { getNextDay, getTodayKey, useTodayKey } from "@/lib/today/dates";
 
 import type { LearningCard } from "./types";
@@ -53,7 +58,7 @@ export function useReviewCard() {
 }
 
 export function useStreak() {
-  const { days, lastDate } = useToday().streak;
+  const { days, lastDate } = useStreakState();
   const today = useTodayKey();
 
   if (lastDate === null) {

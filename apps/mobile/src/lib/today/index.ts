@@ -1,4 +1,8 @@
-import type { ActivityPhrase, TodayAction } from "@ie307/contracts";
+import {
+  type ActivityPhrase,
+  LEARNING_LANGUAGES,
+  type TodayAction,
+} from "@ie307/contracts";
 import {
   skipToken,
   useMutation,
@@ -10,7 +14,7 @@ import { useAuthUser } from "@/lib/auth";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
 import { useLearningPreferences } from "@/lib/learning/preferences";
 
-import { applyAction, EMPTY_TODAY } from "./apply-action";
+import { applyAction, combineStreaks, EMPTY_TODAY } from "./apply-action";
 import { getTodayKey } from "./dates";
 import { syncToday } from "./sync-today";
 import { fetchPhrases, postActivity } from "./today-api";
@@ -33,6 +37,18 @@ function useAccountKey() {
 export function useToday() {
   const { state, pending } = useTodayStore(selectAccount(useAccountKey()));
   return pending.reduce(applyAction, state ?? EMPTY_TODAY);
+}
+
+function useAccounts() {
+  const userId = useAuthUser()?.id;
+  const accounts = useTodayStore((state) => state.accounts);
+  return LEARNING_LANGUAGES.map((language) =>
+    selectAccount(getAccountKey(userId, language))({ accounts }),
+  );
+}
+
+export function useStreakState() {
+  return combineStreaks(useAccounts());
 }
 
 export function useActivityPhrases() {

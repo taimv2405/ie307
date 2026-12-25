@@ -10,16 +10,33 @@ export const EMPTY_TODAY: TodayState = {
   streak: { days: 0, lastDate: null },
 };
 
-function extendStreak(
-  streak: TodayState["streak"],
-  date: string,
-): TodayState["streak"] {
+type Streak = TodayState["streak"];
+
+function extendStreak(streak: Streak, date: string): Streak {
   const { days, lastDate } = streak;
   if (lastDate !== null && date <= lastDate) {
     return streak;
   }
   const isNextDay = lastDate !== null && getNextDay(lastDate) === date;
   return { days: isNextDay ? days + 1 : 1, lastDate: date };
+}
+
+function pickNewer(a: Streak, b: Streak) {
+  const order = (a.lastDate ?? "").localeCompare(b.lastDate ?? "");
+  return order > 0 || (order === 0 && a.days >= b.days) ? a : b;
+}
+
+export function combineStreaks(
+  accounts: { state: TodayState | null; pending: TodayAction[] }[],
+): Streak {
+  const answered = accounts
+    .map(({ state }) => state?.streak ?? EMPTY_TODAY.streak)
+    .reduce(pickNewer, EMPTY_TODAY.streak);
+  return accounts
+    .flatMap(({ pending }) => pending)
+    .flatMap((action) => (action.type === "review" ? action.date : []))
+    .sort()
+    .reduce(extendStreak, answered);
 }
 
 /**

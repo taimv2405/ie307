@@ -1,6 +1,6 @@
 import type { TodayAction, TodayState } from "@ie307/contracts";
 
-import { applyAction, EMPTY_TODAY } from "./apply-action";
+import { applyAction, combineStreaks, EMPTY_TODAY } from "./apply-action";
 
 const TODAY = "2026-12-23";
 
@@ -117,5 +117,32 @@ describe("reviews", () => {
     expect(apply([reviewA], { ...EMPTY_TODAY, streak }).streak).toEqual(
       expected,
     );
+  });
+});
+
+describe("streak across languages", () => {
+  function account(days: number, lastDate: string, unsentReviews: string[]) {
+    return {
+      state: { ...EMPTY_TODAY, streak: { days, lastDate } },
+      pending: unsentReviews.map((date) => ({ ...reviewA, date })),
+    };
+  }
+
+  it("counts unsent reviews of every language in order", () => {
+    expect(
+      combineStreaks([
+        account(5, "2026-12-23", ["2026-12-25"]),
+        account(5, "2026-12-23", ["2026-12-24"]),
+      ]),
+    ).toEqual({ days: 7, lastDate: "2026-12-25" });
+  });
+
+  it("starts from the newest answer of the server", () => {
+    expect(
+      combineStreaks([
+        account(6, "2026-12-25", []),
+        account(5, "2026-12-24", []),
+      ]),
+    ).toEqual({ days: 6, lastDate: "2026-12-25" });
   });
 });
