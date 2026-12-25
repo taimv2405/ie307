@@ -56,6 +56,8 @@ import {
   verifyRefreshToken,
 } from "../utils/auth.crypto.js";
 
+const MIN_NAME_LENGTH = 2;
+const MAX_NAME_LENGTH = 80;
 const MAX_RESET_CODE_ATTEMPTS = 5;
 const MAX_RESET_CODES_PER_HOUR = 5;
 const HOUR_MS = 60 * 60 * 1000;
@@ -73,6 +75,17 @@ function normalizeEmail(email: string): string {
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function assertNameLength(name: string) {
+  if (name.length < MIN_NAME_LENGTH || name.length > MAX_NAME_LENGTH) {
+    throw new BadRequestException("Name must be between 2 and 80 characters");
+  }
+}
+
+function getGoogleName(name: string | undefined, email: string) {
+  const known = name?.trim() || email.split("@")[0] || "Google User";
+  return known.slice(0, MAX_NAME_LENGTH);
 }
 
 @Injectable()
@@ -160,9 +173,7 @@ export class AuthService {
     if (!isValidEmail(email)) {
       throw new BadRequestException("Invalid email address");
     }
-    if (name.length < 2) {
-      throw new BadRequestException("Name must be at least 2 characters");
-    }
+    assertNameLength(name);
     if (password.length < 6) {
       throw new BadRequestException("Password must be at least 6 characters");
     }
@@ -327,7 +338,7 @@ export class AuthService {
       return {
         sub: data.sub,
         email: normalizeEmail(data.email),
-        name: data.name?.trim() || data.email.split("@")[0] || "Google User",
+        name: getGoogleName(data.name, data.email),
         picture: data.picture ?? null,
       };
     }
@@ -374,7 +385,7 @@ export class AuthService {
       return {
         sub: data.sub,
         email: normalizeEmail(data.email),
-        name: data.name?.trim() || data.email.split("@")[0] || "Google User",
+        name: getGoogleName(data.name, data.email),
         picture: data.picture ?? null,
       };
     }
@@ -555,11 +566,7 @@ export class AuthService {
 
     if (input.name !== undefined) {
       const trimmedName = input.name.trim();
-      if (trimmedName.length < 2 || trimmedName.length > 80) {
-        throw new BadRequestException(
-          "Name must be between 2 and 80 characters",
-        );
-      }
+      assertNameLength(trimmedName);
       patch.name = trimmedName;
     }
 

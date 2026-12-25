@@ -27,6 +27,7 @@ function answerAsGoogle(profile: {
   sub: string;
   email: string;
   picture?: string;
+  name?: string;
 }) {
   vi.stubGlobal(
     "fetch",
@@ -194,4 +195,29 @@ it("stops sending reset codes to an account that asked for too many", async () =
     service.verifyResetCode({ email: user.email, code: lastCode }),
   ).resolves.toEqual({ valid: true });
   await service.forgotPassword({ email: other.email });
+});
+
+it("refuses a name at sign-up that the profile would refuse later", async () => {
+  const signUp = (email: string, name: string) =>
+    service.register({ email, password: "secret123", name });
+
+  await expect(
+    signUp("long@example.com", "L".repeat(81)),
+  ).rejects.toMatchObject({ status: 400 });
+  const { user } = await signUp("fits@example.com", "L".repeat(80));
+  await expect(
+    service.updateProfile(user.id, { name: user.name, avatarUrl: null }),
+  ).resolves.toMatchObject({ name: user.name });
+});
+
+it("shortens a long Google name so the profile can still be edited", async () => {
+  answerAsGoogle({
+    sub: "google-long",
+    email: "g-long@example.com",
+    name: "L".repeat(120),
+  });
+  const { user } = await service.loginWithGoogle({ idToken: "token" });
+  await expect(
+    service.updateProfile(user.id, { name: user.name }),
+  ).resolves.toMatchObject({ id: user.id });
 });
