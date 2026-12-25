@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -8,7 +10,18 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { and, desc, eq, isNull, lt, ne, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  isNull,
+  lt,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { MailService } from "../../../common/services/mail.service.js";
 import type { AuthUser, UserRole } from "../../../common/types/auth.types.js";
@@ -44,6 +57,8 @@ import {
 } from "../utils/auth.crypto.js";
 
 const MAX_RESET_CODE_ATTEMPTS = 5;
+const MAX_RESET_CODES_PER_HOUR = 5;
+const HOUR_MS = 60 * 60 * 1000;
 
 interface GoogleProfile {
   sub: string;
@@ -672,21 +687,43 @@ export class AuthService {
       Date.now() + DEFAULT_RESET_CODE_TTL_MINUTES * 60 * 1000,
     );
 
-    // Invalidate any previously issued unused codes for this user
-    await this.db
-      .update(passwordResetTokens)
-      .set({ usedAt: new Date() })
-      .where(
-        and(
-          eq(passwordResetTokens.userId, found.id),
-          isNull(passwordResetTokens.usedAt),
-        ),
-      );
+    const tokenId = await this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, found.id))
+        .for("no key update");
+      const [{ issued }] = await tx
+        .select({ issued: count() })
+        .from(passwordResetTokens)
+        .where(
+          and(
+            eq(passwordResetTokens.userId, found.id),
+            gt(passwordResetTokens.createdAt, new Date(Date.now() - HOUR_MS)),
+          ),
+        );
+      if (issued >= MAX_RESET_CODES_PER_HOUR) {
+        throw new HttpException(
+          "Too many verification codes requested. Try again later.",
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
 
-    await this.db.insert(passwordResetTokens).values({
-      userId: found.id,
-      codeHash,
-      expiresAt,
+      // Invalidate any previously issued unused codes for this user
+      await tx
+        .update(passwordResetTokens)
+        .set({ usedAt: new Date() })
+        .where(
+          and(
+            eq(passwordResetTokens.userId, found.id),
+            isNull(passwordResetTokens.usedAt),
+          ),
+        );
+      const [token] = await tx
+        .insert(passwordResetTokens)
+        .values({ userId: found.id, codeHash, expiresAt })
+        .returning({ id: passwordResetTokens.id });
+      return token.id;
     });
 
     const result = await this.mailService.sendPasswordResetCode({
@@ -697,6 +734,9 @@ export class AuthService {
     });
 
     if (!result.delivered) {
+      await this.db
+        .delete(passwordResetTokens)
+        .where(eq(passwordResetTokens.id, tokenId));
       throw new InternalServerErrorException(
         "Failed to send verification email via Gmail SMTP",
       );

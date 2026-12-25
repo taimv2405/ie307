@@ -177,3 +177,21 @@ it("resets the password only once per code, also when sent twice together", asyn
     "rejected",
   ]);
 });
+
+it("stops sending reset codes to an account that asked for too many", async () => {
+  const { user } = await register();
+  const { user: other } = await register();
+  for (let count = 0; count < 5; count += 1) {
+    await service.forgotPassword({ email: user.email });
+  }
+  const lastCode = sentCode;
+
+  await expect(
+    service.forgotPassword({ email: user.email }),
+  ).rejects.toMatchObject({ status: 429 });
+  expect(sentCode).toBe(lastCode);
+  await expect(
+    service.verifyResetCode({ email: user.email, code: lastCode }),
+  ).resolves.toEqual({ valid: true });
+  await service.forgotPassword({ email: other.email });
+});
