@@ -161,3 +161,19 @@ it("uses one account when a first Google sign-in is sent twice together", async 
   ]);
   expect(second.user.id).toBe(first.user.id);
 });
+
+it("resets the password only once per code, also when sent twice together", async () => {
+  const { user } = await register();
+  await service.forgotPassword({ email: user.email });
+  const reset = (newPassword: string) =>
+    service.resetPassword({ email: user.email, code: sentCode, newPassword });
+
+  const results = await Promise.allSettled([
+    reset("secret-a"),
+    reset("secret-b"),
+  ]);
+  expect(results.map(({ status }) => status).toSorted()).toEqual([
+    "fulfilled",
+    "rejected",
+  ]);
+});

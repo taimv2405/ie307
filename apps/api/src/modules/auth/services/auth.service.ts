@@ -801,15 +801,27 @@ export class AuthService {
 
     const passwordHash = await hashPassword(newPassword);
 
-    await this.db
-      .update(users)
-      .set({ passwordHash })
-      .where(eq(users.id, user.id));
-
-    await this.db
-      .update(passwordResetTokens)
-      .set({ usedAt: new Date() })
-      .where(eq(passwordResetTokens.id, token.id));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for("no key update");
+      const claimed = await tx
+        .update(passwordResetTokens)
+        .set({ usedAt: new Date() })
+        .where(
+          and(
+            eq(passwordResetTokens.id, token.id),
+            isNull(passwordResetTokens.usedAt),
+          ),
+        )
+        .returning({ id: passwordResetTokens.id });
+      if (claimed.length === 0) {
+        throw new UnauthorizedException("Invalid or expired verification code");
+      }
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+    });
 
     await this.revokeSessions(user.id);
 
