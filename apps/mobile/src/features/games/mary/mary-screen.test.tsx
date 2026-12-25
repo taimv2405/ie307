@@ -272,15 +272,13 @@ describe("answering", () => {
 
     await fireEvent.press(screen.getByTestId("map-place-station"));
     expect(screen.getByTestId("mary-candidate-2")).toBeChecked();
-    jest
-      .mocked(guessPlace)
-      .mockResolvedValue(
-        toTestMary({
-          revision: 2,
-          phase: "answering",
-          me: { calls: [TEST_RECORD] },
-        }),
-      );
+    jest.mocked(guessPlace).mockResolvedValue(
+      toTestMary({
+        revision: 2,
+        phase: "answering",
+        me: { calls: [TEST_RECORD] },
+      }),
+    );
     await fireEvent.press(screen.getByTestId("mary-guess"));
     expect(guessPlace).toHaveBeenCalledWith(expect.anything(), "station");
     expect(screen.getByTestId("mary-reveal")).toBeTruthy();

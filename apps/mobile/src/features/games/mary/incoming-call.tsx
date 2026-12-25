@@ -4,16 +4,9 @@ import type { MaryState } from "@ie307/contracts";
 import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
 import { Phone } from "lucide-react-native";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  AppState,
-  BackHandler,
-  Pressable,
-  StyleSheet,
-  Vibration,
-  View,
-} from "react-native";
+import { AppState, Modal, Pressable, Vibration, View } from "react-native";
 import Animated, {
   cubicBezier,
   useReducedMotion,
@@ -98,132 +91,126 @@ export function IncomingCall({
     };
   }, [isQuiet]);
 
-  const later = useEffectEvent(onLater);
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        later();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, []);
-
   return (
-    <NightTheme
-      testID="mary-incoming"
-      haunting={haunting}
-      role="alertdialog"
-      aria-modal
-      aria-label={t("mary.call.incoming", { name: CALLER_NAMES[haunting] })}
-      style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60 }]}
-      className="bg-background"
+    <Modal
+      visible
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="fade"
+      onRequestClose={onLater}
     >
-      <StatusBar style="light" />
-      <NavigationBar style="light" />
-      <NightSky haunting={haunting} />
-      <SafeAreaView
-        edges={["top", "bottom"]}
-        style={{ flex: 1, alignItems: "center" }}
+      <NightTheme
+        testID="mary-incoming"
+        haunting={haunting}
+        role="alertdialog"
+        aria-label={t("mary.call.incoming", { name: CALLER_NAMES[haunting] })}
+        className="flex-1 bg-background"
       >
-        <View className="items-center gap-1 pt-16">
-          <NightText
-            accessibilityLiveRegion="assertive"
-            style={{ fontSize: 52, lineHeight: 70, letterSpacing: 6 }}
-          >
-            {CALLER_NAMES[haunting]}
-          </NightText>
-          <Text className="text-base font-bold text-muted-foreground">
-            {t("mary.call.calling")}
-          </Text>
-          <TimeLeft endsAt={endsAt} className="mt-1 text-warm" />
-        </View>
-
-        <View className="flex-1 items-center justify-center">
-          {!isStill &&
-            [0, 1, 2].map((index) => (
-              <Animated.View
-                key={index}
-                style={{
-                  position: "absolute",
-                  width: 270,
-                  height: 270,
-                  borderRadius: 135,
-                  borderWidth: 1.5,
-                  borderColor: colors.halo,
-                  animationName: wave,
-                  animationDuration: 3_600,
-                  animationDelay: index * 1_200,
-                  animationIterationCount: "infinite",
-                  animationTimingFunction: WAVE,
-                  animationFillMode: "both",
-                }}
-              />
-            ))}
-          <Animated.View
-            style={
-              !isStill && {
-                animationName: loom,
-                animationDuration: 5_200,
-                animationIterationCount: "infinite",
-                animationTimingFunction: "ease-in-out",
-              }
-            }
-          >
-            <CallerPicture
-              haunting={haunting}
-              height={haunting === "ghost" ? 330 : 200}
-            />
-          </Animated.View>
-        </View>
-
-        <View className="w-full max-w-sm flex-row items-end justify-around px-6 pb-10">
-          <Pressable
-            role="button"
-            testID="mary-later"
-            onPress={onLater}
-            className="w-28 items-center gap-2 active:opacity-70"
-          >
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-white/15">
-              <Icon
-                as={Phone}
-                size={26}
-                style={{ transform: [{ rotate: "135deg" }] }}
-              />
-            </View>
-            <Text className="text-center text-[13px] font-bold leading-[18px]">
-              {t("mary.call.later")}
+        <StatusBar style="light" />
+        <NavigationBar style="light" />
+        <NightSky haunting={haunting} />
+        <SafeAreaView
+          edges={["top", "bottom"]}
+          style={{ flex: 1, alignItems: "center" }}
+        >
+          <View className="items-center gap-1 pt-16">
+            <NightText
+              accessibilityLiveRegion="assertive"
+              style={{ fontSize: 52, lineHeight: 70, letterSpacing: 6 }}
+            >
+              {CALLER_NAMES[haunting]}
+            </NightText>
+            <Text className="text-base font-bold text-muted-foreground">
+              {t("mary.call.calling")}
             </Text>
-          </Pressable>
-          <Pressable
-            role="button"
-            testID="mary-answer"
-            onPress={onAnswer}
-            className="w-28 items-center gap-2 active:opacity-80"
-          >
+            <TimeLeft endsAt={endsAt} className="mt-1 text-warm" />
+          </View>
+
+          <View className="flex-1 items-center justify-center">
+            {!isStill &&
+              [0, 1, 2].map((index) => (
+                <Animated.View
+                  key={index}
+                  style={{
+                    position: "absolute",
+                    width: 270,
+                    height: 270,
+                    borderRadius: 135,
+                    borderWidth: 1.5,
+                    borderColor: colors.halo,
+                    animationName: wave,
+                    animationDuration: 3_600,
+                    animationDelay: index * 1_200,
+                    animationIterationCount: "infinite",
+                    animationTimingFunction: WAVE,
+                    animationFillMode: "both",
+                  }}
+                />
+              ))}
             <Animated.View
               style={
                 !isStill && {
-                  animationName: shake,
-                  animationDuration: 1_800,
+                  animationName: loom,
+                  animationDuration: 5_200,
                   animationIterationCount: "infinite",
+                  animationTimingFunction: "ease-in-out",
                 }
               }
             >
-              <View
-                className="h-20 w-20 items-center justify-center rounded-full"
-                style={{ backgroundColor: "#2FA36B" }}
-              >
-                <Icon as={Phone} size={32} className="text-white" />
-              </View>
+              <CallerPicture
+                haunting={haunting}
+                height={haunting === "ghost" ? 330 : 200}
+              />
             </Animated.View>
-            <Text className="text-center text-[13px] font-bold leading-[18px]">
-              {t("mary.call.answer")}
-            </Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
-    </NightTheme>
+          </View>
+
+          <View className="w-full max-w-sm flex-row items-end justify-around px-6 pb-10">
+            <Pressable
+              role="button"
+              testID="mary-later"
+              onPress={onLater}
+              className="w-28 items-center gap-2 active:opacity-70"
+            >
+              <View className="h-16 w-16 items-center justify-center rounded-full bg-white/15">
+                <Icon
+                  as={Phone}
+                  size={26}
+                  style={{ transform: [{ rotate: "135deg" }] }}
+                />
+              </View>
+              <Text className="text-center text-[13px] font-bold leading-[18px]">
+                {t("mary.call.later")}
+              </Text>
+            </Pressable>
+            <Pressable
+              role="button"
+              testID="mary-answer"
+              onPress={onAnswer}
+              className="w-28 items-center gap-2 active:opacity-80"
+            >
+              <Animated.View
+                style={
+                  !isStill && {
+                    animationName: shake,
+                    animationDuration: 1_800,
+                    animationIterationCount: "infinite",
+                  }
+                }
+              >
+                <View
+                  className="h-20 w-20 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "#2FA36B" }}
+                >
+                  <Icon as={Phone} size={32} className="text-white" />
+                </View>
+              </Animated.View>
+              <Text className="text-center text-[13px] font-bold leading-[18px]">
+                {t("mary.call.answer")}
+              </Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </NightTheme>
+    </Modal>
   );
 }
