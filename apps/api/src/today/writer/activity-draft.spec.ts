@@ -61,6 +61,8 @@ describe("readActivityDraft", () => {
     ["an empty mark", { example: "Just a trim[], please." }],
     ["a text that runs on", { usage: "x".repeat(201) }],
     ["Vietnamese in the example", { example: "Hôm nay [just a trim] nhé." }],
+    ["foreign letters in the example", { example: "[Just a trim] お願い." }],
+    ["foreign letters in the phrase", { text: "just a ตัด" }],
     ["foreign letters in the meaning", { meaning: "bầu\u0E2D\u0E32 vui" }],
   ])("drops an English phrase with %s", (_, changes) => {
     const read = readActivityDraft(draft([phrase(changes), ...GOOD]), "en");

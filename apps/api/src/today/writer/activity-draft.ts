@@ -71,8 +71,11 @@ function isWrittenIn(language: LearningLanguage, text: string) {
   if (vietnameseLetter.test(text)) {
     return false;
   }
+  if (language === "en") {
+    return !otherThanLatin.test(text);
+  }
   // Japanese has room for one word such as "OK", not for a sentence.
-  return language !== "ja" || (text.match(latinWord) ?? []).length <= 1;
+  return (text.match(latinWord) ?? []).length <= 1;
 }
 
 function hasReading(text: string, pronunciation: string | null) {
