@@ -471,6 +471,13 @@ const STARTS: [string, string][] = [
   ["w", "わ"],
 ];
 
+const SOUND_ROWS: Record<string, string> = {
+  k: "k, g",
+  s: "s, sh, z, j",
+  t: "t, ch, d",
+  h: "h, b",
+};
+
 export const getStartSound = (reading: string) =>
   STARTS.find(([, kana]) => kana.includes(reading[0]))?.[0] ?? "";
 
@@ -498,8 +505,8 @@ function explain(
   { word, stones, lawStones, falseStone }: ColumnState,
   laws: Law[],
 ): { laws: StonesLaw[]; falseLaw: StonesFalseLaw } {
-  const soundOf = (reading: string, { part, sound }: Law) =>
-    part === "initial" ? getStartSound(reading) : sound;
+  const toRow = ({ part, sound }: Law) =>
+    part === "initial" ? (SOUND_ROWS[sound] ?? sound) : sound;
   const broken = word.laws.findIndex((index) =>
     stones[falseStone].laws.some(
       (other) =>
@@ -517,13 +524,16 @@ function explain(
     laws: word.laws.map((index, at) => ({
       ...laws[index],
       stone: lawStones[at],
-      sound: soundOf(stones[lawStones[at]].reading, laws[index]),
+      sound: toRow(laws[index]),
     })),
     falseLaw: {
       ...law,
       stone: falseStone,
-      sound: soundOf(stones[falseStone].reading, actual),
-      expected: soundOf(word.readings[Math.floor(broken / 2)], law),
+      sound:
+        law.part === "initial"
+          ? getStartSound(stones[falseStone].reading)
+          : actual.sound,
+      expected: toRow(law),
     },
   };
 }

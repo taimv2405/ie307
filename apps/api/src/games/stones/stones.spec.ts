@@ -421,6 +421,37 @@ describe("what a player may see", () => {
     expect(opened!.falseLaw.sound).not.toBe(opened!.falseLaw.expected);
   });
 
+  it("explains 損失 with the laws of its stones", () => {
+    const toIndex = (kanji: string) =>
+      data.stones.findIndex((stone) => stone.kanji === kanji);
+    const lock = data.words.findIndex(({ word }) => word === "損失");
+    const [pack] = data.packs;
+    match = startStones(players, ALICE, data, {
+      ...pack,
+      locks: [lock, pack.locks[1], pack.locks[2]],
+      stones: [
+        Array.from("三困神質太").map(toIndex),
+        pack.stones[1],
+        pack.stones[2],
+      ],
+    });
+    const column = match.columns.findIndex(({ word }) => word.word === "損失");
+    dig(column);
+    guess(column, "そんしつ");
+    const { opened, stones } = view().columns[column];
+    const written = [...opened!.laws, opened!.falseLaw].map(
+      ({ stone, viet, sound }) => `${stones[stone].kanji} ${viet}→${sound}`,
+    );
+    expect(written).toEqual([
+      "三 t→s, sh, z, j",
+      "困 ôn→on",
+      "神 th→s, sh, z, j",
+      "質 ât→itsu",
+      "太 th→t",
+    ]);
+    expect(opened!.falseLaw.expected).toBe("s, sh, z, j");
+  });
+
   it("keeps the final words of the partner and open answers secret", () => {
     goToFinal();
     const [mine, theirs] = [ALICE, BOB].map((id) => match.finals.get(id)!);
