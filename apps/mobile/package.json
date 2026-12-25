@@ -1,7 +1,7 @@
 {
   "name": "mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@ie307/contracts": "workspace:*",
     "@rn-primitives/portal": "^1.5.3",
@@ -34,6 +34,7 @@
     "react": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
+    "react-native-android-widget": "^0.26.1",
     "react-native-css-interop": "^0.2.7",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-mmkv": "^4.3.2",
@@ -52,6 +53,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-react-jsx": "^7.29.7",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",

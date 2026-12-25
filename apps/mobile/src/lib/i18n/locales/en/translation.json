@@ -468,5 +468,12 @@
       "title": "This device can't read {{language}} aloud",
       "body": "You can add a voice in the device settings."
     }
+  },
+  "widget": {
+    "due_one": "{{count}} card to review",
+    "due_other": "{{count}} cards to review",
+    "streak_one": "{{count}} day",
+    "streak_other": "{{count}} days",
+    "openApp": "Open the app to review your cards"
   }
 }

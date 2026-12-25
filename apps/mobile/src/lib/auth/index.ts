@@ -166,13 +166,16 @@ export function useAuthSessionMeta() {
   };
 }
 
-export function useIsAuthenticated() {
-  return useAuthStore(
-    (state) =>
-      state.user !== null &&
-      state.accessToken !== null &&
-      state.refreshToken !== null,
+export function selectIsAuthenticated(state: AuthState) {
+  return (
+    state.user !== null &&
+    state.accessToken !== null &&
+    state.refreshToken !== null
   );
+}
+
+export function useIsAuthenticated() {
+  return useAuthStore(selectIsAuthenticated);
 }
 
 export function useAuthActions() {

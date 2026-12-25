@@ -57,6 +57,30 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.1048198557138-27er89o4i4kem6b29rqaj64uia9slta4"
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/Nunito_400Regular.ttf",
+            "./assets/fonts/Nunito_700Bold.ttf",
+            "./assets/fonts/Nunito_800ExtraBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Review",
+              "label": "Ôn thẻ",
+              "description": "Ôn các thẻ đến hạn ngay trên màn hình chính",
+              "previewImage": "./assets/images/widget-review.png",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000
+            }
+          ]
+        }
       ]
     ],
     "experiments": {
