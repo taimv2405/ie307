@@ -74,6 +74,18 @@ it("finds a Google account again after its email changed", async () => {
   expect(after.user.id).toBe(before.user.id);
 });
 
+it("rotates a refresh token only once, also when used twice together", async () => {
+  const { refreshToken } = await register();
+  const results = await Promise.allSettled([
+    service.refresh({ refreshToken }),
+    service.refresh({ refreshToken }),
+  ]);
+  expect(results.map(({ status }) => status).toSorted()).toEqual([
+    "fulfilled",
+    "rejected",
+  ]);
+});
+
 it("creates one account when the form is sent twice together", async () => {
   const form = {
     email: "twice@example.com",

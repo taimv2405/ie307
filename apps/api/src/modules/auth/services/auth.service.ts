@@ -456,10 +456,16 @@ export class AuthService {
     }
 
     // Rotate: revoke current token and issue a fresh token pair in the same family
-    await this.db
+    const [rotated] = await this.db
       .update(refreshTokens)
       .set({ revokedAt: new Date() })
-      .where(eq(refreshTokens.id, stored.id));
+      .where(
+        and(eq(refreshTokens.id, stored.id), isNull(refreshTokens.revokedAt)),
+      )
+      .returning({ id: refreshTokens.id });
+    if (!rotated) {
+      throw new UnauthorizedException("Refresh token already used");
+    }
 
     const [user] = await this.db
       .select()
