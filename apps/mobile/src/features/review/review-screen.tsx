@@ -1,6 +1,6 @@
 import type { ReviewRating } from "@ie307/contracts";
-import { router } from "expo-router";
-import { useReducer } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -15,7 +15,11 @@ import { RatingButtons } from "./components/rating-buttons";
 import { ReviewCard } from "./components/review-card";
 import { ReviewSummary } from "./components/review-summary";
 import { ReviewTopBar } from "./components/review-top-bar";
-import { createReviewSession, reviewReducer } from "./review-session";
+import {
+  createReviewSession,
+  hasReviewedElsewhere,
+  reviewReducer,
+} from "./review-session";
 
 export function ReviewScreen() {
   return (
@@ -31,19 +35,33 @@ function ReviewSession() {
   const { t } = useTranslation();
   const reviewCard = useReviewCard();
   const pronounce = usePronunciation();
+  const dueCards = useDueCards();
   // The session keeps the cards that were due when it started.
   const [session, dispatch] = useReducer(
     reviewReducer,
-    useDueCards(),
+    dueCards,
     createReviewSession,
   );
+  const { card: linkedId } = useLocalSearchParams<{ card?: string }>();
+  const [openedId, setOpenedId] = useState<string>();
   const card = session.queue.at(0);
 
+  if (hasReviewedElsewhere(session, dueCards)) {
+    dispatch({ type: "dropReviewed", dueCards });
+  }
+  if (linkedId !== openedId) {
+    setOpenedId(linkedId);
+    const linkedCard = dueCards.find(({ id }) => id === linkedId);
+    if (linkedCard) {
+      dispatch({ type: "open", card: linkedCard });
+    }
+  }
+
   function handleRate(rating: ReviewRating) {
+    dispatch({ type: "rate", rating });
     if (card && rating !== "forgot") {
       reviewCard(card.id, session.outcomes[card.id] ?? rating);
     }
-    dispatch({ type: "rate", rating });
   }
 
   return card ? (
