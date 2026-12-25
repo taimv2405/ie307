@@ -170,10 +170,11 @@ export class AuthService {
         role: "learner",
         provider: "email",
       })
+      .onConflictDoNothing({ target: users.email })
       .returning();
 
     if (!created) {
-      throw new BadRequestException("Failed to create account");
+      throw new ConflictException("Email is already registered");
     }
     return this.issueTokenPair(created);
   }

@@ -1,8 +1,10 @@
 import type { ConfigService } from "@nestjs/config";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { MailService } from "../../../common/services/mail.service.js";
 import { createDrizzleConfig } from "../../../config/database.config.js";
 import type { Database } from "../../../db/relations.js";
+import { users } from "../../../db/schema.js";
 import { AuthService } from "./auth.service.js";
 
 let db: Database;
@@ -70,4 +72,21 @@ it("finds a Google account again after its email changed", async () => {
 
   const after = await service.loginWithGoogle({ idToken: "token" });
   expect(after.user.id).toBe(before.user.id);
+});
+
+it("creates one account when the form is sent twice together", async () => {
+  const form = {
+    email: "twice@example.com",
+    password: "secret123",
+    name: "Learner",
+  };
+  const results = await Promise.allSettled([
+    service.register(form),
+    service.register(form),
+  ]);
+  const refused = results.find(({ status }) => status === "rejected");
+  expect(refused).toMatchObject({ reason: { status: 409 } });
+  expect(
+    await db.select().from(users).where(eq(users.email, form.email)),
+  ).toHaveLength(1);
 });
