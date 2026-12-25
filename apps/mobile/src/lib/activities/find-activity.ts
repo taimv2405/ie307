@@ -1,68 +1,82 @@
 import { ACTIVITY_IDS, type ActivityId } from "./types";
 
-// Written without accents, like the text they are compared with. Words that
-// turn ambiguous that way ("đồ án" and "đồ ăn") are left out, and so are those
-// that fit many activities ("đi làm tóc", "hát karaoke với bạn bè").
+// Words that fit many activities ("đi làm tóc", "hát karaoke với bạn bè") are
+// left out.
 const KEYWORDS: Record<ActivityId, string[]> = {
-  coffee: ["ca phe", "cafe", "cf", "tra sua", "coffee", "bubble tea"],
-  movie: ["xem phim", "phim", "rap chieu", "movie", "cinema", "film"],
+  coffee: ["cà phê", "cafe", "cf", "trà sữa", "coffee", "bubble tea"],
+  movie: ["xem phim", "phim", "rạp chiếu", "movie", "cinema", "film"],
   drinks: [
-    "di nhau",
-    "nhau",
-    "uong bia",
-    "ruou",
+    "đi nhậu",
+    "nhậu",
+    "uống bia",
+    "rượu",
     "bar",
     "pub",
     "beer",
     "drinks",
   ],
   eatOut: [
-    "di an",
-    "an sang",
-    "an trua",
-    "an toi",
-    "nha hang",
-    "quan an",
-    "an lau",
-    "an nuong",
+    "đi ăn",
+    "ăn sáng",
+    "ăn trưa",
+    "ăn tối",
+    "nhà hàng",
+    "quán ăn",
+    "ăn lẩu",
+    "ăn nướng",
     "restaurant",
     "lunch",
     "dinner",
     "eat out",
   ],
-  groceries: ["sieu thi", "di cho", "tap hoa", "supermarket", "groceries"],
-  hangout: ["gap ban", "di choi voi ban", "tu tap", "hang out", "meet friends"],
+  groceries: [
+    "siêu thị",
+    "đi chợ",
+    "tạp hóa",
+    "tạp hoá",
+    "supermarket",
+    "groceries",
+  ],
+  hangout: ["gặp bạn", "đi chơi với bạn", "tụ tập", "hang out", "meet friends"],
   teamwork: [
-    "hop nhom",
-    "di hop",
-    "hoc nhom",
-    "thuyet trinh",
+    "họp nhóm",
+    "đi họp",
+    "học nhóm",
+    "thuyết trình",
     "meeting",
     "group work",
   ],
   travel: [
-    "du lich",
-    "di xa",
-    "san bay",
-    "may bay",
-    "di tau",
-    "ve que",
+    "du lịch",
+    "đi xa",
+    "sân bay",
+    "máy bay",
+    "đi tàu",
+    "về quê",
     "travel",
     "trip",
     "airport",
   ],
-  gym: ["gym", "tap ta", "chay bo", "the thao", "yoga", "workout", "running"],
-  gaming: ["choi game", "game", "lien quan", "gaming", "video games"],
+  gym: ["gym", "tập tạ", "chạy bộ", "thể thao", "yoga", "workout", "running"],
+  gaming: ["chơi game", "game", "liên quân", "gaming", "video games"],
 };
+
+const NEEDS_ACCENTS = "nhậu";
+const NOT_HALF_ACCENTED = ["đi nhậu", "đi chợ"];
 
 function normalize(text: string) {
   return text
     .toLowerCase()
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function removeAccents(text: string) {
+  return text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .replace(/đ/g, "d");
 }
 
 /**
@@ -73,12 +87,29 @@ export function findActivity(text: string): ActivityId | null {
   const padded = ` ${normalize(text)} `;
   let best: { id: ActivityId; length: number } | null = null;
 
+  const typed = padded.trim().split(" ");
+
+  function isMentioned(keyword: string) {
+    if (padded.includes(` ${keyword} `)) {
+      return true;
+    }
+    if (keyword === NEEDS_ACCENTS) {
+      return false;
+    }
+    if (NOT_HALF_ACCENTED.includes(keyword)) {
+      return padded.includes(` ${removeAccents(keyword)} `);
+    }
+    const words = keyword.split(" ");
+    return typed.some((_, start) =>
+      words.every((word, index) =>
+        [word, removeAccents(word)].includes(typed[start + index]),
+      ),
+    );
+  }
+
   for (const id of ACTIVITY_IDS) {
     for (const keyword of KEYWORDS[id]) {
-      if (
-        padded.includes(` ${keyword} `) &&
-        keyword.length > (best?.length ?? 0)
-      ) {
+      if (isMentioned(keyword) && keyword.length > (best?.length ?? 0)) {
         best = { id, length: keyword.length };
       }
     }
