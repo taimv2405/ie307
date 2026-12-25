@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+
 import {
   useAuthStore,
   type AuthSessionInput,
@@ -164,18 +166,41 @@ export async function verifyPasswordResetCode(
   });
 }
 
+async function renewOwnSession({
+  email,
+  newPassword,
+}: Pick<ResetPasswordPayload, "email" | "newPassword">) {
+  const { user, actions } = useAuthStore.getState();
+  if (user?.email !== email.trim().toLowerCase()) {
+    return;
+  }
+  try {
+    const session = await loginAccount({ email, password: newPassword });
+    if (useAuthStore.getState().user?.id === session.user.id) {
+      actions.rotateTokens(session);
+    }
+  } catch (error) {
+    logger.error("auth: could not renew the session after a reset", error);
+  }
+}
+
 export async function resetPasswordWithCode(
   payload: ResetPasswordPayload,
 ): Promise<{ reset: boolean }> {
-  return apiJsonFetch<{ reset: boolean }>("/auth/reset-password", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: payload.email.trim().toLowerCase(),
-      code: payload.code.trim(),
-      newPassword: payload.newPassword,
-    }),
-  });
+  const result = await apiJsonFetch<{ reset: boolean }>(
+    "/auth/reset-password",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: payload.email.trim().toLowerCase(),
+        code: payload.code.trim(),
+        newPassword: payload.newPassword,
+      }),
+    },
+  );
+  await renewOwnSession(payload);
+  return result;
 }
 
 export async function signInWithGoogleCredentials(
@@ -222,11 +247,19 @@ export async function refreshAuthSession(): Promise<AuthSessionInput> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken: state.refreshToken }),
     });
+    const isSameSession = () =>
+      useAuthStore.getState().refreshToken === state.refreshToken;
     if (!response.ok) {
-      state.actions.signOut();
+      const isRefused = response.status === 400 || response.status === 401;
+      if (isRefused && isSameSession()) {
+        state.actions.signOut();
+      }
       throw new Error(await parseErrorMessage(response));
     }
     const rotated = mapApiSession((await response.json()) as ApiAuthPayload);
+    if (!isSameSession()) {
+      throw new Error("The session ended while it was being refreshed");
+    }
     state.actions.rotateTokens(rotated);
     return rotated;
   };
