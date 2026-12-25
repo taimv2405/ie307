@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { shownCitySchema } from "./cities.js";
 import { JLPT_LEVELS, jlptLevelSchema } from "./exam.js";
+import { gameStateSchema } from "./games.js";
 import {
   INTERESTS,
   interestIdSchema,
@@ -61,15 +62,43 @@ export const learnerProfileResponseSchema = z.object({
   streakDays: z.number().int().nonnegative(),
   examsPassed: z.number().int().nonnegative(),
   messagesCount: z.number().int().nonnegative(),
+  likesCount: z.number().int().nonnegative(),
+  /** Whether the learner who asked likes this profile. */
+  likedByMe: z.boolean(),
   joinedAt: z.string(),
 });
 export type LearnerProfileResponse = z.infer<
   typeof learnerProfileResponseSchema
 >;
 
-export const CHAT_MESSAGE_KINDS = ["text", "sticker", "gif"] as const;
+export const likeProfileRequestSchema = z.object({ liked: z.boolean() });
+export type LikeProfileRequest = z.infer<typeof likeProfileRequestSchema>;
+
+export const profileLikesSchema = learnerProfileResponseSchema.pick({
+  likesCount: true,
+  likedByMe: true,
+});
+export type ProfileLikes = z.infer<typeof profileLikesSchema>;
+
+export const CHAT_MESSAGE_KINDS = ["text", "sticker", "gif", "voice"] as const;
 export const chatMessageKindSchema = z.enum(CHAT_MESSAGE_KINDS);
 export type ChatMessageKind = z.infer<typeof chatMessageKindSchema>;
+
+export const MAX_VOICE_MS = 60_000;
+export const MAX_VOICE_BYTES = 2 * 1024 * 1024;
+/** How many bars draw the sound of a voice message. */
+export const VOICE_LEVELS = 32;
+
+export const voiceClipSchema = z.object({
+  durationMs: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_VOICE_MS + 2_000),
+  /** Loudness over time, from 0 to 100. */
+  levels: z.array(z.number().int().min(0).max(100)).max(VOICE_LEVELS),
+});
+export type VoiceClip = z.infer<typeof voiceClipSchema>;
 
 /** Each learner has at most one reaction on a message. */
 export const chatReactionSchema = z.object({
@@ -84,10 +113,12 @@ export const chatMessageSchema = z.object({
   senderId: z.number().int().positive(),
   senderName: z.string().min(1),
   kind: chatMessageKindSchema,
-  /** The text, or a plain stand-in for a sticker or GIF. */
+  /** The text, or a plain stand-in for a sticker, GIF or recording. */
   content: z.string().min(1),
   /** A Noto emoji codepoint for a sticker, a GIPHY id for a GIF. */
   mediaId: z.string().nullable(),
+  /** The sound itself is loaded separately. */
+  voice: voiceClipSchema.nullable(),
   correction: z.string().nullable(),
   replyToMessageId: z.number().int().positive().nullable(),
   reactions: z.array(chatReactionSchema),
@@ -184,9 +215,24 @@ export function clearMatchCondition(
 
 export const matchRequestSchema = z.object({
   filters: matchFiltersSchema,
-  myLevel: jlptLevelSchema,
 });
 export type MatchRequest = z.infer<typeof matchRequestSchema>;
+
+/** Someone who does not meet every condition, for the learner to decide on. */
+export const matchOfferSchema = z.object({
+  partner: chatPartnerSchema,
+  /** The conditions this partner does not meet. */
+  missed: z.array(z.enum(MATCH_CONDITIONS)).min(1),
+  /** The learner said yes, and the partner still has to. */
+  confirmed: z.boolean(),
+});
+export type MatchOffer = z.infer<typeof matchOfferSchema>;
+
+export const matchOfferAnswerSchema = z.object({
+  partnerId: z.number().int().positive(),
+  accept: z.boolean(),
+});
+export type MatchOfferAnswer = z.infer<typeof matchOfferAnswerSchema>;
 
 /** Some of the learners who are online, to show around the match button. */
 export const matchPeopleResponseSchema = z.object({
@@ -217,10 +263,18 @@ export const matchStatusResponseSchema = z.object({
   waitingCount: z.number().int().nonnegative(),
   onlineCount: z.number().int().nonnegative(),
   room: chatRoomSummarySchema.optional(),
+  /** Only while waiting, when nobody meets every condition. */
+  offer: matchOfferSchema.optional(),
 });
 export type MatchStatusResponse = z.infer<typeof matchStatusResponseSchema>;
 
-const MEDIA_ID_PATTERNS: Record<ChatMessageKind, RegExp | null> = {
+/** Voice messages are uploaded instead, see `sendVoiceMessageFieldsSchema`. */
+const SENDABLE_KINDS = ["text", "sticker", "gif"] as const;
+
+const MEDIA_ID_PATTERNS: Record<
+  (typeof SENDABLE_KINDS)[number],
+  RegExp | null
+> = {
   text: null,
   sticker: /^[0-9a-f]{2,6}(_[0-9a-f]{2,6}){0,9}$/,
   gif: /^[A-Za-z0-9]{1,64}$/,
@@ -228,7 +282,7 @@ const MEDIA_ID_PATTERNS: Record<ChatMessageKind, RegExp | null> = {
 
 export const sendChatMessageRequestSchema = z
   .object({
-    kind: chatMessageKindSchema.optional(),
+    kind: z.enum(SENDABLE_KINDS).optional(),
     content: z.string().trim().min(1).max(1000),
     mediaId: z.string().nullable().optional(),
     correction: z.string().trim().max(500).nullable().optional(),
@@ -244,6 +298,24 @@ export const sendChatMessageRequestSchema = z
 export type SendChatMessageRequest = z.infer<
   typeof sendChatMessageRequestSchema
 >;
+
+/** The text fields that come along with an uploaded recording. */
+export const sendVoiceMessageFieldsSchema = z.object({
+  durationMs: z.coerce.number().pipe(voiceClipSchema.shape.durationMs),
+  /** Separated by commas. */
+  levels: z
+    .string()
+    .transform((text) => (text === "" ? [] : text.split(",").map(Number)))
+    .pipe(voiceClipSchema.shape.levels),
+  replyToMessageId: z.coerce.number().int().positive().optional(),
+});
+
+export const pushTokenRequestSchema = z.object({
+  token: z.string().regex(/^Expo(nent)?PushToken\[[^\]]+\]$/),
+  /** Notifications are written on the server. */
+  language: z.enum(["en", "vi"]),
+});
+export type PushTokenRequest = z.infer<typeof pushTokenRequestSchema>;
 
 export const reactToMessageRequestSchema = z.object({
   /** Null takes the learner's reaction back. */
@@ -298,6 +370,11 @@ export const socialWsEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("roomClosed"),
     roomId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("game"),
+    roomId: z.string().min(1),
+    game: gameStateSchema,
   }),
 ]);
 export type SocialWsEvent = z.infer<typeof socialWsEventSchema>;

@@ -117,12 +117,17 @@ export type ClientWsMessage = {
   type?: string;
   roomId?: string;
   isTyping?: boolean;
+  isVisible?: boolean;
 };
 
 type WsConnection = {
   userId: number;
   socket: Duplex;
   buffer: Buffer;
+  /** Whether anything came back since the last ping. */
+  isAlive: boolean;
+  /** False while the app is in the background, or its browser tab hidden. */
+  isVisible: boolean;
 };
 
 @Injectable()
@@ -156,6 +161,13 @@ export class SocialRealtimeHub implements OnModuleDestroy {
       const ping = encodeWsFrame(OPCODE_PING, Buffer.alloc(0));
       for (const set of this.connections.values()) {
         for (const conn of set) {
+          // A phone that lost its network never says goodbye.
+          if (!conn.isAlive) {
+            conn.socket.destroy();
+            this.removeConnection(conn);
+            continue;
+          }
+          conn.isAlive = false;
           try {
             if (!conn.socket.destroyed) {
               conn.socket.write(ping);
@@ -199,6 +211,12 @@ export class SocialRealtimeHub implements OnModuleDestroy {
   isUserOnline(userId: number): boolean {
     const set = this.connections.get(userId);
     return Boolean(set && set.size > 0);
+  }
+
+  /** Whether they have the app in front of them right now. */
+  isUserLooking(userId: number): boolean {
+    const set = this.connections.get(userId);
+    return set !== undefined && [...set].some(({ isVisible }) => isVisible);
   }
 
   getOnlineUserIds(): number[] {
@@ -277,6 +295,8 @@ export class SocialRealtimeHub implements OnModuleDestroy {
       userId: payload.sub,
       socket,
       buffer: Buffer.alloc(0),
+      isAlive: true,
+      isVisible: true,
     };
 
     const prevCount = this.connections.size;
@@ -298,6 +318,7 @@ export class SocialRealtimeHub implements OnModuleDestroy {
     }
 
     const processChunk = (chunk: Buffer) => {
+      conn.isAlive = true;
       conn.buffer =
         conn.buffer.length > 0 ? Buffer.concat([conn.buffer, chunk]) : chunk;
       const { frames, remainder } = decodeWsFrames(conn.buffer);
@@ -321,12 +342,16 @@ export class SocialRealtimeHub implements OnModuleDestroy {
           }
           continue;
         }
-        if (frame.opcode === OPCODE_TEXT && this.messageHandler) {
+        if (frame.opcode === OPCODE_TEXT) {
           try {
             const parsed = JSON.parse(
               frame.payload.toString("utf8"),
             ) as ClientWsMessage;
-            this.messageHandler(conn.userId, parsed);
+            if (parsed.type === "visibility") {
+              conn.isVisible = parsed.isVisible !== false;
+            } else {
+              this.messageHandler?.(conn.userId, parsed);
+            }
           } catch {
             // ignore malformed JSON
           }

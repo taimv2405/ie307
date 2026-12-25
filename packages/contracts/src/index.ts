@@ -1,5 +1,7 @@
 export * from "./cities.js";
 export * from "./exam.js";
+export * from "./games.js";
+export * from "./hunt-objects.js";
 export * from "./interests.js";
 export * from "./look.js";
 export * from "./readings.js";

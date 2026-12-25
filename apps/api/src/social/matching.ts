@@ -4,6 +4,8 @@ import {
   type InterestId,
   JLPT_LEVELS,
   type JlptLevel,
+  MATCH_CONDITIONS,
+  type MatchCondition,
   type MatchFilters,
   type MatchGoal,
 } from "@ie307/contracts";
@@ -36,21 +38,80 @@ function fitsPlace(
   return getCountry(other.city) === getCountry(me.city);
 }
 
+/** The conditions that the other learner does not meet. */
+export function getMissed(
+  filters: MatchFilters,
+  me: MatchLearner,
+  other: MatchLearner,
+): MatchCondition[] {
+  const fits: Record<MatchCondition, boolean> = {
+    levels: filters.levels.length === 0 || filters.levels.includes(other.level),
+    place: fitsPlace(filters.place, me, other),
+    goal:
+      filters.goal === "any" ||
+      other.goals === null ||
+      other.goals.includes(filters.goal),
+    interests:
+      filters.interests.length === 0 ||
+      filters.interests.some((id) => other.interests.includes(id)),
+  };
+  return MATCH_CONDITIONS.filter((condition) => !fits[condition]);
+}
+
 /** One side only: a match needs both learners to accept each other. */
 export function accepts(
   filters: MatchFilters,
   me: MatchLearner,
   other: MatchLearner,
 ): boolean {
-  return (
-    (filters.levels.length === 0 || filters.levels.includes(other.level)) &&
-    fitsPlace(filters.place, me, other) &&
-    (filters.goal === "any" ||
-      other.goals === null ||
-      other.goals.includes(filters.goal)) &&
-    (filters.interests.length === 0 ||
-      filters.interests.some((id) => other.interests.includes(id)))
+  return getMissed(filters, me, other).length === 0;
+}
+
+/** How many levels away the nearest of the wanted ones is. */
+function getLevelGap(wanted: readonly JlptLevel[], level: JlptLevel): number {
+  if (wanted.length === 0) return 0;
+  const index = JLPT_LEVELS.indexOf(level);
+  return Math.min(
+    ...wanted.map((other) => Math.abs(JLPT_LEVELS.indexOf(other) - index)),
   );
+}
+
+export type NearMiss = {
+  id: number;
+  learner: MatchLearner;
+  missed: MatchCondition[];
+  isSimulated: boolean;
+  /** They have already said yes to this learner. */
+  hasAgreed: boolean;
+};
+
+/**
+ * Who to offer when nobody meets every condition. Another level is the first
+ * thing to give in on, so anyone who only differs in that comes first.
+ */
+export function pickNearMiss(
+  filters: MatchFilters,
+  candidates: readonly NearMiss[],
+): NearMiss | undefined {
+  const getCosts = ({
+    learner,
+    missed,
+    isSimulated,
+    hasAgreed,
+  }: NearMiss): number[] => [
+    hasAgreed ? 0 : 1,
+    missed.filter((condition) => condition !== "levels").length,
+    isSimulated ? 1 : 0,
+    getLevelGap(filters.levels, learner.level),
+    Math.random(),
+  ];
+
+  return candidates
+    .map((candidate) => ({ candidate, costs: getCosts(candidate) }))
+    .sort((a, b) => {
+      const differing = a.costs.findIndex((cost, i) => cost !== b.costs[i]);
+      return differing < 0 ? 0 : a.costs[differing] - b.costs[differing];
+    })[0]?.candidate;
 }
 
 /** The level that both can talk at. */

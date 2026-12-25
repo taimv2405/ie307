@@ -31,12 +31,14 @@ import {
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { examAttempts, users } from "../db/schema.js";
+import { PushService } from "../notifications/push.service.js";
 import { SocialService } from "./social.service.js";
 import { VIRTUAL_PARTNERS } from "./virtual-partners.js";
 import { SocialRealtimeHub } from "./ws-hub.js";
 
 let db: Database;
 let hub: SocialRealtimeHub;
+let push: PushService;
 let service: SocialService;
 let aliceId: number;
 let bobId: number;
@@ -61,7 +63,8 @@ beforeAll(async () => {
   if (!("db" in options)) throw new Error("Expected embedded PGlite DB");
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
-  service = new SocialService(db, hub);
+  push = new PushService(db);
+  service = new SocialService(db, hub, push);
   service.onModuleInit();
 }, 60_000);
 
@@ -82,7 +85,6 @@ describe("1-on-1 matchmaking & chat", () => {
     const waitRes = matchStatusResponseSchema.parse(
       await service.joinMatch(aliceId, {
         filters: { ...NO_MATCH_FILTERS, levels: ["N5"] },
-        myLevel: "N5",
       }),
     );
     expect(waitRes.status).toBe("waiting");
@@ -91,7 +93,6 @@ describe("1-on-1 matchmaking & chat", () => {
     const matchRes = matchStatusResponseSchema.parse(
       await service.joinMatch(bobId, {
         filters: NO_MATCH_FILTERS,
-        myLevel: "N5",
       }),
     );
     expect(matchRes.status).toBe("matched");
@@ -166,7 +167,6 @@ describe("1-on-1 matchmaking & chat", () => {
     const waitRes = matchStatusResponseSchema.parse(
       await service.joinMatch(aliceId, {
         filters: NO_MATCH_FILTERS,
-        myLevel: "N4",
       }),
     );
     expect(waitRes.status).toBe("waiting");
@@ -208,11 +208,67 @@ describe("1-on-1 matchmaking & chat", () => {
     expect(afterDetail.messages.length).toBe(3);
 
     const profile = learnerProfileResponseSchema.parse(
-      await service.getLearnerProfile(status.room!.partner.id),
+      await service.getLearnerProfile(aliceId, status.room!.partner.id),
     );
     expect(profile.id).toBe(status.room!.partner.id);
     expect(profile.bio.length).toBeGreaterThan(0);
     expect(profile.interests.length).toBeGreaterThan(0);
+  });
+});
+
+describe("liking a profile", () => {
+  const readLikes = async (viewerId: number, userId: number) => {
+    const { likesCount, likedByMe } = learnerProfileResponseSchema.parse(
+      await service.getLearnerProfile(viewerId, userId),
+    );
+    return { likesCount, likedByMe };
+  };
+
+  it("counts each learner once and tells everyone only about themselves", async () => {
+    expect(await readLikes(aliceId, bobId)).toEqual({
+      likesCount: 0,
+      likedByMe: false,
+    });
+
+    await service.likeProfile(aliceId, bobId, true);
+    expect(await service.likeProfile(aliceId, bobId, true)).toEqual({
+      likesCount: 1,
+      likedByMe: true,
+    });
+    await service.likeProfile(charlieId, bobId, true);
+
+    expect(await readLikes(aliceId, bobId)).toEqual({
+      likesCount: 2,
+      likedByMe: true,
+    });
+    expect(await readLikes(bobId, bobId)).toEqual({
+      likesCount: 2,
+      likedByMe: false,
+    });
+    expect((await readLikes(bobId, aliceId)).likesCount).toBe(0);
+  });
+
+  it("takes back only the learner's own like", async () => {
+    await service.likeProfile(aliceId, bobId, true);
+    await service.likeProfile(charlieId, bobId, true);
+
+    expect(await service.likeProfile(aliceId, bobId, false)).toEqual({
+      likesCount: 1,
+      likedByMe: false,
+    });
+    expect(await service.likeProfile(aliceId, bobId, false)).toEqual({
+      likesCount: 1,
+      likedByMe: false,
+    });
+  });
+
+  it("refuses one's own profile and profiles that do not exist", async () => {
+    await expect(service.likeProfile(aliceId, aliceId, true)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.likeProfile(aliceId, 9_999_999, true)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });
 
@@ -222,11 +278,9 @@ describe("stickers, GIFs, reactions, read state and places", () => {
   beforeEach(async () => {
     await service.joinMatch(aliceId, {
       filters: { ...NO_MATCH_FILTERS, levels: ["N5"] },
-      myLevel: "N5",
     });
     const match = await service.joinMatch(bobId, {
       filters: { ...NO_MATCH_FILTERS, levels: ["N5"] },
-      myLevel: "N5",
     });
     roomId = match.room!.id;
   });
@@ -341,7 +395,9 @@ describe("stickers, GIFs, reactions, read state and places", () => {
 
     expect((await getRoom(aliceId)).partner.city).toBe("danang");
     expect((await getRoom(bobId)).partner.city).toBeNull();
-    expect((await service.getLearnerProfile(bobId)).city).toBe("danang");
+    expect((await service.getLearnerProfile(aliceId, bobId)).city).toBe(
+      "danang",
+    );
   });
 
   describe("profile looks", () => {
@@ -369,7 +425,7 @@ describe("stickers, GIFs, reactions, read state and places", () => {
     it("shows a drawing without giving away the photo", async () => {
       await setPicture("drawing");
 
-      const profile = await service.getLearnerProfile(bobId);
+      const profile = await service.getLearnerProfile(aliceId, bobId);
       expect(profile).toMatchObject({ avatarUrl: null, look });
       const { myRank } = await service.getLeaderboard(bobId, "world");
       expect(myRank).toMatchObject({ avatarUrl: null, look });
@@ -378,7 +434,7 @@ describe("stickers, GIFs, reactions, read state and places", () => {
     it("shows a photo without the unused drawing", async () => {
       await setPicture("photo");
 
-      const profile = await service.getLearnerProfile(bobId);
+      const profile = await service.getLearnerProfile(aliceId, bobId);
       expect(profile.avatarUrl).toBe(photo);
       expect(profile.look).toEqual({
         ...look,
@@ -411,7 +467,6 @@ describe("match filters", () => {
     return matchPreviewResponseSchema.parse(
       await service.previewMatch(bobId, {
         filters: { ...NO_MATCH_FILTERS, ...filters },
-        myLevel: "N5",
       }),
     );
   }
@@ -484,7 +539,6 @@ describe("match filters", () => {
     goOnline(aliceId);
     await service.joinMatch(aliceId, {
       filters: { ...NO_MATCH_FILTERS, levels: ["N1"], place: "city" },
-      myLevel: "N1",
     });
     expect((await preview({ place: "city" })).fitIds).toEqual([]);
   });
@@ -494,11 +548,9 @@ describe("match filters", () => {
     const place = { ...NO_MATCH_FILTERS, place: "city" as const };
     await service.joinMatch(aliceId, {
       filters: { ...place, interests: ["fashion"] },
-      myLevel: "N1",
     });
     const refused = await service.joinMatch(bobId, {
       filters: place,
-      myLevel: "N5",
     });
     expect(refused.status).toBe("waiting");
     service.leaveMatch(bobId);
@@ -509,19 +561,233 @@ describe("match filters", () => {
       .where(eq(users.id, bobId));
     const matched = await service.joinMatch(bobId, {
       filters: place,
-      myLevel: "N5",
     });
     expect(matched.status).toBe("matched");
     expect(matched.room?.partner.id).toBe(aliceId);
     expect(matched.room?.level).toBe("N5");
   });
 
-  it("does not settle for a simulated learner who does not fit", async () => {
-    await service.joinMatch(bobId, {
+  it("goes by the level in the profile", async () => {
+    await service.joinMatch(aliceId, {
       filters: { ...NO_MATCH_FILTERS, place: "city" },
-      myLevel: "N5",
     });
-    await new Promise((resolve) => setTimeout(resolve, 1150));
-    expect(service.getMatchStatus(bobId).status).toBe("waiting");
+    const wrongLevel = await service.joinMatch(bobId, {
+      filters: { ...NO_MATCH_FILTERS, place: "city", levels: ["N5"] },
+    });
+    expect(wrongLevel.status).toBe("waiting");
+
+    const rightLevel = await service.joinMatch(bobId, {
+      filters: { ...NO_MATCH_FILTERS, place: "city", levels: ["N1"] },
+    });
+    expect(rightLevel.room?.partner).toMatchObject({
+      id: aliceId,
+      level: "N1",
+    });
+  });
+
+  describe("when nobody meets every condition", () => {
+    const TIMEOUT_MS = 20_000;
+
+    async function wait(userId: number, filters: Partial<MatchFilters>) {
+      const { status } = await service.joinMatch(userId, {
+        filters: { ...NO_MATCH_FILTERS, ...filters },
+      });
+      expect(status).toBe("waiting");
+    }
+
+    /** Resolves with the next offer, which is not from one of these people. */
+    function getOffer(userId: number, ...except: number[]) {
+      return vi.waitFor(
+        () => {
+          const status = matchStatusResponseSchema.parse(
+            service.getMatchStatus(userId),
+          );
+          expect(status.status).toBe("waiting");
+          if (!status.offer || except.includes(status.offer.partner.id)) {
+            throw new Error("No offer yet");
+          }
+          return status.offer;
+        },
+        { timeout: 8_000, interval: 50 },
+      );
+    }
+
+    const answer = (userId: number, partnerId: number, accept: boolean) =>
+      service.answerOffer(userId, { partnerId, accept });
+
+    it(
+      "asks about the closest level first, and opens no room unasked",
+      async () => {
+        // Nobody in Japan who corrects others is N5: Haruka is N4, Aoi is N1.
+        await wait(bobId, {
+          levels: ["N5"],
+          place: "japan",
+          goal: "correction",
+        });
+        const haruka = await getOffer(bobId);
+        expect(haruka).toMatchObject({
+          partner: { level: "N4", city: "kyoto" },
+          missed: ["levels"],
+          confirmed: false,
+        });
+        expect((await service.getRooms(bobId)).rooms).toEqual([]);
+
+        const declined = await answer(bobId, haruka.partner.id, false);
+        expect(declined).toMatchObject({ status: "waiting", offer: undefined });
+        const aoi = await getOffer(bobId, haruka.partner.id);
+        expect(aoi).toMatchObject({ partner: { level: "N1" } });
+
+        const accepted = await answer(bobId, aoi.partner.id, true);
+        expect(accepted.status).toBe("matched");
+        expect(accepted.room?.partner.id).toBe(aoi.partner.id);
+        expect((await service.getRooms(bobId)).rooms).toHaveLength(1);
+        expect(service.getMatchStatus(bobId).status).toBe("idle");
+      },
+      TIMEOUT_MS,
+    );
+
+    it(
+      "asks both learners when neither meets the other's conditions",
+      async () => {
+        await wait(aliceId, { place: "city", levels: ["N1"] });
+        await wait(bobId, { place: "city", levels: ["N5"] });
+        expect((await getOffer(aliceId)).partner.id).toBe(bobId);
+        expect((await getOffer(bobId)).partner.id).toBe(aliceId);
+
+        const first = await answer(aliceId, bobId, true);
+        expect(first).toMatchObject({
+          status: "waiting",
+          offer: { confirmed: true },
+        });
+        expect((await service.getRooms(aliceId)).rooms).toEqual([]);
+
+        const sendSpy = vi.spyOn(hub, "sendToUser");
+        const second = await answer(bobId, aliceId, true);
+        expect(second.status).toBe("matched");
+        expect(sendSpy).toHaveBeenCalledWith(
+          aliceId,
+          expect.objectContaining({ type: "matched" }),
+        );
+      },
+      TIMEOUT_MS,
+    );
+
+    it(
+      "lets the other one go when a learner says no",
+      async () => {
+        await wait(aliceId, { place: "city", levels: ["N1"] });
+        await wait(bobId, { place: "city", levels: ["N5"] });
+        await getOffer(aliceId);
+        await getOffer(bobId);
+        await answer(aliceId, bobId, true);
+        await answer(bobId, aliceId, false);
+        expect(service.getMatchStatus(aliceId).offer).toBeUndefined();
+        expect((await getOffer(aliceId)).partner.id).not.toBe(bobId);
+      },
+      TIMEOUT_MS,
+    );
+
+    it(
+      "asks only the learner whose conditions are not met",
+      async () => {
+        await wait(aliceId, { place: "city", levels: ["N3"] });
+        await wait(bobId, { place: "city" });
+        expect((await getOffer(aliceId)).partner.id).toBe(bobId);
+        expect((await answer(aliceId, bobId, true)).status).toBe("matched");
+      },
+      TIMEOUT_MS,
+    );
+
+    it(
+      "keeps searching when the partner has left in the meantime",
+      async () => {
+        await wait(aliceId, { place: "city", levels: ["N3"] });
+        await wait(bobId, { place: "city" });
+        await getOffer(aliceId);
+        service.leaveMatch(bobId);
+        expect(await answer(aliceId, bobId, true)).toMatchObject({
+          status: "waiting",
+          offer: undefined,
+        });
+      },
+      TIMEOUT_MS,
+    );
+  });
+});
+
+describe("voice messages and notifications", () => {
+  const M4A = Buffer.concat([
+    Buffer.from([0, 0, 0, 24]),
+    Buffer.from("ftypM4A "),
+    Buffer.alloc(200, 7),
+  ]);
+  const voice = { durationMs: 4_200, levels: [10, 80, 35] };
+
+  async function openRoom() {
+    await service.joinMatch(aliceId, { filters: NO_MATCH_FILTERS });
+    const { room } = await service.joinMatch(bobId, {
+      filters: NO_MATCH_FILTERS,
+    });
+    return room!.id;
+  }
+
+  it("keeps a recording that only the two learners can play", async () => {
+    const roomId = await openRoom();
+    const sent = await service.sendVoiceMessage(aliceId, roomId, M4A, voice);
+    expect(sent).toMatchObject({ kind: "voice", voice, mediaId: null });
+
+    const { room, messages } = chatRoomDetailResponseSchema.parse(
+      await service.getRoomDetail(bobId, roomId),
+    );
+    expect(messages.at(-1)).toMatchObject({ id: sent.id, voice });
+    expect(room.lastMessage?.kind).toBe("voice");
+
+    const played = await service.getVoiceAudio(bobId, roomId, sent.id);
+    expect(played.mimeType).toBe("audio/mp4");
+    expect(Buffer.compare(Buffer.from(played.audio), M4A)).toBe(0);
+    await expect(
+      service.getVoiceAudio(charlieId, roomId, sent.id),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it("refuses files that are not recordings, and closed chats", async () => {
+    const roomId = await openRoom();
+    await expect(
+      service.sendVoiceMessage(
+        aliceId,
+        roomId,
+        Buffer.from("<html>not a sound</html>"),
+        voice,
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await service.closeRoom(bobId, roomId);
+    await expect(
+      service.sendVoiceMessage(aliceId, roomId, M4A, voice),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it("notifies a partner who is not looking at the app", async () => {
+    const roomId = await openRoom();
+    const sendPush = vi.spyOn(push, "send").mockResolvedValue();
+    const isLooking = vi.spyOn(hub, "isUserLooking").mockReturnValue(true);
+
+    await service.sendMessage(aliceId, roomId, { content: "こんにちは" });
+    expect(sendPush).not.toHaveBeenCalled();
+
+    isLooking.mockReturnValue(false);
+    await service.sendMessage(aliceId, roomId, { content: "元気？" });
+    expect(sendPush).toHaveBeenLastCalledWith(bobId, {
+      title: "Alice",
+      body: { en: "元気？", vi: "元気？" },
+      roomId,
+    });
+    await service.sendVoiceMessage(aliceId, roomId, M4A, voice);
+    expect(sendPush).toHaveBeenLastCalledWith(
+      bobId,
+      expect.objectContaining({
+        body: expect.objectContaining({ vi: "Đã gửi một tin nhắn thoại" }),
+      }),
+    );
   });
 });

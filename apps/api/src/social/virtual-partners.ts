@@ -298,6 +298,14 @@ export function generateVirtualReply(
     };
   }
 
+  if (kind === "voice") {
+    return {
+      content:
+        "ボイスメッセージありがとうございます！🎧 同じことを文字でも書いてみませんか？聞くのと書くの、両方の練習になりますよ。",
+      correction: null,
+    };
+  }
+
   const lower = userMessage.toLowerCase();
 
   if (

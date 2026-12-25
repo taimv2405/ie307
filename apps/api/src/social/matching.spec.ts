@@ -1,6 +1,12 @@
 import { type MatchFilters, NO_MATCH_FILTERS } from "@ie307/contracts";
 import { describe, expect, it } from "vitest";
-import { accepts, getEasierLevel, type MatchLearner } from "./matching.js";
+import {
+  accepts,
+  getEasierLevel,
+  type MatchLearner,
+  type NearMiss,
+  pickNearMiss,
+} from "./matching.js";
 
 const me: MatchLearner = {
   level: "N5",
@@ -61,6 +67,46 @@ describe("accepts", () => {
     expect(wants({ interests }, { interests: ["food", "pets"] })).toBe(true);
     expect(wants({ interests }, { interests: ["pets"] })).toBe(false);
     expect(wants({ interests }, { interests: [] })).toBe(false);
+  });
+});
+
+describe("pickNearMiss", () => {
+  const filters: MatchFilters = { ...NO_MATCH_FILTERS, levels: ["N3"] };
+  const near = (id: number, changes: Partial<NearMiss>): NearMiss => ({
+    id,
+    learner: { ...me, level: "N1" },
+    missed: ["levels"],
+    isSimulated: true,
+    hasAgreed: false,
+    ...changes,
+  });
+  const pick = (...candidates: NearMiss[]) =>
+    pickNearMiss(filters, candidates)?.id;
+
+  it("gives in on the level before anything else", () => {
+    const rightLevel = { ...me, level: "N3" as const };
+    expect(
+      pick(near(1, { learner: rightLevel, missed: ["place"] }), near(2, {})),
+    ).toBe(2);
+  });
+
+  it("takes the nearest level, whether it is lower or higher", () => {
+    const at = (id: number, level: MatchLearner["level"]) =>
+      near(id, { learner: { ...me, level } });
+    expect(pick(at(1, "N1"), at(2, "N2"), at(3, "N5"))).toBe(2);
+    expect(pick(at(1, "N1"), at(2, "N4"), at(3, "N5"))).toBe(2);
+  });
+
+  it("puts real learners first, and whoever already said yes before them", () => {
+    const simulated = near(1, { learner: { ...me, level: "N2" } });
+    const real = near(2, { isSimulated: false });
+    const agreed = near(3, { missed: ["place"], hasAgreed: true });
+    expect(pick(simulated, real)).toBe(2);
+    expect(pick(simulated, real, agreed)).toBe(3);
+  });
+
+  it("has nobody to offer when nobody is there", () => {
+    expect(pick()).toBeUndefined();
   });
 });
 
