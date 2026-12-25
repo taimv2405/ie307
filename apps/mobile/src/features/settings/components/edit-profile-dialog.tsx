@@ -87,6 +87,10 @@ function pickWebImageAsDataUrl(): Promise<string | null> {
   });
 }
 
+function isImageLink(link: string) {
+  return /^https?:\/\/.+/i.test(link);
+}
+
 type EditProfileDialogProps = {
   onClose: () => void;
 };
@@ -129,6 +133,7 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
       if (picked) {
         setAvatarUrl(picked);
         setShowUrlInput(false);
+        setUrlDraft("");
         setErrorText("");
       }
       return;
@@ -143,7 +148,7 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
       setShowUrlInput(false);
       return;
     }
-    if (!/^https?:\/\/.+/i.test(trimmed)) {
+    if (!isImageLink(trimmed)) {
       setErrorText(t("settings.profile.invalidUrl"));
       return;
     }
@@ -158,13 +163,18 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
       setErrorText(t("auth.errors.nameShort"));
       return;
     }
+    const typedLink = showUrlInput ? urlDraft.trim() : "";
+    if (typedLink && !isImageLink(typedLink)) {
+      setErrorText(t("settings.profile.invalidUrl"));
+      return;
+    }
 
     setSaving(true);
     setErrorText("");
     try {
       await updateProfile({
         name: trimmedName,
-        avatarUrl,
+        avatarUrl: typedLink || avatarUrl,
       });
       toast.success(t("settings.profile.saved"));
       setClosing(true);
