@@ -30,6 +30,7 @@ import { REVEAL_MS, ROUND_MS } from "./hunt.js";
 import { NounDictionary } from "./noun-dictionary.js";
 import type { ObjectDetector } from "./object-detector.js";
 import { TURN_MS } from "./shiritori.js";
+import { StonesLibrary } from "./stones/stones-library.js";
 
 let db: Database;
 let hub: SocialRealtimeHub;
@@ -76,6 +77,7 @@ beforeAll(async () => {
     push,
     dictionary,
     detector as unknown as ObjectDetector,
+    new StonesLibrary(),
   );
   service.onModuleInit();
   await dictionary.load();
