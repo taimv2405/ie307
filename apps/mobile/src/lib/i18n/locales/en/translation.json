@@ -310,7 +310,11 @@
       "pending": "Looking it up…",
       "playSentence": "Listen to the sentence",
       "playWord": "Listen",
-      "retry": "Try again"
+      "retry": "Try again",
+      "save": "Save",
+      "saved": "Saved",
+      "similar": "You already have this card, meaning: {{meaning}}",
+      "unsave": "Undo"
     },
     "notFound": {
       "body": "This reading may have been deleted.",
@@ -346,7 +350,8 @@
       "title_one": "{{count}} card reviewed!",
       "title_other": "{{count}} cards reviewed!"
     },
-    "tapHint": "Tap the card to see the meaning"
+    "tapHint": "Tap the card to see the meaning",
+    "fromReading": "From reading: {{title}}"
   },
   "settings": {
     "account": {
@@ -1019,5 +1024,12 @@
     "fashion": "Fashion",
     "pets": "Pets",
     "nature": "Nature"
+  },
+  "widget": {
+    "due_one": "{{count}} card to review",
+    "due_other": "{{count}} cards to review",
+    "streak_one": "{{count}} day",
+    "streak_other": "{{count}} days",
+    "openApp": "Open the app to review your cards"
   }
 }

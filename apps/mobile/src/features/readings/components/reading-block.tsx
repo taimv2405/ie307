@@ -1,6 +1,6 @@
 import { type Sentence, splitWords, type TextSpan } from "@ie307/contracts";
 import type { ComponentProps } from "react";
-import { Text as RNText, View } from "react-native";
+import { type GestureResponderEvent, Text as RNText, View } from "react-native";
 
 import { Text } from "@/components/ui/text";
 
@@ -11,7 +11,7 @@ type ReadingBlockProps = Pick<ComponentProps<typeof View>, "ref"> &
     sentences: Sentence[];
     selectedId: number | undefined;
     highlights: TextSpan[];
-    onPressWord: (word: SelectedWord) => void;
+    onPressWord: (word: SelectedWord, event: GestureResponderEvent) => void;
   };
 
 const NO_HIGHLIGHTS: TextSpan[] = [];
@@ -44,7 +44,7 @@ export function ReadingBlock({
 type ReadingSentenceProps = {
   sentence: Sentence;
   highlights: TextSpan[];
-  onPressWord: (word: SelectedWord) => void;
+  onPressWord: (word: SelectedWord, event: GestureResponderEvent) => void;
 };
 
 function ReadingSentence({
@@ -74,7 +74,7 @@ function ReadingSentence({
             key={start}
             suppressHighlighting
             className={isGapHighlighted ? "bg-word-unknown" : undefined}
-            onPress={() => onPressWord({ sentence, wordIndex })}
+            onPress={(event) => onPressWord({ sentence, wordIndex }, event)}
           >
             {isPhraseEnd ? (
               <>

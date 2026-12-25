@@ -49,14 +49,15 @@ export type TextSpan = z.infer<typeof textSpanSchema>;
 
 export const activityPhraseSchema = z.object({
   id: z.string().min(1),
-  activityId: anyActivityIdSchema,
+  activityId: anyActivityIdSchema.nullable(),
+  readingTitle: z.string().nullable().optional(),
   /** Dictionary form of the word or phrase. */
   text: z.string().min(1),
   /** IPA for English. Kana for Japanese, or null when the text is all kana. */
   pronunciation: z.string().nullable(),
   meaning: z.string().min(1),
-  usage: z.string().min(1),
-  grammarPattern: z.string().min(1),
+  usage: z.string().min(1).nullable(),
+  grammarPattern: z.string().min(1).nullable(),
   example: z.object({
     text: z.string().min(1),
     translation: z.string().min(1),
@@ -137,6 +138,15 @@ export const todayActionSchema = z.discriminatedUnion("type", [
     phraseId: z.string().max(200),
     rating: reviewRatingSchema,
     date: dateKeySchema,
+  }),
+  z.object({
+    type: z.literal("saveWord"),
+    phraseId: z.string().max(200),
+    date: dateKeySchema,
+  }),
+  z.object({
+    type: z.literal("unsaveWord"),
+    phraseId: z.string().max(200),
   }),
 ]);
 export type TodayAction = z.infer<typeof todayActionSchema>;

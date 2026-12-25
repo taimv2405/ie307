@@ -1,40 +1,19 @@
 import type { ReviewRating } from "@ie307/contracts";
 
 import { useActivityPhrases, useToday, useTodayDispatch } from "@/lib/today";
-import { getNextDay, getTodayKey, useTodayKey } from "@/lib/today/dates";
+import { getTodayKey, useTodayKey } from "@/lib/today/dates";
 
+import { getDueCards, getStreak, toLearningCards } from "./cards";
 import type { LearningCard } from "./types";
 
 /** Newest first. */
 export function useLearningCards(): LearningCard[] {
-  const { cards } = useToday();
-  const phrases = new Map(
-    useActivityPhrases().map((phrase) => [phrase.id, phrase]),
-  );
-
-  return cards.flatMap(({ phraseId, status, dueOn }) => {
-    const phrase = phrases.get(phraseId);
-    if (!phrase) {
-      return [];
-    }
-    return {
-      id: phraseId,
-      headword: phrase.text,
-      pronunciation: phrase.pronunciation,
-      translation: phrase.meaning,
-      status,
-      dueOn,
-      context: { ...phrase.example, activityId: phrase.activityId },
-    };
-  });
+  return toLearningCards(useToday().cards, useActivityPhrases());
 }
 
 /** The ones that have waited longest come first. */
 export function useDueCards() {
-  const today = useTodayKey();
-  return useLearningCards()
-    .filter((card) => card.dueOn <= today)
-    .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+  return getDueCards(useLearningCards(), useTodayKey());
 }
 
 export function useReviewCard() {
@@ -49,18 +28,5 @@ export function useReviewCard() {
 }
 
 export function useStreak() {
-  const { days, lastDate } = useToday().streak;
-  const today = useTodayKey();
-
-  if (lastDate === null) {
-    return { reviewedToday: false, pastDays: 0 };
-  }
-  // A review synced from a time zone further ahead still counts as today.
-  if (lastDate >= today) {
-    return { reviewedToday: true, pastDays: days - 1 };
-  }
-  return {
-    reviewedToday: false,
-    pastDays: getNextDay(lastDate) === today ? days : 0,
-  };
+  return getStreak(useToday().streak, useTodayKey());
 }

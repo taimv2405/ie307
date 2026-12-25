@@ -1,10 +1,11 @@
-import type {
-  ActivityPhrase,
-  AnyActivityId,
-  LearningLanguage,
-  TodayAction,
-  TodayState,
-  TodaySyncRequest,
+import {
+  type ActivityPhrase,
+  type AnyActivityId,
+  type LearningLanguage,
+  splitWords,
+  type TodayAction,
+  type TodayState,
+  type TodaySyncRequest,
 } from "@ie307/contracts";
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
@@ -30,8 +31,12 @@ import {
   dayPlans,
   phraseCards,
   phraseReviews,
+  readings,
+  sentences,
   usedPhrases,
+  wordLookups,
 } from "../db/schema.js";
+import { toPhraseSpans } from "../readings/lookup/phrase-draft.js";
 import { toActivityPhrase } from "./phrases/activity-phrase.js";
 import { PHRASE_DATASET } from "./phrases/index.js";
 import {
@@ -47,7 +52,7 @@ type SyncContext = {
   userId: number;
   language: LearningLanguage;
   /** Activity of every phrase in the request that the learner may use. */
-  activityByPhraseId: ReadonlyMap<string, string>;
+  activityByPhraseId: Map<string, string | null>;
 };
 
 type ActionOf<T extends TodayAction["type"]> = Extract<
@@ -65,14 +70,20 @@ function getPhraseIds(action: TodayAction) {
   return "phraseId" in action ? [action.phraseId] : [];
 }
 
+const isReadyMade = and(
+  isNull(activityPhrases.customActivityId),
+  isNull(activityPhrases.userId),
+);
+
 function isVisibleTo(db: Database | Transaction, userId: number) {
   const own = db
     .select({ id: customActivities.id })
     .from(customActivities)
     .where(eq(customActivities.userId, userId));
   return or(
-    isNull(activityPhrases.customActivityId),
+    isReadyMade,
     inArray(activityPhrases.customActivityId, own),
+    eq(activityPhrases.userId, userId),
   );
 }
 
@@ -162,7 +173,7 @@ export class TodayService implements OnModuleInit {
         .set({ isActive: false })
         .where(
           and(
-            isNull(activityPhrases.customActivityId),
+            isReadyMade,
             notInArray(
               activityPhrases.id,
               PHRASE_DATASET.map(({ id }) => id),
@@ -180,7 +191,7 @@ export class TodayService implements OnModuleInit {
   ) {
     const ids = [...new Set(actions.flatMap(getPhraseIds))];
     if (ids.length === 0) {
-      return new Map<string, string>();
+      return new Map<string, string | null>();
     }
     const rows = await tx
       .select({
@@ -211,6 +222,10 @@ export class TodayService implements OnModuleInit {
         return this.setUsed(context, action);
       case "review":
         return this.review(context, action);
+      case "saveWord":
+        return this.saveWord(context, action);
+      case "unsaveWord":
+        return this.unsaveWord(context, action);
     }
   }
 
@@ -271,10 +286,6 @@ export class TodayService implements OnModuleInit {
 
     // A plan picked by mistake leaves no cards behind, unless they were
     // reviewed or came with another plan too.
-    const reviews = tx
-      .select({ cardId: phraseReviews.cardId })
-      .from(phraseReviews)
-      .where(eq(phraseReviews.cardId, phraseCards.id));
     const otherPlans = tx
       .select({ planId: dayPlanPhrases.planId })
       .from(dayPlanPhrases)
@@ -292,7 +303,7 @@ export class TodayService implements OnModuleInit {
           phraseCards.phraseId,
           phrases.map(({ id }) => id),
         ),
-        notExists(reviews),
+        this.isNotReviewed(tx),
         notExists(otherPlans),
       ),
     );
@@ -363,6 +374,92 @@ export class TodayService implements OnModuleInit {
         .set(scheduleReview(card.stage, rating, date))
         .where(eq(phraseCards.id, card.id));
     }
+  }
+
+  private async saveWord(
+    context: SyncContext,
+    { phraseId, date }: ActionOf<"saveWord">,
+  ) {
+    const { tx, userId, activityByPhraseId } = context;
+    if (!activityByPhraseId.has(phraseId)) {
+      await this.copyLookup(context, phraseId);
+    }
+    if (activityByPhraseId.get(phraseId) !== null) {
+      return;
+    }
+    await tx
+      .insert(phraseCards)
+      .values({ userId, phraseId, dueOn: date })
+      .onConflictDoNothing();
+  }
+
+  private async unsaveWord(
+    { tx, userId, activityByPhraseId }: SyncContext,
+    { phraseId }: ActionOf<"unsaveWord">,
+  ) {
+    if (activityByPhraseId.get(phraseId) !== null) {
+      return;
+    }
+    await tx
+      .delete(phraseCards)
+      .where(
+        and(
+          eq(phraseCards.userId, userId),
+          eq(phraseCards.phraseId, phraseId),
+          this.isNotReviewed(tx),
+        ),
+      );
+  }
+
+  private async copyLookup(
+    { tx, userId, language, activityByPhraseId }: SyncContext,
+    phraseId: string,
+  ) {
+    const [found] = await tx
+      .select({
+        headword: wordLookups.headword,
+        pronunciation: wordLookups.pronunciation,
+        meaning: wordLookups.meaning,
+        wordIndexes: wordLookups.wordIndexes,
+        text: sentences.text,
+        translation: sentences.translation,
+        readingTitle: readings.title,
+      })
+      .from(wordLookups)
+      .innerJoin(sentences, eq(sentences.id, wordLookups.sentenceId))
+      .innerJoin(readings, eq(readings.id, sentences.readingId))
+      .where(and(eq(wordLookups.id, phraseId), eq(readings.userId, userId)));
+    if (!found?.meaning || !found.translation) {
+      return;
+    }
+    const phrase = {
+      id: phraseId,
+      language,
+      userId,
+      readingTitle: found.readingTitle,
+      text: found.headword,
+      pronunciation: found.pronunciation,
+      meaning: found.meaning,
+      exampleText: found.text,
+      exampleTranslation: found.translation,
+      exampleSpans: toPhraseSpans(
+        found.text,
+        splitWords(found.text),
+        found.wordIndexes,
+      ),
+      sortOrder: 0,
+    };
+    await tx.insert(activityPhrases).values(phrase).onConflictDoNothing();
+    activityByPhraseId.set(phraseId, null);
+  }
+
+  private isNotReviewed(tx: Transaction) {
+    return notExists(
+      tx
+        .select({ cardId: phraseReviews.cardId })
+        .from(phraseReviews)
+        .where(eq(phraseReviews.cardId, phraseCards.id)),
+    );
   }
 
   private async getState({

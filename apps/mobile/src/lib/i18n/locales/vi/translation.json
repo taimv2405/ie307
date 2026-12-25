@@ -310,7 +310,11 @@
       "pending": "Đang tra…",
       "playSentence": "Nghe cả câu",
       "playWord": "Nghe phát âm",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "save": "Lưu",
+      "saved": "Đã lưu",
+      "similar": "Bạn đã có thẻ này với nghĩa: {{meaning}}",
+      "unsave": "Bỏ lưu"
     },
     "notFound": {
       "body": "Bài đọc này có thể đã bị xoá.",
@@ -346,7 +350,8 @@
       "title_one": "Ôn xong {{count}} thẻ!",
       "title_other": "Ôn xong {{count}} thẻ!"
     },
-    "tapHint": "Chạm vào thẻ để xem nghĩa"
+    "tapHint": "Chạm vào thẻ để xem nghĩa",
+    "fromReading": "Từ bài đọc: {{title}}"
   },
   "settings": {
     "account": {
@@ -1019,5 +1024,12 @@
     "fashion": "Thời trang",
     "pets": "Thú cưng",
     "nature": "Thiên nhiên"
+  },
+  "widget": {
+    "due_one": "{{count}} thẻ cần ôn",
+    "due_other": "{{count}} thẻ cần ôn",
+    "streak_one": "{{count}} ngày",
+    "streak_other": "{{count}} ngày",
+    "openApp": "Mở app để ôn thẻ"
   }
 }

@@ -7,6 +7,12 @@
 | gemini-3.1-flash-lite · minimal | 30/30    | 30/30      | 29/30    | 0/30 | 0/30        | 764           | 1481          |
 | gemini-3.1-flash-lite · low     | 30/30    | 30/30      | 27/30    | 0/30 | 0/30        | 978           | 2828          |
 
+Bảng trên chạy ngày 25/12/2026 lúc gần 4 giờ sáng. Chạy lại cấu hình được chọn lúc 12 giờ 30 trưa cùng ngày:
+
+| Model · mức suy nghĩ            | Đúng cụm | Đúng nghĩa | Đúng IPA | Lỗi  | Quá 10 giây | Trung vị (ms) | Lâu nhất (ms) |
+| ------------------------------- | -------- | ---------- | -------- | ---- | ----------- | ------------- | ------------- |
+| gemini-3.1-flash-lite · minimal | 29/30    | 29/30      | 27/30    | 1/30 | 2/30        | 874           | 11995         |
+
 ## gemini-3.5-flash-lite · minimal
 
 | Nhóm                        | Câu                                                        | Chạm      | Kết quả             | IPA                   | Nghĩa               | Bản dịch                                                       | Cụm | Nghĩa | IPA | ms   |

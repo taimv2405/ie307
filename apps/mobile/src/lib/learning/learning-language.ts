@@ -4,7 +4,7 @@ import { createPersistedStore } from "@/lib/persisted-store";
 
 import { LEARNING_LANGUAGES, type LearningLanguage } from "./types";
 
-const useLearningLanguageStore = createPersistedStore({
+export const useLearningLanguageStore = createPersistedStore({
   name: "learningLanguage",
   version: 2,
   schema: z.object({ language: z.enum(LEARNING_LANGUAGES) }),

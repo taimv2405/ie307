@@ -12,7 +12,8 @@ export type CardContext = {
   text: string;
   translation: string;
   spans: TextSpan[];
-  activityId: AnyActivityId;
+  activityId: AnyActivityId | null;
+  readingTitle?: string | null;
 };
 
 export type LearningCard = {
