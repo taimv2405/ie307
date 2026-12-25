@@ -10,6 +10,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { SPEECH_LOCALES } from "@/hooks/use-pronunciation";
 import { cn } from "@/lib/utils";
 
 import { recordAttempt } from "./attempt-history";
@@ -99,7 +100,7 @@ export function SpeakingScreen() {
     };
     try {
       Speech.speak(referenceText, {
-        language: "en-US",
+        language: SPEECH_LOCALES.en,
         onDone: finish,
         onStopped: finish,
         onError: () => {
