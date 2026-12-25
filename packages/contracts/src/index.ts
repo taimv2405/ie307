@@ -4,6 +4,7 @@ export * from "./games.js";
 export * from "./hunt-objects.js";
 export * from "./interests.js";
 export * from "./look.js";
+export * from "./rally.js";
 export * from "./readings.js";
 export * from "./social.js";
 export * from "./speaking.js";
