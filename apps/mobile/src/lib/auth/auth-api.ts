@@ -239,19 +239,20 @@ export async function signInWithGoogleCredentials(
   return mapApiSession(data);
 }
 
-let inflightRefresh: Promise<AuthSessionInput> | null = null;
+const inflightRefreshes = new Map<string, Promise<AuthSessionInput>>();
 
 export async function refreshAuthSession(): Promise<AuthSessionInput> {
-  if (inflightRefresh) {
-    return inflightRefresh;
+  const state = useAuthStore.getState();
+  if (!state.refreshToken || !state.user) {
+    throw new Error("No refresh token available");
+  }
+  const userId = state.user.id;
+  const inflight = inflightRefreshes.get(userId);
+  if (inflight) {
+    return inflight;
   }
 
   const run = async (): Promise<AuthSessionInput> => {
-    const state = useAuthStore.getState();
-    if (!state.refreshToken || !state.user) {
-      throw new Error("No refresh token available");
-    }
-
     const baseUrl = getApiBaseUrl();
     const response = await fetch(`${baseUrl}/auth/refresh`, {
       method: "POST",
@@ -259,7 +260,8 @@ export async function refreshAuthSession(): Promise<AuthSessionInput> {
       body: JSON.stringify({ refreshToken: state.refreshToken }),
     });
     if (!response.ok) {
-      state.actions.signOut();
+      // Anything else is a passing server problem, not the end of the session.
+      if (response.status === 401) state.actions.signOut(userId);
       throw new Error(await parseErrorMessage(response));
     }
     const rotated = mapApiSession((await response.json()) as ApiAuthPayload);
@@ -267,16 +269,20 @@ export async function refreshAuthSession(): Promise<AuthSessionInput> {
     return rotated;
   };
 
-  inflightRefresh = run().finally(() => {
-    inflightRefresh = null;
-  });
-
-  return inflightRefresh;
+  const refresh = run().finally(() => inflightRefreshes.delete(userId));
+  inflightRefreshes.set(userId, refresh);
+  return refresh;
 }
 
-export async function logoutAccount(): Promise<void> {
-  const { refreshToken, actions } = useAuthStore.getState();
-  actions.signOut();
+/** Signs out the current account, or another one on this device. */
+export async function logoutAccount(userId?: string): Promise<void> {
+  const state = useAuthStore.getState();
+  const refreshToken =
+    userId === undefined || userId === state.user?.id
+      ? state.refreshToken
+      : state.otherAccounts.find(({ user }) => user.id === userId)?.tokens
+          ?.refreshToken;
+  state.actions.signOut(userId);
 
   const baseUrl =
     process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, "") ?? "";
@@ -300,12 +306,19 @@ export async function authorizedFetch(
   const baseUrl = getApiBaseUrl();
 
   let state = useAuthStore.getState();
+  const userId = state.user?.id;
+  const assertSameAccount = () => {
+    if (useAuthStore.getState().user?.id !== userId) {
+      throw new Error("The account changed during this request");
+    }
+  };
   if (
     state.refreshToken &&
     (state.accessTokenExpiresAt === null ||
       Date.now() + 30_000 >= state.accessTokenExpiresAt)
   ) {
     await refreshAuthSession();
+    assertSameAccount();
     state = useAuthStore.getState();
   }
 
@@ -324,7 +337,9 @@ export async function authorizedFetch(
   });
 
   if (response.status === 401 && useAuthStore.getState().refreshToken) {
+    assertSameAccount();
     await refreshAuthSession();
+    assertSameAccount();
     const nextToken = useAuthStore.getState().accessToken;
     response = await fetch(url, {
       ...init,

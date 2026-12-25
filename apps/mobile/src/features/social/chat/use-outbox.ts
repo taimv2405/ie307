@@ -6,13 +6,18 @@ import type {
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
-import { sendChatMessage } from "@/lib/social/social-api";
+import {
+  type OutgoingVoice,
+  sendChatMessage,
+  sendVoiceMessage,
+} from "@/lib/social/social-api";
 
 import type { TimelineMessage } from "./build-timeline";
 
 type Outgoing = {
   key: string;
   body: SendChatMessageRequest;
+  voice: OutgoingVoice | null;
   createdAt: string;
   /** The newest message at the time, to recognise this one when it arrives. */
   afterId: number;
@@ -32,9 +37,11 @@ export function useOutbox(
   // One at a time, so quick messages arrive in the order they were written.
   const queueRef = useRef(Promise.resolve());
 
-  async function deliver({ key, body }: Outgoing) {
+  async function deliver({ key, body, voice }: Outgoing) {
     try {
-      const saved = await sendChatMessage(roomId, body);
+      const saved = voice
+        ? await sendVoiceMessage(roomId, voice)
+        : await sendChatMessage(roomId, body);
       queryClient.setQueryData<ChatRoomDetailResponse>(
         ["socialRoom", roomId],
         (previous) =>
@@ -57,11 +64,12 @@ export function useOutbox(
     queueRef.current = queueRef.current.then(() => deliver(item));
   }
 
-  function send(body: SendChatMessageRequest) {
+  function add(body: SendChatMessageRequest, voice: OutgoingVoice | null) {
     nextKey += 1;
     const item: Outgoing = {
       key: `outgoing-${nextKey}`,
       body,
+      voice,
       createdAt: new Date().toISOString(),
       afterId: messages.at(-1)?.id ?? 0,
       failed: false,
@@ -85,31 +93,44 @@ export function useOutbox(
 
   // The socket often delivers a message before its own request has finished.
   const pending = outgoing.filter(
-    ({ body, afterId }) =>
+    ({ body, voice, afterId }) =>
       !messages.some(
         (message) =>
           message.id > afterId &&
           message.senderId === myUserId &&
-          message.kind === (body.kind ?? "text") &&
-          message.content === body.content &&
-          message.mediaId === (body.mediaId ?? null),
+          (voice
+            ? message.voice?.durationMs === voice.durationMs &&
+              message.voice.levels.join() === voice.levels.join()
+            : message.kind === (body.kind ?? "text") &&
+              message.content === body.content &&
+              message.mediaId === (body.mediaId ?? null)),
       ),
   );
 
   return {
-    send,
+    send: (body: SendChatMessageRequest) => add(body, null),
+    sendVoice: (voice: OutgoingVoice) =>
+      add(
+        {
+          content: "🎤",
+          replyToMessageId: voice.replyToMessageId ?? undefined,
+        },
+        voice,
+      ),
     retry,
     pending: pending.map(
-      ({ key, body, createdAt, failed }, index): TimelineMessage => ({
+      ({ key, body, voice, createdAt, failed }, index): TimelineMessage => ({
         key,
         // Below zero, so it can never be taken for a saved message.
         id: -1 - index,
         roomId,
         senderId: myUserId,
         senderName: "",
-        kind: body.kind ?? "text",
+        kind: voice ? "voice" : (body.kind ?? "text"),
         content: body.content,
         mediaId: body.mediaId ?? null,
+        voice: voice && { durationMs: voice.durationMs, levels: voice.levels },
+        localVoiceUri: voice?.uri,
         correction: body.correction ?? null,
         replyToMessageId: body.replyToMessageId ?? null,
         reactions: [],

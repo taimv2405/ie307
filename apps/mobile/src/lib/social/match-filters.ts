@@ -6,6 +6,7 @@ import {
 } from "@ie307/contracts";
 
 import { useAuthUser } from "@/lib/auth";
+import { keepPerAccount } from "@/lib/auth/per-account";
 import { createPersistedStore } from "@/lib/persisted-store";
 
 export const useMatchFiltersStore = createPersistedStore({
@@ -22,6 +23,8 @@ export const useMatchFiltersStore = createPersistedStore({
     },
   }),
 });
+
+keepPerAccount(useMatchFiltersStore);
 
 /** Whether it only means something once the learner has set their own city. */
 export function isNearMe(place: MatchPlace) {

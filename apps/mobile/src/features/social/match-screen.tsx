@@ -14,7 +14,7 @@ import { useIsFocused } from "expo-router/react-navigation";
 import { Check, Shuffle, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { CityLabel } from "@/components/city-label";
 import { ScreenContainer } from "@/components/screen-container";
@@ -23,12 +23,12 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
-import { useLearningPreferences } from "@/lib/learning/preferences";
 import {
   useMatchFilters,
   useMatchFiltersActions,
 } from "@/lib/social/match-filters";
 import {
+  answerMatchOffer,
   fetchMatchPeople,
   fetchMatchStatus,
   joinMatchQueue,
@@ -44,20 +44,29 @@ import { cn } from "@/lib/utils";
 import { ChatsButton } from "./components/chats-button";
 import { MatchFilterSheet } from "./components/match-filter-sheet";
 import { MatchFilterTiles } from "./components/match-filter-tiles";
+import { MatchOfferCard } from "./components/match-offer-card";
 import { MatchOrbit, type MatchState } from "./components/match-orbit";
 import { MatchSuggestions } from "./components/match-suggestions";
 import { useChatRooms } from "./use-chat-rooms";
 
 /** Long enough to see who was found, and where they are. */
 const OPEN_CHAT_DELAY_MS = 2200;
+/** Shorter for someone the learner has just looked at and agreed to. */
+const OPEN_AGREED_CHAT_DELAY_MS = 900;
 /** Learners come and go, so who fits is asked again this often. */
 const ONLINE_REFRESH_MS = 20_000;
+
+const BUTTON_ICONS = {
+  idle: Shuffle,
+  searching: X,
+  offer: Check,
+  matched: Check,
+} as const;
 
 export function MatchScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const user = useAuthUser();
-  const { level: myLevel } = useLearningPreferences();
   const wsOnlineCount = useSocialPresenceStore((s) => s.onlineCount);
 
   const filters = useMatchFilters();
@@ -72,11 +81,13 @@ export function MatchScreen() {
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Socket, poll and join can all report the same match; only one opens it.
   const openedRoomRef = useRef<string | null>(null);
+  const hasAgreedRef = useRef(false);
 
   const matchQuery = useQuery({
     queryKey: ["socialMatch"],
     queryFn: fetchMatchStatus,
-    refetchInterval: searching && !partner ? 650 : false,
+    refetchInterval: ({ state: { data } }) =>
+      (searching || data?.status === "waiting") && !partner ? 650 : false,
     retry: 1,
   });
   const { query: roomsQuery, unreadCount } = useChatRooms();
@@ -89,8 +100,8 @@ export function MatchScreen() {
   });
   const previewQuery = useQuery({
     // My city decides who is near me.
-    queryKey: ["socialMatchPreview", filters, myLevel, user?.city],
-    queryFn: () => previewMatch({ filters, myLevel }),
+    queryKey: ["socialMatchPreview", filters, user?.city],
+    queryFn: () => previewMatch({ filters }),
     enabled: isFocused,
     refetchInterval: ONLINE_REFRESH_MS,
     placeholderData: keepPreviousData,
@@ -110,13 +121,16 @@ export function MatchScreen() {
       void queryClient.invalidateQueries({ queryKey: ["socialLeaderboard"] });
 
       if (navTimerRef.current) clearTimeout(navTimerRef.current);
-      navTimerRef.current = setTimeout(() => {
-        setPartner(null);
-        router.push({
-          pathname: "/chat/[roomId]",
-          params: { roomId: room.id },
-        });
-      }, OPEN_CHAT_DELAY_MS);
+      navTimerRef.current = setTimeout(
+        () => {
+          setPartner(null);
+          router.push({
+            pathname: "/chat/[roomId]",
+            params: { roomId: room.id },
+          });
+        },
+        hasAgreedRef.current ? OPEN_AGREED_CHAT_DELAY_MS : OPEN_CHAT_DELAY_MS,
+      );
     },
     [queryClient],
   );
@@ -146,11 +160,15 @@ export function MatchScreen() {
 
   const isWaiting =
     !partner && (searching || matchQuery.data?.status === "waiting");
+  const offer = isWaiting ? matchQuery.data?.offer : undefined;
   const state: MatchState = partner
     ? "matched"
-    : isWaiting
-      ? "searching"
-      : "idle";
+    : offer
+      ? "offer"
+      : isWaiting
+        ? "searching"
+        : "idle";
+  const shownPartner = partner ?? offer?.partner ?? null;
 
   const onlineCount = Math.max(
     wsOnlineCount,
@@ -175,11 +193,9 @@ export function MatchScreen() {
   async function startSearch(wanted: MatchFilters = filters) {
     setBusy(true);
     openedRoomRef.current = null;
+    hasAgreedRef.current = false;
     try {
-      const res = await joinMatchQueue({
-        filters: wanted,
-        myLevel,
-      });
+      const res = await joinMatchQueue({ filters: wanted });
       void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
       if (res.status === "matched" && res.room) {
         enterMatchedRoom(res.room);
@@ -193,6 +209,33 @@ export function MatchScreen() {
     }
   }
 
+  async function answerOffer(accept: boolean) {
+    if (!offer) return;
+    setBusy(true);
+    hasAgreedRef.current = accept;
+    try {
+      const res = await answerMatchOffer({
+        partnerId: offer.partner.id,
+        accept,
+      });
+      if (res.status === "matched" && res.room) {
+        enterMatchedRoom(res.room);
+        return;
+      }
+      // A poll that was already on its way still has the old offer.
+      await queryClient.cancelQueries({ queryKey: ["socialMatch"] });
+      queryClient.setQueryData(["socialMatch"], res);
+      if (accept && !res.offer) {
+        showErrorToast(
+          t("social.match.offer.gone", { name: offer.partner.name }),
+        );
+      }
+    } catch {
+      showErrorToast(t("social.errors.matchFailed"));
+    }
+    setBusy(false);
+  }
+
   function applySuggestion(next: MatchFilters) {
     changeFilters(next);
     // The server still has the old filters of whoever is waiting.
@@ -203,12 +246,18 @@ export function MatchScreen() {
   const nobodyFits = fitCount === 0 && !previewQuery.isPlaceholderData;
   const canLoosen =
     nobodyFits &&
-    state !== "matched" &&
+    (state === "idle" || state === "searching") &&
     Object.keys(preview?.fitCountWithout ?? {}).length > 0;
 
   function getStatus() {
     if (state === "matched") {
       return t("social.match.statusMatched", { name: partner?.name ?? "" });
+    }
+    if (offer) {
+      const { name } = offer.partner;
+      return offer.confirmed
+        ? t("social.match.statusOfferSent", { name })
+        : t("social.match.statusOffer", { name });
     }
     if (state === "searching") {
       return canLoosen
@@ -259,8 +308,20 @@ export function MatchScreen() {
             }}
             people={peopleQuery.data?.people ?? []}
             fitIds={preview?.fitIds ?? null}
-            partner={partner}
+            partner={shownPartner}
           />
+          {state === "offer" && (
+            <Pressable
+              role="button"
+              testID="match-offer-cancel"
+              aria-label={t("social.match.cancel")}
+              disabled={busy}
+              onPress={() => void cancelSearch()}
+              className="absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full bg-secondary active:opacity-75"
+            >
+              <Icon as={X} size={20} strokeWidth={2.5} />
+            </Pressable>
+          )}
 
           <View className="items-center gap-2 px-4 pb-3.5">
             <Text
@@ -270,16 +331,28 @@ export function MatchScreen() {
             >
               {getStatus()}
             </Text>
-            {partner?.city && (
-              <View
-                testID="match-partner-city"
-                className="max-w-full rounded-full bg-success-container px-3.5 py-1.5"
-              >
-                <CityLabel
-                  city={partner.city}
-                  showDistance
-                  className="text-[13px] font-extrabold text-success"
-                />
+            {shownPartner && (
+              <View className="max-w-full flex-row gap-1.5">
+                <View
+                  testID="match-partner-level"
+                  className="rounded-full bg-primary-container px-3 py-1.5"
+                >
+                  <Text className="text-[13px] font-extrabold text-primary-container-foreground">
+                    {shownPartner.level}
+                  </Text>
+                </View>
+                {shownPartner.city && (
+                  <View
+                    testID="match-partner-city"
+                    className="min-w-0 shrink rounded-full bg-success-container px-3.5 py-1.5"
+                  >
+                    <CityLabel
+                      city={shownPartner.city}
+                      showDistance
+                      className="text-[13px] font-extrabold text-success"
+                    />
+                  </View>
+                )}
               </View>
             )}
             {canLoosen && preview && (
@@ -293,42 +366,65 @@ export function MatchScreen() {
           </View>
         </View>
 
-        <MatchFilterTiles
-          filters={filters}
-          disabled={state !== "idle"}
-          onOpen={setOpenFilter}
-        />
+        {offer ? (
+          <MatchOfferCard offer={offer} filters={filters} />
+        ) : (
+          <MatchFilterTiles
+            filters={filters}
+            disabled={state !== "idle"}
+            onOpen={setOpenFilter}
+          />
+        )}
       </ScrollView>
 
       {/* Always in reach; the space below is for the tab bar's round button. */}
       <View className="w-full max-w-xl self-center px-4 pb-11">
-        <Button
-          testID="social-find-match"
-          variant={state === "searching" ? "secondary" : "default"}
-          disabled={busy || state === "matched"}
-          onPress={() =>
-            void (state === "searching" ? cancelSearch() : startSearch())
-          }
-          className={cn(
-            "h-14 w-full sm:h-14",
-            state === "matched" && "border-success bg-success opacity-100",
-          )}
-        >
-          <Icon
-            as={{ idle: Shuffle, searching: X, matched: Check }[state]}
-            size={20}
-            strokeWidth={2.5}
-          />
-          <Text>
-            {
-              {
-                idle: t("social.match.start"),
-                searching: t("social.match.cancel"),
-                matched: t("social.match.opening"),
-              }[state]
+        {offer ? (
+          <View className="flex-row gap-3">
+            <Button
+              testID="match-offer-decline"
+              variant="secondary"
+              disabled={busy}
+              onPress={() => void answerOffer(false)}
+              className="h-14 flex-1 px-2 sm:h-14"
+            >
+              <Text numberOfLines={1}>{t("social.match.offer.decline")}</Text>
+            </Button>
+            {!offer.confirmed && (
+              <Button
+                testID="match-offer-accept"
+                disabled={busy}
+                onPress={() => void answerOffer(true)}
+                className="h-14 flex-1 px-2 sm:h-14"
+              >
+                <Icon as={Check} size={20} strokeWidth={2.5} />
+                <Text numberOfLines={1}>{t("social.match.offer.accept")}</Text>
+              </Button>
+            )}
+          </View>
+        ) : (
+          <Button
+            testID="social-find-match"
+            variant={state === "searching" ? "secondary" : "default"}
+            disabled={busy || state === "matched"}
+            onPress={() =>
+              void (state === "searching" ? cancelSearch() : startSearch())
             }
-          </Text>
-        </Button>
+            className={cn(
+              "h-14 w-full sm:h-14",
+              state === "matched" && "border-success bg-success opacity-100",
+            )}
+          >
+            <Icon as={BUTTON_ICONS[state]} size={20} strokeWidth={2.5} />
+            <Text>
+              {state === "matched"
+                ? t("social.match.opening")
+                : state === "searching"
+                  ? t("social.match.cancel")
+                  : t("social.match.start")}
+            </Text>
+          </Button>
+        )}
       </View>
       <MatchFilterSheet
         openAt={openFilter}

@@ -107,8 +107,20 @@
       "registerSuccess": "Đăng ký thành công cho {{name}}!",
       "signOutSuccess": "Đã đăng xuất & thu hồi Refresh Token"
     },
-    "welcomeIn": "Chào mừng, {{name}}",
-    "welcomeStatus": "Đã đăng nhập · {{role}}"
+    "welcome": "Chào mừng, {{name}}",
+    "welcomeStatus": "Đã đăng nhập · {{role}}",
+    "accounts": {
+      "title": "Chọn tài khoản",
+      "add": "Thêm tài khoản",
+      "passwordAgain": "Cần nhập lại mật khẩu",
+      "googleAgain": "Cần đăng nhập lại bằng Google",
+      "passwordPrompt": "Nhập mật khẩu để mở tài khoản này.",
+      "removeLabel": "Xóa {{name}} khỏi máy này",
+      "removeTitle": "Xóa {{name}} khỏi máy này?",
+      "remove": "Xóa",
+      "keep": "Hủy",
+      "back": "Quay lại"
+    }
   },
   "cards": {
     "all": "Tất cả",
@@ -355,7 +367,8 @@
   },
   "settings": {
     "account": {
-      "signOut": "Đăng xuất"
+      "signOut": "Đăng xuất",
+      "switch": "Chuyển tài khoản"
     },
     "appLanguage": {
       "title": "Ngôn ngữ hiển thị"
@@ -385,10 +398,6 @@
         "N1": "JLPT N1 · Cao cấp"
       },
       "levelTitle": "Trình độ",
-      "reminderOff": "Đang tắt",
-      "reminderOn": "Nhắc lúc {{time}} mỗi ngày",
-      "reminderTimeLabel": "Giờ nhắc",
-      "reminderTitle": "Nhắc học",
       "sectionTitle": "Học tập",
       "speeds": {
         "fast": "Nhanh · Phản xạ tốt hơn",
@@ -515,25 +524,37 @@
           "symbols": "Biểu tượng",
           "flags": "Cờ"
         }
+      },
+      "voice": {
+        "preview": "Tin nhắn thoại",
+        "play": "Nghe tin nhắn thoại, {{seconds}} giây",
+        "record": "Ghi tin nhắn thoại",
+        "discard": "Xoá đoạn ghi",
+        "slide": "← trượt để huỷ",
+        "full": "Tối đa 1 phút",
+        "playFailed": "Chưa phát được. Chạm để thử lại.",
+        "problems": {
+          "denied": "Hãy cho phép dùng micro để gửi tin nhắn thoại.",
+          "blocked": "Micro đang bị chặn. Bạn mở lại trong cài đặt của máy nhé.",
+          "failed": "Ghi âm chưa được. Thử lại nhé.",
+          "tooShort": "Ngắn quá. Hãy giữ nút trong lúc nói nhé."
+        }
       }
     },
     "profile": {
       "close": "Đóng hồ sơ",
-      "cover": "Bìa: {{name}}",
-      "examsPassed": "Bài đạt",
-      "frame": "Khung: {{name}}",
       "interests": "Sở thích",
       "joined": "Tham gia từ {{date}}",
+      "like": "Thích",
+      "likeFailed": "Chưa lưu được lượt thích. Bạn thử lại nhé.",
+      "liked": "Đã thích",
+      "likes": "Lượt thích",
       "mine": {
-        "addAvatar": "Thêm avatar",
-        "addCover": "Thêm ảnh bìa",
-        "addFrame": "Thêm khung",
         "editAvatar": "Đổi avatar",
         "editBio": "Sửa giới thiệu",
         "editCover": "Đổi ảnh bìa",
         "editName": "Sửa tên",
         "hint": "Chạm vào mục bất kỳ để sửa",
-        "photo": "Ảnh thật",
         "title": "Hồ sơ của bạn",
         "addInterests": "Thêm sở thích của bạn",
         "editInterests": "Sửa sở thích",
@@ -541,7 +562,6 @@
       },
       "points": "Điểm",
       "rank": "Hạng",
-      "style": "Kiểu vẽ: {{name}}",
       "title": "Hồ sơ người học",
       "viewPartner": "Xem hồ sơ của {{name}}"
     },
@@ -581,7 +601,7 @@
       "statusFit_one": "{{count}} người đang online hợp với bạn",
       "statusFit_other": "{{count}} người đang online hợp với bạn",
       "statusSearching": "Đang tìm người hợp với bạn…",
-      "statusNobody": "Chưa có ai online phù hợp. Thử bỏ bớt:",
+      "statusNobody": "Chưa ai online đúng hết bộ lọc. Cứ ghép để xem người gần nhất, hoặc bỏ bớt:",
       "statusWaiting": "Đang chờ người phù hợp. Hoặc bỏ bớt:",
       "statusEmpty": "Chưa có ai online. Cứ bấm ghép đôi để chờ người tiếp theo.",
       "statusMatched": "Đã ghép với {{name}}",
@@ -623,6 +643,24 @@
           "name": "Sở thích",
           "any": "Mọi sở thích",
           "hint": "Chỉ cần chung một sở thích"
+        }
+      },
+      "statusOffer": "Vẫn trò chuyện với {{name}} nhé?",
+      "statusOfferSent": "Đang chờ {{name}} đồng ý…",
+      "offer": {
+        "title": "Chưa có ai đúng hết bộ lọc",
+        "hint": "Bạn xác nhận thì phòng chat mới mở.",
+        "sentHint": "Cả hai cùng đồng ý thì phòng chat mới mở.",
+        "accept": "Xác nhận",
+        "decline": "Người khác",
+        "gone": "{{name}} vừa ghép với người khác. App đang tìm tiếp.",
+        "missed": {
+          "levelLower": "Trình độ {{level}}, thấp hơn mức bạn chọn ({{wanted}})",
+          "levelHigher": "Trình độ {{level}}, cao hơn mức bạn chọn ({{wanted}})",
+          "levelOther": "Trình độ {{level}}, khác mức bạn chọn ({{wanted}})",
+          "place": "Không ở nơi bạn chọn ({{wanted}})",
+          "goal": "Khác mục đích bạn chọn ({{wanted}})",
+          "interests": "Không có sở thích bạn chọn ({{wanted}})"
         }
       }
     },
@@ -1031,5 +1069,142 @@
     "streak_one": "{{count}} ngày",
     "streak_other": "{{count}} ngày",
     "openApp": "Mở app để ôn thẻ"
+  },
+  "games": {
+    "title": "Trò chơi",
+    "pick": "Chơi game",
+    "close": "Đóng",
+    "invite": "Thách đấu",
+    "invited": "{{name}} thách bạn",
+    "waiting": "Đang chờ {{name}} nhận lời…",
+    "accept": "Chơi",
+    "decline": "Để sau",
+    "takeBack": "Rút lời mời",
+    "listen": "Nghe {{word}}",
+    "record": "Bạn và {{name}}: {{wins}} thắng, {{losses}} thua, {{draws}} hoà",
+    "firstTime": "Ván đầu tiên của bạn với {{name}}",
+    "credit": "Từ vựng: JMdict của EDRDG, CC BY-SA 4.0. Ảnh được D-FINE kiểm tra và không lưu lại.",
+    "leave": {
+      "title": "Rời ván chơi?",
+      "body": "Rời bây giờ là bạn thua ván này.",
+      "stay": "Chơi tiếp",
+      "confirm": "Rời ván"
+    },
+    "errors": {
+      "invite": "Chưa mở được ván chơi. Thử lại nhé.",
+      "answer": "Lời mời này không còn hiệu lực.",
+      "camera": "Hiện chưa kiểm tra được ảnh. Thử lại sau hoặc chơi nối từ nhé.",
+      "action": "Chưa gửi được. Thử lại nhé.",
+      "photo": "Chưa kiểm tra được ảnh. Chụp lại nhé."
+    },
+    "result": {
+      "won": "Bạn thắng!",
+      "lost": "Tiếc quá, bạn thua!",
+      "draw": "Hoà nhau!",
+      "partnerLeft": "{{name}} đã rời ván.",
+      "youLeft": "Bạn đã rời ván.",
+      "again": "Chơi lại",
+      "back": "Về phòng chat",
+      "words_one": "{{count}} từ trong ván này",
+      "words_other": "{{count}} từ trong ván này"
+    },
+    "shiritori": {
+      "name": "Nối từ shiritori",
+      "rules": "Lần lượt nói một danh từ tiếng Nhật bắt đầu bằng âm cuối của từ trước. Từ kết thúc bằng ん thì mất 1 mạng.",
+      "start": "Nói một danh từ, hoặc gõ bằng tiếng Nhật hay romaji. Mỗi người có 3 mạng.",
+      "lives_one": "Còn {{count}} mạng",
+      "lives_other": "Còn {{count}} mạng",
+      "yourTurn": "Đến lượt bạn: từ bắt đầu bằng {{kana}}",
+      "theirTurn": "{{name}} đang nghĩ…",
+      "reminder": "Chỉ danh từ, đừng kết thúc bằng ん",
+      "hint": "Gợi ý ({{count}})",
+      "pass": "Bỏ lượt (−1 mạng)",
+      "type": "Gõ: ねこ hoặc neko",
+      "send": "Gửi từ",
+      "speak": "Nói từ",
+      "listening": "Đang nghe…",
+      "stopListening": "Ngừng nghe",
+      "miss": {
+        "timeout": "{{name}}: hết giờ, −1 mạng",
+        "endsWithN": "{{name}}: {{word}} kết thúc bằng ん, −1 mạng",
+        "passed": "{{name}}: bỏ lượt, −1 mạng"
+      },
+      "problems": {
+        "unknown": "“{{word}}” không phải danh từ có trong từ điển",
+        "wrongStart": "“{{word}}” không bắt đầu bằng {{kana}}",
+        "used": "“{{word}}” đã có người nói rồi",
+        "tooShort": "“{{word}}” ngắn quá, cần ít nhất 2 âm",
+        "notYourTurn": "Chưa đến lượt bạn"
+      },
+      "speech": {
+        "denied": "Hãy cho phép dùng micro để nói, hoặc gõ từ nhé.",
+        "unavailable": "Máy này chưa nhận dạng được tiếng Nhật. Bạn gõ từ nhé.",
+        "notHeard": "Chưa nghe thấy gì. Nói lại hoặc gõ từ nhé."
+      },
+      "resultHint": {
+        "won": "{{name}} đã hết mạng.",
+        "lost": "Lần này {{name}} biết nhiều hơn một từ.",
+        "draw": "60 từ mà không ai chịu thua."
+      },
+      "score_one": "từ đã nói",
+      "score_other": "từ đã nói"
+    },
+    "hunt": {
+      "name": "Săn đồ vật",
+      "rules": "Hai bạn nhận cùng một từ tiếng Nhật. Ai tìm và chụp được món đồ trước thì ghi điểm. Có 5 vòng.",
+      "round": "Vòng {{round}} trên {{total}}",
+      "find": "Tìm và chụp",
+      "meaningIn": "Hiện nghĩa sau {{seconds}} giây",
+      "takePhoto": "Chụp ảnh",
+      "flip": "Đổi camera",
+      "saw": "Chưa đúng. Trong ảnh có:",
+      "sawNothing": "Chưa nhận ra gì. Lại gần và thêm sáng nhé.",
+      "youFound": "Bạn tìm ra rồi!",
+      "theyFound": "{{name}} tìm ra trước!",
+      "nobody": "Không ai tìm ra",
+      "skip": "Xin đổi đồ vật",
+      "skipToo": "{{name}} muốn đổi đồ vật. Đồng ý?",
+      "skipWaiting": "Đang chờ {{name}} đồng ý…",
+      "noCamera": "Không tìm thấy camera trên máy này.",
+      "cameraDenied": "Game cần camera. Ảnh chỉ dùng để kiểm tra đồ vật.",
+      "allowCamera": "Cho phép dùng camera",
+      "openSettings": "Mở cài đặt",
+      "resultHint": {
+        "won": "Bạn tìm được nhiều hơn {{name}}.",
+        "lost": "Lần này {{name}} tìm được nhiều hơn.",
+        "draw": "Hai bạn tìm được bằng nhau."
+      },
+      "score_one": "đồ vật tìm được",
+      "score_other": "đồ vật tìm được",
+      "updateApp": "Bạn cần cài bản app mới nhất để dùng camera ở đây."
+    }
+  },
+  "notifications": {
+    "channel": "Tin nhắn và trò chơi",
+    "close": "Ẩn",
+    "invite": {
+      "shiritori": "Thách bạn chơi nối từ shiritori",
+      "hunt": "Thách bạn chơi săn đồ vật"
+    },
+    "settings": {
+      "title": "Thông báo app",
+      "on": "Tin nhắn mới và lời thách đấu",
+      "off": "Đang tắt",
+      "ask": {
+        "web": "Mới chỉ báo khi bạn đang xem tab này. Bấm để nhận cả khi ở tab khác.",
+        "phone": "Mới chỉ báo khi đang mở app. Bấm để nhận cả khi đóng app."
+      },
+      "blocked": {
+        "web": "Trình duyệt đang chặn thông báo của trang này. Bạn mở lại ở cạnh thanh địa chỉ.",
+        "phone": "Đang bị chặn trong cài đặt điện thoại. Bấm để mở."
+      }
+    },
+    "prompt": {
+      "title": "Đừng bỏ lỡ tin nhắn",
+      "web": "Nhận tin nhắn mới và lời thách đấu cả khi bạn ở tab khác.",
+      "phone": "Nhận tin nhắn mới và lời thách đấu cả khi app đang đóng.",
+      "allow": "Bật",
+      "later": "Để sau"
+    }
   }
 }

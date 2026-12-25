@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { decodeWsFrames, encodeWsTextFrame } from "./ws-hub.js";
+import { EventEmitter } from "node:events";
+import type { Server } from "node:http";
+import type { ConfigService } from "@nestjs/config";
+import { PassThrough } from "node:stream";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { signAccessToken } from "../modules/auth/utils/auth.crypto.js";
+import {
+  decodeWsFrames,
+  encodeWsTextFrame,
+  SocialRealtimeHub,
+} from "./ws-hub.js";
 
 function encodeClientMaskedTextFrame(text: string): Buffer {
   const payload = Buffer.from(text, "utf8");
@@ -59,5 +68,66 @@ describe("RFC 6455 WebSocket framing", () => {
     expect(second.frames[0].payload.toString("utf8")).toBe(
       '{"type":"typing","isTyping":true}',
     );
+  });
+});
+
+describe("who is looking at the app", () => {
+  const SECRET = "test-secret";
+  const ALICE = 7;
+
+  afterEach(() => vi.useRealTimers());
+
+  function connect() {
+    const server = new EventEmitter();
+    const hub = new SocialRealtimeHub({
+      get: () => SECRET,
+    } as unknown as ConfigService);
+    hub.attach(server as unknown as Server);
+
+    const { token } = signAccessToken(
+      {
+        sub: ALICE,
+        email: "alice@example.com",
+        name: "Alice",
+        provider: "email",
+        role: "learner",
+      },
+      SECRET,
+    );
+    const socket = new PassThrough();
+    // Swallows what the hub writes, so it does not come back as input.
+    socket.write = () => true;
+    const request = {
+      url: `/ws/social?token=${encodeURIComponent(token)}`,
+      headers: { "sec-websocket-key": "key" },
+    };
+    server.emit("upgrade", request, socket, Buffer.alloc(0));
+    const send = (message: object) =>
+      socket.emit("data", encodeClientMaskedTextFrame(JSON.stringify(message)));
+    return { hub, socket, send };
+  }
+
+  it("knows when the app goes to the background and comes back", () => {
+    const { hub, send } = connect();
+    expect(hub.isUserLooking(ALICE)).toBe(true);
+    send({ type: "visibility", isVisible: false });
+    expect(hub.isUserLooking(ALICE)).toBe(false);
+    expect(hub.isUserOnline(ALICE)).toBe(true);
+    send({ type: "visibility", isVisible: true });
+    expect(hub.isUserLooking(ALICE)).toBe(true);
+    expect(hub.isUserLooking(ALICE + 1)).toBe(false);
+    hub.onModuleDestroy();
+  });
+
+  it("drops a connection that stopped answering", () => {
+    vi.useFakeTimers();
+    const { hub, send } = connect();
+    vi.advanceTimersByTime(25_000);
+    send({ type: "visibility", isVisible: true });
+    vi.advanceTimersByTime(25_000);
+    expect(hub.isUserOnline(ALICE)).toBe(true);
+    vi.advanceTimersByTime(25_000);
+    expect(hub.isUserOnline(ALICE)).toBe(false);
+    hub.onModuleDestroy();
   });
 });

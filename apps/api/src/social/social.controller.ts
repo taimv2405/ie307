@@ -7,21 +7,29 @@ import {
   type LeaderboardScope,
   leaderboardScopeSchema,
   type LearnerProfileResponse,
+  type LikeProfileRequest,
+  likeProfileRequestSchema,
   type MatchPeopleResponse,
   type MatchPreviewResponse,
   type MatchRequest,
+  type MatchOfferAnswer,
+  matchOfferAnswerSchema,
   matchRequestSchema,
   type MatchStatusResponse,
+  type ProfileLikes,
   type ReactToMessageRequest,
   reactToMessageRequestSchema,
   type SendChatMessageRequest,
   sendChatMessageRequestSchema,
+  MAX_VOICE_BYTES,
+  sendVoiceMessageFieldsSchema,
 } from "@ie307/contracts";
 import {
   BadRequestException,
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -30,13 +38,26 @@ import {
   Put,
   Query,
   StandardSchemaValidationPipe,
+  StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
   UsePipes,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { z } from "zod";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { AuthGuard } from "../common/guards/auth.guard.js";
 import type { AccessTokenPayload } from "../common/types/auth.types.js";
 import { SocialService } from "./social.service.js";
+
+function toUserId(raw: string): number {
+  const userId = Number(raw);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw new BadRequestException("Invalid user id");
+  }
+  return userId;
+}
 
 @Controller("social")
 @UseGuards(AuthGuard)
@@ -56,13 +77,23 @@ export class SocialController {
 
   @Get("users/:userId/profile")
   learnerProfile(
+    @CurrentUser() user: AccessTokenPayload,
     @Param("userId") rawUserId: string,
   ): Promise<LearnerProfileResponse> {
-    const userId = Number(rawUserId);
-    if (!Number.isInteger(userId) || userId <= 0) {
-      throw new BadRequestException("Invalid user id");
-    }
-    return this.socialService.getLearnerProfile(userId);
+    return this.socialService.getLearnerProfile(user.sub, toUserId(rawUserId));
+  }
+
+  @Put("users/:userId/like")
+  likeProfile(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("userId") rawUserId: string,
+    @Body({ schema: likeProfileRequestSchema }) body: LikeProfileRequest,
+  ): Promise<ProfileLikes> {
+    return this.socialService.likeProfile(
+      user.sub,
+      toUserId(rawUserId),
+      body.liked,
+    );
   }
 
   @Get("match")
@@ -95,6 +126,15 @@ export class SocialController {
     return this.socialService.joinMatch(user.sub, body);
   }
 
+  @Post("match/offer")
+  @HttpCode(HttpStatus.OK)
+  answerOffer(
+    @CurrentUser() user: AccessTokenPayload,
+    @Body({ schema: matchOfferAnswerSchema }) body: MatchOfferAnswer,
+  ): Promise<MatchStatusResponse> {
+    return this.socialService.answerOffer(user.sub, body);
+  }
+
   @Post("match/leave")
   @HttpCode(HttpStatus.OK)
   leaveMatch(@CurrentUser() user: AccessTokenPayload): MatchStatusResponse {
@@ -123,6 +163,54 @@ export class SocialController {
     body: SendChatMessageRequest,
   ): Promise<ChatMessage> {
     return this.socialService.sendMessage(user.sub, roomId, body);
+  }
+
+  @Post("rooms/:roomId/voice")
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor("audio", {
+      limits: { fileSize: MAX_VOICE_BYTES, files: 1, fields: 3 },
+    }),
+  )
+  sendVoiceMessage(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @UploadedFile() audio: { buffer: Buffer } | undefined,
+    @Body({ schema: sendVoiceMessageFieldsSchema })
+    {
+      durationMs,
+      levels,
+      replyToMessageId,
+    }: z.infer<typeof sendVoiceMessageFieldsSchema>,
+  ): Promise<ChatMessage> {
+    if (!audio) {
+      throw new BadRequestException("A recording is required");
+    }
+    return this.socialService.sendVoiceMessage(
+      user.sub,
+      roomId,
+      audio.buffer,
+      { durationMs, levels },
+      replyToMessageId,
+    );
+  }
+
+  @Get("rooms/:roomId/messages/:messageId/voice")
+  @Header("Cache-Control", "private, max-age=31536000, immutable")
+  async voiceAudio(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @Param("messageId", ParseIntPipe) messageId: number,
+  ): Promise<StreamableFile> {
+    const { mimeType, audio } = await this.socialService.getVoiceAudio(
+      user.sub,
+      roomId,
+      messageId,
+    );
+    return new StreamableFile(audio, {
+      type: mimeType,
+      length: audio.length,
+    });
   }
 
   @Put("rooms/:roomId/messages/:messageId/reaction")

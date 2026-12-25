@@ -32,7 +32,7 @@ import {
   placeOnOrbits,
 } from "./orbit-layout";
 
-export type MatchState = "idle" | "searching" | "matched";
+export type MatchState = "idle" | "searching" | "offer" | "matched";
 
 export type OrbitPerson = {
   name: string;
@@ -44,6 +44,7 @@ const AnimatedLine = Animated.createAnimatedComponent(Line);
 
 const POP = cubicBezier(0.3, 1.6, 0.5, 1);
 const FOUND = "#37B24D";
+const OFFERED = "#F08C00";
 const DASHES = [3, 7];
 const DASH_LENGTH = 10;
 
@@ -70,7 +71,7 @@ type MatchOrbitProps = {
   people: readonly (OrbitPerson & { id: number })[];
   /** Who fits the filters, or null while that is unknown. */
   fitIds: readonly number[] | null;
-  /** Shown next to the learner once matched. */
+  /** Shown next to the learner once offered or matched. */
   partner: OrbitPerson | null;
 };
 
@@ -105,7 +106,10 @@ function Orbits({
   const ms = useMotionMs();
   const reducedMotion = useReducedMotion();
   const isFocused = useIsFocused();
-  const isMoving = isFocused && !reducedMotion && state !== "matched";
+  const isPaired =
+    (state === "matched" || state === "offer") && partner !== null;
+  const isMatched = isPaired && state === "matched";
+  const isMoving = isFocused && !reducedMotion && !isPaired;
   const isHopping = isMoving && state === "searching";
 
   const layout = getOrbitLayout(width, height);
@@ -146,8 +150,7 @@ function Orbits({
     ? candidates[hop % Math.max(1, candidates.length)]
     : undefined;
 
-  const isMatched = state === "matched" && partner !== null;
-  /** How far each of the two stands from the middle once matched. */
+  /** How far each of the two stands from the middle. */
   const apart = Math.min(width * 0.22, meSize * 1.05);
   const center = { left: width / 2, top: height / 2 };
 
@@ -157,7 +160,7 @@ function Orbits({
         style={[
           StyleSheet.absoluteFill,
           {
-            opacity: isMatched ? 0 : 1,
+            opacity: isPaired ? 0 : 1,
             transitionProperty: "opacity",
             transitionDuration: ms(300),
           },
@@ -199,7 +202,11 @@ function Orbits({
             key={scale}
             className={cn(
               "absolute rounded-full",
-              isMatched ? "bg-success/10" : "bg-primary/10",
+              isMatched
+                ? "bg-success/10"
+                : isPaired
+                  ? "bg-warm/10"
+                  : "bg-primary/10",
             )}
             style={centered(meSize * scale)}
           />
@@ -219,24 +226,33 @@ function Orbits({
             <View className="flex-1 rounded-full border-2 border-primary" />
           </Animated.View>
         )}
-        {isMatched && <MatchLine length={(apart - meSize / 2) * 2} />}
+        {isPaired && (
+          <MatchLine
+            length={(apart - meSize / 2) * 2}
+            color={isMatched ? FOUND : OFFERED}
+          />
+        )}
 
         <Animated.View
           style={[
             centered(meSize),
             {
-              transform: [{ translateX: isMatched ? -apart : 0 }],
+              transform: [{ translateX: isPaired ? -apart : 0 }],
               transitionProperty: "transform",
               transitionDuration: ms(450),
               transitionTimingFunction: POP,
             },
           ]}
         >
-          <UserAvatar {...me} size={meSize} animated={isMatched} />
+          <UserAvatar {...me} size={meSize} animated={isPaired} />
         </Animated.View>
 
-        {isMatched && (
-          <View style={[styles.point, { left: apart }]}>
+        {isPaired && (
+          <View
+            // Someone else pops in anew.
+            key={partner.name}
+            style={[styles.point, { left: apart }]}
+          >
             <Animated.View
               style={[
                 centered(meSize),
@@ -263,7 +279,7 @@ function Orbits({
           layout={layout}
           angle={angle}
           center={center}
-          presence={isMatched ? "gone" : fits[index] ? "fits" : "faded"}
+          presence={isPaired ? "gone" : fits[index] ? "fits" : "faded"}
           isCandidate={candidate !== undefined && slots[index] === candidate}
         />
       ))}
@@ -397,7 +413,7 @@ function CandidateLine({
   );
 }
 
-function MatchLine({ length }: { length: number }) {
+function MatchLine({ length, color }: { length: number; color: string }) {
   const flow = useFlow();
   const lineProps = useAnimatedProps(() => ({ strokeDashoffset: flow.value }));
 
@@ -412,7 +428,7 @@ function MatchLine({ length }: { length: number }) {
         y1={2}
         x2={length - 2}
         y2={2}
-        stroke={FOUND}
+        stroke={color}
         strokeWidth={3}
         strokeLinecap="round"
         strokeDasharray={DASHES}

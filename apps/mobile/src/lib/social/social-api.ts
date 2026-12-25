@@ -12,6 +12,8 @@ import {
   type LeaderboardScope,
   type LearnerProfileResponse,
   learnerProfileResponseSchema,
+  type LikeProfileRequest,
+  type MatchOfferAnswer,
   type MatchPeopleResponse,
   matchPeopleResponseSchema,
   type MatchPreviewResponse,
@@ -19,12 +21,17 @@ import {
   type MatchRequest,
   type MatchStatusResponse,
   matchStatusResponseSchema,
+  type ProfileLikes,
+  profileLikesSchema,
   type SendChatMessageRequest,
+  type VoiceClip,
 } from "@ie307/contracts";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { authorizedFetch } from "@/lib/auth/auth-api";
+import { saveAudio } from "@/lib/voice/save-audio";
+import { readForUpload } from "@/lib/voice/upload-file";
 
 const topicResponseSchema = z.object({
   topicPromptJp: z.string(),
@@ -67,6 +74,17 @@ export function fetchLearnerProfile(
   );
 }
 
+export function likeProfile(
+  userId: number,
+  body: LikeProfileRequest,
+): Promise<ProfileLikes> {
+  return request(`/social/users/${userId}/like`, profileLikesSchema, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 export function fetchMatchStatus(): Promise<MatchStatusResponse> {
   return request("/social/match", matchStatusResponseSchema);
 }
@@ -89,6 +107,16 @@ export function joinMatchQueue(
   body: MatchRequest,
 ): Promise<MatchStatusResponse> {
   return request("/social/match/join", matchStatusResponseSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function answerMatchOffer(
+  body: MatchOfferAnswer,
+): Promise<MatchStatusResponse> {
+  return request("/social/match/offer", matchStatusResponseSchema, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -127,6 +155,48 @@ export function sendChatMessage(
       body: JSON.stringify(body),
     },
   );
+}
+
+export type OutgoingVoice = VoiceClip & {
+  uri: string;
+  replyToMessageId: number | null;
+};
+
+export async function sendVoiceMessage(
+  roomId: string,
+  { uri, durationMs, levels, replyToMessageId }: OutgoingVoice,
+): Promise<ChatMessage> {
+  const body = new FormData();
+  body.append("audio", await readForUpload(uri), "voice");
+  body.append("durationMs", String(durationMs));
+  body.append("levels", levels.join(","));
+  if (replyToMessageId !== null) {
+    body.append("replyToMessageId", String(replyToMessageId));
+  }
+  return request(
+    `/social/rooms/${encodeURIComponent(roomId)}/voice`,
+    chatMessageSchema,
+    { method: "POST", body },
+  );
+}
+
+const loadedVoices = new Map<number, Promise<string>>();
+
+/** Downloads the sound of a voice message once and returns its address. */
+export function loadVoice(roomId: string, messageId: number): Promise<string> {
+  const loaded = loadedVoices.get(messageId);
+  if (loaded) return loaded;
+
+  const path = `/social/rooms/${encodeURIComponent(roomId)}/messages/${messageId}/voice`;
+  const loading = authorizedFetch(path).then((response) => {
+    if (!response.ok) {
+      throw new ApiError(response.status, `GET ${path} failed`);
+    }
+    return saveAudio(messageId, response);
+  });
+  loadedVoices.set(messageId, loading);
+  loading.catch(() => loadedVoices.delete(messageId));
+  return loading;
 }
 
 export function reactToMessage(

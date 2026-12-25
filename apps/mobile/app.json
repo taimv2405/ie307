@@ -43,14 +43,37 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow $(PRODUCT_NAME) to use a photo you choose as your profile picture.",
-          "cameraPermission": false
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take the photos of the object hunt game."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow $(PRODUCT_NAME) to record your speaking practice.",
+          "microphonePermission": "Allow $(PRODUCT_NAME) to record voice messages and your speaking practice.",
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take the photos of the object hunt game.",
+          "microphonePermission": "Allow $(PRODUCT_NAME) to record voice messages and your speaking practice.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#208AEF"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to record voice messages and your speaking practice.",
+          "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to recognize the Japanese words you say in games."
         }
       ],
       [

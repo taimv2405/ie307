@@ -38,7 +38,6 @@ const USER: AuthUser = {
   look: null,
   interests: [],
 };
-const openLook = jest.fn();
 
 function Fields({ user }: { user: AuthUser }) {
   const [editing, setEditing] = useState<ProfileField | null>(null);
@@ -46,9 +45,9 @@ function Fields({ user }: { user: AuthUser }) {
     <MyProfileFields
       user={user}
       status={null}
+      stats={null}
       editing={editing}
       onEdit={setEditing}
-      onOpenLook={openLook}
     />
   );
 }
@@ -66,7 +65,6 @@ const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 
 beforeEach(async () => {
   update.mockReset().mockResolvedValue(USER);
-  openLook.mockReset();
   await i18n.changeLanguage("en");
 });
 
@@ -114,20 +112,6 @@ it("changes the study level together with the profile level", async () => {
   expect(await screen.findByTestId("my-profile-level")).toBeTruthy();
   expect(update.mock.calls).toEqual([[{ jlptLevel: "N2" }]]);
   expect(useLearningPreferencesStore.getState().level).toBe("N2");
-});
-
-it("invites adding what is missing and opens that part of the studio", async () => {
-  await open();
-  expect(screen.getByText("Add an avatar")).toBeTruthy();
-  expect(screen.getByText("Add a cover")).toBeTruthy();
-
-  await press("my-profile-frame");
-  expect(openLook).toHaveBeenCalledWith("frame");
-});
-
-it("names a photo as a photo", async () => {
-  await open({ avatarUrl: "https://example.com/me.jpg" });
-  expect(screen.getByText("Photo")).toBeTruthy();
 });
 
 it("saves the picked interests, up to the limit", async () => {

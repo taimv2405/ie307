@@ -9,8 +9,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 
+import { UserAvatar } from "@/components/user-avatar";
 import { usePressed } from "@/hooks/use-pressed";
 import type { AuthUser } from "@/lib/auth";
 
@@ -22,12 +22,7 @@ type WelcomeCardProps = {
   onUseAnotherAccount: () => void;
 };
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "IE";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
+const AVATAR_SIZE = 96;
 
 /** The only thing on screen once someone is signed in. */
 export function WelcomeCard({
@@ -55,26 +50,18 @@ export function WelcomeCard({
 
   return (
     <Animated.View style={[styles.card, LUCIAN_CARD_SHADOW, enterStyle]}>
-      <View style={styles.avatarOuterRing}>
-        <View style={styles.avatarInnerRing}>
-          <Svg width={88} height={88} viewBox="0 0 88 88">
-            <Defs>
-              <RadialGradient id="u062AvatarGrad" cx="38%" cy="32%" r="68%">
-                <Stop offset="0%" stopColor={LUCIAN_LIGHT.avatarStart} />
-                <Stop offset="45%" stopColor={LUCIAN_LIGHT.avatarMid} />
-                <Stop offset="100%" stopColor={LUCIAN_LIGHT.avatarEnd} />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={44} cy={44} r={44} fill="url(#u062AvatarGrad)" />
-          </Svg>
-          <View style={styles.avatarInitialsWrap} pointerEvents="none">
-            <Text style={styles.avatarInitials}>{getInitials(user.name)}</Text>
-          </View>
-        </View>
+      <View style={[styles.avatarBox, !user.look?.frame && styles.avatarRing]}>
+        <UserAvatar
+          name={user.name}
+          avatarUrl={user.avatarUrl}
+          look={user.look}
+          size={AVATAR_SIZE}
+          animated
+        />
       </View>
 
       <Text role="heading" style={styles.welcomeTitle}>
-        {t("auth.welcomeIn", { name: user.name })}
+        {t("auth.welcome", { name: user.name })}
       </Text>
       <Text style={styles.welcomeSubtitle}>{user.email}</Text>
 
@@ -126,40 +113,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarOuterRing: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
+  avatarBox: {
+    width: AVATAR_SIZE + 16,
+    height: AVATAR_SIZE + 16,
+    borderRadius: (AVATAR_SIZE + 16) / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarRing: {
     borderWidth: 2,
     borderColor: LUCIAN_LIGHT.mint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInnerRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitialsWrap: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitials: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    letterSpacing: -0.5,
   },
   welcomeTitle: {
-    marginTop: 22,
+    marginTop: 28,
     fontSize: 24,
     fontWeight: "800",
     letterSpacing: -0.9,

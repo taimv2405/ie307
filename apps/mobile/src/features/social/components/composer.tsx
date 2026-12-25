@@ -1,4 +1,4 @@
-// Lucian UX/UI Prompts #078 and #005 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#078
+// Lucian UX/UI Prompts #078, #005 and #333 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#078
 
 import type { ChatMessage, SendChatMessageRequest } from "@ie307/contracts";
 import { Keyboard as KeyboardIcon, Send, Smile, X } from "lucide-react-native";
@@ -16,14 +16,18 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePressed } from "@/hooks/use-pressed";
 import { LUCIAN_EASE, LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
+import { previewMessage } from "@/lib/social/preview-message";
 import { sendSocialTyping } from "@/lib/social/social-ws";
 import { cn } from "@/lib/utils";
 
-import { previewMessage } from "../chat/preview-message";
+import { RecordingBar } from "../voice/recording-bar";
+import { useVoiceRecorder, type VoiceTake } from "../voice/use-voice-recorder";
+import { VoiceButton } from "../voice/voice-button";
 import { MediaTray } from "./tray/media-tray";
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -58,6 +62,7 @@ type ComposerProps = {
   targetName: string;
   onClearTarget: () => void;
   onSend: (body: SendChatMessageRequest) => void;
+  onSendVoice: (voice: VoiceTake & { replyToMessageId: number | null }) => void;
 };
 
 export function Composer({
@@ -66,6 +71,7 @@ export function Composer({
   targetName,
   onClearTarget,
   onSend,
+  onSendVoice,
 }: ComposerProps) {
   const { t } = useTranslation();
   const ms = useMotionMs();
@@ -77,6 +83,12 @@ export function Composer({
   const [trayOpen, setTrayOpen] = useState(false);
   const [sentCount, setSentCount] = useState(0);
   const [correction, setCorrection] = useState("");
+  const [isHeld, setIsHeld] = useState(false);
+  const recorder = useVoiceRecorder((problem) =>
+    showErrorToast(t(`social.chat.voice.problems.${problem}`)),
+  );
+  const isRecording =
+    recorder.phase === "recording" || recorder.phase === "full";
 
   const correcting = target?.mode === "correct" ? target.message : null;
   const canSend =
@@ -120,6 +132,22 @@ export function Composer({
     });
     setDraft("");
     setCorrection("");
+  }
+
+  function record(held: boolean) {
+    Keyboard.dismiss();
+    setTrayOpen(false);
+    setIsHeld(held);
+    void recorder.start();
+  }
+
+  async function sendRecording() {
+    const take = await recorder.finish();
+    if (!take) {
+      return;
+    }
+    onSendVoice({ ...take, replyToMessageId: target?.message.id ?? null });
+    onClearTarget();
   }
 
   function toggleTray() {
@@ -175,7 +203,7 @@ export function Composer({
         </TargetBar>
       )}
 
-      {draft.length === 0 && !target && !trayOpen && (
+      {draft.length === 0 && !target && !trayOpen && !isRecording && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -197,7 +225,21 @@ export function Composer({
       )}
 
       <View className="flex-row items-end gap-2">
-        <View className="min-h-12 flex-1 flex-row items-end rounded-3xl bg-muted pl-1">
+        {isRecording && (
+          <RecordingBar
+            durationMs={recorder.durationMs}
+            levels={recorder.levels}
+            isHeld={isHeld}
+            isFull={recorder.phase === "full"}
+            onDiscard={() => void recorder.cancel()}
+          />
+        )}
+        <View
+          className={cn(
+            "min-h-12 flex-1 flex-row items-end rounded-3xl bg-muted pl-1",
+            isRecording && "hidden",
+          )}
+        >
           <Pressable
             role="button"
             testID="chat-tray-toggle"
@@ -234,49 +276,59 @@ export function Composer({
           />
         </View>
 
-        <Pressable
-          role="button"
-          testID="chat-send-button"
-          aria-label={t("social.chat.send")}
-          disabled={!canSend}
-          onPress={sendDraft}
-          {...pressHandlers}
-        >
-          <Animated.View
-            style={{
-              transform: [{ scale: pressed ? 0.88 : 1 }],
-              transitionProperty: "transform",
-              transitionDuration: ms(300),
-              transitionTimingFunction: LUCIAN_SPRING,
-            }}
+        {!canSend && !correcting ? (
+          <VoiceButton
+            isRecording={isRecording}
+            isHeld={isHeld}
+            onStart={record}
+            onSend={() => void sendRecording()}
+            onCancel={() => void recorder.cancel()}
+          />
+        ) : (
+          <Pressable
+            role="button"
+            testID="chat-send-button"
+            aria-label={t("social.chat.send")}
+            disabled={!canSend}
+            onPress={sendDraft}
+            {...pressHandlers}
           >
-            <View
-              className={cn(
-                "h-12 w-12 items-center justify-center overflow-hidden rounded-full",
-                canSend ? "bg-primary" : "bg-muted",
-              )}
+            <Animated.View
+              style={{
+                transform: [{ scale: pressed ? 0.88 : 1 }],
+                transitionProperty: "transform",
+                transitionDuration: ms(300),
+                transitionTimingFunction: LUCIAN_SPRING,
+              }}
             >
-              <Animated.View
-                key={sentCount}
-                style={{
-                  animationName: sentCount > 0 ? takeOff : undefined,
-                  animationDuration: ms(520),
-                  animationTimingFunction: LUCIAN_EASE,
-                }}
+              <View
+                className={cn(
+                  "h-12 w-12 items-center justify-center overflow-hidden rounded-full",
+                  canSend ? "bg-primary" : "bg-muted",
+                )}
               >
-                <Icon
-                  as={Send}
-                  size={20}
-                  className={
-                    canSend
-                      ? "text-primary-foreground"
-                      : "text-muted-foreground"
-                  }
-                />
-              </Animated.View>
-            </View>
-          </Animated.View>
-        </Pressable>
+                <Animated.View
+                  key={sentCount}
+                  style={{
+                    animationName: sentCount > 0 ? takeOff : undefined,
+                    animationDuration: ms(520),
+                    animationTimingFunction: LUCIAN_EASE,
+                  }}
+                >
+                  <Icon
+                    as={Send}
+                    size={20}
+                    className={
+                      canSend
+                        ? "text-primary-foreground"
+                        : "text-muted-foreground"
+                    }
+                  />
+                </Animated.View>
+              </View>
+            </Animated.View>
+          </Pressable>
+        )}
       </View>
 
       {trayOpen && (

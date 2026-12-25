@@ -20,6 +20,7 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
+import { NotificationBridge } from "@/features/notifications/notification-bridge";
 import { useCanEnterApp } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
 import { SocialRealtimeBridge } from "@/lib/social/social-ws";
@@ -114,12 +115,18 @@ export default function RootLayout() {
                 name="chat/[roomId]"
                 options={{ headerShown: false }}
               />
+              <Stack.Screen
+                name="game/[roomId]"
+                // Swiping back would give up the game without asking.
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={!canEnterApp}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             </Stack.Protected>
           </Stack>
           <PortalHost />
+          <NotificationBridge />
           <ToastOutlet />
         </ThemeProvider>
       </GestureHandlerRootView>

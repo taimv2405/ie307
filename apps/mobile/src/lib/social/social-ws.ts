@@ -5,10 +5,12 @@ import {
 } from "@ie307/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import { create } from "zustand";
 
 import { API_URL } from "@/lib/api";
 import { useAuthSessionMeta, useIsAuthenticated } from "@/lib/auth";
+import { putGame } from "@/lib/games/room-games";
 
 type EventListener = (event: SocialWsEvent) => void;
 
@@ -81,6 +83,7 @@ function connectSocket(token: string) {
 
     ws.onopen = () => {
       useSocialPresenceStore.getState().setConnected(true);
+      sendVisibility();
     };
 
     ws.onmessage = (evt) => {
@@ -133,13 +136,25 @@ export function subscribeSocialEvents(listener: EventListener): () => void {
   };
 }
 
-export function sendSocialTyping(roomId: string, isTyping: boolean) {
+function send(message: object) {
   if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) return;
   try {
-    activeSocket.send(JSON.stringify({ type: "typing", roomId, isTyping }));
+    activeSocket.send(JSON.stringify(message));
   } catch {
     // ignore
   }
+}
+
+export function sendSocialTyping(roomId: string, isTyping: boolean) {
+  send({ type: "typing", roomId, isTyping });
+}
+
+/** The server notifies the phone while the app is in the background. */
+function sendVisibility() {
+  send({
+    type: "visibility",
+    isVisible: AppState.currentState !== "background",
+  });
 }
 
 /** Keeps the realtime WebSocket alive while signed in and syncs query caches. */
@@ -177,6 +192,15 @@ export function SocialRealtimeBridge() {
           },
         );
         void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
+        return;
+      }
+      if (event.type === "game") {
+        putGame(queryClient, event.game);
+        return;
+      }
+      if (event.type === "connected") {
+        // Moves made while the connection was down did not arrive.
+        void queryClient.invalidateQueries({ queryKey: ["roomGames"] });
         return;
       }
       if (event.type === "reaction") {
@@ -246,7 +270,9 @@ export function SocialRealtimeBridge() {
   }, [accessToken, isAuthenticated, queryClient]);
 
   useEffect(() => {
+    const subscription = AppState.addEventListener("change", sendVisibility);
     return () => {
+      subscription.remove();
       disconnectSocket();
     };
   }, []);

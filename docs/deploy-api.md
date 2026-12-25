@@ -42,4 +42,7 @@ az containerapp job execution list -g ie307 -n ie307-migrate -o table
 
 - `public-hoist-pattern=zod`: `packages/contracts` chỉ khai báo `zod` là peer dependency, nên bản cài production không có `zod` cho nó và API không khởi động được.
 - `rm -rf expo* react-native*…`: `drizzle-orm` có driver tuỳ chọn cho `expo-sqlite`, kéo theo cả React Native vào image dù API không dùng.
-- API chỉ chạy 1 bản vì bộ đếm giới hạn gọi AI nằm trong RAM, chạy nhiều bản thì mỗi bản đếm riêng.
+- `rm -rf onnxruntime-node…/win32` và `darwin`: gói nhận diện đồ vật kèm sẵn bản cho Windows và macOS, nặng hơn 200 MB mà image không dùng.
+- API chỉ chạy 1 bản vì bộ đếm giới hạn gọi AI, các ván mini game và kết nối chat đều nằm trong RAM, chạy nhiều bản thì mỗi bản giữ riêng.
+
+Game săn đồ vật tải model 42 MB ở lần chơi đầu tiên sau mỗi lần deploy và cần thêm khoảng 360 MB RAM. Nếu API bị khởi động lại lúc có người chơi, kiểm tra RAM của `ie307-api` trước.

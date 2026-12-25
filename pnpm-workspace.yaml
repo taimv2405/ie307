@@ -4,6 +4,8 @@ packages:
 
 allowBuilds:
   "@parcel/watcher": false
+  # Only fetches GPU files that the API does not use.
+  onnxruntime-node: false
 
 patchedDependencies:
   react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch

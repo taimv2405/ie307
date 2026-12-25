@@ -8,9 +8,10 @@ Các phần khác phục vụ việc này: Exam và Study giúp biết mình đa
 
 1. Người dùng đặt trình độ và thành phố trong hồ sơ.
 2. Ở tab Match, họ chọn điều kiện lọc rồi bấm ghép.
-3. App chọn ngẫu nhiên một người hợp điều kiện của **cả hai bên**.
+3. App chọn ngẫu nhiên một người hợp điều kiện của **cả hai bên**. Nếu chưa có ai hợp, app đề nghị người gần giống nhất và chờ xác nhận.
 4. Hai người thấy tên, trình độ và thành phố của nhau, rồi vào phòng chat có sẵn câu gợi ý để mở lời.
-5. Cuộc chat được giữ trong Your chats để nói tiếp sau.
+5. Trong phòng chat, hai người nhắn tin, gửi tin nhắn thoại, hoặc thách nhau chơi mini game bằng tiếng Nhật.
+6. Cuộc chat được giữ trong Your chats để nói tiếp sau.
 
 ## Điều kiện lọc
 
@@ -21,19 +22,71 @@ Các phần khác phục vụ việc này: Exam và Study giúp biết mình đa
 | Mục đích      | Gì cũng được, trò chuyện, luyện thi, hoặc nhờ sửa bài                    | Hai bên chọn giống nhau, hoặc một bên chọn gì cũng được |
 | Sở thích      | Bao nhiêu mục cũng được trong 16 mục, bỏ trống là sở thích nào cũng được | Hồ sơ người kia có **ít nhất một** mục trong số đã chọn |
 
-Bộ lọc được lưu trên máy, lần sau mở app vẫn còn.
+Trình độ của mỗi người lấy từ hồ sơ trên server, không lấy từ "Target level" trong Settings. Mục đó chỉ là cấp đang học trên máy.
+
+Bộ lọc được lưu trên máy, riêng cho từng tài khoản.
 
 Trình độ và vị trí là hai điều kiện nhóm đã chốt. Mục đích, sở thích và cách lọc vị trí là đề xuất đã làm để dùng thử, nhóm chưa chốt.
 
 Ba nguyên tắc của bộ lọc:
 
 - **Lọc hai chiều.** A chỉ gặp B khi B cũng chấp nhận A.
-- **Không tự ý bỏ qua lựa chọn của người dùng.** Khi chưa có ai hợp, màn Match nói rõ và gợi ý bỏ điều kiện nào thì có bao nhiêu người. Người dùng tự bấm, hoặc cứ chờ.
+- **Không tự ý bỏ qua lựa chọn của người dùng.** Khi chưa có ai hợp, app chỉ đề nghị và nói rõ người đó khác điều gì. Phòng chat chỉ mở sau khi người dùng xác nhận.
 - **Chỉ dùng thành phố, không dùng tọa độ.** Máy tự đổi tọa độ thành tên thành phố, server chỉ lưu tên đó. Ai ẩn thành phố thì không xuất hiện khi người khác lọc theo nơi ở.
+
+### Khi chưa có ai hợp
+
+1. App tìm người hợp hoàn toàn trong khoảng 2,5 giây.
+2. Nếu không có, app đề nghị một người, ưu tiên người **chỉ khác trình độ**, rồi tới cấp gần nhất với cấp đã chọn (thấp hơn hoặc cao hơn). Người khác cả nơi ở, mục đích hay sở thích chỉ được đề nghị khi không còn ai gần hơn. Người thật được ưu tiên hơn người giả lập.
+3. Màn hình hiện cảnh báo, ví dụ "Trình độ N4, cao hơn mức bạn chọn (N5)". Người dùng bấm xác nhận để vào phòng, bấm "Người khác" để xem người tiếp theo, hoặc hủy tìm.
+4. Nếu người kia cũng đang tìm và bộ lọc của họ không nhận mình, họ cũng phải xác nhận thì phòng mới mở.
+
+Trong lúc chờ, nếu có người hợp hoàn toàn thì app ghép với người đó luôn.
 
 Phần kiểm tra hợp hay không nằm ở `apps/api/src/social/matching.ts`. Thêm điều kiện mới thì bắt đầu từ `matchFiltersSchema` trong `packages/contracts/src/social.ts`.
 
 Khi không có người thật đang chờ, app ghép với một trong 10 người học giả lập để vẫn thử và demo được: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Người giả lập cũng phải hợp bộ lọc.
+
+## Mini game trong phòng chat
+
+Bấm nút tay cầm ở đầu phòng chat để thách người kia. Lời mời có hiệu lực 60 giây. Rời ván hoặc đóng cuộc chat giữa chừng là thua ván đó. Người học giả lập cũng chơi được.
+
+Nguyên tắc chung: **phải dùng tiếng Nhật mới thắng được.**
+
+| Game               | Cách chơi                                                                                                                                            | Phần cứng dùng tới |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Nối từ (shiritori) | Lần lượt nói hoặc gõ một danh từ bắt đầu bằng âm cuối của từ trước. Hết giờ, bỏ lượt, hoặc từ kết thúc bằng ん thì mất 1 mạng. Ai hết 3 mạng là thua | Micro              |
+| Săn đồ vật         | Hai người nhận cùng một từ, ai tìm và chụp được món đồ trước thì ghi điểm. Có 5 vòng, mỗi vòng 60 giây. Nghĩa của từ chỉ hiện sau 20 giây            | Camera             |
+
+- **Server chấm, không phải máy người chơi.** Luật nằm ở `apps/api/src/games/`.
+- **Từ điển nối từ** có khoảng 202.000 danh từ từ [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html), giấy phép CC BY-SA 4.0. Dòng ghi nguồn trong bảng chọn game là bắt buộc, đừng xoá. Nghĩa của từ hiện chỉ có tiếng Anh.
+- **Thời gian mỗi lượt nối từ** tùy trình độ: 45 giây cho N5, 25 giây cho N1.
+- **Nhận diện đồ vật** chạy ngay trên server bằng [D-FINE](https://huggingface.co/onnx-community/dfine_s_obj365-ONNX) (Apache 2.0), không gọi dịch vụ bên ngoài. Server tải model 42 MB ở lần chơi đầu tiên và cần thêm khoảng 360 MB RAM. Ảnh chỉ được xem trong bộ nhớ, không lưu và không gửi cho người kia.
+- **47 món đồ** nằm ở `packages/contracts/src/hunt-objects.ts`. Thêm món mới thì phải nối nó với lớp tương ứng của model trong `apps/api/src/games/hunt-classes.ts`.
+- **Kết quả từng ván được lưu** để sau này làm bảng xếp hạng theo tỉ lệ thắng. Hiện app mới hiện tỉ số giữa hai người, chưa cộng vào bảng xếp hạng. Ván đang chơi chỉ nằm trong bộ nhớ nên sẽ mất nếu server khởi động lại.
+
+## Tin nhắn thoại
+
+Giữ nút micro để nói rồi thả ra để gửi, trượt sang trái để hủy. Hoặc bấm một lần để ghi rảnh tay. Mỗi tin dài tối đa 1 phút. File âm thanh nằm trong database và chỉ hai người trong phòng nghe được.
+
+## Thông báo
+
+Settings có một công tắc "Thông báo app" cho tin nhắn mới và lời thách đấu, thay cho phần nhắc học trước đây.
+
+| Lúc nhận        | App làm gì                                                         |
+| --------------- | ------------------------------------------------------------------ |
+| Đang mở app     | Hiện thanh báo ở đầu màn hình, trừ khi đang ở đúng phòng chat đó   |
+| App chạy nền    | Hiện thông báo của điện thoại, hoặc của trình duyệt khi ở tab khác |
+| App đã đóng hẳn | Server gửi push qua Expo. **Chưa chạy được vì thiếu cấu hình**     |
+
+Để push chạy, nhóm cần tạo project trên EAS rồi thêm `extra.eas.projectId` vào `apps/mobile/app.json`, và nối với Firebase (FCM) cho Android. Phần code đã có sẵn ở `apps/api/src/notifications/`.
+
+## Tài khoản trên một máy
+
+- Một máy lưu được nhiều tài khoản. Đổi tài khoản ở màn chào ("Dùng tài khoản khác") hoặc trong Settings ("Chuyển tài khoản").
+- Tài khoản mới dùng gần đây mở được ngay. Quá **7 ngày** không dùng, hoặc đã đăng xuất, thì phải nhập lại mật khẩu (tài khoản Google thì đăng nhập Google lại). Số ngày nằm ở `STAY_SIGNED_IN_DAYS` trong `apps/mobile/src/lib/auth/index.ts`.
+- App không lưu mật khẩu, chỉ lưu phiên đăng nhập.
+- Kết quả thi, tiến độ Study và bộ lọc Match tách riêng cho từng tài khoản. Mục tiêu mỗi ngày, cấp đang học và tốc độ đọc vẫn dùng chung cho cả máy.
 
 ## Tùy chỉnh hồ sơ cá nhân
 
@@ -47,6 +100,8 @@ Mỗi người tự tạo hồ sơ có nét riêng, và người khác thấy đ
 | Thông tin | Tên, giới thiệu, trình độ, thành phố, tối đa 5 sở thích                                                                    |
 
 Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Ảnh bìa hiện khi mở hồ sơ.
+
+Hồ sơ hiện hạng, điểm và **lượt thích** ngay dưới thành phố. Ở hồ sơ người khác, bấm vào ô trái tim để thích, bấm lần nữa để bỏ. Mỗi người thích một hồ sơ được một lần, không tự thích mình được. Lượt thích không cộng vào điểm xếp hạng.
 
 ### Cách làm
 
@@ -75,3 +130,4 @@ Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https:
 1. Giữ cả bốn điều kiện lọc hiện có, hay bỏ bớt hoặc thêm điều kiện khác?
 2. Lọc vị trí theo thành phố và theo nước như hiện tại, hay thêm lọc theo khoảng cách?
 3. Tất cả khung đều dùng tự do như hiện tại, hay một số khung phải mở khóa bằng thành tích?
+4. Bảng xếp hạng mới tính thế nào từ kết quả các ván đấu? Đề xuất: tính theo tỉ lệ thắng và số ván tối thiểu, không tính theo số lượt match, vì cách đó khuyến khích bấm match liên tục.

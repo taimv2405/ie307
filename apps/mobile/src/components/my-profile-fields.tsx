@@ -4,7 +4,7 @@ import {
   type JlptLevel,
   MAX_INTERESTS,
 } from "@ie307/contracts";
-import { MapPin, Pencil, Plus } from "lucide-react-native";
+import { MapPin, Pencil } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,7 +17,6 @@ import {
 
 import { CitySheet } from "@/components/city-sheet";
 import { InterestChips, InterestTags } from "@/components/interest-chips";
-import type { LookTab } from "@/components/look/profile-banner";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -26,7 +25,6 @@ import { useSaveProfile } from "@/lib/auth/use-save-profile";
 import { toAppLanguage } from "@/lib/i18n";
 import { getCityName } from "@/lib/location/cities";
 import { logger } from "@/lib/logger";
-import { getStyleName } from "@/lib/look/style-parts";
 import { cn } from "@/lib/utils";
 
 const MIN_NAME_LENGTH = 2;
@@ -42,51 +40,23 @@ type MyProfileFieldsProps = {
   user: AuthUser;
   /** Shown next to the level, as on everyone else's profile. */
   status: ReactNode;
+  /** Shown under the place, as on everyone else's profile. */
+  stats: ReactNode;
   editing: ProfileField | null;
   onEdit: (field: ProfileField | null) => void;
-  onOpenLook: (tab: LookTab) => void;
 };
 
-/** Everything learners can change about themselves; tapping any of it edits it. */
+/** What learners can say about themselves; tapping any of it edits it. */
 export function MyProfileFields({
   user,
   status,
+  stats,
   editing,
   onEdit,
-  onOpenLook,
 }: MyProfileFieldsProps) {
   const { t, i18n } = useTranslation();
   const [choosingCity, setChoosingCity] = useState(false);
   const bio = user.bio?.trim() ?? "";
-  const { look } = user;
-
-  const drawing = look?.picture === "drawing" ? look.drawing : null;
-
-  const lookChips: { tab: LookTab; label: string; isEmpty: boolean }[] = [
-    {
-      tab: "avatar",
-      isEmpty: !drawing && !user.avatarUrl,
-      label: drawing
-        ? t("social.profile.style", { name: getStyleName(drawing.style) })
-        : user.avatarUrl
-          ? t("social.profile.mine.photo")
-          : t("social.profile.mine.addAvatar"),
-    },
-    {
-      tab: "frame",
-      isEmpty: !look?.frame,
-      label: look?.frame
-        ? t("social.profile.frame", { name: t(`look.frames.${look.frame}`) })
-        : t("social.profile.mine.addFrame"),
-    },
-    {
-      tab: "cover",
-      isEmpty: !look?.cover,
-      label: look?.cover
-        ? t("social.profile.cover", { name: getStyleName(look.cover.style) })
-        : t("social.profile.mine.addCover"),
-    },
-  ];
 
   return (
     <View className="w-full items-center gap-3">
@@ -157,33 +127,7 @@ export function MyProfileFields({
         <Icon as={Pencil} size={12} className="text-primary" />
       </Pressable>
 
-      <View className="flex-row flex-wrap justify-center gap-2">
-        {lookChips.map(({ tab, label, isEmpty }) => (
-          <Pressable
-            key={tab}
-            role="button"
-            testID={`my-profile-${tab}`}
-            hitSlop={4}
-            onPress={() => onOpenLook(tab)}
-            className={cn(
-              "min-h-9 flex-row items-center gap-1.5 rounded-full px-3 active:opacity-75",
-              isEmpty ? "border border-dashed border-primary" : "bg-muted",
-              WEB_FOCUS_RING,
-            )}
-          >
-            <Text
-              className={cn("text-xs font-bold", isEmpty && "text-primary")}
-            >
-              {label}
-            </Text>
-            <Icon
-              as={isEmpty ? Plus : Pencil}
-              size={11}
-              className="text-primary"
-            />
-          </Pressable>
-        ))}
-      </View>
+      {stats}
 
       {editing === "bio" ? (
         <BioEditor bio={bio} onDone={() => onEdit(null)} />

@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { create } from "zustand";
 
+import { keepPerAccount } from "@/lib/auth/per-account";
 import { createPersistedStore } from "@/lib/persisted-store";
 
 export const PASS_THRESHOLD_PERCENT = 60;
@@ -91,6 +92,8 @@ export const useExamProgressStore = createPersistedStore({
     },
   }),
 });
+
+keepPerAccount(useExamProgressStore);
 
 export type ActiveExamSession = {
   id: string;

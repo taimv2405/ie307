@@ -1,7 +1,10 @@
-import type { ChatMessageKind } from "@ie307/contracts";
+import type { ChatMessageKind, GameKind, VoiceClip } from "@ie307/contracts";
 import {
   bigint,
+  bytea,
   index,
+  integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -58,6 +61,7 @@ export const chatMessages = pgTable(
     kind: text("kind").$type<ChatMessageKind>().notNull().default("text"),
     content: text("content").notNull(),
     mediaId: text("media_id"),
+    voice: jsonb("voice").$type<VoiceClip>(),
     correction: text("correction"),
     replyToMessageId: bigint("reply_to_message_id", { mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -66,6 +70,15 @@ export const chatMessages = pgTable(
   },
   (t) => [index("chat_message_room_idx").on(t.roomId, t.id)],
 );
+
+/** The sound of a voice message, apart so that reading a chat stays quick. */
+export const chatVoiceAudio = pgTable("chat_voice_audio", {
+  messageId: bigint("message_id", { mode: "number" })
+    .primaryKey()
+    .references(() => chatMessages.id, { onDelete: "cascade" }),
+  mimeType: text("mime_type").notNull(),
+  audio: bytea("audio").notNull(),
+});
 
 /** One emoji per learner and message, like in most chat apps. */
 export const chatMessageReactions = pgTable(
@@ -80,4 +93,66 @@ export const chatMessageReactions = pgTable(
     emoji: text("emoji").notNull(),
   },
   (t) => [primaryKey({ columns: [t.messageId, t.userId] })],
+);
+
+/** Who likes whose profile, at most once each. */
+export const profileLikes = pgTable(
+  "profile_likes",
+  {
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    likedById: bigint("liked_by_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.likedById] })],
+);
+
+/** Phones that want to hear about new messages while the app is closed. */
+export const pushTokens = pgTable(
+  "push_tokens",
+  {
+    token: text("token").primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    language: text("language").$type<"en" | "vi">().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("push_token_user_idx").on(t.userId)],
+);
+
+export const gameResults = pgTable(
+  "game_results",
+  {
+    id: uuid("id").primaryKey(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<GameKind>().notNull(),
+    playerAId: bigint("player_a_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    playerBId: bigint("player_b_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Empty for a draw. */
+    winnerId: bigint("winner_id", { mode: "number" }),
+    endReason: text("end_reason").$type<"won" | "draw" | "left">().notNull(),
+    playerAScore: integer("player_a_score").notNull(),
+    playerBScore: integer("player_b_score").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("game_result_player_a_idx").on(t.playerAId),
+    index("game_result_player_b_idx").on(t.playerBId),
+  ],
 );

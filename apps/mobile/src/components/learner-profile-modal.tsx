@@ -2,7 +2,7 @@ import type { CityId, JlptLevel, ProfileLook } from "@ie307/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
-import { Award, BadgeCheck, Calendar, Trophy, X } from "lucide-react-native";
+import { Calendar, X } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,10 +22,10 @@ import {
   MyProfileFields,
   type ProfileField,
 } from "@/components/my-profile-fields";
+import { ProfileStats } from "@/components/profile-stats";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
-import { getStyleName } from "@/lib/look/style-parts";
 import { fetchLearnerProfile } from "@/lib/social/social-api";
 import { cn } from "@/lib/utils";
 
@@ -51,39 +51,6 @@ function formatJoinDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
-
-/** Names what they picked, so it can be found in the look studio. */
-function LookTags({ look }: { look: ProfileLook | null }) {
-  const { t } = useTranslation();
-  if (!look) return null;
-
-  const tags = [
-    look.picture === "drawing" &&
-      look.drawing &&
-      t("social.profile.style", { name: getStyleName(look.drawing.style) }),
-    look.frame &&
-      t("social.profile.frame", { name: t(`look.frames.${look.frame}`) }),
-    look.cover &&
-      t("social.profile.cover", { name: getStyleName(look.cover.style) }),
-  ].filter((tag) => typeof tag === "string");
-
-  return (
-    tags.length > 0 && (
-      <View
-        testID="profile-look-tags"
-        className="flex-row flex-wrap justify-center gap-1.5"
-      >
-        {tags.map((tag) => (
-          <View key={tag} className="rounded-full bg-muted px-2.5 py-1">
-            <Text className="text-[11px] font-bold text-muted-foreground">
-              {tag}
-            </Text>
-          </View>
-        ))}
-      </View>
-    )
-  );
 }
 
 /** Someone's profile. On one's own, everything they can change is editable. */
@@ -150,6 +117,15 @@ export function LearnerProfileModal({
         {isOnline ? t("social.chat.online") : t("social.chat.offline")}
       </Text>
     </View>
+  );
+
+  const stats = userId !== null && (
+    <ProfileStats
+      key={userId}
+      userId={userId}
+      profile={data}
+      isMine={me !== null}
+    />
   );
 
   return (
@@ -219,9 +195,9 @@ export function LearnerProfileModal({
               <MyProfileFields
                 user={me}
                 status={status}
+                stats={stats}
                 editing={editing}
                 onEdit={setEditing}
-                onOpenLook={openLook}
               />
             ) : (
               <>
@@ -243,11 +219,11 @@ export function LearnerProfileModal({
                     />
                   )}
                 </View>
-                <LookTags look={look} />
+                {stats}
               </>
             )}
 
-            {isPending && !data ? (
+            {isPending && !data && !me ? (
               <View className="py-6">
                 <ActivityIndicator />
               </View>
@@ -258,48 +234,6 @@ export function LearnerProfileModal({
                     {data.bio}
                   </Text>
                 )}
-
-                {/* 3-Column Stats */}
-                <View className="w-full flex-row gap-2.5">
-                  <View className="flex-1 items-center gap-1 rounded-2xl border border-outline bg-background px-2 py-3">
-                    <Icon as={Trophy} size={17} className="text-warm" />
-                    <Text
-                      style={{ fontVariant: ["tabular-nums"] }}
-                      className="text-base font-black text-foreground"
-                    >
-                      {data.rank ? `#${data.rank}` : "—"}
-                    </Text>
-                    <Text className="text-[11px] font-bold text-muted-foreground">
-                      {t("social.profile.rank")}
-                    </Text>
-                  </View>
-
-                  <View className="flex-1 items-center gap-1 rounded-2xl border border-outline bg-background px-2 py-3">
-                    <Icon as={Award} size={17} className="text-primary" />
-                    <Text
-                      style={{ fontVariant: ["tabular-nums"] }}
-                      className="text-base font-black text-foreground"
-                    >
-                      {data.totalPoints}
-                    </Text>
-                    <Text className="text-[11px] font-bold text-muted-foreground">
-                      {t("social.profile.points")}
-                    </Text>
-                  </View>
-
-                  <View className="flex-1 items-center gap-1 rounded-2xl border border-outline bg-background px-2 py-3">
-                    <Icon as={BadgeCheck} size={17} className="text-success" />
-                    <Text
-                      style={{ fontVariant: ["tabular-nums"] }}
-                      className="text-base font-black text-foreground"
-                    >
-                      {data.examsPassed}
-                    </Text>
-                    <Text className="text-[11px] font-bold text-muted-foreground">
-                      {t("social.profile.examsPassed")}
-                    </Text>
-                  </View>
-                </View>
 
                 {/* Interests */}
                 {!me && data.interests.length > 0 && (
