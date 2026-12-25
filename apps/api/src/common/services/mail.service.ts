@@ -179,6 +179,19 @@ export class MailService {
       return { delivered: false };
     }
 
+    try {
+      await this.deliver(input);
+      return { delivered: true };
+    } catch (error) {
+      this.logger.error(
+        "Could not send the password reset code",
+        error instanceof Error ? error.stack : error,
+      );
+      return { delivered: false };
+    }
+  }
+
+  private async deliver(input: SendResetCodeEmailInput) {
     const host =
       this.config.get<string>("SMTP_HOST")?.trim() || "smtp.gmail.com";
     const port = Number(this.config.get<string>("SMTP_PORT") || "465");
@@ -246,8 +259,7 @@ export class MailService {
       ].join("\r\n");
 
       await client.sendData(mimeMessage);
-      await client.command("QUIT", [221]);
-      return { delivered: true };
+      void client.command("QUIT", [221]).catch(() => undefined);
     } finally {
       client.close();
     }
