@@ -17,6 +17,11 @@ describe.each(STAGES)("on a %i×%i stage", (width, height) => {
     (count) => {
       const slots = placeOnOrbits(Math.min(count, layout.capacity));
 
+      // The least room left over a whole turn; below zero, something overlaps.
+      let toEdge = Infinity;
+      let toMiddle = Infinity;
+      let toOthers = Infinity;
+
       for (let degrees = 0; degrees < 360; degrees += 3) {
         const turned = (degrees * Math.PI) / 180;
         const spots = slots.map(({ ring, phase }) => {
@@ -24,21 +29,28 @@ describe.each(STAGES)("on a %i×%i stage", (width, height) => {
           return { x, y, radius: (layout.personSize * scale) / 2 };
         });
 
-        for (const [index, spot] of spots.entries()) {
-          expect(Math.abs(spot.x) + spot.radius).toBeLessThanOrEqual(width / 2);
-          expect(Math.abs(spot.y) + spot.radius).toBeLessThanOrEqual(
-            height / 2,
+        for (const [index, { x, y, radius }] of spots.entries()) {
+          toEdge = Math.min(
+            toEdge,
+            width / 2 - Math.abs(x) - radius,
+            height / 2 - Math.abs(y) - radius,
           );
-          expect(Math.hypot(spot.x, spot.y)).toBeGreaterThan(
-            layout.meSize / 2 + spot.radius,
+          toMiddle = Math.min(
+            toMiddle,
+            Math.hypot(x, y) - layout.meSize / 2 - radius,
           );
           for (const other of spots.slice(index + 1)) {
-            expect(
-              Math.hypot(spot.x - other.x, spot.y - other.y),
-            ).toBeGreaterThan(spot.radius + other.radius);
+            toOthers = Math.min(
+              toOthers,
+              Math.hypot(x - other.x, y - other.y) - radius - other.radius,
+            );
           }
         }
       }
+
+      expect(toEdge).toBeGreaterThanOrEqual(0);
+      expect(toMiddle).toBeGreaterThan(0);
+      expect(toOthers).toBeGreaterThan(0);
     },
   );
 });

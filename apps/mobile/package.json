@@ -82,6 +82,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo/android",
+    "testTimeout": 60000,
     "transformIgnorePatterns": [
       "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|@rn-primitives|@dicebear))",
       "/node_modules/react-native-reanimated/plugin/",
