@@ -23,7 +23,7 @@ function applyColorScheme(preference: AppColorScheme) {
   colorScheme.set(preference);
 }
 
-const useColorSchemeStore = createPersistedStore({
+export const useColorSchemeStore = createPersistedStore({
   name: "colorScheme",
   version: 1,
   schema: z.object({ preference: z.enum(APP_COLOR_SCHEMES) }),

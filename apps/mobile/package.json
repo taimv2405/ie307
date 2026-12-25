@@ -1,7 +1,7 @@
 {
   "name": "mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@ie307/contracts": "workspace:*",
     "@rn-primitives/portal": "^1.5.3",

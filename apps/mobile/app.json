@@ -71,10 +71,11 @@
               "name": "Review",
               "label": "Ôn thẻ",
               "description": "Ôn các thẻ đến hạn ngay trên màn hình chính",
+              "previewImage": "./assets/images/widget-review.png",
               "minWidth": "250dp",
-              "minHeight": "110dp",
+              "minHeight": "250dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 2,
+              "targetCellHeight": 4,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 10800000
             }

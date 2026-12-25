@@ -468,5 +468,12 @@
       "title": "Máy chưa đọc được {{language}}",
       "body": "Bạn cài thêm giọng đọc trong phần cài đặt của máy nhé."
     }
+  },
+  "widget": {
+    "due_one": "{{count}} thẻ cần ôn",
+    "due_other": "{{count}} thẻ cần ôn",
+    "streak_one": "{{count}} ngày",
+    "streak_other": "{{count}} ngày",
+    "openApp": "Mở app để ôn thẻ"
   }
 }
