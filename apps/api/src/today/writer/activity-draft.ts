@@ -85,20 +85,26 @@ function hasReading(text: string, pronunciation: string | null) {
     : !kanji.test(pronunciation);
 }
 
+const bracket = /[[\]]/g;
+
+/** The brackets only have a meaning in the example. */
+function cleanUnmarked(text: string, maxLength: number) {
+  return cleanText(text.replace(bracket, ""), maxLength);
+}
+
 function toPhrase(
   draft: ActivityDraft["phrases"][number],
   language: LearningLanguage,
 ) {
   const example = parseMarkedText(cleanText(draft.example, 200));
   const phrase = {
-    text: cleanText(draft.text, 60),
+    text: cleanUnmarked(draft.text, 60),
     pronunciation: cleanText(draft.pronunciation ?? "", 80) || null,
-    meaning: cleanText(draft.meaning, 80),
-    usage: cleanText(draft.usage, 200),
-    // The brackets only have a meaning in the example.
-    grammarPattern: cleanText(draft.grammarPattern.replace(/[[\]]/g, ""), 100),
+    meaning: cleanUnmarked(draft.meaning, 80),
+    usage: cleanUnmarked(draft.usage, 200),
+    grammarPattern: cleanUnmarked(draft.grammarPattern, 100),
     exampleText: example.text,
-    exampleTranslation: cleanText(draft.exampleTranslation, 200),
+    exampleTranslation: cleanUnmarked(draft.exampleTranslation, 200),
     exampleSpans: example.spans,
   };
   const isComplete =
@@ -108,6 +114,7 @@ function toPhrase(
     phrase.grammarPattern &&
     phrase.exampleTranslation &&
     phrase.exampleSpans.some(({ start, end }) => end > start) &&
+    phrase.exampleText.search(bracket) === -1 &&
     hasReading(phrase.text, phrase.pronunciation) &&
     isWrittenIn(language, phrase.text) &&
     isWrittenIn(language, phrase.exampleText) &&

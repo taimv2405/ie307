@@ -55,7 +55,29 @@ describe("readActivityDraft", () => {
     });
   });
 
+  it("shows no brackets, which only mark the phrase in the example", () => {
+    const read = readActivityDraft(
+      draft([
+        phrase({
+          text: "[just a trim]",
+          meaning: "[chỉ tỉa bớt]",
+          usage: "Nói [với thợ].",
+          exampleTranslation: "[Tỉa bớt] thôi nhé.",
+        }),
+        ...GOOD,
+      ]),
+      "en",
+    );
+    expect(read?.phrases[0]).toMatchObject({
+      text: "just a trim",
+      meaning: "chỉ tỉa bớt",
+      usage: "Nói với thợ.",
+      exampleTranslation: "Tỉa bớt thôi nhé.",
+    });
+  });
+
   it.each([
+    ["a mark that never ends", { example: "[Just a] [trim, please." }],
     ["no meaning", { meaning: " " }],
     ["no marked phrase", { example: "Just a trim, please." }],
     ["an empty mark", { example: "Just a trim[], please." }],
