@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
+import { showErrorToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth";
 import i18n from "@/lib/i18n";
@@ -19,6 +20,7 @@ import {
 import { TodayCard } from "./today-card";
 
 jest.mock("@/lib/today/today-api", () => ({ postActivity: jest.fn() }));
+jest.mock("@/components/toast", () => ({ showErrorToast: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 // Jest cannot load the icons, they only come as ES modules.
 jest.mock("lucide-react-native", () => ({
@@ -47,7 +49,7 @@ const HAIRCUT: CreatedActivity = {
 
 const getAccount = () => selectAccount(KEY)(useTodayStore.getState());
 
-async function submit(text: string) {
+async function renderCard() {
   const client = new QueryClient({
     defaultOptions: { mutations: { gcTime: 0 } },
   });
@@ -56,6 +58,10 @@ async function submit(text: string) {
       <TodayCard />
     </QueryClientProvider>,
   );
+}
+
+async function submit(text: string) {
+  await renderCard();
   await fireEvent.changeText(screen.getByTestId("today-input"), text);
   await fireEvent.press(screen.getByTestId("today-submit"));
 }
@@ -103,6 +109,9 @@ it("plans the phrases written for a new activity and opens them", async () => {
 });
 
 it("uses the ready-made pack without asking the server", async () => {
+  usePhraseStore.setState({
+    accounts: { [KEY]: [{ ...HAIRCUT.phrases[0], activityId: "drinks" }] },
+  });
   await submit("tối nay đi nhậu");
   expect(post).not.toHaveBeenCalled();
   expect(getAccount().pending).toMatchObject([
@@ -122,4 +131,24 @@ it.each([
   expect(message).toHaveTextContent(i18n.t(key as "today.create.failed"));
   expect(screen.getByTestId("today-input").props.value).toBe("đi cắt tóc");
   expect(getAccount().pending).toEqual([]);
+});
+
+it("does not plan an activity whose phrases are not on the device yet", async () => {
+  useTodayStore.setState({
+    accounts: {
+      [KEY]: {
+        state: { ...EMPTY_TODAY, activities: [HAIRCUT.activity] },
+        pending: [],
+      },
+    },
+  });
+  await renderCard();
+  await fireEvent.press(screen.getByTestId(`activity-${ID}`));
+
+  expect(getAccount().pending).toEqual([]);
+  expect(router.push).not.toHaveBeenCalled();
+  expect(showErrorToast).toHaveBeenCalledWith(
+    i18n.t("sync.error.title"),
+    i18n.t("sync.error.body"),
+  );
 });

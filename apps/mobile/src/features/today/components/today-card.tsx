@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { Illustration } from "@/components/illustration";
+import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -33,7 +34,10 @@ export function TodayCard() {
   const showPicker = plans.length === 0 || isAdding;
 
   function handlePick(activityId: AnyActivityId, phrases?: ActivityPhrase[]) {
-    startPlan(activityId, phrases);
+    if (!startPlan(activityId, phrases)) {
+      showErrorToast(t("sync.error.title"), t("sync.error.body"));
+      return;
+    }
     setIsAdding(false);
     openPack(activityId);
   }

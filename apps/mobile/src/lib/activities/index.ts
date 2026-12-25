@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useActivityPhrases, useToday, useTodayDispatch } from "@/lib/today";
@@ -85,17 +86,20 @@ export function useActivityPack(activityId: AnyActivityId) {
 }
 
 export function useStartPlan() {
+  const queryClient = useQueryClient();
   const dispatch = useTodayDispatch();
   const getNewPack = useNewPack();
 
   /** Phrases that were only just written have to be passed in. */
-  return (activityId: AnyActivityId, phrases?: ActivityPhrase[]) =>
-    dispatch({
-      type: "addPlan",
-      date: getTodayKey(),
-      activityId,
-      phraseIds: getNewPack(activityId, phrases).map((phrase) => phrase.id),
-    });
+  return (activityId: AnyActivityId, phrases?: ActivityPhrase[]) => {
+    const phraseIds = getNewPack(activityId, phrases).map(({ id }) => id);
+    if (phraseIds.length === 0) {
+      void queryClient.invalidateQueries({ queryKey: ["activityPhrases"] });
+      return false;
+    }
+    dispatch({ type: "addPlan", date: getTodayKey(), activityId, phraseIds });
+    return true;
+  };
 }
 
 export function useRemoveTodayPlan() {
