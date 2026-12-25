@@ -1,27 +1,31 @@
+import { z } from "zod";
 import type { AuthUser } from "../../../common/types/auth.types.js";
 
-export interface RegisterDto {
-  email: string;
-  password: string;
-  name: string;
-}
+const text = z.string().refine((value) => !value.includes("\0"), {
+  error: "Text must not contain null characters",
+});
 
-export interface LoginDto {
-  email: string;
-  password: string;
-}
+export const registerSchema = z.object({
+  email: text,
+  password: text,
+  name: text,
+});
+export type RegisterDto = z.infer<typeof registerSchema>;
 
-export interface GoogleLoginDto {
-  idToken?: string;
-  accessToken?: string;
-  code?: string;
-  codeVerifier?: string;
-  redirectUri?: string;
-}
+export const loginSchema = z.object({ email: text, password: text });
+export type LoginDto = z.infer<typeof loginSchema>;
 
-export interface RefreshTokenDto {
-  refreshToken: string;
-}
+export const googleLoginSchema = z.object({
+  idToken: text.optional(),
+  accessToken: text.optional(),
+  code: text.optional(),
+  codeVerifier: text.optional(),
+  redirectUri: text.optional(),
+});
+export type GoogleLoginDto = z.infer<typeof googleLoginSchema>;
+
+export const refreshTokenSchema = z.object({ refreshToken: text });
+export type RefreshTokenDto = z.infer<typeof refreshTokenSchema>;
 
 export interface AuthResponseDto {
   accessToken: string;
@@ -31,9 +35,8 @@ export interface AuthResponseDto {
   user: AuthUser;
 }
 
-export interface ForgotPasswordDto {
-  email: string;
-}
+export const forgotPasswordSchema = z.object({ email: text });
+export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;
 
 export interface ForgotPasswordResponseDto {
   sent: boolean;
@@ -41,23 +44,22 @@ export interface ForgotPasswordResponseDto {
   delivery: "smtp";
 }
 
-export interface VerifyResetCodeDto {
-  email: string;
-  code: string;
-}
+export const verifyResetCodeSchema = z.object({ email: text, code: text });
+export type VerifyResetCodeDto = z.infer<typeof verifyResetCodeSchema>;
 
-export interface ResetPasswordDto {
-  email: string;
-  code: string;
-  newPassword: string;
-}
+export const resetPasswordSchema = verifyResetCodeSchema.extend({
+  newPassword: text,
+});
+export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
 
-export interface UpdateProfileDto {
-  name?: string;
-  avatarUrl?: string | null;
-}
+export const updateProfileSchema = z.object({
+  name: text.optional(),
+  avatarUrl: text.nullish(),
+});
+export type UpdateProfileDto = z.infer<typeof updateProfileSchema>;
 
-export interface ChangePasswordDto {
-  currentPassword?: string;
-  newPassword: string;
-}
+export const changePasswordSchema = z.object({
+  currentPassword: text.optional(),
+  newPassword: text,
+});
+export type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
