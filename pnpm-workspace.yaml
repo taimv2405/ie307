@@ -5,6 +5,9 @@ packages:
 allowBuilds:
   "@parcel/watcher": false
 
+patchedDependencies:
+  react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch
+
 permissions:
   expo-sqlite:
     skills: true

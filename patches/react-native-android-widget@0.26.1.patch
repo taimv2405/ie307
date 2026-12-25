@@ -1,0 +1,258 @@
+diff --git a/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
+index a68fef1e23767cb0948748ef02d698f561646be4..50a100c349129db03f6ac175145d675d4b4ce80d 100644
+--- a/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
++++ b/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
+@@ -178,9 +178,9 @@ public class RNWidget {
+         // Both axes must stretch between fixed edges so a child click's bounds
+         // reveal the host size. Clip overflowing hit targets to the rendered root.
+         if (!offsetViewBounds.intersect(0, 0, rootWidget.getWidth(), rootWidget.getHeight())) return;
+-        Rect padding = new Rect(offsetViewBounds.left, offsetViewBounds.top,
++        Rect padding = RNWidgetSizing.compensatePadding(appContext, new Rect(offsetViewBounds.left, offsetViewBounds.top,
+             rootWidget.getWidth() - offsetViewBounds.right,
+-            rootWidget.getHeight() - offsetViewBounds.bottom);
++            rootWidget.getHeight() - offsetViewBounds.bottom));
+ 
+         clickableRemoteView.setViewPadding(
+             R.id.rn_widget_clickable_positioner,
+@@ -209,7 +209,32 @@ public class RNWidget {
+         widgetView.addView(R.id.rn_widget_clickable_container, clickableRemoteView);
+     }
+ 
++    // Xiaomi phones stop restarting an app whose process died often, which also drops the
++    // broadcasts of the widget. Opening an activity still works then.
++    private Intent getActivityIntent(ClickableView clickableView) {
++        if (clickableView == null) return null;
++        String packageName = appContext.getPackageName();
++        if ("OPEN_APP".equals(clickableView.getClickAction())) {
++            return appContext.getPackageManager().getLaunchIntentForPackage(packageName);
++        }
++        if (!"OPEN_URI".equals(clickableView.getClickAction())) return null;
++        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(clickableView.getClickActionData().getString("uri")));
++        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++        Intent ownIntent = new Intent(intent).setPackage(packageName);
++        return ownIntent.resolveActivity(appContext.getPackageManager()) != null ? ownIntent : intent;
++    }
++
+     private void registerClickTask(int id, int clickableIndex, ClickableView clickableView, RemoteViews widgetView, Integer button, Rect padding) {
++        Intent activityIntent = getActivityIntent(clickableView);
++        if (activityIntent != null) {
++            widgetView.setOnClickPendingIntent(button, PendingIntent.getActivity(
++                appContext,
++                0,
++                activityIntent,
++                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
++            ));
++            return;
++        }
+         Intent intent = new Intent(appContext.getPackageName() + ".WIDGET_CLICK");
+         intent.setComponent(new ComponentName(appContext, RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName)));
+         // PendingIntent matching ignores extras, so use stable data to distinguish each clickable
+diff --git a/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java b/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+index 983ff917034b19a1e2e1f8dbb621f333c4b08a15..d0eebd215184156aaf9bdd298b3d3ec7b8862f6b 100644
+--- a/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
++++ b/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+@@ -47,7 +47,9 @@ public class RNWidgetProvider extends AppWidgetProvider {
+ 
+         int widgetId = incomingIntent.getIntExtra("widgetId", -1);
+ 
+-        if (RNWidgetSizing.correct(context, widgetId, incomingIntent)) {
++        if (RNWidgetSizing.scalesPadding()) {
++            RNWidgetSizing.measurePaddingScale(context, widgetId, incomingIntent);
++        } else if (RNWidgetSizing.correct(context, widgetId, incomingIntent)) {
+             RNWidgetSizing.updateStoredSize(context, widgetId);
+             Data resizeData = RNWidgetJsCommunication.buildData(context, getClass().getSimpleName(), widgetId, "WIDGET_RESIZED");
+             RNWidgetJsCommunication.startBackgroundTask(context, resizeData);
+@@ -56,7 +58,7 @@ public class RNWidgetProvider extends AppWidgetProvider {
+             return;
+         }
+         // A second tap can arrive before the corrective render replaces the old overlays.
+-        if (RNWidgetSizing.hasOutdatedSize(context, widgetId, incomingIntent)) return;
++        if (!RNWidgetSizing.scalesPadding() && RNWidgetSizing.hasOutdatedSize(context, widgetId, incomingIntent)) return;
+         String clickAction = incomingIntent.getStringExtra("clickAction");
+         if (clickAction != null) {
+             switch (clickAction) {
+diff --git a/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java b/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
+index fb19f26e3334887aed335865782b6e488cc147e1..5ffb2976ba6f32402ac33a1881a14303a38cd0fb 100644
+--- a/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
++++ b/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
+@@ -16,6 +16,7 @@ import java.util.ArrayList;
+ 
+ public final class RNWidgetSizing {
+     private static final String PADDING = "rnwidget.size.padding";
++    private static final String PADDING_SCALE = "padding-scale";
+     private static final String PROFILE = "rnwidget.size.profile";
+     private static final String RENDERED_SIZE = "rnwidget.size.rendered";
+ 
+@@ -98,6 +99,38 @@ public final class RNWidgetSizing {
+         intent.putExtra(RENDERED_SIZE, getSize(context, id));
+     }
+ 
++    // The Xiaomi launcher reports the right widget size but shrinks view padding, so the
++    // hit areas drift off the image. Measure that factor instead of correcting the size.
++    static boolean scalesPadding() {
++        return "xiaomi".equalsIgnoreCase(Build.MANUFACTURER);
++    }
++
++    static Rect compensatePadding(Context context, Rect padding) {
++        if (!scalesPadding()) return padding;
++        float scale = preferences(context).getFloat(PADDING_SCALE, 1f);
++        return new Rect(Math.round(padding.left / scale), Math.round(padding.top / scale),
++            Math.round(padding.right / scale), Math.round(padding.bottom / scale));
++    }
++
++    static void measurePaddingScale(Context context, int id, Intent intent) {
++        Rect source = intent.getSourceBounds();
++        Rect padding = intent.getParcelableExtra(PADDING);
++        Point size = intent.getParcelableExtra(RENDERED_SIZE);
++        if (source == null || padding == null || size == null || !size.equals(getSize(context, id))) return;
++        int horizontal = padding.left + padding.right;
++        int vertical = padding.top + padding.bottom;
++        int applied = Math.max(horizontal, vertical);
++        if (applied <= 0) return;
++        float density = context.getResources().getDisplayMetrics().density;
++        float remaining = vertical >= horizontal
++            ? size.y * density - source.height()
++            : size.x * density - source.width();
++        float scale = remaining / applied;
++        if (scale >= 0.5f && scale <= 1.5f) {
++            preferences(context).edit().putFloat(PADDING_SCALE, scale).apply();
++        }
++    }
++
+     static boolean hasOutdatedSize(Context context, int id, Intent intent) {
+         Point renderedSize = intent.getParcelableExtra(RENDERED_SIZE);
+         return renderedSize != null && (!profile(context, id).equals(intent.getStringExtra(PROFILE))
+diff --git a/android/src/main/java/com/reactnativeandroidwidget/builder/widget/TextWidget.java b/android/src/main/java/com/reactnativeandroidwidget/builder/widget/TextWidget.java
+index 0d0d8e51f743ade7b2bf8b0e43b0f5af0c8c3bac..97fb1d2dfa739c3a2d208dcdecf3202481edbada 100644
+--- a/android/src/main/java/com/reactnativeandroidwidget/builder/widget/TextWidget.java
++++ b/android/src/main/java/com/reactnativeandroidwidget/builder/widget/TextWidget.java
+@@ -6,7 +6,11 @@ import static android.util.TypedValue.COMPLEX_UNIT_SP;
+ import android.graphics.Color;
+ import android.graphics.Typeface;
+ import android.os.Build;
++import android.text.SpannableString;
++import android.text.Spanned;
+ import android.text.TextUtils;
++import android.text.style.BackgroundColorSpan;
++import android.text.style.TypefaceSpan;
+ import android.util.TypedValue;
+ import android.view.Gravity;
+ import android.widget.TextView;
+@@ -14,6 +18,7 @@ import android.widget.TextView;
+ import androidx.core.widget.TextViewCompat;
+ 
+ import com.facebook.react.bridge.ReactApplicationContext;
++import com.facebook.react.bridge.ReadableArray;
+ import com.facebook.react.bridge.ReadableMap;
+ import com.reactnativeandroidwidget.builder.widget.utils.ResourceUtils;
+ 
+@@ -29,7 +34,7 @@ public class TextWidget extends BaseWidget<TextView> {
+ 
+     @Override
+     public void applyProps() {
+-        view.setText(getString("text", ""));
++        view.setText(getText());
+         view.setTextSize(getFontSizeUnit(), getFontSize());
+         view.setTextColor(Color.parseColor(getString("color", "#000000")));
+ 
+@@ -50,6 +55,9 @@ public class TextWidget extends BaseWidget<TextView> {
+                 view.setGravity(Gravity.CENTER);
+             }
+         }
++        if (props.hasKey("highlight")) {
++            view.setGravity(view.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK | Gravity.CENTER_VERTICAL);
++        }
+ 
+         setFont();
+         setShadow();
+@@ -75,6 +83,26 @@ public class TextWidget extends BaseWidget<TextView> {
+         }
+     }
+ 
++    private CharSequence getText() {
++        String text = getString("text", "");
++        ReadableMap highlight = props.hasKey("highlight") ? props.getMap("highlight") : null;
++        if (highlight == null) return text;
++        SpannableString result = new SpannableString(text);
++        ReadableArray spans = highlight.getArray("spans");
++        int color = Color.parseColor(highlight.getString("color"));
++        Typeface typeface = ResourceUtils.getTypeface(appContext, highlight.getString("fontFamily"));
++        for (int i = 0; i < spans.size(); i++) {
++            int start = Math.max(0, spans.getMap(i).getInt("start"));
++            int end = Math.min(text.length(), spans.getMap(i).getInt("end"));
++            if (start >= end) continue;
++            result.setSpan(new BackgroundColorSpan(color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++                result.setSpan(new TypefaceSpan(typeface), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++            }
++        }
++        return result;
++    }
++
+     private void setFont() {
+         Typeface typeface = ResourceUtils.getTypeface(appContext, props.getString("fontFamily"));
+         boolean isItalic = "italic".equals(props.getString("fontStyle"));
+diff --git a/lib/typescript/widgets/TextWidget.d.ts b/lib/typescript/widgets/TextWidget.d.ts
+index c72103eaba941ff310a15849ba782b3b773363ca..693046da00efaed3b3b9044b188d85d98d0f79dc 100644
+--- a/lib/typescript/widgets/TextWidget.d.ts
++++ b/lib/typescript/widgets/TextWidget.d.ts
+@@ -22,6 +22,11 @@ interface TextWidgetInternalProps extends CommonInternalProps {
+     };
+     truncate?: 'START' | 'MIDDLE' | 'END';
+     maxLines?: number;
++    highlight?: {
++        spans: { start: number; end: number }[];
++        color: HexColor;
++        fontFamily: string;
++    };
+ }
+ export interface TextWidgetStyle extends CommonStyleProps {
+     color?: ColorProp;
+@@ -60,6 +65,11 @@ export interface TextWidgetProps extends ClickActionProps {
+      * Maximum number of lines to if text overflows in next line
+      */
+     maxLines?: number;
++    highlight?: {
++        spans: { start: number; end: number }[];
++        color: HexColor;
++        fontFamily: string;
++    };
+     /**
+      * Specifies whether fonts should scale to respect Text Size accessibility settings.
+      * @default true
+diff --git a/src/widgets/TextWidget.tsx b/src/widgets/TextWidget.tsx
+index 3cbffca131cd78636ee34f4c9c260d9d94a71589..4ca7a4fcb96779e348ab26f06156f455d07a3aba 100644
+--- a/src/widgets/TextWidget.tsx
++++ b/src/widgets/TextWidget.tsx
+@@ -42,6 +42,11 @@ interface TextWidgetInternalProps extends CommonInternalProps {
+   };
+   truncate?: 'START' | 'MIDDLE' | 'END';
+   maxLines?: number;
++  highlight?: {
++    spans: { start: number; end: number }[];
++    color: HexColor;
++    fontFamily: string;
++  };
+ }
+ 
+ export interface TextWidgetStyle extends CommonStyleProps {
+@@ -94,6 +99,11 @@ export interface TextWidgetProps extends ClickActionProps {
+    * Maximum number of lines to if text overflows in next line
+    */
+   maxLines?: number;
++  highlight?: {
++    spans: { start: number; end: number }[];
++    color: HexColor;
++    fontFamily: string;
++  };
+ 
+   /**
+    * Specifies whether fonts should scale to respect Text Size accessibility settings.
+@@ -124,6 +134,7 @@ TextWidget.convertProps = (props: TextWidgetProps): TextWidgetInternalProps => {
+       : {}),
+     ...(props.style?.color ? { color: convertColor(props.style.color) } : {}),
+     ...buildTextShadow(props.style ?? {}),
++    ...(props.highlight ? { highlight: props.highlight } : {}),
+     ...(props.truncate ? { truncate: props.truncate } : {}),
+     ...(props.maxLines ? { maxLines: props.maxLines } : {}),
+   };
