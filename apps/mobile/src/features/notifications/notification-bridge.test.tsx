@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { AppState } from "react-native";
 
 import i18n from "@/lib/i18n";
+import { TEST_RECORD, toTestMary } from "@/lib/mary/test-mary";
 import { useNotificationSettings } from "@/lib/notifications/notification-store";
 import { useOpenRoomId } from "@/lib/notifications/open-room";
 import { showSystemNotification } from "@/lib/notifications/system-notifications";
@@ -165,4 +166,47 @@ it("tells about a challenge, but not about the moves that follow", async () => {
     game: { ...game, status: "invited" },
   });
   expect(screen.getByText("Challenges you to an object hunt")).toBeTruthy();
+});
+
+it("tells about a turn in the slow pace once, and opens the game", async () => {
+  const game = toTestMary({
+    id: "slow-game",
+    pace: "slow",
+    round: 2,
+    me: { hand: ["airport"], calls: [TEST_RECORD] },
+  });
+  await receive({ type: "mary", roomId: "room", game });
+  expect(
+    screen.getByText("You were right! Now it is your turn to call"),
+  ).toBeTruthy();
+  await fireEvent.press(getBanner()!);
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: "/mary/[roomId]",
+    params: { roomId: "room" },
+  });
+  await receive({
+    type: "mary",
+    roomId: "room",
+    game: { ...game, revision: 2 },
+  });
+  expect(getBanner()).toBeNull();
+});
+
+it("leaves a call to the call screen, unless the app is away", async () => {
+  const call = {
+    candidateIds: ["airport" as const],
+    isRecording: false,
+    listensLeft: 3,
+  };
+  const ringing = (id: string) =>
+    toTestMary({ id, phase: "answering", me: { call } });
+  await receive({ type: "mary", roomId: "room", game: ringing("one") });
+  expect(getBanner()).toBeNull();
+  expect(showSystemNotification).not.toHaveBeenCalled();
+
+  AppState.currentState = "background";
+  await receive({ type: "mary", roomId: "room", game: ringing("two") });
+  expect(showSystemNotification).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "メリー", mary: "call", roomId: "room" }),
+  );
 });
