@@ -4,16 +4,19 @@ import {
   Get,
   NotFoundException,
   Param,
-  ParseIntPipe,
+  StandardSchemaValidationPipe,
   UseGuards,
+  UsePipes,
 } from "@nestjs/common";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { AuthGuard } from "../common/guards/auth.guard.js";
 import type { AccessTokenPayload } from "../common/types/auth.types.js";
+import { idSchema } from "../common/utils/id-schema.js";
 import { ReadingsService } from "./readings.service.js";
 
 @Controller("readings")
 @UseGuards(AuthGuard)
+@UsePipes(new StandardSchemaValidationPipe())
 export class ReadingsController {
   constructor(private readonly readingsService: ReadingsService) {}
 
@@ -31,7 +34,7 @@ export class ReadingsController {
   @Get(":id")
   async findOne(
     @CurrentUser() user: AccessTokenPayload,
-    @Param("id", ParseIntPipe) id: number,
+    @Param("id", { schema: idSchema }) id: number,
   ): Promise<Reading> {
     const reading = await this.readingsService.findOne(user.sub, id);
     if (!reading) {

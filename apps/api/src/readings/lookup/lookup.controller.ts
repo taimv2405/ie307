@@ -9,7 +9,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseIntPipe,
   Post,
   StandardSchemaValidationPipe,
   UseGuards,
@@ -18,6 +17,7 @@ import {
 import { CurrentUser } from "../../common/decorators/current-user.decorator.js";
 import { AuthGuard } from "../../common/guards/auth.guard.js";
 import type { AccessTokenPayload } from "../../common/types/auth.types.js";
+import { idSchema } from "../../common/utils/id-schema.js";
 import { WordLookupService } from "./word-lookup.service.js";
 
 @Controller("sentences")
@@ -30,7 +30,7 @@ export class LookupController {
   @HttpCode(HttpStatus.OK)
   lookUp(
     @CurrentUser() user: AccessTokenPayload,
-    @Param("id", ParseIntPipe) id: number,
+    @Param("id", { schema: idSchema }) id: number,
     @Body({ schema: wordLookupRequestSchema }) { wordIndex }: WordLookupRequest,
   ): Promise<WordLookup> {
     return this.wordLookupService.lookUp(user.sub, id, wordIndex);
