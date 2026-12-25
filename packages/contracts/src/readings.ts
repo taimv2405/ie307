@@ -26,3 +26,15 @@ export const readingSchema = z.object({
 });
 
 export type Reading = z.infer<typeof readingSchema>;
+
+export const createReadingSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : null)),
+  text: z.string().trim().min(1),
+});
+
+export type CreateReadingInput = z.input<typeof createReadingSchema>;
+export type CreateReading = z.output<typeof createReadingSchema>;
