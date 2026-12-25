@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { and, desc, eq, isNull, lt, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { MailService } from "../../../common/services/mail.service.js";
 import type { AuthUser, UserRole } from "../../../common/types/auth.types.js";
@@ -106,6 +106,7 @@ export class AuthService {
         name: user.name,
         role: user.role,
         provider: user.provider,
+        familyId,
       },
       this.getAccessSecret(),
     );
@@ -582,6 +583,7 @@ export class AuthService {
   async changePassword(
     userId: number,
     input: ChangePasswordDto,
+    currentFamilyId?: string,
   ): Promise<{ updated: boolean }> {
     const newPassword = input.newPassword ?? "";
     if (newPassword.length < 6) {
@@ -613,8 +615,22 @@ export class AuthService {
       .update(users)
       .set({ passwordHash })
       .where(eq(users.id, userId));
+    await this.revokeSessions(userId, currentFamilyId);
 
     return { updated: true };
+  }
+
+  private async revokeSessions(userId: number, keptFamilyId?: string) {
+    await this.db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(refreshTokens.userId, userId),
+          isNull(refreshTokens.revokedAt),
+          keptFamilyId ? ne(refreshTokens.familyId, keptFamilyId) : undefined,
+        ),
+      );
   }
 
   async listUsers(): Promise<Array<AuthUser & { role: UserRole }>> {
@@ -791,13 +807,7 @@ export class AuthService {
       .set({ usedAt: new Date() })
       .where(eq(passwordResetTokens.id, token.id));
 
-    // Revoke all active refresh tokens after a password reset
-    await this.db
-      .update(refreshTokens)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(eq(refreshTokens.userId, user.id), isNull(refreshTokens.revokedAt)),
-      );
+    await this.revokeSessions(user.id);
 
     return { reset: true };
   }

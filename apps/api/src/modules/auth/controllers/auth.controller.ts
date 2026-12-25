@@ -118,7 +118,7 @@ export class AuthController {
     if (!user) {
       throw new UnauthorizedException("Not authenticated");
     }
-    return this.authService.changePassword(user.sub, body);
+    return this.authService.changePassword(user.sub, body, user.familyId);
   }
 
   @Get("admin/users")

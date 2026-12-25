@@ -19,6 +19,7 @@ export interface AccessTokenPayload {
   name: string;
   role: UserRole;
   provider: AuthProvider;
+  familyId?: string;
   iat: number;
   exp: number;
 }

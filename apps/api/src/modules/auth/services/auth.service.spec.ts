@@ -6,6 +6,7 @@ import type { MailService } from "../../../common/services/mail.service.js";
 import { createDrizzleConfig } from "../../../config/database.config.js";
 import type { Database } from "../../../db/relations.js";
 import { passwordResetTokens, users } from "../../../db/schema.js";
+import { verifyAccessToken } from "../utils/auth.crypto.js";
 import { AuthService } from "./auth.service.js";
 
 let db: Database;
@@ -129,4 +130,25 @@ it("creates one account when the form is sent twice together", async () => {
   expect(
     await db.select().from(users).where(eq(users.email, form.email)),
   ).toHaveLength(1);
+});
+
+it("ends only the other sessions when the password changes", async () => {
+  const { user, accessToken, refreshToken } = await register();
+  const other = await service.login({
+    email: user.email,
+    password: "secret123",
+  });
+  const claims = verifyAccessToken(accessToken, "ie307-dev-jwt-secret");
+  await service.changePassword(
+    user.id,
+    { currentPassword: "secret123", newPassword: "secret456" },
+    claims?.familyId,
+  );
+
+  await expect(
+    service.refresh({ refreshToken: other.refreshToken }),
+  ).rejects.toThrow(UnauthorizedException);
+  await expect(service.refresh({ refreshToken })).resolves.toMatchObject({
+    user: { id: user.id },
+  });
 });
