@@ -18,63 +18,69 @@ const responseSchema = z.object({
   reasons: z.array(z.string()),
   transcribe: z.string(),
   audio_quality: z.object({ issues: z.array(z.string()) }).optional(),
-  scores: z.object({
-    total: z.number(),
-    accuracy: z.number(),
-    fluency: z.number(),
-    prosodic: z.number(),
-  }),
+  scores: z
+    .object({
+      total: z.number(),
+      accuracy: z.number(),
+      fluency: z.number(),
+      prosodic: z.number(),
+    })
+    .nullable(),
   differences: z.object({
-    words: z.array(
-      z.object({
-        position: z.number(),
-        word: z.string(),
-        mispronounced: z.boolean(),
-        missing: z.boolean().optional(),
-        missing_confidence: z.number().min(0).max(1).nullish(),
-        start: z.number().nullish(),
-        end: z.number().nullish(),
-        phones: z.array(
-          z.object({
-            expected: z.string().trim(),
-            heard: z.string().trim(),
-            confidence: z.number().nullish(),
-          }),
-        ),
-      }),
-    ),
+    words: z
+      .array(
+        z.object({
+          position: z.number(),
+          word: z.string(),
+          mispronounced: z.boolean(),
+          missing: z.boolean().optional(),
+          missing_confidence: z.number().min(0).max(1).nullish(),
+          start: z.number().nullish(),
+          end: z.number().nullish(),
+          phones: z.array(
+            z.object({
+              expected: z.string().trim(),
+              heard: z.string().trim(),
+              confidence: z.number().nullish(),
+            }),
+          ),
+        }),
+      )
+      .default([]),
   }),
 });
 
 export function normalizeAssessment(input: unknown, referenceText?: string) {
   const data = responseSchema.parse(input);
+  const reliable = data.reliable && data.scores !== null;
   const decision =
     referenceText === undefined
       ? undefined
       : decideAssessment(referenceText, {
-          reliable: data.reliable,
+          reliable,
           reasons: data.reasons,
           transcript: data.transcribe,
           audioIssues: data.audio_quality?.issues,
           words: data.differences.words,
         });
-  const allowScores = decision?.allowScores ?? data.reliable;
+  const allowScores = decision?.allowScores ?? reliable;
   return speakingAssessmentSchema.parse({
     provider: "openpronounce",
-    reliable: data.reliable,
+    reliable,
     reasons: data.reasons,
     transcript: data.transcribe,
     assessmentMode: decision?.mode,
     content: decision?.content,
     missingWords: decision?.missingWords,
-    scores: allowScores
-      ? {
-          overall: data.scores.total,
-          accuracy: data.scores.accuracy,
-          fluency: data.scores.fluency,
-          prosody: data.scores.prosodic,
-        }
-      : null,
+    scores:
+      allowScores && data.scores
+        ? {
+            overall: data.scores.total,
+            accuracy: data.scores.accuracy,
+            fluency: data.scores.fluency,
+            prosody: data.scores.prosodic,
+          }
+        : null,
     words: allowScores
       ? data.differences.words.map((word) => ({
           position: word.position,

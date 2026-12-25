@@ -74,6 +74,32 @@ describe("normalizeAssessment", () => {
     expect(result.scores).toBeNull();
   });
 
+  it.each([
+    ["flagged", false, ["recording too short"]],
+    ["not flagged", true, []],
+  ])(
+    "asks for a new recording when one shorter than the sentence is %s",
+    (_, reliable, reasons) => {
+      const result = normalizeAssessment(
+        {
+          reliable,
+          reasons,
+          transcribe: "",
+          audio_quality: { issues: [] },
+          scores: null,
+          differences: { errors: [] },
+        },
+        "Could you say that again?",
+      );
+      expect(result).toMatchObject({
+        reliable: false,
+        assessmentMode: "retry",
+        scores: null,
+        words: [],
+      });
+    },
+  );
+
   it("maps scores and phonemes without inventing confidence scores", () => {
     const result = normalizeAssessment(sample);
     expect(result.scores?.overall).toBe(78);
