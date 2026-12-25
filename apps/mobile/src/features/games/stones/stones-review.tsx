@@ -33,7 +33,7 @@ export function StonesReview({
         words={columns}
         getNote={({ playerId }) =>
           playerId === null
-            ? t("games.stones.lock.openedNobody")
+            ? t("games.stones.review.nobody")
             : playerId === myUserId
               ? t("games.stones.lock.openedYou")
               : t("games.stones.lock.openedThem", { name: partnerName })
@@ -74,17 +74,15 @@ function WordGroup({ title, words, getNote }: WordGroupProps) {
           className="flex-row items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-muted"
         >
           <View className="min-w-0 flex-1">
-            <View className="flex-row flex-wrap items-baseline gap-x-2">
-              <Text className="text-xl font-extrabold leading-8">
-                {item.word}
-              </Text>
+            <Text className="text-xl font-extrabold leading-8">
+              {item.word}
               <Text className="text-[15px] font-bold text-primary">
-                {item.readings.join("")}
+                {`  ${item.readings.join("")}`}
               </Text>
-              <Text className="text-xs font-bold uppercase text-muted-foreground">
-                {item.syllables.join(" ")}
+              <Text className="text-xs font-bold text-muted-foreground">
+                {`  ${item.syllables.join(" ").toUpperCase()}`}
               </Text>
-            </View>
+            </Text>
             <Text className="text-[13px] leading-[19px] text-muted-foreground">
               {item[language]}
             </Text>

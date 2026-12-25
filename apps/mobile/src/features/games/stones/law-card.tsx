@@ -28,12 +28,12 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
   const { byId, points, readings, falseFriend, laws, falseLaw } = opened;
   const toLawText = (law: Pick<StonesLaw, "part" | "viet">) =>
     writeViet(law) || t("games.stones.law.noConsonant");
-  const toSoundText = (sound: string) => sound || t("games.stones.law.vowel");
+  const toRowText = (sound: string) => sound || t("games.stones.law.vowelRow");
 
   return (
     <View
       testID={`stones-law-${word}`}
-      className="gap-3 rounded-[28px] border-2 p-4"
+      className="gap-2 rounded-[28px] border-2 p-3.5"
       style={{ backgroundColor: colors.panel, borderColor: colors.panelEdge }}
     >
       <Text
@@ -51,21 +51,21 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
         role="button"
         aria-label={t("games.listen", { word })}
         onPress={() => void pronounce(word)}
-        className="flex-row items-center justify-center gap-4 rounded-3xl px-4 py-2 active:opacity-80"
+        className="flex-row items-center justify-center gap-4 rounded-3xl px-4 py-1 active:opacity-80"
         style={{ backgroundColor: colors.glow }}
       >
         {Array.from(word).map((kanji, index) => (
           <View key={index} className="items-center">
             <Text
               maxFontSizeMultiplier={1.3}
-              className="text-[16px] font-black leading-[22px]"
+              className="text-[15px] font-black leading-[20px]"
               style={{ color: colors.onGlow }}
             >
               {readings[index]}
             </Text>
             <Text
               allowFontScaling={false}
-              className="text-[42px] font-black leading-[56px]"
+              className="text-[36px] font-black leading-[46px]"
               style={{ color: colors.onGlow }}
             >
               {kanji}
@@ -91,7 +91,7 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
       {falseFriend && (
         <View
           testID="stones-false-friend"
-          className="flex-row gap-2.5 rounded-2xl px-3.5 py-2.5"
+          className="flex-row gap-2.5 rounded-2xl px-3 py-1.5"
           style={{ backgroundColor: colors.glowSoft }}
         >
           <Icon
@@ -108,7 +108,7 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
               {t("games.stones.law.falseFriend")}
             </Text>
             <Text
-              className="text-[13.5px] font-semibold leading-[20px]"
+              className="text-[13px] font-semibold leading-[18px]"
               style={{ color: colors.ink }}
             >
               {falseFriend}
@@ -120,7 +120,7 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
       <Text className="text-[14px] font-black" style={{ color: colors.ink }}>
         {t("games.stones.law.why")}
       </Text>
-      <View className="gap-2">
+      <View className="gap-1.5">
         {laws.map((law) => {
           const { kanji, syllable, reading } = stones[law.stone];
           return (
@@ -139,10 +139,10 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
                     className="text-[15px] font-black"
                     style={{ color: colors.reading }}
                   >
-                    {toSoundText(law.sound)}
+                    {toRowText(law.sound)}
                   </Text>
                 </View>
-                <View className="mt-1 flex-row items-center gap-2">
+                <View className="flex-row items-center gap-2">
                   <View
                     className="h-1.5 flex-1 overflow-hidden rounded-full"
                     style={{ backgroundColor: colors.slot }}
@@ -171,7 +171,7 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
         })}
         <View
           testID="stones-false-stone"
-          className="flex-row items-center gap-3 rounded-2xl p-2"
+          className="flex-row items-center gap-3 rounded-2xl p-1.5"
           style={{ backgroundColor: colors.badSoft }}
         >
           <StoneChip {...stones[falseLaw.stone]} isFalse />
@@ -188,8 +188,8 @@ export function LawCard({ column, myUserId, partnerName }: LawCardProps) {
             >
               {t("games.stones.law.broken", {
                 viet: toLawText(falseLaw),
-                sound: toSoundText(falseLaw.sound),
-                expected: toSoundText(falseLaw.expected),
+                sound: falseLaw.sound || t("games.stones.law.vowel"),
+                expected: toRowText(falseLaw.expected),
               })}
             </Text>
           </View>
@@ -215,7 +215,7 @@ function StoneChip({
   const colors = useStonesColors();
   return (
     <View
-      className="w-[104px] flex-row items-center gap-2 rounded-xl border-2 px-2 py-1"
+      className="w-[104px] flex-row items-center gap-2 rounded-xl border-2 px-2"
       style={{
         backgroundColor: colors.slab,
         borderColor: isFalse ? colors.bad : colors.slabEdge,

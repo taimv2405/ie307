@@ -195,6 +195,9 @@ function turned(changes: Partial<StonesState> = {}): StonesState {
   });
 }
 
+const waitForFlip = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
+
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 
 beforeEach(async () => {
@@ -329,6 +332,7 @@ it("reads a stone aloud once, and not the one from before", async () => {
   await rerender(
     toBoard({ ...next, columns, phase: "reveal", revealed: [0], turn: 5 }),
   );
+  await waitForFlip();
   await rerender(toBoard({ ...next, columns, turn: 5 }));
   expect(mockPronounce.mock.calls).toEqual([["しん"], ["損失"]]);
 });
@@ -338,6 +342,7 @@ it("explains an open column, with the false stone and the false friend", async (
   columns[0] = open(columns[0], YUKI);
   const state = toState({ columns, phase: "reveal", revealed: [0] });
   const { rerender } = await render(toBoard(state));
+  await waitForFlip();
   const card = within(screen.getByTestId("stones-law-損失"));
   expect(card.getByText("Yuki mở được cột, +4")).toBeTruthy();
   expect(card.getByText("tổn thất")).toBeTruthy();
@@ -425,7 +430,7 @@ it("lists every word after the game", async () => {
       partnerName="Yuki"
     />,
   );
-  expect(screen.getByText("Tự mở")).toBeTruthy();
+  expect(screen.getByText("Không ai mở")).toBeTruthy();
   expect(screen.getByText("Yuki mở")).toBeTruthy();
   expect(screen.getByLabelText("Đọc đúng")).toBeTruthy();
   expect(screen.getByLabelText("Chưa đọc được")).toBeTruthy();

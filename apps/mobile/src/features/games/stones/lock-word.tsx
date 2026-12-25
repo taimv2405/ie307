@@ -23,7 +23,8 @@ type LockWordProps = {
   myUserId: number;
   partnerName: string;
   canRead: boolean;
-  isPicked: boolean;
+  isGlowing: boolean;
+  isCompact: boolean;
   onPress: () => void;
 };
 
@@ -34,7 +35,8 @@ export function LockWord({
   myUserId,
   partnerName,
   canRead,
-  isPicked,
+  isGlowing,
+  isCompact,
   onPress,
 }: LockWordProps) {
   const { t } = useTranslation();
@@ -42,7 +44,6 @@ export function LockWord({
   const colors = useStonesColors();
   const isBlockedForMe = blockedIds.includes(myUserId);
   const isLit = opened !== null;
-  const isActive = canRead || isPicked;
   const textColor = isLit ? colors.onGlow : colors.lockText;
   const softColor = isLit ? colors.onGlow : colors.lockSoft;
 
@@ -90,13 +91,18 @@ export function LockWord({
           className="items-center rounded-2xl border-2 border-b-[5px] px-1 pb-1.5 pt-1"
           style={{
             backgroundColor: isLit ? colors.glow : colors.lock,
-            borderColor: isLit || isActive ? colors.glow : colors.lockEdge,
+            borderColor: isLit || isGlowing ? colors.glow : colors.lockEdge,
           }}
         >
           <Text
             allowFontScaling={false}
-            className="text-[27px] font-black leading-[38px]"
-            style={{ color: textColor, letterSpacing: 2 }}
+            className="font-black"
+            style={{
+              color: textColor,
+              letterSpacing: 2,
+              fontSize: isCompact ? 20 : 27,
+              lineHeight: isCompact ? 27 : 38,
+            }}
           >
             {word}
           </Text>
@@ -120,40 +126,48 @@ export function LockWord({
               {opened.readings.join("")}
             </Text>
           )}
-          <View className="mt-0.5 min-h-[20px] flex-row items-center gap-1">
-            {status ? (
-              <>
-                <Icon
-                  as={isLit ? LockOpen : Hourglass}
-                  size={11}
-                  color={softColor}
-                />
-                <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.1}
-                  className="shrink text-[11px] font-bold leading-[15px]"
-                  style={{ color: softColor }}
+          {!isCompact && (
+            <View
+              className="flex-row items-center justify-center gap-1"
+              style={{ minHeight: isLit ? 20 : 38 }}
+            >
+              {status ? (
+                <>
+                  <Icon
+                    as={isLit ? LockOpen : Hourglass}
+                    size={11}
+                    color={softColor}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.1}
+                    className="shrink text-[11px] font-bold leading-[15px]"
+                    style={{ color: softColor }}
+                  >
+                    {status}
+                  </Text>
+                </>
+              ) : (
+                <View
+                  className="px-3 py-0.5"
+                  style={{
+                    borderRadius: 14,
+                    backgroundColor: isGlowing ? colors.glow : colors.lockEdge,
+                  }}
                 >
-                  {status}
-                </Text>
-              </>
-            ) : (
-              <View
-                className="rounded-full px-2"
-                style={{
-                  backgroundColor: isActive ? colors.glow : "transparent",
-                }}
-              >
-                <Text
-                  maxFontSizeMultiplier={1.1}
-                  className="text-[12.5px] font-black leading-[19px]"
-                  style={{ color: isActive ? colors.onGlow : colors.lockSoft }}
-                >
-                  +{reward}
-                </Text>
-              </View>
-            )}
-          </View>
+                  <Text
+                    maxFontSizeMultiplier={1.1}
+                    className="text-[15px] font-black leading-[21px]"
+                    style={{
+                      color: isGlowing ? colors.onGlow : colors.lockSoft,
+                    }}
+                  >
+                    +{reward}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
         </View>
       </Animated.View>
     </Pressable>

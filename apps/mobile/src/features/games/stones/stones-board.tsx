@@ -42,6 +42,8 @@ const riseIn = {
   to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
 };
 
+const FLIP_PAUSE_MS = 1_100;
+
 type StonesBoardProps = {
   game: GameState;
   state: StonesState;
@@ -133,24 +135,36 @@ export function StonesBoard({
     if (spoken && !spoken.includes(heardKey)) void speak();
   }, [heardKey]);
 
+  const [flippedTurn, setFlippedTurn] = useState<number | null>(null);
+  const flipPause = ms(FLIP_PAUSE_MS);
+  useEffect(() => {
+    if (!isReveal) return;
+    const timer = setTimeout(() => setFlippedTurn(turn), flipPause);
+    return () => clearTimeout(timer);
+  }, [isReveal, turn, flipPause]);
+
   const shownLaws = isReveal
-    ? revealed
+    ? flippedTurn === turn
+      ? revealed
+      : []
     : explained !== null && columns[explained].opened
       ? [explained]
       : [];
   const isWaiting = readyIds.includes(myUserId);
 
-  const prompt = isMyTurn
-    ? isLastTurn
-      ? t("games.stones.turn.last")
-      : hasTurned
-        ? t("games.stones.turn.guess")
-        : t("games.stones.turn.dig")
-    : isLastTurn
-      ? t("games.stones.turn.theirLast", { name: partnerName })
-      : hasTurned
-        ? t("games.stones.turn.theirGuess", { name: partnerName })
-        : t("games.stones.turn.theirDig", { name: partnerName });
+  const prompt = isReveal
+    ? t("games.stones.turn.reveal")
+    : isMyTurn
+      ? isLastTurn
+        ? t("games.stones.turn.last")
+        : hasTurned
+          ? t("games.stones.turn.guess")
+          : t("games.stones.turn.dig")
+      : isLastTurn
+        ? t("games.stones.turn.theirLast", { name: partnerName })
+        : hasTurned
+          ? t("games.stones.turn.theirGuess", { name: partnerName })
+          : t("games.stones.turn.theirDig", { name: partnerName });
 
   return (
     <View testID="stones-board" className="flex-1">
@@ -234,7 +248,12 @@ export function StonesBoard({
                 myUserId={myUserId}
                 partnerName={partnerName}
                 canRead={mayGuess && !column.blockedIds.includes(myUserId)}
-                isPicked={pickedColumn === column}
+                isGlowing={
+                  pickedColumn
+                    ? pickedColumn === column
+                    : mayGuess && !column.blockedIds.includes(myUserId)
+                }
+                isCompact={isFinal}
                 onPress={() => {
                   if (column.opened) setExplained(index);
                   else setPicked({ turn, column: index });
@@ -351,6 +370,7 @@ export function StonesBoard({
               <Animated.View
                 key={index}
                 style={{
+                  opacity: ms(1) > 0 ? 0 : 1,
                   animationName: riseIn,
                   animationDuration: ms(520),
                   animationTimingFunction: LUCIAN_SPRING,
@@ -365,7 +385,13 @@ export function StonesBoard({
               </Animated.View>
             ))}
           </ScrollView>
-          <View className="px-3.5 pb-3.5">
+          <View
+            className="rounded-t-[26px] border-t-2 px-3.5 pb-3 pt-3"
+            style={{
+              backgroundColor: colors.panel,
+              borderColor: colors.panelEdge,
+            }}
+          >
             {isReveal ? (
               <PadButton
                 testID="stones-continue"

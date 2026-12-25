@@ -1181,7 +1181,7 @@
     "stones": {
       "name": "Phiến đá hai thứ tiếng",
       "rules": "Lật đá để tìm ra quy luật giữa âm Hán Việt và âm Nhật, rồi đọc những từ bạn chưa từng học.",
-      "needsVietnamese": "Trò này dựa trên âm Hán Việt, nên cần đọc được tiếng Việt.",
+      "needsVietnamese": "Trò này cần đọc được tiếng Việt.",
       "you": "bạn",
       "turn": {
         "dig": "Chọn một phiến đá để lật",
@@ -1190,6 +1190,7 @@
         "theirDig": "{{name}} đang chọn đá…",
         "theirGuess": "{{name}} đang suy luận…",
         "theirLast": "Lượt cuối của {{name}}…",
+        "reveal": "Đá lộ hết chữ rồi, cùng xem nhé!",
         "end": "Kết thúc lượt",
         "skip": "Bỏ qua lượt cuối"
       },
@@ -1218,7 +1219,6 @@
       "answer": {
         "title": "Ghép cách đọc",
         "risk": "Đúng +{{points}} · Sai thì {{name}} +2",
-        "finalRisk": "Đúng +2 · Chỉ trả lời một lần",
         "slot": "Ô {{index}}: {{kana}}",
         "emptySlot": "Ô {{index}} còn trống",
         "tile": "Chữ {{kana}}",
@@ -1244,8 +1244,9 @@
         "holds": "đúng {{hits}}/{{total}} chữ",
         "falseStone": "Phiến đá giả",
         "broken": "{{viet}} ở đây đọc là {{sound}}, không phải {{expected}}",
-        "noConsonant": "không phụ âm đầu",
+        "noConsonant": "không phụ âm",
         "vowel": "nguyên âm",
+        "vowelRow": "y, nguyên âm",
         "falseFriend": "Coi chừng nghĩa",
         "continue": "Tiếp tục",
         "waiting": "Đang chờ {{name}}…",
@@ -1253,7 +1254,6 @@
       },
       "final": {
         "title": "Vòng cuối: 3 từ mới của bạn",
-        "hint": "Mọi quy luật cần dùng đều nằm trên các phiến đá.",
         "word": "Từ {{index}}: {{word}}",
         "right": "Đúng rồi, +2!",
         "wrong": "Chưa đúng",
@@ -1266,6 +1266,7 @@
       },
       "review": {
         "columns": "Ba từ khóa",
+        "nobody": "Không ai mở",
         "mine": "Từ của bạn ở vòng cuối",
         "theirs": "Từ của {{name}} ở vòng cuối",
         "right": "Đọc đúng",

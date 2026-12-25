@@ -65,7 +65,7 @@ const DARK: typeof LIGHT = {
   panel: "#231815",
   panelEdge: "#5E4330",
   lock: "#120C0B",
-  lockEdge: "#C08B4B",
+  lockEdge: "#6B4A2C",
   lockText: "#FFEFD3",
   lockSoft: "#D9B98C",
   glow: "#FFC04D",

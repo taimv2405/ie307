@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
-import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { readHeard } from "@/lib/games/stones-api";
@@ -53,6 +52,8 @@ export function AnswerPad({
     { step: "reading" } | { step: "heard"; readings: string[] } | null
   >(null);
 
+  const [problem, setProblem] = useState<string | null>(null);
+
   const speech = useJapaneseSpeech(
     (candidates) => {
       setVoice({ step: "reading" });
@@ -62,16 +63,16 @@ export function AnswerPad({
             setVoice({ step: "heard", readings });
           } else {
             setVoice(null);
-            showErrorToast(t("games.stones.speech.notHeard"));
+            setProblem(t("games.stones.speech.notHeard"));
           }
         },
         () => {
           setVoice(null);
-          showErrorToast(t("games.errors.action"));
+          setProblem(t("games.errors.action"));
         },
       );
     },
-    (problem) => showErrorToast(t(`games.stones.speech.${problem}`)),
+    (reason) => setProblem(t(`games.stones.speech.${reason}`)),
   );
 
   const cancelSpeech = useEffectEvent(speech.cancel);
@@ -83,11 +84,13 @@ export function AnswerPad({
   const isFull = kana.every((char) => char !== null);
 
   function put(slot: number, tile: number | null) {
+    setProblem(null);
     setPlaced(placed.map((other, index) => (index === slot ? tile : other)));
   }
 
   function listen() {
     stopVoice();
+    setProblem(null);
     setVoice(null);
     speech.start();
   }
@@ -224,6 +227,17 @@ export function AnswerPad({
 
   return (
     <View className="gap-2.5">
+      {problem && (
+        <Text
+          testID="stones-speech-problem"
+          accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={1.4}
+          className="rounded-xl px-3 py-1.5 text-center text-[13px] font-bold leading-[18px]"
+          style={{ color: colors.bad, backgroundColor: colors.badSoft }}
+        >
+          {problem}
+        </Text>
+      )}
       <View className="flex-row justify-center gap-4">
         {slots.map((group, side) => {
           const start = side === 0 ? 0 : slots[0].length;
@@ -268,7 +282,11 @@ export function AnswerPad({
                         >
                           <Text
                             allowFontScaling={false}
-                            className="text-[25px] font-black leading-[36px]"
+                            numberOfLines={1}
+                            className={cn(
+                              "font-black leading-[36px]",
+                              char.length > 1 ? "text-[22px]" : "text-[25px]",
+                            )}
                             style={{ color: colors.ink }}
                           >
                             {char}
@@ -278,7 +296,7 @@ export function AnswerPad({
                         mark !== "" && (
                           <Text
                             allowFontScaling={false}
-                            className="absolute right-0.5 top-0 text-[22px] font-black leading-[30px]"
+                            className="absolute -right-3.5 -top-0.5 text-[38px] font-black leading-[48px]"
                             style={{ color: colors.reading }}
                           >
                             {mark}

@@ -3,7 +3,7 @@
 import type { Stone } from "@ie307/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -53,6 +53,7 @@ export function StoneSlab({
   const { t } = useTranslation();
   const ms = useMotionMs();
   const colors = useStonesColors();
+  const { fontScale } = useWindowDimensions();
   const [wasDown] = useState(reading === null);
   const isUp = reading !== null;
   const [topLeft, topRight, bottomRight, bottomLeft] =
@@ -82,8 +83,12 @@ export function StoneSlab({
       }
       disabled={!isUp && (!canTurn || isPending)}
       onPress={onPress}
-      className="max-h-[66px] min-h-[40px] flex-1 active:opacity-80"
-      style={isPending && { opacity: 0.7 }}
+      className="flex-1 active:opacity-80"
+      style={{
+        minHeight: fontScale > 1 ? 42 : 38,
+        maxHeight: 66,
+        opacity: isPending ? 0.7 : 1,
+      }}
     >
       <Animated.View style={[StyleSheet.absoluteFill, turnTo(isUp ? 180 : 0)]}>
         <View
@@ -125,9 +130,11 @@ export function StoneSlab({
           </Svg>
           <Text
             allowFontScaling={false}
-            className="text-[27px] font-black leading-[38px]"
+            className="font-black"
             style={{
               color: colors.carved,
+              fontSize: 26,
+              lineHeight: 34,
               textShadowColor: colors.carvedLight,
               textShadowOffset: { width: 0, height: 1 },
               textShadowRadius: 0.5,
@@ -167,8 +174,8 @@ export function StoneSlab({
         >
           <Text
             allowFontScaling={false}
-            className="text-[25px] font-black leading-[36px]"
-            style={{ color: colors.ink }}
+            className="font-black"
+            style={{ color: colors.ink, fontSize: 24, lineHeight: 32 }}
           >
             {kanji}
           </Text>

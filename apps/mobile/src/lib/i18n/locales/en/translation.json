@@ -1181,7 +1181,7 @@
     "stones": {
       "name": "Stone tablets",
       "rules": "Turn stones to find the laws between Sino-Vietnamese and Japanese sounds, then read words you never learned.",
-      "needsVietnamese": "This game builds on Sino-Vietnamese sounds, so you need to read Vietnamese.",
+      "needsVietnamese": "You need to read Vietnamese for this game.",
       "you": "you",
       "turn": {
         "dig": "Pick a stone to turn over",
@@ -1190,6 +1190,7 @@
         "theirDig": "{{name}} is picking a stone…",
         "theirGuess": "{{name}} is thinking it over…",
         "theirLast": "{{name}}'s last turn…",
+        "reveal": "The stones are open, take a look!",
         "end": "End my turn",
         "skip": "Skip the last turn"
       },
@@ -1218,7 +1219,6 @@
       "answer": {
         "title": "Build the reading",
         "risk": "Right +{{points}} · Wrong: {{name}} +2",
-        "finalRisk": "Right +2 · One try only",
         "slot": "Slot {{index}}: {{kana}}",
         "emptySlot": "Slot {{index}} is empty",
         "tile": "Kana {{kana}}",
@@ -1244,8 +1244,9 @@
         "holds": "holds for {{hits}} of {{total}} kanji",
         "falseStone": "The false stone",
         "broken": "{{viet}} is read {{sound}} here, not {{expected}}",
-        "noConsonant": "no first consonant",
+        "noConsonant": "no consonant",
         "vowel": "a vowel",
+        "vowelRow": "y, vowel",
         "falseFriend": "Watch the meaning",
         "continue": "Continue",
         "waiting": "Waiting for {{name}}…",
@@ -1253,7 +1254,6 @@
       },
       "final": {
         "title": "Final round: 3 new words for you",
-        "hint": "Every law you need is on the stones.",
         "word": "Word {{index}}: {{word}}",
         "right": "Right, +2!",
         "wrong": "Not quite",
@@ -1266,6 +1266,7 @@
       },
       "review": {
         "columns": "The three lock words",
+        "nobody": "Not opened",
         "mine": "Your final words",
         "theirs": "{{name}}'s final words",
         "right": "Read right",
