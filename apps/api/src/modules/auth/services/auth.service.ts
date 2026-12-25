@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { MailService } from "../../../common/services/mail.service.js";
 import type { AuthUser, UserRole } from "../../../common/types/auth.types.js";
@@ -367,21 +367,28 @@ export class AuthService {
     );
   }
 
+  private async findUser(condition: SQL) {
+    const [found] = await this.db
+      .select()
+      .from(users)
+      .where(condition)
+      .limit(1);
+    return found;
+  }
+
   async loginWithGoogle(input: GoogleLoginDto): Promise<AuthResponseDto> {
     const profile = await this.verifyGoogleCredentials(input);
 
-    const [existing] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.email, profile.email))
-      .limit(1);
+    const existing =
+      (await this.findUser(eq(users.googleId, profile.sub))) ??
+      (await this.findUser(eq(users.email, profile.email)));
 
     if (existing) {
       const [updated] = await this.db
         .update(users)
         .set({
           googleId: profile.sub,
-          avatarUrl: profile.picture ?? existing.avatarUrl,
+          avatarUrl: existing.avatarUrl ?? profile.picture,
           name: existing.name || profile.name,
         })
         .where(eq(users.id, existing.id))
