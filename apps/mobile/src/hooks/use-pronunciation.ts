@@ -1,15 +1,17 @@
 import type { LearningLanguage } from "@ie307/contracts";
 import * as Speech from "expo-speech";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 
 import { showErrorToast } from "@/components/toast";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
 import { useLearningPreferences } from "@/lib/learning/preferences";
 
-const LOCALES: Record<LearningLanguage, string> = {
-  en: "en-US",
-  ja: "ja-JP",
-};
+const LOCALES: Record<LearningLanguage, string> = Platform.select({
+  // expo-speech on Android rejects "en-US" and falls back to the device language.
+  android: { en: "en", ja: "ja" },
+  default: { en: "en-US", ja: "ja-JP" },
+});
 const VOICES_TIMEOUT_MS = 1000;
 
 /** Without its own voice, a device reads Japanese with a Vietnamese one. */

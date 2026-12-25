@@ -126,7 +126,7 @@
     "title": "My cards",
     "none": {
       "title": "No cards yet",
-      "body": "Pick something to do in the Today tab and its phrases become cards to review."
+      "body": "Pick something to do on the Today tab, or save words while you read, to get cards."
     }
   },
   "collect": {
@@ -137,7 +137,7 @@
       "title": "Manage cards"
     },
     "readings": {
-      "subtitle": "Read and listen sentence by sentence",
+      "subtitle": "Read, listen and look up words",
       "title": "Readings"
     },
     "recent": {
@@ -192,6 +192,25 @@
       "retry": "Try again",
       "title": "Couldn't load readings"
     },
+    "lookup": {
+      "close": "Close",
+      "errors": {
+        "busy": "The AI is busy. Wait a moment, then try again.",
+        "limit": "You have reached the lookup limit. Try again later. Words you looked up before still open.",
+        "offline": "No connection. Check your network, then try again.",
+        "timeout": "This took too long, so it was stopped. Try again.",
+        "unknown": "This word could not be looked up. Try again."
+      },
+      "name": "Name",
+      "pending": "Looking it up…",
+      "playSentence": "Listen to the sentence",
+      "playWord": "Listen",
+      "retry": "Try again",
+      "save": "Save",
+      "saved": "Saved",
+      "similar": "You already have this card, meaning: {{meaning}}",
+      "unsave": "Undo"
+    },
     "notFound": {
       "body": "This reading may have been deleted.",
       "title": "Reading not found"
@@ -208,10 +227,11 @@
   "review": {
     "close": "Close review",
     "empty": {
-      "body": "Pick something to do in the Today tab to get more cards.",
+      "body": "Pick something to do on the Today tab, or save words while you read, to get more cards.",
       "title": "No cards to review"
     },
     "from": "From the pack: {{title}}",
+    "fromReading": "From reading: {{title}}",
     "play": "Play pronunciation",
     "progress": "{{done}} of {{total}} cards done",
     "ratings": {

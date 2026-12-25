@@ -94,5 +94,23 @@ export function applyAction(
         ),
         streak: extendStreak(state.streak, action.date),
       };
+    case "saveWord": {
+      const { phraseId, date } = action;
+      if (state.cards.some((card) => card.phraseId === phraseId)) {
+        return state;
+      }
+      return {
+        ...state,
+        cards: [{ phraseId, status: "new", dueOn: date }, ...state.cards],
+      };
+    }
+    case "unsaveWord":
+      return {
+        ...state,
+        cards: state.cards.filter(
+          ({ phraseId, status }) =>
+            phraseId !== action.phraseId || status !== "new",
+        ),
+      };
   }
 }

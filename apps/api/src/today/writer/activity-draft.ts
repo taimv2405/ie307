@@ -1,5 +1,10 @@
 import type { LearningLanguage } from "@ie307/contracts";
 import { z } from "zod";
+import {
+  cleanText,
+  otherThanLatin,
+  vietnameseLetter,
+} from "../../common/utils/ai-text.js";
 import { parseMarkedText } from "../phrases/marked-text.js";
 
 /** Fewer good phrases than this are not worth calling a pack. */
@@ -55,17 +60,10 @@ export type ActivityDraft = z.infer<typeof activityDraftSchema>;
 const pictograph = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const kanji = /\p{Script=Han}/u;
 const latinWord = /\p{Script=Latin}+/gu;
-const vietnameseLetter = /[ăâđêôơư\u1EA0-\u1EF9]/iu;
-const otherThanLatin = /[^\P{L}\p{Script=Latin}]/u;
 
 function isSingleEmoji(text: string) {
   const characters = [...new Intl.Segmenter().segment(text)];
   return characters.length === 1 && pictograph.test(text);
-}
-
-function clean(text: string, maxLength: number) {
-  const trimmed = text.replace(/\s+/g, " ").trim();
-  return trimmed.length <= maxLength ? trimmed : "";
 }
 
 /** Small models sometimes slip Vietnamese into the sentence to learn. */
@@ -88,16 +86,16 @@ function toPhrase(
   draft: ActivityDraft["phrases"][number],
   language: LearningLanguage,
 ) {
-  const example = parseMarkedText(clean(draft.example, 200));
+  const example = parseMarkedText(cleanText(draft.example, 200));
   const phrase = {
-    text: clean(draft.text, 60),
-    pronunciation: clean(draft.pronunciation ?? "", 80) || null,
-    meaning: clean(draft.meaning, 80),
-    usage: clean(draft.usage, 200),
+    text: cleanText(draft.text, 60),
+    pronunciation: cleanText(draft.pronunciation ?? "", 80) || null,
+    meaning: cleanText(draft.meaning, 80),
+    usage: cleanText(draft.usage, 200),
     // The brackets only have a meaning in the example.
-    grammarPattern: clean(draft.grammarPattern.replace(/[[\]]/g, ""), 100),
+    grammarPattern: cleanText(draft.grammarPattern.replace(/[[\]]/g, ""), 100),
     exampleText: example.text,
-    exampleTranslation: clean(draft.exampleTranslation, 200),
+    exampleTranslation: cleanText(draft.exampleTranslation, 200),
     exampleSpans: example.spans,
   };
   const isComplete =
@@ -120,7 +118,7 @@ export function readActivityDraft(
   draft: ActivityDraft,
   language: LearningLanguage,
 ) {
-  const title = clean(draft.title, 40);
+  const title = cleanText(draft.title, 40);
   const byText = new Map(
     draft.phrases
       .flatMap((phrase) => toPhrase(phrase, language))

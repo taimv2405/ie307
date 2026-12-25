@@ -13,7 +13,7 @@ export type GoogleOAuthResult = {
   idToken?: string;
   code?: string;
   codeVerifier?: string;
-  redirectUri: string;
+  redirectUri?: string;
 };
 
 type PendingOAuthState = {
@@ -391,6 +391,21 @@ export async function exchangeGoogleAuthCode(params: {
   };
 }
 
+async function launchNativeGoogleSignIn(): Promise<GoogleOAuthResult | null> {
+  const { GoogleOneTapSignIn, isSuccessResponse } =
+    await import("react-native-nitro-google-signin");
+
+  GoogleOneTapSignIn.configure({
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "",
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim(),
+  });
+  await GoogleOneTapSignIn.checkPlayServices();
+  const response = await GoogleOneTapSignIn.presentExplicitSignIn();
+  return isSuccessResponse(response)
+    ? { idToken: response.data.idToken }
+    : null;
+}
+
 export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
   const clientId = getGoogleClientId();
   if (!clientId) {
@@ -398,6 +413,10 @@ export async function launchGoogleOAuth(): Promise<GoogleOAuthResult | null> {
       "NOT_CONFIGURED",
       "Google Sign-In is not configured. Set EXPO_PUBLIC_GOOGLE_CLIENT_ID in apps/mobile/.env.",
     );
+  }
+
+  if (Platform.OS !== "web") {
+    return launchNativeGoogleSignIn();
   }
 
   const redirectUri = getGoogleRedirectUri();

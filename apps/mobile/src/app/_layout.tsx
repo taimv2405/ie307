@@ -95,6 +95,8 @@ export default function RootLayout() {
               />
               <Stack.Screen name="cards" />
               <Stack.Screen name="pack/[activity]" />
+              <Stack.Screen name="readings/index" />
+              <Stack.Screen name="readings/[id]" />
               <Stack.Screen name="review" options={{ headerShown: false }} />
             </Stack.Protected>
             <Stack.Protected guard={!isAuthenticated}>
