@@ -54,6 +54,7 @@ function toGame(changes: Partial<ShiritoriState> = {}): GameState {
       ...changes,
     },
     hunt: null,
+    stones: null,
   };
 }
 

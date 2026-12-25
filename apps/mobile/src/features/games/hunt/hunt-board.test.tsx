@@ -53,6 +53,7 @@ function toGame(changes: Partial<HuntState> = {}): GameState {
     winnerId: null,
     endReason: null,
     shiritori: null,
+    stones: null,
     hunt: {
       round: 2,
       phase: "searching",

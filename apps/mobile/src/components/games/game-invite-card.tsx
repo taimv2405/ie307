@@ -15,6 +15,7 @@ import { ApiError } from "@/lib/api";
 import { answerGameInvite } from "@/lib/games/games-api";
 import { putGame } from "@/lib/games/room-games";
 import { useSecondsLeft } from "@/lib/games/use-seconds-left";
+import { toAppLanguage } from "@/lib/i18n";
 import { useMotionMs } from "@/lib/motion";
 
 const SLIDE = cubicBezier(0.3, 1.3, 0.5, 1);
@@ -37,7 +38,9 @@ export function GameInviteCard({
   myUserId,
   partnerName,
 }: GameInviteCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const needsVietnamese =
+    game.kind === "stones" && toAppLanguage(i18n.resolvedLanguage) !== "vi";
   const ms = useMotionMs();
   const queryClient = useQueryClient();
   const secondsLeft = useSecondsLeft(endsAt);
@@ -96,6 +99,14 @@ export function GameInviteCard({
             {secondsLeft}
           </Text>
         </View>
+        {needsVietnamese && (
+          <Text
+            testID="game-needs-vietnamese"
+            className="text-[13px] font-semibold leading-[18px] text-primary-container-foreground"
+          >
+            {t("games.stones.needsVietnamese")}
+          </Text>
+        )}
         <View className="flex-row gap-2">
           <Button
             testID="game-decline"

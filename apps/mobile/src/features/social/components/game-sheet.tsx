@@ -2,7 +2,7 @@
 
 import { GAME_KINDS, type GameKind } from "@ie307/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, MessagesSquare, X } from "lucide-react-native";
+import { Camera, MessagesSquare, Pickaxe, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -19,8 +19,13 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { inviteToGame } from "@/lib/games/games-api";
 import { putGame, type RoomGames } from "@/lib/games/room-games";
+import { toAppLanguage } from "@/lib/i18n";
 
-export const GAME_ICONS = { shiritori: MessagesSquare, hunt: Camera } as const;
+export const GAME_ICONS = {
+  shiritori: MessagesSquare,
+  hunt: Camera,
+  stones: Pickaxe,
+} as const;
 
 type GameSheetProps = {
   roomId: string;
@@ -35,7 +40,8 @@ export function GameSheet({
   record,
   onClose,
 }: GameSheetProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const readsVietnamese = toAppLanguage(i18n.resolvedLanguage) === "vi";
   const queryClient = useQueryClient();
   const invite = useMutation({
     mutationFn: (kind: GameKind) => inviteToGame(roomId, kind),
@@ -92,7 +98,9 @@ export function GameSheet({
                 </Pressable>
               </View>
 
-              {GAME_KINDS.map((kind) => (
+              {GAME_KINDS.filter(
+                (kind) => kind !== "stones" || readsVietnamese,
+              ).map((kind) => (
                 <View
                   key={kind}
                   className="gap-3 rounded-3xl border-2 border-outline p-4"
