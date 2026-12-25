@@ -6,6 +6,7 @@ import { Pressable } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { logoutAccount } from "@/lib/auth/auth-api";
+import { forgetPushToken } from "@/lib/notifications/push-token";
 
 import { SignOutDialog } from "./sign-out-dialog";
 
@@ -29,7 +30,7 @@ export function SignOutButton() {
       {asking && (
         <SignOutDialog
           onClose={() => setAsking(false)}
-          onConfirm={() => void logoutAccount()}
+          onConfirm={() => void forgetPushToken().then(() => logoutAccount())}
         />
       )}
     </>

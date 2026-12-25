@@ -19,13 +19,16 @@ import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { toAppLanguage } from "@/lib/i18n";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
+import { previewMessage } from "@/lib/social/preview-message";
+import { loadVoice } from "@/lib/social/social-api";
 import { cn } from "@/lib/utils";
+import { toggleVoice } from "@/lib/voice/voice-player";
 
 import type { Anchor } from "./anchored-popover";
 import { GifPicture, Sticker } from "./message-media";
-import type { TimelineItem } from "../chat/build-timeline";
-import { previewMessage } from "../chat/preview-message";
+import type { TimelineItem, TimelineMessage } from "../chat/build-timeline";
 import { isJumboEmoji } from "../emoji/emoji";
+import { VoiceBubble } from "../voice/voice-bubble";
 
 const REPLY_AT = 52;
 const MAX_PULL = 76;
@@ -118,6 +121,19 @@ export function MessageRow({
     );
   }
 
+  function press() {
+    if (message.kind !== "voice" || message.status === "failed") {
+      openActions();
+      return;
+    }
+    const { localVoiceUri } = message;
+    void toggleVoice(message.key, () =>
+      localVoiceUri
+        ? Promise.resolve(localVoiceUri)
+        : loadVoice(message.roomId, message.id),
+    );
+  }
+
   const time = new Date(message.createdAt).toLocaleTimeString(
     toAppLanguage(i18n.resolvedLanguage),
     { hour: "2-digit", minute: "2-digit" },
@@ -185,10 +201,20 @@ export function MessageRow({
                   ref={bubbleRef}
                   role="button"
                   testID={`message-${message.id}`}
-                  aria-label={`${previewMessage(message, t)}. ${t("social.chat.actions")}`}
+                  aria-label={
+                    message.voice
+                      ? t("social.chat.voice.play", {
+                          seconds: Math.round(message.voice.durationMs / 1000),
+                        })
+                      : `${previewMessage(message, t)}. ${t("social.chat.actions")}`
+                  }
                   delayLongPress={280}
-                  onPress={openActions}
+                  onPress={press}
                   onLongPress={openActions}
+                  accessibilityActions={[
+                    { name: "longpress", label: t("social.chat.actions") },
+                  ]}
+                  onAccessibilityAction={openActions}
                   className={cn(
                     "active:opacity-80",
                     Platform.select({
@@ -254,7 +280,7 @@ export function MessageRow({
 }
 
 type MessageBodyProps = {
-  message: ChatMessage;
+  message: TimelineMessage;
   isMine: boolean;
   isTurnEnd: boolean;
   repliedTo: ChatMessage | null;
@@ -269,17 +295,17 @@ function MessageBody({
   quoteName,
 }: MessageBodyProps) {
   const { t } = useTranslation();
-  const { kind, content, mediaId, correction } = message;
+  const { kind, content, mediaId, voice, correction } = message;
 
   const quote = repliedTo && (
     <Quote
       name={quoteName ?? ""}
       text={previewMessage(repliedTo, t)}
-      onPrimary={isMine && kind === "text"}
+      onPrimary={isMine && (kind === "text" || kind === "voice")}
     />
   );
 
-  if (kind !== "text" && mediaId) {
+  if ((kind === "sticker" || kind === "gif") && mediaId) {
     return (
       <View className={cn("gap-1.5", isMine ? "items-end" : "items-start")}>
         {quote}
@@ -292,7 +318,7 @@ function MessageBody({
     );
   }
 
-  if (!correction && !repliedTo && isJumboEmoji(content)) {
+  if (kind === "text" && !correction && !repliedTo && isJumboEmoji(content)) {
     return (
       <Text className="px-1 text-5xl leading-[60px]" allowFontScaling={false}>
         {content}
@@ -319,14 +345,18 @@ function MessageBody({
           </Text>
         </View>
       )}
-      <Text
-        className={cn(
-          "text-[15px] font-semibold leading-6",
-          isMine ? "text-primary-foreground" : "text-card-foreground",
-        )}
-      >
-        {content}
-      </Text>
+      {voice ? (
+        <VoiceBubble playKey={message.key} voice={voice} isMine={isMine} />
+      ) : (
+        <Text
+          className={cn(
+            "text-[15px] font-semibold leading-6",
+            isMine ? "text-primary-foreground" : "text-card-foreground",
+          )}
+        >
+          {content}
+        </Text>
+      )}
     </View>
   );
 }

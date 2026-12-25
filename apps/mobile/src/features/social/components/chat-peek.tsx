@@ -11,11 +11,11 @@ import { CityLabel } from "@/components/city-label";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { LUCIAN_EASE, LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
+import { previewMessage } from "@/lib/social/preview-message";
 import { fetchChatRoomDetail } from "@/lib/social/social-api";
 import { cn } from "@/lib/utils";
 
 import { PopoverMenu } from "./popover-menu";
-import { previewMessage } from "../chat/preview-message";
 
 const PREVIEW_COUNT = 4;
 

@@ -1,5 +1,5 @@
 import { useScrollToTop } from "expo-router";
-import { Bell, BellRing, ChevronRight, KeyRound } from "lucide-react-native";
+import { ChevronRight, KeyRound } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,30 +12,20 @@ import {
 import { ScreenContainer } from "@/components/screen-container";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import {
-  formatReminderTime,
-  useLearningPreferences,
-} from "@/lib/learning/preferences";
-import { cn } from "@/lib/utils";
 
 import { AccountCard } from "./components/account-card";
 import { AppThemeRow } from "./components/app-theme-row";
 import { ChangePasswordDialog } from "./components/change-password-dialog";
 import { LearningCard } from "./components/learning-card";
-import { ReminderDialog } from "./components/reminder-dialog";
+import { NotificationRow } from "./components/notification-row";
 import { SignOutButton } from "./components/sign-out-button";
+import { SwitchAccountButton } from "./components/switch-account-button";
 
 export function SettingsScreen() {
   const { t } = useTranslation();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const { reminderEnabled, reminderMinutes } = useLearningPreferences();
   const [changingPassword, setChangingPassword] = useState(false);
-  const [editingReminder, setEditingReminder] = useState(false);
   useScrollToTop(scrollRef);
-
-  const reminderLabel = reminderEnabled
-    ? `${t("settings.learning.reminderTitle")}: ${formatReminderTime(reminderMinutes)}`
-    : `${t("settings.learning.reminderTitle")}: ${t("settings.learning.reminderOff")}`;
 
   return (
     <ScreenContainer edges={["top", "left", "right"]}>
@@ -49,44 +39,17 @@ export function SettingsScreen() {
 
         <AccountCard />
 
-        {/* Learning heading + compact bell icon on the same row */}
-        <View className="mt-2 flex-row items-center justify-between">
-          <Text role="heading" className="text-xl font-extrabold">
-            {t("settings.learning.sectionTitle")}
-          </Text>
-          <Pressable
-            role="button"
-            testID="learning-reminder-bell"
-            hitSlop={8}
-            aria-label={reminderLabel}
-            onPress={() => setEditingReminder(true)}
-            className={cn(
-              "relative h-10 w-10 items-center justify-center rounded-full border-2 active:opacity-75",
-              reminderEnabled
-                ? "border-primary bg-primary-container"
-                : "border-outline bg-card",
-            )}
-          >
-            <Icon
-              as={reminderEnabled ? BellRing : Bell}
-              size={18}
-              className={
-                reminderEnabled
-                  ? "text-primary-container-foreground"
-                  : "text-muted-foreground"
-              }
-            />
-            {reminderEnabled && (
-              <View className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
-            )}
-          </Pressable>
-        </View>
+        <Text role="heading" className="mt-2 text-xl font-extrabold">
+          {t("settings.learning.sectionTitle")}
+        </Text>
         <LearningCard />
 
         <Text role="heading" className="mt-2 text-xl font-extrabold">
           {t("settings.preferences")}
         </Text>
         <View className="rounded-3xl border-2 border-outline bg-card px-5">
+          <NotificationRow />
+          <View className="h-px bg-border" />
           <AppThemeRow />
           <View className="h-px bg-border" />
           <Pressable
@@ -123,12 +86,9 @@ export function SettingsScreen() {
           </Pressable>
         </View>
 
+        <SwitchAccountButton />
         <SignOutButton />
       </ScrollView>
-
-      {editingReminder && (
-        <ReminderDialog onClose={() => setEditingReminder(false)} />
-      )}
 
       {changingPassword && (
         <ChangePasswordDialog onClose={() => setChangingPassword(false)} />

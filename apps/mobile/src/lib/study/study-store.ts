@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { keepPerAccount } from "@/lib/auth/per-account";
 import { createPersistedStore } from "@/lib/persisted-store";
 
 const studyProgressSchema = z.object({
@@ -23,3 +24,5 @@ export const useStudyProgressStore = createPersistedStore({
     },
   }),
 });
+
+keepPerAccount(useStudyProgressStore);

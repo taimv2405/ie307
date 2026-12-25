@@ -27,7 +27,8 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { toast } from "sonner-native";
 import { z } from "zod";
 
-import type { AuthSessionInput } from "@/lib/auth";
+import { UserAvatar } from "@/components/user-avatar";
+import type { AuthSessionInput, AuthUser } from "@/lib/auth";
 import { loginAccount } from "@/lib/auth/auth-api";
 
 import {
@@ -51,6 +52,8 @@ type SubmitState = "idle" | "busy" | "ok";
 type SignInCardProps = {
   disabled?: boolean;
   initialEmail?: string;
+  /** Someone who has used this device before; only their password is asked. */
+  account?: AuthUser;
   onForgotPassword?: (email: string) => void;
   onCompleteSession: (session: AuthSessionInput) => void;
 };
@@ -58,13 +61,14 @@ type SignInCardProps = {
 export function SignInCard({
   disabled = false,
   initialEmail = "",
+  account,
   onForgotPassword,
   onCompleteSession,
 }: SignInCardProps) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
 
-  const [email, setEmail] = useState(initialEmail);
+  const [email, setEmail] = useState(account?.email ?? initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
@@ -374,70 +378,95 @@ export function SignInCard({
     <Animated.View style={[styles.card, LUCIAN_CARD_SHADOW, cardShakeStyle]}>
       {/* Login pane (u062-login) */}
       <View style={styles.pane}>
-        {/* Gradient logo mark (u062-logo) */}
-        <View style={[styles.logoWrap, LUCIAN_LOGO_SHADOW]}>
-          <Svg width={44} height={44} viewBox="0 0 44 44">
-            <Defs>
-              <LinearGradient
-                id="u062LogoGrad"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="85%"
-              >
-                <Stop offset="0%" stopColor={LUCIAN_LIGHT.gradStart} />
-                <Stop offset="55%" stopColor={LUCIAN_LIGHT.gradMid} />
-                <Stop offset="100%" stopColor={LUCIAN_LIGHT.gradEnd} />
-              </LinearGradient>
-            </Defs>
-            <Rect width={44} height={44} rx={14} fill="url(#u062LogoGrad)" />
-          </Svg>
-        </View>
-
-        <Text style={styles.title}>{t("auth.loginTitle")}</Text>
-        <Text style={styles.subtitle}>{t("auth.loginSubtitle")}</Text>
-
-        {/* Email field (u062-f) */}
-        <View style={styles.field}>
-          <Text style={styles.label}>{t("auth.fields.email")}</Text>
-          <View
-            style={[
-              styles.inputBox,
-              focusedField === "email" && styles.inputBoxFocused,
-              focusedField === "email" && LUCIAN_FOCUS_HALO,
-              emailBad && styles.inputBoxBad,
-            ]}
-          >
-            <TextInput
-              ref={emailRef}
-              testID="signin-email"
-              value={email}
-              onChangeText={(value) => {
-                setEmail(value);
-                if (emailBad) {
-                  setEmailBad(false);
-                  setErrorText("");
-                }
-              }}
-              onFocus={() => setFocusedField("email")}
-              onBlur={() =>
-                setFocusedField((prev) => (prev === "email" ? null : prev))
-              }
-              placeholder={t("auth.placeholders.email")}
-              placeholderTextColor={LUCIAN_LIGHT.ink3}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              textContentType="username"
-              autoComplete="email"
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-              editable={submitState === "idle"}
-              accessibilityLabel={t("auth.fields.email")}
-              style={[styles.input, WEB_NO_OUTLINE]}
+        {account ? (
+          <View style={styles.accountHead}>
+            <UserAvatar
+              name={account.name}
+              avatarUrl={account.avatarUrl}
+              look={account.look}
+              size={72}
             />
+            <Text role="heading" style={[styles.title, styles.centered]}>
+              {account.name}
+            </Text>
+            <Text style={styles.accountEmail}>{account.email}</Text>
+            <Text style={[styles.subtitle, styles.centered]}>
+              {t("auth.accounts.passwordPrompt")}
+            </Text>
           </View>
-        </View>
+        ) : (
+          <>
+            {/* Gradient logo mark (u062-logo) */}
+            <View style={[styles.logoWrap, LUCIAN_LOGO_SHADOW]}>
+              <Svg width={44} height={44} viewBox="0 0 44 44">
+                <Defs>
+                  <LinearGradient
+                    id="u062LogoGrad"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="85%"
+                  >
+                    <Stop offset="0%" stopColor={LUCIAN_LIGHT.gradStart} />
+                    <Stop offset="55%" stopColor={LUCIAN_LIGHT.gradMid} />
+                    <Stop offset="100%" stopColor={LUCIAN_LIGHT.gradEnd} />
+                  </LinearGradient>
+                </Defs>
+                <Rect
+                  width={44}
+                  height={44}
+                  rx={14}
+                  fill="url(#u062LogoGrad)"
+                />
+              </Svg>
+            </View>
+
+            <Text style={styles.title}>{t("auth.loginTitle")}</Text>
+            <Text style={styles.subtitle}>{t("auth.loginSubtitle")}</Text>
+
+            {/* Email field (u062-f) */}
+            <View style={styles.field}>
+              <Text style={styles.label}>{t("auth.fields.email")}</Text>
+              <View
+                style={[
+                  styles.inputBox,
+                  focusedField === "email" && styles.inputBoxFocused,
+                  focusedField === "email" && LUCIAN_FOCUS_HALO,
+                  emailBad && styles.inputBoxBad,
+                ]}
+              >
+                <TextInput
+                  ref={emailRef}
+                  testID="signin-email"
+                  value={email}
+                  onChangeText={(value) => {
+                    setEmail(value);
+                    if (emailBad) {
+                      setEmailBad(false);
+                      setErrorText("");
+                    }
+                  }}
+                  onFocus={() => setFocusedField("email")}
+                  onBlur={() =>
+                    setFocusedField((prev) => (prev === "email" ? null : prev))
+                  }
+                  placeholder={t("auth.placeholders.email")}
+                  placeholderTextColor={LUCIAN_LIGHT.ink3}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  textContentType="username"
+                  autoComplete="email"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  editable={submitState === "idle"}
+                  accessibilityLabel={t("auth.fields.email")}
+                  style={[styles.input, WEB_NO_OUTLINE]}
+                />
+              </View>
+            </View>
+          </>
+        )}
 
         {/* Password field (u062-f u062-pw) */}
         <View style={styles.field}>
@@ -462,6 +491,7 @@ export function SignInCard({
             <TextInput
               ref={passwordRef}
               testID="signin-password"
+              autoFocus={account !== undefined}
               value={password}
               onChangeText={(value) => {
                 setPassword(value);
@@ -620,6 +650,19 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "500",
     color: LUCIAN_LIGHT.ink3,
+  },
+  centered: { textAlign: "center" },
+  accountHead: {
+    alignItems: "center",
+    // Leaves room for the ornaments of a frame.
+    paddingTop: 14,
+  },
+  accountEmail: {
+    marginBottom: 14,
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: LUCIAN_LIGHT.ink2,
+    textAlign: "center",
   },
   field: {
     marginBottom: 12,

@@ -107,8 +107,20 @@
       "registerSuccess": "Account created for {{name}}!",
       "signOutSuccess": "Signed out & revoked refresh token"
     },
-    "welcomeIn": "Welcome in, {{name}}",
-    "welcomeStatus": "Signed in · {{role}}"
+    "welcome": "Welcome, {{name}}",
+    "welcomeStatus": "Signed in · {{role}}",
+    "accounts": {
+      "title": "Choose an account",
+      "add": "Add an account",
+      "passwordAgain": "Password needed",
+      "googleAgain": "Sign in with Google again",
+      "passwordPrompt": "Enter your password to open this account.",
+      "removeLabel": "Remove {{name}} from this device",
+      "removeTitle": "Remove {{name}} from this device?",
+      "remove": "Remove",
+      "keep": "Cancel",
+      "back": "Back"
+    }
   },
   "cards": {
     "all": "All",
@@ -355,7 +367,8 @@
   },
   "settings": {
     "account": {
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "switch": "Switch account"
     },
     "appLanguage": {
       "title": "Display language"
@@ -385,10 +398,6 @@
         "N1": "JLPT N1 · Advanced"
       },
       "levelTitle": "Target level",
-      "reminderOff": "Off",
-      "reminderOn": "Daily at {{time}}",
-      "reminderTimeLabel": "Reminder time",
-      "reminderTitle": "Study reminder",
       "sectionTitle": "Learning",
       "speeds": {
         "fast": "Fast · Sharper listening",
@@ -515,25 +524,37 @@
           "symbols": "Symbols",
           "flags": "Flags"
         }
+      },
+      "voice": {
+        "preview": "Voice message",
+        "play": "Play the voice message, {{seconds}} seconds",
+        "record": "Record a voice message",
+        "discard": "Delete the recording",
+        "slide": "← slide to cancel",
+        "full": "1 min max",
+        "playFailed": "Could not play it. Tap to try again.",
+        "problems": {
+          "denied": "Allow the microphone to send voice messages.",
+          "blocked": "The microphone is blocked. Allow it in the settings of your device.",
+          "failed": "The recording did not work. Try again.",
+          "tooShort": "That was too short. Hold the button while you speak."
+        }
       }
     },
     "profile": {
       "close": "Close profile",
-      "cover": "Cover: {{name}}",
-      "examsPassed": "Passed",
-      "frame": "Frame: {{name}}",
       "interests": "Interests",
       "joined": "Joined {{date}}",
+      "like": "Like",
+      "likeFailed": "That did not save. Try again.",
+      "liked": "Liked",
+      "likes": "Likes",
       "mine": {
-        "addAvatar": "Add an avatar",
-        "addCover": "Add a cover",
-        "addFrame": "Add a frame",
         "editAvatar": "Change avatar",
         "editBio": "Edit bio",
         "editCover": "Change cover",
         "editName": "Edit name",
         "hint": "Tap anything to change it",
-        "photo": "Photo",
         "title": "Your profile",
         "addInterests": "Add your interests",
         "editInterests": "Edit interests",
@@ -541,7 +562,6 @@
       },
       "points": "Points",
       "rank": "Rank",
-      "style": "Style: {{name}}",
       "title": "Learner profile",
       "viewPartner": "View {{name}}'s profile"
     },
@@ -581,7 +601,7 @@
       "statusFit_one": "{{count}} learner online fits you",
       "statusFit_other": "{{count}} learners online fit you",
       "statusSearching": "Finding someone who fits you…",
-      "statusNobody": "Nobody online fits. Try dropping a filter:",
+      "statusNobody": "Nobody online meets every filter. Match to see who comes closest, or drop one:",
       "statusWaiting": "Waiting for someone who fits. Or drop a filter:",
       "statusEmpty": "Nobody is online right now. Match anyway to wait for the next learner.",
       "statusMatched": "Matched with {{name}}",
@@ -623,6 +643,24 @@
           "name": "Interests",
           "any": "Any interest",
           "hint": "Sharing one of them is enough"
+        }
+      },
+      "statusOffer": "Chat with {{name}} anyway?",
+      "statusOfferSent": "Waiting for {{name}} to say yes…",
+      "offer": {
+        "title": "Nobody meets every filter right now",
+        "hint": "The chat only opens once you confirm.",
+        "sentHint": "The chat opens when both of you say yes.",
+        "accept": "Confirm and chat",
+        "decline": "Someone else",
+        "gone": "{{name}} just found someone else. Still looking.",
+        "missed": {
+          "levelLower": "Level {{level}}, lower than you chose ({{wanted}})",
+          "levelHigher": "Level {{level}}, higher than you chose ({{wanted}})",
+          "levelOther": "Level {{level}}, not one you chose ({{wanted}})",
+          "place": "Not where you chose ({{wanted}})",
+          "goal": "Not here for {{wanted}}",
+          "interests": "Doesn’t share the interests you chose ({{wanted}})"
         }
       }
     },
@@ -1031,5 +1069,142 @@
     "streak_one": "{{count}} day",
     "streak_other": "{{count}} days",
     "openApp": "Open the app to review your cards"
+  },
+  "games": {
+    "title": "Games",
+    "pick": "Play a game",
+    "close": "Close",
+    "invite": "Challenge",
+    "invited": "{{name}} challenges you",
+    "waiting": "Waiting for {{name}} to accept…",
+    "accept": "Play",
+    "decline": "Not now",
+    "takeBack": "Take it back",
+    "listen": "Hear {{word}}",
+    "record": "You and {{name}}: {{wins}} won, {{losses}} lost, {{draws}} drawn",
+    "firstTime": "Your first game with {{name}}",
+    "credit": "Words: JMdict by EDRDG, CC BY-SA 4.0. Photos are checked by D-FINE and never saved.",
+    "leave": {
+      "title": "Leave the game?",
+      "body": "If you leave now, you lose this game.",
+      "stay": "Keep playing",
+      "confirm": "Leave"
+    },
+    "errors": {
+      "invite": "The game could not be started. Try again.",
+      "answer": "This invitation is no longer open.",
+      "camera": "Photos cannot be checked right now. Try again later, or play shiritori.",
+      "action": "That did not arrive. Try again.",
+      "photo": "The photo could not be checked. Take another one."
+    },
+    "result": {
+      "won": "You won!",
+      "lost": "Good game!",
+      "draw": "It's a draw!",
+      "partnerLeft": "{{name}} left the game.",
+      "youLeft": "You left the game.",
+      "again": "Play again",
+      "back": "Back to the chat",
+      "words_one": "{{count}} word from this game",
+      "words_other": "{{count}} words from this game"
+    },
+    "shiritori": {
+      "name": "Shiritori",
+      "rules": "Take turns saying a Japanese noun that starts with the last kana. A word that ends in ん costs a life.",
+      "start": "Say a noun, or write it in Japanese or latin letters. Each of you has 3 lives.",
+      "lives_one": "{{count}} life left",
+      "lives_other": "{{count}} lives left",
+      "yourTurn": "Your turn: a word with {{kana}}",
+      "theirTurn": "{{name}} is thinking…",
+      "reminder": "Nouns only, and don't end in ん",
+      "hint": "Hint ({{count}})",
+      "pass": "Pass (−1 life)",
+      "type": "Type: ねこ or neko",
+      "send": "Send the word",
+      "speak": "Say the word",
+      "listening": "Listening…",
+      "stopListening": "Stop listening",
+      "miss": {
+        "timeout": "{{name}}: out of time, −1 life",
+        "endsWithN": "{{name}}: {{word}} ends in ん, −1 life",
+        "passed": "{{name}}: passed, −1 life"
+      },
+      "problems": {
+        "unknown": "“{{word}}” is not a noun in the dictionary",
+        "wrongStart": "“{{word}}” does not start with {{kana}}",
+        "used": "“{{word}}” was already said",
+        "tooShort": "“{{word}}” is too short, it needs 2 kana",
+        "notYourTurn": "It is not your turn yet"
+      },
+      "speech": {
+        "denied": "Allow the microphone to say words, or type them instead.",
+        "unavailable": "This device cannot recognize Japanese speech. Type the word instead.",
+        "notHeard": "Nothing was heard. Try again or type the word."
+      },
+      "resultHint": {
+        "won": "{{name}} has no lives left.",
+        "lost": "{{name}} knew one more word this time.",
+        "draw": "60 words, and nobody gave in."
+      },
+      "score_one": "word said",
+      "score_other": "words said"
+    },
+    "hunt": {
+      "name": "Object hunt",
+      "rules": "You both get the same Japanese word. Be the first to find the thing and take its photo. 5 rounds.",
+      "round": "Round {{round}} of {{total}}",
+      "find": "Find and photograph",
+      "meaningIn": "Meaning in {{seconds}}s",
+      "takePhoto": "Take the photo",
+      "flip": "Switch camera",
+      "saw": "Not it yet. In the photo:",
+      "sawNothing": "Nothing recognized. Get closer and add light.",
+      "youFound": "You found it!",
+      "theyFound": "{{name}} found it!",
+      "nobody": "Nobody found it",
+      "skip": "Ask for another object",
+      "skipToo": "{{name}} wants another object. Agree?",
+      "skipWaiting": "Waiting for {{name}} to agree…",
+      "noCamera": "No camera was found on this device.",
+      "cameraDenied": "The game needs the camera. Photos are only used to check the object.",
+      "allowCamera": "Allow the camera",
+      "openSettings": "Open settings",
+      "resultHint": {
+        "won": "You found more than {{name}}.",
+        "lost": "{{name}} found more this time.",
+        "draw": "You both found the same number."
+      },
+      "score_one": "object found",
+      "score_other": "objects found",
+      "updateApp": "Install the newest version of the app to use the camera here."
+    }
+  },
+  "notifications": {
+    "channel": "Messages and games",
+    "close": "Dismiss",
+    "invite": {
+      "shiritori": "Challenges you to a game of shiritori",
+      "hunt": "Challenges you to an object hunt"
+    },
+    "settings": {
+      "title": "App notifications",
+      "on": "New messages and game challenges",
+      "off": "Off",
+      "ask": {
+        "web": "Only while you look at this tab. Tap to also hear about them from other tabs.",
+        "phone": "Only while the app is open. Tap to also hear about them when it is closed."
+      },
+      "blocked": {
+        "web": "Your browser blocks notifications for this site. Allow them next to the address.",
+        "phone": "Blocked in the settings of your phone. Tap to open them."
+      }
+    },
+    "prompt": {
+      "title": "Don't miss a reply",
+      "web": "Hear about new messages and game challenges while you are in another tab.",
+      "phone": "Hear about new messages and game challenges while the app is closed.",
+      "allow": "Turn on",
+      "later": "Later"
+    }
   }
 }

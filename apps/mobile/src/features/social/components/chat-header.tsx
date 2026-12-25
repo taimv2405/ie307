@@ -4,6 +4,7 @@ import {
   CircleUserRound,
   DoorOpen,
   EllipsisVertical,
+  Gamepad2,
 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,7 @@ type ChatHeaderProps = {
   onBack: () => void;
   onOpenProfile: () => void;
   onEndChat: () => void;
+  onOpenGames: () => void;
 };
 
 export function ChatHeader({
@@ -36,6 +38,7 @@ export function ChatHeader({
   onBack,
   onOpenProfile,
   onEndChat,
+  onOpenGames,
 }: ChatHeaderProps) {
   const { t } = useTranslation();
   const menuButtonRef = useRef<ViewInstance>(null);
@@ -133,6 +136,24 @@ export function ChatHeader({
         </Text>
       )}
 
+      {room?.status === "active" && (
+        <Pressable
+          role="button"
+          testID="chat-games"
+          aria-label={t("games.pick")}
+          onPress={onOpenGames}
+          className={cn(
+            "h-11 w-11 items-center justify-center rounded-full bg-primary-container active:opacity-75",
+            FOCUS_RING,
+          )}
+        >
+          <Icon
+            as={Gamepad2}
+            size={21}
+            className="text-primary-container-foreground"
+          />
+        </Pressable>
+      )}
       {room && (
         <Pressable
           ref={menuButtonRef}

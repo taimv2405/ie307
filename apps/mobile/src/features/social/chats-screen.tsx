@@ -16,12 +16,13 @@ import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { toAppLanguage } from "@/lib/i18n";
 import { toSearchText } from "@/lib/search-text";
+import { previewMessage } from "@/lib/social/preview-message";
 import { subscribeSocialEvents } from "@/lib/social/social-ws";
 import { cn } from "@/lib/utils";
 
-import { previewMessage } from "./chat/preview-message";
 import { ChatPeek } from "./components/chat-peek";
 import { EndChatDialog } from "./components/end-chat-dialog";
+import { NotificationPrompt } from "./components/notification-prompt";
 import { useChatRooms } from "./use-chat-rooms";
 
 /** The time for today's messages, the date for older ones. */
@@ -132,6 +133,7 @@ export function ChatsScreen() {
               clearLabel={t("social.chat.tray.clearSearch")}
             />
           </View>
+          <NotificationPrompt />
           <FlatList
             data={shown}
             keyExtractor={(room) => room.id}

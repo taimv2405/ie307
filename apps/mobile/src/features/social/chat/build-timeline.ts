@@ -9,6 +9,8 @@ export type TimelineMessage = ChatMessage & {
   key: string;
   /** Only on the learner's own messages that still need one. */
   status: MessageStatus | null;
+  /** A recording that is still on its way, on this device. */
+  localVoiceUri?: string;
 };
 
 export type TimelineItem = {

@@ -18,6 +18,7 @@ function toMessage(
     kind: "text",
     content: "はい",
     mediaId: null,
+    voice: null,
     correction: null,
     replyToMessageId: null,
     reactions: [],

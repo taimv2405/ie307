@@ -29,8 +29,6 @@ const learningPreferencesSchema = z.object({
     .max(DAILY_GOAL_MAX)
     .refine((value) => value % DAILY_GOAL_STEP === 0),
   level: z.enum(LEARNING_LEVELS),
-  reminderEnabled: z.boolean(),
-  reminderMinutes: z.number().int().min(0).max(1439),
   ttsSpeed: z.union([
     z.literal(0.25),
     z.literal(0.5),
@@ -51,8 +49,6 @@ export type LearningPreferencesState = z.infer<
 const INITIAL_PREFERENCES: LearningPreferencesState = {
   dailyGoal: 10,
   level: "N5",
-  reminderEnabled: false,
-  reminderMinutes: 20 * 60,
   ttsSpeed: 1,
   appTheme: "ocean",
 };
@@ -65,13 +61,6 @@ const LEGACY_LEVEL_MAP: Record<string, LearningLevel> = {
   C1: "N1",
   C2: "N1",
 };
-
-export function formatReminderTime(totalMinutes: number): string {
-  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
-  const hours = Math.floor(normalized / 60);
-  const minutes = normalized % 60;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-}
 
 export const useLearningPreferencesStore = createPersistedStore({
   name: "learningPreferences",
@@ -119,17 +108,6 @@ export const useLearningPreferencesStore = createPersistedStore({
         set({ level: nextLevel });
       }
     },
-    setReminderEnabled(reminderEnabled: boolean) {
-      set({ reminderEnabled });
-    },
-    stepReminderMinutes(delta: number) {
-      const next = (((get().reminderMinutes + delta) % 1440) + 1440) % 1440;
-      set({ reminderMinutes: next });
-    },
-    setReminderMinutes(reminderMinutes: number) {
-      const next = ((reminderMinutes % 1440) + 1440) % 1440;
-      set({ reminderMinutes: next });
-    },
     setTtsSpeed(ttsSpeed: TtsSpeed) {
       set({ ttsSpeed });
     },
@@ -153,16 +131,12 @@ export const useLearningPreferencesStore = createPersistedStore({
 export function useLearningPreferences() {
   const dailyGoal = useLearningPreferencesStore((s) => s.dailyGoal);
   const level = useLearningPreferencesStore((s) => s.level);
-  const reminderEnabled = useLearningPreferencesStore((s) => s.reminderEnabled);
-  const reminderMinutes = useLearningPreferencesStore((s) => s.reminderMinutes);
   const ttsSpeed = useLearningPreferencesStore((s) => s.ttsSpeed);
   const appTheme = useLearningPreferencesStore((s) => s.appTheme);
 
   return {
     dailyGoal,
     level,
-    reminderEnabled,
-    reminderMinutes,
     ttsSpeed,
     appTheme,
   };

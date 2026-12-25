@@ -4,7 +4,7 @@ import type {
   ChatRoomDetailResponse,
 } from "@ie307/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { ChevronDown } from "lucide-react-native";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ import {
 
 import { CityLabel } from "@/components/city-label";
 import { ErrorState } from "@/components/error-state";
+import { GameInviteCard } from "@/components/games/game-invite-card";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
@@ -30,13 +31,16 @@ import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { usePronunciation } from "@/hooks/use-pronunciation";
 import { useAuthUser } from "@/lib/auth";
+import { useRoomGames } from "@/lib/games/room-games";
 import { type AppLanguage, toAppLanguage } from "@/lib/i18n";
+import { useOpenRoom } from "@/lib/notifications/open-room";
 import {
   fetchChatRoomDetail,
   markRoomRead,
   reactToMessage,
 } from "@/lib/social/social-api";
 import { subscribeSocialEvents } from "@/lib/social/social-ws";
+import { stopVoice } from "@/lib/voice/voice-player";
 
 import { addStatuses, buildTimeline } from "./chat/build-timeline";
 import { useOutbox } from "./chat/use-outbox";
@@ -44,6 +48,7 @@ import type { Anchor } from "./components/anchored-popover";
 import { ChatHeader } from "./components/chat-header";
 import { Composer, type ComposerTarget } from "./components/composer";
 import { EndChatDialog } from "./components/end-chat-dialog";
+import { GameSheet } from "./components/game-sheet";
 import { MessageActions } from "./components/message-actions";
 import { MessageRow } from "./components/message-row";
 import { EmojiPickerSheet } from "./components/tray/emoji-picker-sheet";
@@ -83,6 +88,19 @@ function ChatRoom({ roomId }: { roomId: string }) {
   const [reactingTo, setReactingTo] = useState<ChatMessage | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [pickingGame, setPickingGame] = useState(false);
+  useOpenRoom(roomId);
+
+  const games = useRoomGames(roomId);
+  const game = games.data?.game;
+  const playingId = game?.status === "playing" ? game.id : null;
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (playingId === null || !isFocused) return;
+    router.push({ pathname: "/game/[roomId]", params: { roomId } });
+  }, [isFocused, playingId, roomId]);
+
+  useEffect(() => stopVoice, []);
 
   const detail = useQuery({
     queryKey: ["socialRoom", roomId],
@@ -194,7 +212,18 @@ function ChatRoom({ roomId }: { roomId: string }) {
           onBack={leaveChat}
           onOpenProfile={() => setProfileOpen(true)}
           onEndChat={() => setEnding(true)}
+          onOpenGames={() => setPickingGame(true)}
         />
+        {game?.status === "invited" && room && (
+          <View className="border-b border-border bg-card px-3 py-2.5">
+            <GameInviteCard
+              game={game}
+              endsAt={games.data?.endsAt ?? null}
+              myUserId={myUserId}
+              partnerName={room.partner.name}
+            />
+          </View>
+        )}
 
         {room ? (
           <>
@@ -260,6 +289,7 @@ function ChatRoom({ roomId }: { roomId: string }) {
                 }
                 onClearTarget={() => setTarget(null)}
                 onSend={outbox.send}
+                onSendVoice={outbox.sendVoice}
               />
             ) : (
               <View className="border-t border-border bg-muted px-4 py-4">
@@ -306,6 +336,14 @@ function ChatRoom({ roomId }: { roomId: string }) {
         }}
         onClose={() => setReactingTo(null)}
       />
+      {pickingGame && room && (
+        <GameSheet
+          roomId={roomId}
+          partnerName={room.partner.name}
+          record={games.data?.record}
+          onClose={() => setPickingGame(false)}
+        />
+      )}
       {ending && (
         <EndChatDialog
           roomId={roomId}
