@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 
+import { AuthError, createOfflineError, createServerError } from "./auth-error";
 import {
   useAuthStore,
   type AuthSessionInput,
@@ -104,12 +105,10 @@ async function apiJsonFetch<T>(path: string, init: RequestInit): Promise<T> {
   try {
     response = await fetch(`${baseUrl}${path}`, init);
   } catch {
-    throw new Error(
-      "Không thể kết nối tới máy chủ API. Hãy kiểm tra backend đang chạy.",
-    );
+    throw createOfflineError();
   }
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   return (await response.json()) as T;
 }
@@ -254,7 +253,7 @@ export async function refreshAuthSession(): Promise<AuthSessionInput> {
       if (isRefused && isSameSession()) {
         state.actions.signOut();
       }
-      throw new Error(await parseErrorMessage(response));
+      throw createServerError(await parseErrorMessage(response));
     }
     const rotated = mapApiSession((await response.json()) as ApiAuthPayload);
     if (!isSameSession()) {
@@ -332,16 +331,24 @@ export async function authorizedFetch(
   return response;
 }
 
+async function accountFetch(path: string, init: RequestInit) {
+  try {
+    return await authorizedFetch(path, init);
+  } catch (error) {
+    throw error instanceof AuthError ? error : createOfflineError();
+  }
+}
+
 export async function updateProfile(
   payload: UpdateProfilePayload,
 ): Promise<AuthUser> {
-  const response = await authorizedFetch("/auth/me", {
+  const response = await accountFetch("/auth/me", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   const updated = (await response.json()) as Omit<AuthUser, "id"> & {
     id: string | number;
@@ -354,13 +361,13 @@ export async function updateProfile(
 export async function changePassword(
   payload: ChangePasswordPayload,
 ): Promise<{ updated: boolean }> {
-  const response = await authorizedFetch("/auth/change-password", {
+  const response = await accountFetch("/auth/change-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   return (await response.json()) as { updated: boolean };
 }
