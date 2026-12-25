@@ -15,9 +15,9 @@ import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { stopVoice } from "@/lib/voice/voice-player";
 
-import { useJapaneseSpeech } from "../shiritori/use-japanese-speech";
 import { PadButton } from "./pad-button";
 import { useStonesColors } from "./stones-colors";
+import { useJapaneseSpeech } from "../shiritori/use-japanese-speech";
 
 const dropIn = {
   from: { opacity: 0, transform: [{ translateY: -18 }, { scale: 0.8 }] },

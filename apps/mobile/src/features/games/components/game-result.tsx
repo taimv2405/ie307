@@ -26,8 +26,8 @@ import { toAppLanguage } from "@/lib/i18n";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { StonesReview } from "../stones/stones-review";
 import { Confetti } from "./confetti";
+import { StonesReview } from "../stones/stones-review";
 
 const pop = {
   "0%": { opacity: 0, transform: [{ scale: 0.3 }, { rotate: "-18deg" }] },
