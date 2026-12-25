@@ -155,10 +155,12 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
   const [look, setLook] = useState<{ angle: number; endsAt: number } | null>(
     null,
   );
+  const [hasLooked, setHasLooked] = useState(false);
   const [isScared, setIsScared] = useState(false);
 
   const angle = game.me.look?.angle ?? null;
-  if (stage === "searching" && angle !== null && lookEndsAt && !look) {
+  const isSearching = stage === "searching" && !hasLooked;
+  if (isSearching && angle !== null && lookEndsAt && !look) {
     setLook({ angle, endsAt: lookEndsAt });
   }
 
@@ -201,6 +203,7 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
   }, [look, placingId]);
 
   function finishLook(heading: number | null) {
+    setHasLooked(true);
     closeLook(game, heading).then(putMary, () => {
       if (heading !== null) setFinale("scare");
     });

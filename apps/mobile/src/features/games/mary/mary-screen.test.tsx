@@ -392,6 +392,17 @@ describe("looking behind", () => {
     expect(screen.queryByTestId("mary-look-room")).toBeNull();
   });
 
+  it("scares only once while the server is out of reach", async () => {
+    jest.mocked(closeLook).mockReturnValue(new Promise(() => undefined));
+    await show(looking("searching"));
+    await act(() => jest.advanceTimersByTimeAsync(8_100));
+    expect(screen.getByTestId("mary-scare")).toBeTruthy();
+    await act(() => jest.advanceTimersByTimeAsync(3_500));
+    expect(screen.queryByTestId("mary-scare")).toBeNull();
+    expect(screen.queryByTestId("mary-look-room")).toBeNull();
+    expect(closeLook).toHaveBeenCalledTimes(1);
+  });
+
   it("ends with a scare when time runs out", async () => {
     jest.mocked(closeLook).mockResolvedValue({
       ...toTestMary({
