@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { MarySheetCard } from "@/components/mary/mary-sheet-card";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -126,6 +127,8 @@ export function GameSheet({
                   </Button>
                 </View>
               ))}
+
+              <MarySheetCard roomId={roomId} onClose={onClose} />
 
               <Text className="text-center text-[11px] leading-4 text-muted-foreground">
                 {t("games.credit")}

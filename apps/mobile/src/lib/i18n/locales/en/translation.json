@@ -1179,8 +1179,266 @@
       "updateApp": "Install the newest version of the app to use the camera here."
     }
   },
+  "mary": {
+    "name": "Mary is calling",
+    "rules": "With every call Mary comes one step closer to your home. Listen to the Japanese whisper and work out where she is.",
+    "openGame": "Open the running game",
+    "round": "Round {{round}}",
+    "haunting": {
+      "title": "Who will call you?",
+      "ghost": {
+        "name": "Ghost",
+        "hint": "A doll, with scares"
+      },
+      "cat": {
+        "name": "Lost cat",
+        "hint": "Cute, no scares"
+      }
+    },
+    "pace": {
+      "live": {
+        "name": "Right now",
+        "hint": "About 15 minutes"
+      },
+      "slow": {
+        "name": "Through the day",
+        "hint": "12 hours per turn"
+      }
+    },
+    "invite": {
+      "live": "{{name}} wants to play right now",
+      "slow": "{{name}} wants to play through the day"
+    },
+    "time": {
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours"
+    },
+    "bar": {
+      "waiting": "Waiting for {{name}}",
+      "ringing": "There is a call for you!",
+      "behind": "Right behind you!",
+      "reveal": "See how the last round went",
+      "placing": "Your turn to call {{name}}",
+      "over": "The game is over, see the result",
+      "distances": "{{mine}} steps from you · {{theirs}} from {{name}}"
+    },
+    "map": {
+      "mine": "The map around your home",
+      "theirs": "The map around the home of {{name}}",
+      "myHome": "Your home",
+      "theirHome": "Home of {{name}}",
+      "steps_one": "{{count}} step away",
+      "steps_other": "{{count}} steps away",
+      "atHome": "At the door",
+      "unknownPlace": "A place without a name yet",
+      "unknownHint": {
+        "ghost": "You do not know the Japanese name of this place yet. It appears once Mary has called from here.",
+        "cat": "You do not know the Japanese name of this place yet. It appears once Tama has called from here."
+      }
+    },
+    "menu": {
+      "title": "Options",
+      "quiet": "Quiet hours",
+      "quietHint": "No ringing and no vibration from 23:00 to 7:00."
+    },
+    "placing": {
+      "title": "Where do you call from?",
+      "hint": {
+        "ghost": "Pick where Mary stands near the home of {{name}}. New words are harder to guess.",
+        "cat": "Pick where Tama stands near the home of {{name}}. New words are harder to guess."
+      },
+      "known": "Known word",
+      "new": "New word"
+    },
+    "whisper": {
+      "back": "Pick another place",
+      "title": {
+        "ghost": "Whisper this line. {{name}} will hear your own voice.",
+        "cat": "{{name}} chose the lost cat, so say this line sweetly."
+      },
+      "hearLine": "Hear it first",
+      "hint": "Hold the button while you speak, or tap once to start.",
+      "record": "Record the whisper",
+      "stop": "Stop recording",
+      "ready": "Heard you clearly! Send it?",
+      "again": "Record again",
+      "hearTake": "Hear your whisper",
+      "send": "Make the call",
+      "heard": "Heard as: {{text}}",
+      "machine": "Let the phone say it",
+      "unsupported": "This phone cannot recognize Japanese, so it will say the line for you.",
+      "problems": {
+        "denied": "Allow the microphone to whisper, or let the phone say it.",
+        "blocked": "The microphone is blocked in the settings of your phone.",
+        "unavailable": "This phone cannot recognize Japanese. Let it say the line for you.",
+        "notHeard": "Nothing was heard. Speak closer to the microphone.",
+        "failed": "That was not recorded. Try again.",
+        "notWhole": "The place was clear, but the whole line is needed.",
+        "noPlace": "The place was not clear. Say it more slowly."
+      }
+    },
+    "call": {
+      "incoming": "{{name}} is calling",
+      "calling": "is calling you…",
+      "later": "Later",
+      "answer": "Answer",
+      "pickUp": {
+        "ghost": "Mary is calling. Answer",
+        "cat": "Tama is calling. Answer"
+      }
+    },
+    "listening": {
+      "title": "Where is she?",
+      "toEar": "Hold the phone to your ear",
+      "playing": "Listen…",
+      "play": "Hear the whisper",
+      "stop": "Stop",
+      "human_one": "A real voice · {{count}} listen left",
+      "human_other": "A real voice · {{count}} listens left",
+      "machine_one": "Phone voice, on the speaker · {{count}} listen left",
+      "machine_other": "Phone voice, on the speaker · {{count}} listens left",
+      "loudspeaker": "Loudspeaker",
+      "failed": "The call could not be loaded",
+      "noVoice": "This phone has no Japanese voice, so read the whisper instead.",
+      "where": "Pick the place you heard",
+      "confirm": "This is the place"
+    },
+    "behind": {
+      "meaning": {
+        "ghost": "“Hello, this is Mary. Right now I am behind you.”",
+        "cat": "“Hello, it's Tama. Right now I'm behind you, meow.”"
+      },
+      "look": {
+        "ghost": "Look behind you",
+        "cat": "Turn around for Tama"
+      },
+      "hint": "You have 8 seconds to find and touch her."
+    },
+    "look": {
+      "hint": {
+        "ghost": "Swipe to turn around. Find her!",
+        "cat": "Swipe to turn around. Find Tama!"
+      },
+      "left": "Turn left",
+      "right": "Turn right",
+      "facing": {
+        "ghost": "She is right in front of you",
+        "cat": "Tama is right in front of you"
+      },
+      "touch": {
+        "ghost": "Touch her",
+        "cat": "Pet her"
+      },
+      "found": "Found her!"
+    },
+    "scare": {
+      "ghost": "Mary has arrived",
+      "cat": "Tama jumps into your arms!"
+    },
+    "reveal": {
+      "right": {
+        "ghost": "Slam! You shut the door in time",
+        "cat": "Right! Tama waits there"
+      },
+      "wrong": {
+        "ghost": "Wrong, she comes one step closer",
+        "cat": "Wrong, Tama comes one step closer"
+      },
+      "late": {
+        "ghost": "Too late, she comes one step closer",
+        "cat": "Too late, Tama comes one step closer"
+      },
+      "saved": {
+        "ghost": "Found her! She goes one step back",
+        "cat": "Found Tama! She runs one step away"
+      },
+      "caught": {
+        "ghost": "Mary has arrived",
+        "cat": "Tama has come home"
+      },
+      "sheWasAt": "The call came from here",
+      "theyRight": "{{name}} was right.",
+      "theyWrong": "{{name}} was wrong.",
+      "theyListen": "{{name}} is still listening…",
+      "theyLook": "{{name}} has to look behind…",
+      "continue": "Continue"
+    },
+    "waiting": {
+      "placing": "Waiting for {{name}} to call you…",
+      "looking": "{{name}} is looking behind…",
+      "nextRound": "The next round starts soon…",
+      "live": "Keep your phone close.",
+      "slow": "Go on with your day, your phone will tell you when there is a call."
+    },
+    "over": {
+      "won": "You won!",
+      "lost": "You lost this one!",
+      "draw": "It's a draw!",
+      "caught": {
+        "ghost": "Mary stood behind you.",
+        "cat": "Tama came home to you."
+      },
+      "theyCaught": {
+        "ghost": "Mary reached the home of {{name}} first.",
+        "cat": "Tama came home to {{name}} first."
+      },
+      "both": {
+        "won": "Both were caught, but you were right more often than {{name}}.",
+        "lost": "Both were caught, but {{name}} was right more often.",
+        "draw": "Both were caught, and both were right as often."
+      },
+      "farther": {
+        "won": "You kept her farther away than {{name}}.",
+        "lost": "{{name}} kept her farther away than you."
+      },
+      "score_one": "right {{count}} time",
+      "score_other": "right {{count}} times"
+    },
+    "place": {
+      "listen": "Hear {{word}}, meaning {{meaning}}"
+    },
+    "news": {
+      "call": "Is calling you…",
+      "invited": "Dares you to play Mary is calling",
+      "start": "Mary is calling: it has begun, choose where you call from",
+      "turnSafe": "You were right! Now it is your turn to call",
+      "turnCloser": "One step closer… Now it is your turn to call",
+      "over": "Mary is calling: the game is over"
+    },
+    "pictures": {
+      "airport": "A plane taking off",
+      "station": "A train",
+      "harbor": "A ship at sea",
+      "zoo": "A lion",
+      "factory": "Chimneys and a workshop",
+      "policeBox": "A police car",
+      "hospital": "A building with a red cross",
+      "park": "A slide",
+      "school": "A building with a clock and a flag",
+      "temple": "A tower with curved roofs",
+      "bridge": "A bridge at night",
+      "store": "A lit shop, open 24 hours",
+      "crossing": "A barrier and a red light",
+      "busStop": "A sign with a bus",
+      "parking": "A sign with the letter P",
+      "stairs": "Steps going up",
+      "elevator": "A cabin with up and down arrows",
+      "roof": "The top of a building with a railing",
+      "garden": "A house with bushes",
+      "frontDoor": "A closed door",
+      "kitchen": "A pan with an egg",
+      "bath": "A tub full of foam",
+      "closet": "Sliding doors and bedding",
+      "underBed": "Two eyes under a bed",
+      "window": "Rain behind the glass"
+    }
+  },
   "notifications": {
     "channel": "Messages and games",
+    "maryChannel": "Mary's calls",
+    "maryQuietChannel": "Calls in quiet hours",
     "close": "Dismiss",
     "invite": {
       "shiritori": "Challenges you to a game of shiritori",

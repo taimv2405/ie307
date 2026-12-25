@@ -13,10 +13,27 @@ export type NotificationPermission =
   /** This device or browser cannot show any. */
   | "unsupported";
 
-export type AppNotification = { title: string; body: string; roomId: string };
+export type AppNotification = {
+  title: string;
+  body: string;
+  roomId: string;
+  mary?: "call" | "news";
+  isSilent?: boolean;
+};
+
+export type NotificationTarget = Pick<AppNotification, "roomId"> & {
+  screen?: "mary";
+};
 
 const CHANNEL_ID = "messages";
-const dataSchema = z.object({ roomId: z.string().min(1) });
+const MARY_CHANNEL_ID = "mary-calls";
+const SILENT_CHANNEL_ID = "mary-quiet";
+const MARY_RING = "mary_ring.wav";
+const MARY_VIBRATION = [0, 700, 1_100, 700, 1_100, 700];
+const dataSchema = z.object({
+  roomId: z.string().min(1),
+  screen: z.literal("mary").optional(),
+});
 
 let library: Promise<Library | null> | null = null;
 
@@ -41,6 +58,18 @@ function loadLibrary(): Promise<Library | null> {
         await notifications.setNotificationChannelAsync(CHANNEL_ID, {
           name: i18n.t("notifications.channel"),
           importance: notifications.AndroidImportance.HIGH,
+        });
+        await notifications.setNotificationChannelAsync(MARY_CHANNEL_ID, {
+          name: i18n.t("notifications.maryChannel"),
+          importance: notifications.AndroidImportance.HIGH,
+          sound: MARY_RING,
+          vibrationPattern: MARY_VIBRATION,
+        });
+        await notifications.setNotificationChannelAsync(SILENT_CHANNEL_ID, {
+          name: i18n.t("notifications.maryQuietChannel"),
+          importance: notifications.AndroidImportance.LOW,
+          sound: null,
+          enableVibrate: false,
         });
       }
       return notifications;
@@ -68,11 +97,23 @@ export async function showSystemNotification({
   title,
   body,
   roomId,
+  mary,
+  isSilent = false,
 }: AppNotification) {
   const notifications = await loadLibrary();
+  const channelId = isSilent
+    ? SILENT_CHANNEL_ID
+    : mary === "call"
+      ? MARY_CHANNEL_ID
+      : CHANNEL_ID;
   await notifications?.scheduleNotificationAsync({
-    content: { title, body, data: { roomId } },
-    trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
+    content: {
+      title,
+      body,
+      data: mary ? { roomId, screen: "mary" } : { roomId },
+      ...(mary === "call" && { sound: isSilent ? false : MARY_RING }),
+    },
+    trigger: Platform.OS === "android" ? { channelId } : null,
   });
 }
 
@@ -94,7 +135,7 @@ export async function getPushToken(): Promise<string | null> {
 
 /** Also reports the notification that opened the app. */
 export function onNotificationOpened(
-  open: (roomId: string) => void,
+  open: (target: NotificationTarget) => void,
 ): () => void {
   let isActive = true;
   let subscription: { remove: () => void } | undefined;
@@ -103,7 +144,7 @@ export function onNotificationOpened(
 
     function handle(data: unknown) {
       const parsed = dataSchema.safeParse(data);
-      if (parsed.success) open(parsed.data.roomId);
+      if (parsed.success) open(parsed.data);
     }
     const first = notifications.getLastNotificationResponse();
     if (first) {

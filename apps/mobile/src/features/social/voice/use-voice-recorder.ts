@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 
 import { toBars, toLevel } from "@/lib/voice/levels";
+import { useMarkMicrophone } from "@/lib/voice/microphone";
 import { stopVoice } from "@/lib/voice/voice-player";
 
 const MEASURE_MS = 80;
@@ -49,6 +50,7 @@ export function useVoiceRecorder(
   const [phase, setPhaseState] = useState<RecorderPhase>("idle");
   const [durationMs, setDurationMs] = useState(0);
   const [levels, setLevels] = useState<number[]>([]);
+  useMarkMicrophone(phase !== "idle");
   // Taps can come faster than the next render.
   const phaseRef = useRef<RecorderPhase>("idle");
   const allLevelsRef = useRef<number[]>([]);

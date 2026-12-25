@@ -3,7 +3,18 @@ import type { FontMap } from "expo-font";
 /** Nunito has Vietnamese glyphs; Japanese falls back to the system font. */
 export const APP_FONT_FAMILY = "Nunito";
 
+export const NIGHT_FONT_FAMILY = "Shippori Mincho";
+
 export const APP_FONTS: FontMap = [
+  {
+    fontFamily: NIGHT_FONT_FAMILY,
+    fontDefinitions: [
+      {
+        path: require("../../../assets/fonts/ShipporiMincho-Bold-mary.ttf"),
+        weight: 700,
+      },
+    ],
+  },
   {
     fontFamily: APP_FONT_FAMILY,
     fontDefinitions: [

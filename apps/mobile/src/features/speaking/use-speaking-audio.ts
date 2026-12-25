@@ -10,6 +10,8 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
+import { useMarkMicrophone } from "@/lib/voice/microphone";
+
 type CapturePhase = "idle" | "starting" | "recording" | "stopping";
 type Clip = "sample" | "take";
 type AudioError =
@@ -37,6 +39,7 @@ export function useSpeakingAudio() {
   const [recordingUri, setRecordingUri] = useState<string | null>(null);
   const [error, setError] = useState<AudioError | null>(null);
   const [phase, setPhase] = useState<CapturePhase>("idle");
+  useMarkMicrophone(phase !== "idle");
   const capture = useRef<CapturePhase>("idle");
   const cancelStart = useRef(false);
   const requestingPermission = useRef(false);

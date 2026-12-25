@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useMarkMicrophone } from "@/lib/voice/microphone";
+
 type Library = typeof import("expo-speech-recognition");
 
 export type SpeechProblem = "denied" | "unavailable" | "notHeard";
@@ -28,6 +30,7 @@ export function useJapaneseSpeech(
 ) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
+  useMarkMicrophone(isListening);
   const stopRef = useRef<(() => void) | null>(null);
   const heardRef = useRef<string[]>([]);
 

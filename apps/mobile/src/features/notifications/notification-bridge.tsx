@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 
 import { useAuthUser, useCanEnterApp } from "@/lib/auth";
 import { toAppLanguage } from "@/lib/i18n";
+import { takeMaryNews } from "@/lib/mary/mary-news";
 import {
   refreshNotificationPermission,
   useNotificationPermission,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/notifications/push-token";
 import {
   type AppNotification,
+  type NotificationTarget,
   onNotificationOpened,
   showSystemNotification,
 } from "@/lib/notifications/system-notifications";
@@ -29,8 +31,12 @@ import { subscribeSocialEvents } from "@/lib/social/social-ws";
 import { findPartner } from "./find-partner";
 import { NotificationBanner } from "./notification-banner";
 
-function openChat(roomId: string) {
-  router.push({ pathname: "/chat/[roomId]", params: { roomId } });
+function openTarget({ roomId, screen }: NotificationTarget) {
+  router.push(
+    screen === "mary"
+      ? { pathname: "/mary/[roomId]", params: { roomId } }
+      : { pathname: "/chat/[roomId]", params: { roomId } },
+  );
 }
 
 /** Tells the learner about messages and invitations from other chats. */
@@ -48,7 +54,7 @@ export function NotificationBridge() {
   const [banner, setBanner] = useState<
     (AppNotification & { key: string }) | null
   >(null);
-  const [tapped, setTapped] = useState<{ roomId: string } | null>(null);
+  const [tapped, setTapped] = useState<NotificationTarget | null>(null);
   const openedRef = useRef<typeof tapped>(null);
 
   useEffect(() => {
@@ -60,13 +66,18 @@ export function NotificationBridge() {
     return () => subscription.remove();
   }, []);
 
-  useEffect(() => onNotificationOpened((roomId) => setTapped({ roomId })), []);
+  useEffect(
+    () => onNotificationOpened((target) => setTapped({ ...target })),
+    [],
+  );
 
   // The app may still have to ask who is using it.
   useEffect(() => {
     if (!canEnterApp || !tapped || openedRef.current === tapped) return;
     openedRef.current = tapped;
-    if (getOpenRoomId() !== tapped.roomId) openChat(tapped.roomId);
+    if (tapped.screen === "mary" || getOpenRoomId() !== tapped.roomId) {
+      openTarget(tapped);
+    }
   }, [canEnterApp, tapped]);
 
   const wantsPush =
@@ -105,6 +116,10 @@ export function NotificationBridge() {
           roomId: event.roomId,
         };
       }
+      if (event.type === "mary") {
+        const partner = findPartner(queryClient, event.roomId);
+        return takeMaryNews(event.game, partner?.name ?? t("mary.name"), t);
+      }
       return null;
     }
 
@@ -113,7 +128,12 @@ export function NotificationBridge() {
       const notification = describe(event);
       if (!notification) return;
       if (AppState.currentState === "active") {
-        if (getOpenRoomId() === notification.roomId) return;
+        if (
+          getOpenRoomId() === notification.roomId ||
+          notification.mary === "call"
+        ) {
+          return;
+        }
         count += 1;
         setBanner({ ...notification, key: `${notification.roomId}-${count}` });
       } else if (!hasPushToken()) {
@@ -134,7 +154,10 @@ export function NotificationBridge() {
       partner={findPartner(queryClient, banner.roomId)}
       onPress={() => {
         setBanner(null);
-        openChat(banner.roomId);
+        openTarget({
+          roomId: banner.roomId,
+          screen: banner.mary && "mary",
+        });
       }}
       onClose={() => setBanner(null)}
     />

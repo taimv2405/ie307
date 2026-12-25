@@ -20,6 +20,7 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
+import { MaryBridge } from "@/features/games/mary/mary-bridge";
 import { NotificationBridge } from "@/features/notifications/notification-bridge";
 import { useCanEnterApp } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
@@ -120,6 +121,10 @@ export default function RootLayout() {
                 // Swiping back would give up the game without asking.
                 options={{ headerShown: false, gestureEnabled: false }}
               />
+              <Stack.Screen
+                name="mary/[roomId]"
+                options={{ headerShown: false, animation: "fade" }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={!canEnterApp}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -127,6 +132,7 @@ export default function RootLayout() {
           </Stack>
           <PortalHost />
           <NotificationBridge />
+          <MaryBridge />
           <ToastOutlet />
         </ThemeProvider>
       </GestureHandlerRootView>

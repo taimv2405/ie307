@@ -11,6 +11,7 @@ import { create } from "zustand";
 import { API_URL } from "@/lib/api";
 import { useAuthSessionMeta, useIsAuthenticated } from "@/lib/auth";
 import { putGame } from "@/lib/games/room-games";
+import { putMary } from "@/lib/mary/mary-games";
 
 type EventListener = (event: SocialWsEvent) => void;
 
@@ -198,9 +199,20 @@ export function SocialRealtimeBridge() {
         putGame(queryClient, event.game);
         return;
       }
+      if (event.type === "mary") {
+        putMary(event.game);
+        if (event.game.status === "finished") {
+          void queryClient.invalidateQueries({
+            queryKey: ["roomGames", event.roomId],
+          });
+        }
+        return;
+      }
       if (event.type === "connected") {
         // Moves made while the connection was down did not arrive.
         void queryClient.invalidateQueries({ queryKey: ["roomGames"] });
+        void queryClient.invalidateQueries({ queryKey: ["roomMary"] });
+        void queryClient.invalidateQueries({ queryKey: ["maryGames"] });
         return;
       }
       if (event.type === "reaction") {

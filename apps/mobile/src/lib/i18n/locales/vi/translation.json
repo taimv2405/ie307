@@ -1179,8 +1179,266 @@
       "updateApp": "Bạn cần cài bản app mới nhất để dùng camera ở đây."
     }
   },
+  "mary": {
+    "name": "Mary đang tới",
+    "rules": "Mỗi cuộc gọi, Mary lại gần nhà bạn thêm một bước. Nghe lời thì thầm tiếng Nhật và đoán xem cô ấy đang ở đâu.",
+    "openGame": "Vào ván đang chơi",
+    "round": "Vòng {{round}}",
+    "haunting": {
+      "title": "Ai sẽ gọi cho bạn?",
+      "ghost": {
+        "name": "Ma",
+        "hint": "Búp bê, có hù doạ"
+      },
+      "cat": {
+        "name": "Mèo lạc",
+        "hint": "Dễ thương, không hù"
+      }
+    },
+    "pace": {
+      "live": {
+        "name": "Chơi liền",
+        "hint": "Khoảng 15 phút"
+      },
+      "slow": {
+        "name": "Rải trong ngày",
+        "hint": "Mỗi lượt có 12 giờ"
+      }
+    },
+    "invite": {
+      "live": "{{name}} rủ bạn chơi liền",
+      "slow": "{{name}} rủ bạn chơi rải trong ngày"
+    },
+    "time": {
+      "minutes_one": "{{count}} phút",
+      "minutes_other": "{{count}} phút",
+      "hours_one": "{{count}} giờ",
+      "hours_other": "{{count}} giờ"
+    },
+    "bar": {
+      "waiting": "Đang chờ {{name}}",
+      "ringing": "Có cuộc gọi cho bạn!",
+      "behind": "Ở ngay sau lưng bạn!",
+      "reveal": "Xem kết quả vòng vừa rồi",
+      "placing": "Đến lượt bạn gọi cho {{name}}",
+      "over": "Ván đã xong, xem kết quả",
+      "distances": "Cách bạn {{mine}} bước · cách {{name}} {{theirs}} bước"
+    },
+    "map": {
+      "mine": "Bản đồ quanh nhà bạn",
+      "theirs": "Bản đồ quanh nhà {{name}}",
+      "myHome": "Nhà bạn",
+      "theirHome": "Nhà {{name}}",
+      "steps_one": "Còn cách {{count}} bước",
+      "steps_other": "Còn cách {{count}} bước",
+      "atHome": "Đã tới nhà",
+      "unknownPlace": "Một nơi chưa biết tên",
+      "unknownHint": {
+        "ghost": "Bạn chưa biết nơi này tiếng Nhật gọi là gì. Khi Mary gọi từ đây, tên sẽ hiện ra.",
+        "cat": "Bạn chưa biết nơi này tiếng Nhật gọi là gì. Khi Tama gọi từ đây, tên sẽ hiện ra."
+      }
+    },
+    "menu": {
+      "title": "Tuỳ chọn",
+      "quiet": "Giờ yên tĩnh",
+      "quietHint": "Từ 23 giờ đến 7 giờ không đổ chuông, không rung."
+    },
+    "placing": {
+      "title": "Gọi từ đâu bây giờ?",
+      "hint": {
+        "ghost": "Chọn chỗ Mary đang đứng gần nhà {{name}}. Từ mới sẽ khó đoán hơn.",
+        "cat": "Chọn chỗ Tama đang đứng gần nhà {{name}}. Từ mới sẽ khó đoán hơn."
+      },
+      "known": "Đã biết từ này",
+      "new": "Từ mới"
+    },
+    "whisper": {
+      "back": "Chọn chỗ khác",
+      "title": {
+        "ghost": "Thì thầm câu này. {{name}} sẽ nghe đúng giọng bạn.",
+        "cat": "{{name}} chọn mèo lạc: nói câu này thật dễ thương nhé."
+      },
+      "hearLine": "Nghe mẫu",
+      "hint": "Giữ nút khi nói, hoặc bấm một lần để bắt đầu.",
+      "record": "Ghi lời thì thầm",
+      "stop": "Dừng ghi",
+      "ready": "Nghe rõ rồi! Gửi đi nhé?",
+      "again": "Ghi lại",
+      "hearTake": "Nghe lại lời của bạn",
+      "send": "Gọi đi",
+      "heard": "Máy nghe thành: {{text}}",
+      "machine": "Để máy nói giúp",
+      "unsupported": "Máy này chưa nhận dạng được tiếng Nhật, nên máy sẽ nói giúp bạn.",
+      "problems": {
+        "denied": "Cho phép dùng micro để thì thầm, hoặc để máy nói giúp.",
+        "blocked": "Micro đang bị chặn trong cài đặt điện thoại.",
+        "unavailable": "Máy này chưa nhận dạng được tiếng Nhật. Để máy nói giúp nhé.",
+        "notHeard": "Chưa nghe thấy gì. Nói gần micro hơn nhé.",
+        "failed": "Chưa ghi được. Thử lại nhé.",
+        "notWhole": "Nghe ra địa điểm rồi, nhưng cần nói đủ cả câu.",
+        "noPlace": "Chưa nghe ra địa điểm. Nói chậm lại nhé."
+      }
+    },
+    "call": {
+      "incoming": "{{name}} đang gọi",
+      "calling": "đang gọi cho bạn…",
+      "later": "Để sau",
+      "answer": "Nghe máy",
+      "pickUp": {
+        "ghost": "Mary đang gọi. Nghe máy",
+        "cat": "Tama đang gọi. Nghe máy"
+      }
+    },
+    "listening": {
+      "title": "Cô ấy đang ở đâu?",
+      "toEar": "Áp điện thoại vào tai",
+      "playing": "Lắng nghe…",
+      "play": "Nghe lời thì thầm",
+      "stop": "Dừng",
+      "human_one": "Giọng thật · còn {{count}} lần nghe",
+      "human_other": "Giọng thật · còn {{count}} lần nghe",
+      "machine_one": "Giọng máy, phát ra loa · còn {{count}} lần nghe",
+      "machine_other": "Giọng máy, phát ra loa · còn {{count}} lần nghe",
+      "loudspeaker": "Loa ngoài",
+      "failed": "Chưa tải được cuộc gọi",
+      "noVoice": "Máy chưa có giọng tiếng Nhật, nên bạn đọc lời thì thầm nhé.",
+      "where": "Chọn nơi bạn nghe thấy",
+      "confirm": "Chính là chỗ này"
+    },
+    "behind": {
+      "meaning": {
+        "ghost": "“Alô, em là Mary. Bây giờ em ở ngay sau lưng bạn.”",
+        "cat": "“Alô, Tama đây. Bây giờ mình ở ngay sau lưng bạn, meo.”"
+      },
+      "look": {
+        "ghost": "Quay lại nhìn",
+        "cat": "Quay lại tìm Tama"
+      },
+      "hint": "Bạn có 8 giây để tìm ra và chạm vào."
+    },
+    "look": {
+      "hint": {
+        "ghost": "Vuốt để xoay người. Tìm cô ấy!",
+        "cat": "Vuốt để xoay người. Tìm Tama!"
+      },
+      "left": "Quay sang trái",
+      "right": "Quay sang phải",
+      "facing": {
+        "ghost": "Cô ấy ở ngay trước mặt bạn",
+        "cat": "Tama ở ngay trước mặt bạn"
+      },
+      "touch": {
+        "ghost": "Chạm vào",
+        "cat": "Vuốt ve"
+      },
+      "found": "Tìm thấy rồi!"
+    },
+    "scare": {
+      "ghost": "Mary đã tới nơi",
+      "cat": "Tama nhảy vào lòng bạn!"
+    },
+    "reveal": {
+      "right": {
+        "ghost": "Sầm! Bạn đóng cửa kịp rồi",
+        "cat": "Đúng rồi! Tama chờ ở đó"
+      },
+      "wrong": {
+        "ghost": "Nhầm rồi, cô ấy gần thêm một bước",
+        "cat": "Nhầm rồi, Tama gần thêm một bước"
+      },
+      "late": {
+        "ghost": "Hết giờ, cô ấy gần thêm một bước",
+        "cat": "Hết giờ, Tama gần thêm một bước"
+      },
+      "saved": {
+        "ghost": "Tìm thấy rồi! Cô ấy lùi lại một bước",
+        "cat": "Tìm thấy Tama rồi! Nó chạy ra xa một bước"
+      },
+      "caught": {
+        "ghost": "Mary đã tới nơi",
+        "cat": "Tama đã về tới nhà"
+      },
+      "sheWasAt": "Nơi vừa gọi tới",
+      "theyRight": "{{name}} đoán đúng.",
+      "theyWrong": "{{name}} đoán sai.",
+      "theyListen": "{{name}} vẫn đang nghe…",
+      "theyLook": "{{name}} đang phải quay lại nhìn…",
+      "continue": "Tiếp tục"
+    },
+    "waiting": {
+      "placing": "Chờ {{name}} gọi cho bạn…",
+      "looking": "{{name}} đang quay lại nhìn…",
+      "nextRound": "Sắp sang vòng mới…",
+      "live": "Giữ điện thoại bên mình nhé.",
+      "slow": "Bạn cứ làm việc khác, khi có cuộc gọi máy sẽ báo."
+    },
+    "over": {
+      "won": "Bạn thắng!",
+      "lost": "Bạn thua mất rồi!",
+      "draw": "Hoà nhau!",
+      "caught": {
+        "ghost": "Mary đã đứng sau lưng bạn.",
+        "cat": "Tama đã về tới nhà bạn."
+      },
+      "theyCaught": {
+        "ghost": "Mary đã tới nhà {{name}} trước.",
+        "cat": "Tama đã về nhà {{name}} trước."
+      },
+      "both": {
+        "won": "Cả hai cùng bị bắt, nhưng bạn đoán đúng nhiều hơn {{name}}.",
+        "lost": "Cả hai cùng bị bắt, nhưng {{name}} đoán đúng nhiều hơn.",
+        "draw": "Cả hai cùng bị bắt và đoán đúng bằng nhau."
+      },
+      "farther": {
+        "won": "Bạn giữ được khoảng cách xa hơn {{name}}.",
+        "lost": "{{name}} giữ được khoảng cách xa hơn bạn."
+      },
+      "score_one": "đoán đúng {{count}} lần",
+      "score_other": "đoán đúng {{count}} lần"
+    },
+    "place": {
+      "listen": "Nghe {{word}}, nghĩa là {{meaning}}"
+    },
+    "news": {
+      "call": "Đang gọi cho bạn…",
+      "invited": "Rủ bạn chơi Mary đang tới",
+      "start": "Mary đang tới: bắt đầu rồi, chọn chỗ để gọi nhé",
+      "turnSafe": "Bạn đoán đúng! Đến lượt bạn gọi",
+      "turnCloser": "Gần thêm một bước… Đến lượt bạn gọi",
+      "over": "Mary đang tới: ván chơi đã xong"
+    },
+    "pictures": {
+      "airport": "Máy bay cất cánh",
+      "station": "Đoàn tàu",
+      "harbor": "Con tàu trên biển",
+      "zoo": "Con sư tử",
+      "factory": "Ống khói và nhà xưởng",
+      "policeBox": "Xe cảnh sát",
+      "hospital": "Toà nhà có chữ thập đỏ",
+      "park": "Cầu trượt",
+      "school": "Toà nhà có đồng hồ và lá cờ",
+      "temple": "Tháp nhiều mái cong",
+      "bridge": "Cây cầu về đêm",
+      "store": "Cửa hàng sáng đèn 24 giờ",
+      "crossing": "Thanh chắn và đèn đỏ",
+      "busStop": "Biển báo có hình xe buýt",
+      "parking": "Biển chữ P",
+      "stairs": "Các bậc thang",
+      "elevator": "Buồng có mũi tên lên xuống",
+      "roof": "Nóc toà nhà có lan can",
+      "garden": "Ngôi nhà có cây xanh",
+      "frontDoor": "Cánh cửa đóng",
+      "kitchen": "Chảo trứng",
+      "bath": "Bồn đầy bọt",
+      "closet": "Tủ có cửa kéo và chăn đệm",
+      "underBed": "Đôi mắt dưới gầm giường",
+      "window": "Mưa bên ngoài ô kính"
+    }
+  },
   "notifications": {
     "channel": "Tin nhắn và trò chơi",
+    "maryChannel": "Cuộc gọi của Mary",
+    "maryQuietChannel": "Cuộc gọi trong giờ yên tĩnh",
     "close": "Ẩn",
     "invite": {
       "shiritori": "Thách bạn chơi nối từ shiritori",

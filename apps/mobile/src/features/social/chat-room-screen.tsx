@@ -24,6 +24,7 @@ import { ErrorState } from "@/components/error-state";
 import { GameInviteCard } from "@/components/games/game-invite-card";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
+import { MaryChatBar } from "@/components/mary/mary-chat-bar";
 import { ScreenContainer } from "@/components/screen-container";
 import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
@@ -223,6 +224,9 @@ function ChatRoom({ roomId }: { roomId: string }) {
               partnerName={room.partner.name}
             />
           </View>
+        )}
+        {room && (
+          <MaryChatBar roomId={roomId} partnerName={room.partner.name} />
         )}
 
         {room ? (
