@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { HighlightedText } from "@/components/highlighted-text";
 import { Text } from "@/components/ui/text";
-import { useActivities } from "@/lib/activities";
 import type { LearningCard } from "@/lib/learning/types";
+import { useCardSource } from "@/lib/learning/use-card-source";
 
 import { StatusBadge } from "./status-badge";
 
 export function CardListItem({ card }: { card: LearningCard }) {
-  const { t } = useTranslation();
-  const { getTitle } = useActivities();
+  const getSource = useCardSource();
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -45,9 +43,7 @@ export function CardListItem({ card }: { card: LearningCard }) {
             {card.context.translation}
           </Text>
           <Text className="mt-1 text-sm font-bold text-muted-foreground">
-            {t("review.from", {
-              title: getTitle(card.context.activityId),
-            })}
+            {getSource(card.context)}
           </Text>
         </View>
       )}

@@ -126,7 +126,7 @@
     "title": "My cards",
     "none": {
       "title": "No cards yet",
-      "body": "Pick something to do in the Today tab and its phrases become cards to review."
+      "body": "Pick something to do on the Today tab, or save words while you read, to get cards."
     }
   },
   "collect": {
@@ -205,7 +205,11 @@
       "pending": "Looking it up…",
       "playSentence": "Listen to the sentence",
       "playWord": "Listen",
-      "retry": "Try again"
+      "retry": "Try again",
+      "save": "Save",
+      "saved": "Saved",
+      "similar": "You already have this card, meaning: {{meaning}}",
+      "unsave": "Undo"
     },
     "notFound": {
       "body": "This reading may have been deleted.",
@@ -223,10 +227,11 @@
   "review": {
     "close": "Close review",
     "empty": {
-      "body": "Pick something to do in the Today tab to get more cards.",
+      "body": "Pick something to do on the Today tab, or save words while you read, to get more cards.",
       "title": "No cards to review"
     },
     "from": "From the pack: {{title}}",
+    "fromReading": "From reading: {{title}}",
     "play": "Play pronunciation",
     "progress": "{{done}} of {{total}} cards done",
     "ratings": {

@@ -15,12 +15,17 @@ import { postLookup } from "./lookup-api";
 import { ReadingScreen } from "./reading-screen";
 
 jest.mock("./lookup-api", () => ({ postLookup: jest.fn() }));
+jest.mock("@/lib/today/today-api", () => ({
+  fetchPhrases: () => new Promise(() => {}),
+  postSync: () => new Promise(() => {}),
+}));
 jest.mock("expo-router", () => ({
   Stack: { Title: () => null },
   useLocalSearchParams: () => ({ id: "1" }),
 }));
 jest.mock("sonner-native", () => ({ toast: {}, Toaster: () => null }));
 jest.mock("lucide-react-native", () => ({
+  Check: () => null,
   Play: () => null,
   Square: () => null,
   Volume2: () => null,

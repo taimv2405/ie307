@@ -2,12 +2,18 @@ import { type Reading, splitWords } from "@ie307/contracts";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, FlatList, View } from "react-native";
+import {
+  BackHandler,
+  FlatList,
+  type GestureResponderEvent,
+  View,
+} from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
+import { useTodaySync } from "@/lib/today";
 
 import { LookupPanel } from "./components/lookup-panel";
 import { ReadingBlock, type SelectedWord } from "./components/reading-block";
@@ -15,6 +21,7 @@ import { ReadingPlayer } from "./components/reading-player";
 import { splitBlocks } from "./split-blocks";
 import { useKeepInView } from "./use-keep-in-view";
 import { useReading } from "./use-readings";
+import { useSavedWord } from "./use-saved-word";
 import { useSentenceSpeech } from "./use-sentence-speech";
 import { useWordLookup } from "./use-word-lookup";
 
@@ -57,8 +64,10 @@ function ReadingContent({ reading }: { reading: Reading }) {
   const word =
     selected && splitWords(selected.sentence.text)[selected.wordIndex];
   const { lookup, errorReason, retry } = useWordLookup(selected);
+  const saved = useSavedWord(reading, selected?.sentence, lookup);
+  useTodaySync();
   const highlights = lookup?.spans ?? (word ? [word] : []);
-  const { viewportProps, listProps, getBlockProps } = useKeepInView(
+  const { viewportProps, listProps, getBlockProps, isTap } = useKeepInView(
     blocks,
     selected && word && { sentence: selected.sentence, word },
   );
@@ -78,7 +87,10 @@ function ReadingContent({ reading }: { reading: Reading }) {
     return () => subscription.remove();
   }, [isOpen]);
 
-  function handlePressWord(next: SelectedWord) {
+  function handlePressWord(next: SelectedWord, event: GestureResponderEvent) {
+    if (!isTap(event)) {
+      return;
+    }
     speech.stop();
     setSelected(next);
   }
@@ -113,6 +125,7 @@ function ReadingContent({ reading }: { reading: Reading }) {
           highlights={highlights}
           lookup={lookup}
           errorReason={errorReason}
+          saved={saved}
           onRetry={retry}
           onClose={() => setSelected(null)}
         />

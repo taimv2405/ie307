@@ -6,8 +6,8 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { HighlightedText } from "@/components/highlighted-text";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useActivities } from "@/lib/activities";
 import type { LearningCard } from "@/lib/learning/types";
+import { useCardSource } from "@/lib/learning/use-card-source";
 
 type ReviewCardProps = {
   card: LearningCard;
@@ -23,7 +23,7 @@ export function ReviewCard({
   onPlay,
 }: ReviewCardProps) {
   const { t } = useTranslation();
-  const { getTitle } = useActivities();
+  const getSource = useCardSource();
 
   return (
     <Pressable
@@ -37,9 +37,7 @@ export function ReviewCard({
     >
       <View className="gap-3">
         <Text className="text-center text-sm font-bold text-muted-foreground">
-          {t("review.from", {
-            title: getTitle(card.context.activityId),
-          })}
+          {getSource(card.context)}
         </Text>
         <HighlightedText
           text={card.context.text}

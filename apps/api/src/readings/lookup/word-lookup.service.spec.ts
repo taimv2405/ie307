@@ -1,4 +1,8 @@
-import { wordLookupSchema } from "@ie307/contracts";
+import {
+  activityPhrasesSchema,
+  type TodayAction,
+  wordLookupSchema,
+} from "@ie307/contracts";
 import { AiModule } from "@nestjs/ai";
 import { FakeModel } from "@nestjs/ai/testing";
 import { NotFoundException } from "@nestjs/common";
@@ -6,10 +10,12 @@ import type { ConfigService } from "@nestjs/config";
 import { getDrizzleToken } from "@nestjs/drizzle";
 import { Test } from "@nestjs/testing";
 import { ThrottlerModule } from "@nestjs/throttler";
-import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDrizzleConfig } from "../../config/database.config.js";
 import type { Database } from "../../db/relations.js";
 import { readings, sentences, users } from "../../db/schema.js";
+import { TodayService } from "../../today/today.service.js";
 import { PhraseFinderService } from "./phrase-finder.service.js";
 import { WordLookupService } from "./word-lookup.service.js";
 
@@ -24,7 +30,10 @@ const PICK_UP = {
   translation: "Linh cầm đại một cuốn lên.",
 };
 
+const TODAY = "2026-12-23";
+
 let db: Database;
+let today: TodayService;
 
 async function addUser(email: string) {
   const [user] = await db
@@ -74,6 +83,8 @@ beforeAll(async () => {
   const options = await createDrizzleConfig(config);
   if (!("db" in options)) throw new Error("Expected an embedded database");
   db = options.db as unknown as Database;
+  today = new TodayService(db);
+  await today.onModuleInit();
 }, 60_000);
 
 describe("looking up a word", () => {
@@ -108,5 +119,87 @@ describe("looking up a word", () => {
       NotFoundException,
     );
     expect(model.calls).toHaveLength(1);
+  });
+});
+
+describe("saving a word", () => {
+  let learner: number;
+  let sentenceId: number;
+  let phraseId: string;
+  let save: TodayAction;
+  let review: TodayAction;
+  let userCount = 0;
+
+  function sync(actions: TodayAction[], userId = learner) {
+    return today.sync(userId, { language: "en", actions });
+  }
+
+  async function getSaved(userId = learner) {
+    const phrases = await today.getPhrases(userId, "en");
+    return activityPhrasesSchema.parse(
+      phrases.filter(({ id }) => id === phraseId),
+    );
+  }
+
+  beforeEach(async () => {
+    userCount += 1;
+    learner = await addUser(`saver${userCount}@example.com`);
+    sentenceId = await addSentence(learner);
+    const { service } = await createService();
+    ({ phraseId } = await service.lookUp(learner, sentenceId, PICKED));
+    save = { type: "saveWord", phraseId, date: TODAY };
+    review = { type: "review", phraseId, rating: "good", date: TODAY };
+  });
+
+  it("makes a card that is still there after a restart", async () => {
+    await sync([save]);
+    await today.onModuleInit();
+
+    expect(await getSaved()).toMatchObject([
+      {
+        activityId: null,
+        readingTitle: "The Night Market",
+        text: "pick up",
+        meaning: PICK_UP.meaning,
+        example: {
+          text: "Linh picked one up at random.",
+          translation: PICK_UP.translation,
+          spans: [
+            { start: 5, end: 11 },
+            { start: 16, end: 18 },
+          ],
+        },
+      },
+    ]);
+    const { cards } = await sync([review]);
+    expect(cards).toEqual([
+      { phraseId, status: "learning", dueOn: "2026-12-24" },
+    ]);
+  });
+
+  it("counts a review sent together with the word, saved twice", async () => {
+    const { cards } = await sync([save, save, review]);
+    expect(cards).toMatchObject([{ phraseId, status: "learning" }]);
+  });
+
+  it("can be undone until the first review", async () => {
+    const unsave: TodayAction = { type: "unsaveWord", phraseId };
+    expect((await sync([save, unsave])).cards).toEqual([]);
+    expect((await sync([save, review, unsave])).cards).toHaveLength(1);
+  });
+
+  it("keeps the sentence when the reading is deleted", async () => {
+    await sync([save]);
+    await db.delete(readings).where(eq(readings.userId, learner));
+    expect((await sync([])).cards).toHaveLength(1);
+    expect(await getSaved()).toHaveLength(1);
+  });
+
+  it("stays with the learner who saved it", async () => {
+    const stranger = await addUser(`other${userCount}@example.com`);
+    expect((await sync([save], stranger)).cards).toEqual([]);
+    await sync([save]);
+    expect((await sync([save, review], stranger)).cards).toEqual([]);
+    expect(await getSaved(stranger)).toEqual([]);
   });
 });

@@ -6,7 +6,8 @@ export function toActivityPhrase(
 ): ActivityPhrase {
   return {
     id: row.id,
-    activityId: row.activityId as AnyActivityId,
+    activityId: row.activityId as AnyActivityId | null,
+    readingTitle: row.readingTitle,
     text: row.text,
     pronunciation: row.pronunciation,
     meaning: row.meaning,
