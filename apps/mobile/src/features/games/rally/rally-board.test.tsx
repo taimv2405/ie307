@@ -292,6 +292,19 @@ describe("attaching", () => {
     );
   });
 
+  it("keeps the order that was chosen before the piece", async () => {
+    await show(attaching);
+    await press("rally-chunk-wo");
+    await press("rally-chunk-ga");
+    await press("rally-offer-1");
+    await press("rally-offer-0");
+    await press("rally-hit");
+    expect(hitInRally).toHaveBeenCalledWith(
+      "room",
+      expect.objectContaining({ offer: 0, order: ["ni", "ga"] }),
+    );
+  });
+
   it("may be sent without a piece when nothing fits", async () => {
     await show({ ...attaching, offers: [] });
     await press("rally-hit");

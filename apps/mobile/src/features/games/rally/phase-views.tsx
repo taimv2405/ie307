@@ -149,8 +149,9 @@ export function AttachView({ state, isSending, onHit }: AttachViewProps) {
   const offers = state.offers ?? [];
   const [draft, setDraft] = useState<{
     offer: number | null;
+    base: RallySentence;
     sentence: RallySentence;
-  }>({ offer: null, sentence: state.sentence });
+  }>({ offer: null, base: state.sentence, sentence: state.sentence });
   const [problem, setProblem] = useState<"before" | "companion" | null>(null);
   const isServe = state.hits === 0;
   const canHit = draft.offer !== null || offers.length === 0;
@@ -158,11 +159,12 @@ export function AttachView({ state, isSending, onHit }: AttachViewProps) {
   const meaning = useTranslated(draft.sentence);
 
   function pick(offer: number) {
+    const base = draft.offer === null ? draft.sentence : draft.base;
     setProblem(null);
     setDraft(
       offer === draft.offer
-        ? { offer: null, sentence: state.sentence }
-        : { offer, sentence: attachRally(state.sentence, offers[offer]) },
+        ? { offer: null, base, sentence: base }
+        : { offer, base, sentence: attachRally(base, offers[offer]) },
     );
   }
 
