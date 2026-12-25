@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, type SQL, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { MailService } from "../../../common/services/mail.service.js";
 import type { AuthUser, UserRole } from "../../../common/types/auth.types.js";
@@ -726,30 +726,37 @@ export class AuthService {
       throw new UnauthorizedException("Invalid or expired verification code");
     }
 
-    if (latest.attempts >= MAX_RESET_CODE_ATTEMPTS) {
-      await this.db
-        .update(passwordResetTokens)
-        .set({ usedAt: new Date() })
-        .where(eq(passwordResetTokens.id, latest.id));
+    const [attempt] = await this.db
+      .update(passwordResetTokens)
+      .set({ attempts: sql`${passwordResetTokens.attempts} + 1` })
+      .where(
+        and(
+          eq(passwordResetTokens.id, latest.id),
+          isNull(passwordResetTokens.usedAt),
+          lt(passwordResetTokens.attempts, MAX_RESET_CODE_ATTEMPTS),
+        ),
+      )
+      .returning({ attempts: passwordResetTokens.attempts });
+    if (!attempt) {
       throw new UnauthorizedException(
         "Too many failed attempts. Please request a new code.",
       );
     }
 
-    const expectedHash = hashResetCode(user.id, code);
-    if (latest.codeHash !== expectedHash) {
-      const nextAttempts = latest.attempts + 1;
-      await this.db
-        .update(passwordResetTokens)
-        .set({
-          attempts: nextAttempts,
-          ...(nextAttempts >= MAX_RESET_CODE_ATTEMPTS
-            ? { usedAt: new Date() }
-            : {}),
-        })
-        .where(eq(passwordResetTokens.id, latest.id));
+    if (latest.codeHash !== hashResetCode(user.id, code)) {
+      if (attempt.attempts >= MAX_RESET_CODE_ATTEMPTS) {
+        await this.db
+          .update(passwordResetTokens)
+          .set({ usedAt: new Date() })
+          .where(eq(passwordResetTokens.id, latest.id));
+      }
       throw new UnauthorizedException("Invalid verification code");
     }
+
+    await this.db
+      .update(passwordResetTokens)
+      .set({ attempts: sql`${passwordResetTokens.attempts} - 1` })
+      .where(eq(passwordResetTokens.id, latest.id));
 
     return { user, token: latest };
   }

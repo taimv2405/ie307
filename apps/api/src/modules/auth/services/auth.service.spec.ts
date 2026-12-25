@@ -1,14 +1,16 @@
+import { UnauthorizedException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { MailService } from "../../../common/services/mail.service.js";
 import { createDrizzleConfig } from "../../../config/database.config.js";
 import type { Database } from "../../../db/relations.js";
-import { users } from "../../../db/schema.js";
+import { passwordResetTokens, users } from "../../../db/schema.js";
 import { AuthService } from "./auth.service.js";
 
 let db: Database;
 let service: AuthService;
+let sentCode = "";
 let accountCount = 0;
 
 async function register() {
@@ -39,7 +41,13 @@ beforeAll(async () => {
   const options = await createDrizzleConfig(config);
   if (!("db" in options)) throw new Error("Expected an embedded database");
   db = options.db as unknown as Database;
-  const mail = {} as unknown as MailService;
+  const mail = {
+    isSmtpConfigured: () => true,
+    sendPasswordResetCode: async ({ code }: { code: string }) => {
+      sentCode = code;
+      return { delivered: true };
+    },
+  } as unknown as MailService;
   service = new AuthService(db as never, config, mail);
 }, 60_000);
 
@@ -72,6 +80,26 @@ it("finds a Google account again after its email changed", async () => {
 
   const after = await service.loginWithGoogle({ idToken: "token" });
   expect(after.user.id).toBe(before.user.id);
+});
+
+it("counts every wrong code, also when they arrive together", async () => {
+  const { user } = await register();
+  await service.forgotPassword({ email: user.email });
+  const wrong = sentCode === "111111" ? "222222" : "111111";
+
+  await Promise.allSettled(
+    Array.from({ length: 5 }, () =>
+      service.verifyResetCode({ email: user.email, code: wrong }),
+    ),
+  );
+  const [token] = await db
+    .select()
+    .from(passwordResetTokens)
+    .where(eq(passwordResetTokens.userId, user.id));
+  expect(token.attempts).toBe(5);
+  await expect(
+    service.verifyResetCode({ email: user.email, code: sentCode }),
+  ).rejects.toThrow(UnauthorizedException);
 });
 
 it("rotates a refresh token only once, also when used twice together", async () => {
