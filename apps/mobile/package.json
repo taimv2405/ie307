@@ -34,6 +34,7 @@
     "react": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
+    "react-native-android-widget": "^0.26.1",
     "react-native-css-interop": "^0.2.7",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-mmkv": "^4.3.2",
