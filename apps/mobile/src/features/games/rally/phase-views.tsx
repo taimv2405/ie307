@@ -10,6 +10,7 @@ import {
   type RallyPoint,
   type RallySentence,
   type RallyState,
+  type RallyTextPart,
   renderRallyPiece,
   translateRally,
 } from "@ie307/contracts";
@@ -21,12 +22,13 @@ import {
   Eraser,
   Send,
 } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Vibration,
   View,
 } from "react-native";
@@ -41,12 +43,13 @@ import { cn } from "@/lib/utils";
 
 import { ActStage } from "./act-stage";
 import { BALL_MS } from "./ball";
-import { PieceCard } from "./piece-shelf";
+import { PieceBadge } from "./piece-shelf";
 import { PlayStage } from "./play-stage";
-import { ACTION_ART, PUPPET_ART } from "./rally-art";
+import { ACTION_ART, INK, PAPER, PUPPET_ART } from "./rally-art";
 import { RallyParts, SentenceTiles } from "./sentence-tiles";
 import { useTimeUp } from "./use-time-up";
 
+const SHOW_GAINED_MS = 3_200;
 const popIn = {
   from: { opacity: 0, transform: [{ translateY: 14 }, { scale: 0.92 }] },
   to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
@@ -86,6 +89,7 @@ export function ActView({ state, endsAt, isSending, onAct }: ActViewProps) {
     <>
       <SentenceTiles sentence={sentence} isArriving />
       <ActStage
+        sentence={sentence}
         curtainKey={getCurtainKey(state)}
         arrows={arrows}
         actions={getRallyActions(sentence, hasOrder)}
@@ -150,6 +154,7 @@ export function AttachView({ state, isSending, onHit }: AttachViewProps) {
   const [problem, setProblem] = useState<"before" | "companion" | null>(null);
   const isServe = state.hits === 0;
   const canHit = draft.offer !== null || offers.length === 0;
+  const hint = canHit ? "reorder" : isServe ? "serve" : "return";
   const meaning = useTranslated(draft.sentence);
 
   function pick(offer: number) {
@@ -175,60 +180,59 @@ export function AttachView({ state, isSending, onHit }: AttachViewProps) {
 
   return (
     <>
-      <Text
-        testID="rally-status"
-        accessibilityLiveRegion="polite"
-        className="text-center text-base font-black"
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="grow gap-2.5 pt-1"
+        showsVerticalScrollIndicator={false}
       >
-        {t(isServe ? "games.rally.serve" : "games.rally.return")}
-      </Text>
-      <SentenceTiles sentence={draft.sentence} onMove={move} />
-      <View className="gap-0.5" accessibilityLiveRegion="polite">
         <Text
-          testID="rally-meaning"
-          className="text-center text-sm font-extrabold leading-5 text-primary"
-        >
-          {meaning}
-        </Text>
-        <Text
-          testID="rally-order-hint"
+          testID="rally-status"
+          accessibilityLiveRegion="polite"
           className={cn(
-            "text-center text-xs leading-[17px]",
-            problem ? "font-bold text-destructive" : "text-muted-foreground",
+            "text-center text-sm font-extrabold leading-5",
+            problem && "text-destructive",
           )}
         >
           {problem
             ? t(`games.rally.orderProblem.${problem}`)
-            : t("games.rally.reorder")}
+            : t(`games.rally.${hint}`)}
         </Text>
-      </View>
-      <PlayStage
-        sentence={draft.sentence}
-        curtainKey={getCurtainKey(state)}
-        minHeight={130}
-      />
-      {offers.length > 0 ? (
-        <View
-          testID="rally-offers"
-          className="flex-row flex-wrap justify-center gap-2"
+        <SentenceTiles sentence={draft.sentence} onMove={move} />
+        <Text
+          testID="rally-meaning"
+          accessibilityLiveRegion="polite"
+          className="text-center text-sm font-extrabold leading-5 text-primary"
         >
-          {offers.map((piece, index) => (
-            <OfferChip
-              key={index}
-              index={index}
-              piece={piece}
-              sentence={state.sentence}
-              isOn={draft.offer === index}
-              isLocked={isSending}
-              onPress={() => pick(index)}
-            />
-          ))}
-        </View>
-      ) : (
-        <Text className="text-center text-[13px] font-bold text-muted-foreground">
-          {t("games.rally.nothingFits")}
+          {meaning}
         </Text>
-      )}
+        <PlayStage
+          sentence={draft.sentence}
+          curtainKey={getCurtainKey(state)}
+          minHeight={130}
+        />
+        {offers.length > 0 ? (
+          <View
+            testID="rally-offers"
+            className="flex-row flex-wrap justify-center gap-2"
+          >
+            {offers.map((piece, index) => (
+              <OfferChip
+                key={index}
+                index={index}
+                piece={piece}
+                sentence={state.sentence}
+                isOn={draft.offer === index}
+                isLocked={isSending}
+                onPress={() => pick(index)}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text className="text-center text-[13px] font-bold text-muted-foreground">
+            {t("games.rally.nothingFits")}
+          </Text>
+        )}
+      </ScrollView>
       <Button
         testID="rally-hit"
         className="h-13 sm:h-13"
@@ -247,6 +251,13 @@ export function AttachView({ state, isSending, onHit }: AttachViewProps) {
     </>
   );
 }
+
+const GAP: RallyTextPart = {
+  text: "〜",
+  reading: null,
+  kind: "plain",
+  isNew: false,
+};
 
 type OfferChipProps = {
   index: number;
@@ -294,7 +305,7 @@ function OfferChip({
         disabled={isLocked}
         onPress={onPress}
         className={cn(
-          "min-h-[58px] min-w-[104px] items-center justify-center rounded-2xl border-2 border-b-4 px-2.5 pb-1 active:opacity-80",
+          "min-w-20 items-center justify-center rounded-2xl border-2 border-b-4 px-2.5 active:opacity-80",
           isSpecial
             ? "border-[#D9971B] bg-warm-container"
             : "border-outline bg-card",
@@ -303,7 +314,11 @@ function OfferChip({
       >
         <View className="flex-row items-end gap-1.5">
           {groups.map((parts, group) => (
-            <RallyParts key={group} parts={parts} isSmall />
+            <RallyParts
+              key={group}
+              parts={parts[0].kind === "particle" ? [GAP, ...parts] : parts}
+              isSmall
+            />
           ))}
         </View>
         <Text
@@ -378,17 +393,29 @@ export function RevealView({
   const isReady = state.readyIds.includes(myUserId);
   const meaning = useTranslated(point.sentence);
   const headline = isLost ? "lost" : "won";
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const hasGained = point.gained !== null;
+
+  useEffect(() => {
+    if (!hasGained) return;
+    const timer = setTimeout(
+      () => scrollRef.current?.scrollToEnd({ animated: true }),
+      SHOW_GAINED_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [hasGained]);
 
   return (
     <>
       <PlayStage
         sentence={point.sentence}
         curtainKey={getCurtainKey(state)}
-        minHeight={210}
+        minHeight={165}
       />
       <ScrollView
-        className="max-h-[52%] grow-0"
-        contentContainerClassName="gap-3 pb-1"
+        ref={scrollRef}
+        className="shrink grow-0"
+        contentContainerClassName="gap-2 pb-0.5 pt-2.5"
         showsVerticalScrollIndicator={false}
       >
         <SentenceTiles sentence={point.sentence} />
@@ -411,7 +438,7 @@ export function RevealView({
             testID="rally-verdict"
             accessibilityLiveRegion="assertive"
             className={cn(
-              "gap-2 rounded-2xl p-3",
+              "gap-1 rounded-2xl px-3 py-2",
               isLost ? "bg-destructive-container" : "bg-success-container",
             )}
           >
@@ -443,14 +470,32 @@ export function RevealView({
           </View>
         </Animated.View>
         {point.gained && (
-          <View testID="rally-gained" className="gap-1.5">
-            <Text className="text-[13px] font-extrabold">
-              {isLost
-                ? t("games.rally.reveal.youKeep")
-                : t("games.rally.reveal.theyKeep", { name: partnerName })}
-            </Text>
-            <PieceCard special={point.gained} />
-          </View>
+          <Animated.View
+            style={{
+              animationName: popIn,
+              animationDuration: ms(520),
+              animationDelay: ms(900),
+              animationTimingFunction: LUCIAN_SPRING,
+              animationFillMode: "both",
+            }}
+          >
+            <View
+              testID="rally-gained"
+              className="gap-0.5 rounded-2xl border-2 border-[#D9971B] bg-warm-container px-3 py-2"
+            >
+              <View className="flex-row items-center gap-2">
+                <PieceBadge special={point.gained} />
+                <Text className="shrink text-sm font-black">
+                  {isLost
+                    ? t("games.rally.reveal.youKeep")
+                    : t("games.rally.reveal.theyKeep", { name: partnerName })}
+                </Text>
+              </View>
+              <Text className="text-[13px] leading-[18px]">
+                {t(`games.rally.pieces.${point.gained}.body`)}
+              </Text>
+            </View>
+          </Animated.View>
         )}
       </ScrollView>
       <Button
@@ -512,37 +557,56 @@ function Mistake({ point: { mistake, sentence } }: { point: RallyPoint }) {
   );
 }
 
+const DRAWN_PUPPET = { width: 24, height: 24 };
+const DRAWN_ACTION = { width: 17, height: 17 };
+
 function Drawn({ arrows, label }: { arrows: RallyArrow[]; label: string }) {
   const { t, i18n } = useTranslation();
   const language = toAppLanguage(i18n.resolvedLanguage);
   return (
-    <View testID="rally-drawn" className="gap-1.5">
-      <Text className="text-xs font-bold text-muted-foreground">
+    <View
+      testID="rally-drawn"
+      className="flex-row flex-wrap items-center gap-x-2 gap-y-1"
+    >
+      <Text className="text-xs font-bold leading-4 text-muted-foreground">
         {arrows.length > 0 ? label : t("games.rally.reveal.nothingDrawn")}
       </Text>
-      {arrows.map(({ from, to, action, stamp }, index) => (
-        <View key={index} className="flex-row items-center gap-2">
-          {[PUPPET_ART[from], ACTION_ART[action], PUPPET_ART[to]].map(
-            (source, place) => (
-              <Image
-                key={place}
-                source={source}
-                style={{ width: 26, height: 26 }}
-                contentFit="contain"
-                accessible={false}
-              />
-            ),
-          )}
-          <Text className="shrink text-[13px] font-bold leading-[18px]">
-            {t("games.rally.arrow", {
+      {arrows.map(({ from, to, action, stamp }, index) => {
+        const stampText = stamp === "not" ? t("games.rally.not") : `×${stamp}`;
+        return (
+          <View
+            key={index}
+            role="img"
+            aria-label={t("games.rally.arrow", {
               from: getRallyName(from, language),
               action: t(`games.rally.actions.${action}`),
               to: getRallyName(to, language),
-              stamp: stamp === "not" ? t("games.rally.not") : `×${stamp}`,
+              stamp: stampText,
             })}
-          </Text>
-        </View>
-      ))}
+            style={{ backgroundColor: PAPER }}
+            className="h-8 flex-row items-center gap-1 rounded-xl px-2"
+          >
+            {[PUPPET_ART[from], ACTION_ART[action], PUPPET_ART[to]].map(
+              (source, place) => (
+                <Image
+                  key={place}
+                  source={source}
+                  style={place === 1 ? DRAWN_ACTION : DRAWN_PUPPET}
+                  contentFit="contain"
+                  accessible={false}
+                />
+              ),
+            )}
+            <Text
+              maxFontSizeMultiplier={1.2}
+              style={{ color: INK }}
+              className="text-xs font-black leading-4"
+            >
+              {stampText}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   );
 }

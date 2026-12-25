@@ -8,7 +8,6 @@ import {
   type RallyTextPart,
   renderRally,
 } from "@ie307/contracts";
-import { Volume2 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -20,12 +19,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { usePronunciation } from "@/hooks/use-pronunciation";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+const NEW_BADGE = { height: 14, below: 13 };
 const LAND = { damping: 18, stiffness: 240 };
 const popIn = {
   from: { opacity: 0, transform: [{ translateY: -26 }, { scale: 0.5 }] },
@@ -50,7 +48,7 @@ export function RallyParts({
   isOnVerb?: boolean;
 }) {
   return (
-    <View className="flex-row flex-wrap items-end justify-center">
+    <View className="flex-row items-end justify-center">
       {parts.map(({ text, reading, kind }, index) => {
         const color =
           kind === "verb" && !isOnVerb
@@ -109,8 +107,6 @@ export function SentenceTiles({
   isArriving = false,
   onMove,
 }: SentenceTilesProps) {
-  const { t } = useTranslation();
-  const pronounce = usePronunciation();
   const [held, setHeld] = useState<RallyChunkId | null>(null);
   const [over, setOver] = useState<RallyChunkId | null>(null);
   const boxes = useRef(new Map<RallyChunkId, Box>());
@@ -148,47 +144,32 @@ export function SentenceTiles({
   }
 
   return (
-    <View className="flex-row items-center gap-2">
-      <View
-        testID="rally-sentence"
-        aria-label={text}
-        className="min-w-0 flex-1 flex-row flex-wrap items-end justify-center gap-x-1.5 gap-y-2"
-      >
-        {renderRally(sentence).map((chunk, index) => (
-          <Tile
-            key={chunk.id}
-            chunk={chunk}
-            index={index}
-            isArriving={isArriving}
-            isHeld={held === chunk.id}
-            isOver={over === chunk.id}
-            onLayout={(box) => {
-              if (chunk.id !== "verb") boxes.current.set(chunk.id, box);
-            }}
-            {...(onMove &&
-              chunk.id !== "verb" && {
-                onPress: () => press(chunk.id as RallyChunkId),
-                onDrag: (dx: number, dy: number) =>
-                  setOver(findOver(chunk.id as RallyChunkId, dx, dy)),
-                onDrop: (dx: number, dy: number) =>
-                  drop(chunk.id as RallyChunkId, dx, dy),
-              })}
-          />
-        ))}
-      </View>
-      <Pressable
-        role="button"
-        testID="rally-listen"
-        aria-label={t("games.rally.listen")}
-        onPress={() => void pronounce(text)}
-        className="h-11 w-11 items-center justify-center rounded-full bg-primary-container active:opacity-70"
-      >
-        <Icon
-          as={Volume2}
-          size={20}
-          className="text-primary-container-foreground"
+    <View
+      testID="rally-sentence"
+      aria-label={text}
+      className="flex-row flex-wrap items-center justify-center gap-x-1.5 gap-y-3 pb-1"
+    >
+      {renderRally(sentence).map((chunk, index) => (
+        <Tile
+          key={chunk.id}
+          chunk={chunk}
+          index={index}
+          isArriving={isArriving}
+          isHeld={held === chunk.id}
+          isOver={over === chunk.id}
+          onLayout={(box) => {
+            if (chunk.id !== "verb") boxes.current.set(chunk.id, box);
+          }}
+          {...(onMove &&
+            chunk.id !== "verb" && {
+              onPress: () => press(chunk.id as RallyChunkId),
+              onDrag: (dx: number, dy: number) =>
+                setOver(findOver(chunk.id as RallyChunkId, dx, dy)),
+              onDrop: (dx: number, dy: number) =>
+                drop(chunk.id as RallyChunkId, dx, dy),
+            })}
         />
-      </Pressable>
+      ))}
     </View>
   );
 }
@@ -303,13 +284,27 @@ function Tile({
           >
             <RallyParts parts={parts} isOnVerb={isVerb} />
             {isNew && (
-              <View className="absolute -right-1.5 -top-2 rounded-full bg-[#F2B93B] px-1.5">
-                <Text
-                  allowFontScaling={false}
-                  className="text-[9px] font-black leading-[14px] text-[#4A2412]"
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: -NEW_BADGE.below,
+                  left: 0,
+                  right: 0,
+                  alignItems: "center",
+                  pointerEvents: "none",
+                }}
+              >
+                <View
+                  style={{ height: NEW_BADGE.height }}
+                  className="justify-center rounded-full bg-[#F2B93B] px-1.5"
                 >
-                  {t("games.rally.new")}
-                </Text>
+                  <Text
+                    allowFontScaling={false}
+                    className="text-[9px] font-black leading-[13px] text-[#4A2412]"
+                  >
+                    {t("games.rally.new")}
+                  </Text>
+                </View>
               </View>
             )}
           </Pressable>

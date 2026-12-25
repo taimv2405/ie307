@@ -7,6 +7,7 @@ import {
   type RallyAction,
   type RallyArrow,
   type RallyPuppet,
+  type RallySentence,
 } from "@ie307/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,9 +35,11 @@ import { findPuppet, type Spot } from "./stage-plan";
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const REACH = 34;
+const DROP_REACH = 46;
 const SNAP = { damping: 14, stiffness: 260 };
 
 type ActStageProps = {
+  sentence: RallySentence;
   curtainKey: string;
   arrows: RallyArrow[];
   actions: RallyAction[];
@@ -46,7 +49,7 @@ type ActStageProps = {
 
 export function ActStage(props: ActStageProps) {
   return (
-    <StageFrame testID="rally-stage" minHeight={230}>
+    <StageFrame testID="rally-stage" sentence={props.sentence} minHeight={200}>
       {(setup) => <ActLayer {...setup} {...props} />}
     </StageFrame>
   );
@@ -103,7 +106,7 @@ function ActLayer({ curtainKey, ...setup }: StageSetup & ActStageProps) {
   }
 
   const drag = usePanGesture({
-    enabled: !isLocked && !isBusy,
+    enabled: !isLocked,
     minDistance: 6,
     onBegin: (event) => {
       "worklet";
@@ -119,8 +122,10 @@ function ActLayer({ curtainKey, ...setup }: StageSetup & ActStageProps) {
     },
     onDeactivate: (event) => {
       "worklet";
-      if (!event.canceled && source.get() !== -1 && target.get() !== -1) {
-        scheduleOnRN(drop, source.get(), target.get());
+      if (event.canceled || source.get() === -1) return;
+      const end = findPuppet(places, event.x, event.y, DROP_REACH);
+      if (end !== -1 && end !== source.get()) {
+        scheduleOnRN(drop, source.get(), end);
       }
     },
     onFinalize: () => {
@@ -178,6 +183,7 @@ function ActLayer({ curtainKey, ...setup }: StageSetup & ActStageProps) {
       {link && !isLocked && (
         <ActionMenu
           at={spots[link.to]}
+          gap={spots[link.to].height / 2 + 14}
           size={size}
           actions={actions}
           onPick={pick}
@@ -315,7 +321,7 @@ function Rope({ places, source, target, x, y }: RopeProps) {
     const dx = endX - start.x;
     const dy = endY - start.y;
     const length = Math.max(1, Math.hypot(dx, dy));
-    const bend = Math.min(46, length * 0.24);
+    const bend = Math.min(46, Math.max(28, length * 0.24));
     const controlX = (start.x + endX) / 2 + (dy / length) * bend;
     const controlY = (start.y + endY) / 2 - (dx / length) * bend;
     return {

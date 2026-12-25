@@ -1185,7 +1185,7 @@
       "return": "Right! Add a piece and hit it back",
       "hitServe": "Serve",
       "hitReturn": "Hit it back",
-      "reorder": "Drag a piece to another place, or tap two pieces to move one",
+      "reorder": "Drag or tap two pieces to change the order",
       "orderProblem": {
         "before": "Only 〜が can stand before 〜てから, anything else changes the meaning.",
         "companion": "〜と一緒に cannot stand right behind 〜を or 〜に, it would be unclear who is together."

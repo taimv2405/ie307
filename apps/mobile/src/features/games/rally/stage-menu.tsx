@@ -25,6 +25,7 @@ const popOut = {
 
 type StageMenuProps = {
   at: Point;
+  gap: number;
   size: Size;
   count: number;
   testID: string;
@@ -34,6 +35,7 @@ type StageMenuProps = {
 
 function StageMenu({
   at,
+  gap,
   size,
   count,
   testID,
@@ -43,8 +45,9 @@ function StageMenu({
   const { t } = useTranslation();
   const width = count * ITEM + 16;
   const left = Math.min(size.width - width - 6, Math.max(6, at.x - width / 2));
-  const above = at.y - HEIGHT - 34;
-  const top = above > 8 ? above : Math.min(size.height - HEIGHT - 6, at.y + 34);
+  const above = at.y - HEIGHT - gap;
+  const top =
+    above > 8 ? above : Math.min(size.height - HEIGHT - 6, at.y + gap);
 
   return (
     <View style={{ position: "absolute", ...size }}>
@@ -125,6 +128,7 @@ function MenuItem({
 
 type ActionMenuProps = {
   at: Point;
+  gap: number;
   size: Size;
   actions: RallyAction[];
   onPick: (action: RallyAction) => void;
@@ -171,7 +175,7 @@ export function StampMenu({
 }: StampMenuProps) {
   const { t } = useTranslation();
   return (
-    <StageMenu testID="rally-stamps" count={5} {...menu}>
+    <StageMenu testID="rally-stamps" count={5} gap={34} {...menu}>
       {RALLY_STAMPS.map((option, index) => (
         <MenuItem
           key={option}

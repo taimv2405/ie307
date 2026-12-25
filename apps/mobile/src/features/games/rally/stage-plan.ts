@@ -21,18 +21,19 @@ const ASPECTS: Record<RallyPuppet, number> = {
 
 const PLACES: Record<RallyPuppet, Point & { width: number }> = {
   catOnRoof: { x: 0.14, y: 0.2, width: 52 },
-  oni: { x: 0.49, y: 0.24, width: 66 },
+  oni: { x: 0.49, y: 0.2, width: 66 },
   bigDog: { x: 0.83, y: 0.33, width: 100 },
-  redFish: { x: 0.44, y: 0.56, width: 56 },
+  redFish: { x: 0.43, y: 0.6, width: 56 },
   smallDog: { x: 0.87, y: 0.74, width: 46 },
   blueFish: { x: 0.6, y: 0.85, width: 56 },
   catInBox: { x: 0.18, y: 0.72, width: 60 },
 };
 
 const SIDE = 22;
+const TOP = 18;
 
 export function getStageScale({ width, height }: Size): number {
-  return Math.min(1.25, width / 360, height / 290);
+  return Math.min(1.3, width / 345, (height - TOP) / 270);
 }
 
 export function getSpots(size: Size): Record<RallyPuppet, Spot> {
@@ -45,7 +46,7 @@ export function getSpots(size: Size): Record<RallyPuppet, Spot> {
         puppet,
         {
           x: SIDE + x * inner,
-          y: y * size.height,
+          y: TOP + y * (size.height - TOP),
           width: width * scale,
           height: (width * scale) / ASPECTS[puppet],
         },
@@ -81,7 +82,7 @@ export function getCurve(from: Spot, to: Spot, size: Size): Curve {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.max(1, Math.hypot(dx, dy));
-  const bend = Math.min(46, length * 0.24);
+  const bend = Math.min(46, Math.max(28, length * 0.24));
   const control = {
     x: Math.min(
       size.width - 30,
@@ -117,6 +118,8 @@ export function getPointOn({ start, control, end }: Curve, t: number): Point {
 
 const LABEL_SPOTS = [0.5, 0.36, 0.64, 0.22, 0.78, 0.1, 0.9];
 const LABEL_GAP = 46;
+const LABEL_ASIDE = 44;
+const LABEL_ASIDE_UNDER = 130;
 
 export function placeLabels(curves: Curve[], size: Size): Point[] {
   const placed: Point[] = [];
@@ -124,6 +127,12 @@ export function placeLabels(curves: Curve[], size: Size): Point[] {
     let best = { x: 0, y: 0, gap: -1 };
     for (const t of LABEL_SPOTS) {
       const point = getPointOn(curve, t);
+      const chordX = curve.end.x - curve.start.x;
+      const chordY = curve.end.y - curve.start.y;
+      const length = Math.max(1, Math.hypot(chordX, chordY));
+      const aside = Math.max(0, 1 - length / LABEL_ASIDE_UNDER) * LABEL_ASIDE;
+      point.x += (chordY / length) * aside;
+      point.y -= (chordX / length) * aside;
       const x = Math.min(size.width - 28, Math.max(28, point.x));
       const y = Math.min(size.height - 28, Math.max(28, point.y));
       const gap = Math.min(

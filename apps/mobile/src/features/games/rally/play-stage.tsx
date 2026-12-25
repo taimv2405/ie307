@@ -87,7 +87,7 @@ export function PlayStage({
   const key = JSON.stringify(steps);
 
   return (
-    <StageFrame testID="rally-play" minHeight={minHeight}>
+    <StageFrame testID="rally-play" sentence={sentence} minHeight={minHeight}>
       {(setup) => {
         const { size, spots } = setup;
         const play = planPlay(steps, size);

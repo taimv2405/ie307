@@ -18,8 +18,8 @@ import {
 import type { ReactNode } from "react";
 import { Vibration } from "react-native";
 
-import { ApiError } from "@/lib/api";
 import { showErrorToast } from "@/components/toast";
+import { ApiError } from "@/lib/api";
 import { actInRally, hitInRally, nextInRally } from "@/lib/games/games-api";
 import i18n from "@/lib/i18n";
 
@@ -344,7 +344,7 @@ describe("the reveal", () => {
     ).toBeTruthy();
     expect(screen.getByText("A cat is eaten by the red fish.")).toBeTruthy();
     expect(
-      screen.getByText("the cat in the box → eat → the red fish, ×1"),
+      screen.getByLabelText("the cat in the box → eat → the red fish, ×1"),
     ).toBeTruthy();
     expect(
       within(screen.getByTestId("rally-gained")).getByText("〜られる"),

@@ -165,6 +165,14 @@ function PieceGuide({ mine, theirs, partnerName, onClose }: PieceGuideProps) {
   );
 }
 
+export function PieceBadge({ special }: { special: RallySpecial }) {
+  return (
+    <Text className="rounded-lg bg-[#F2B93B] px-2 text-base font-black leading-7 text-[#4A2412]">
+      {PIECE_SIGNS[special].full}
+    </Text>
+  );
+}
+
 export function PieceCard({
   special,
   owners = [],
@@ -176,9 +184,7 @@ export function PieceCard({
   return (
     <View className="gap-1 rounded-2xl border-2 border-outline p-3">
       <View className="flex-row flex-wrap items-center gap-2">
-        <Text className="rounded-lg bg-[#F2B93B] px-2 text-base font-black leading-7 text-[#4A2412]">
-          {PIECE_SIGNS[special].full}
-        </Text>
+        <PieceBadge special={special} />
         <Text className="font-extrabold">
           {t(`games.rally.pieces.${special}.name`)}
         </Text>

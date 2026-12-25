@@ -1185,7 +1185,7 @@
       "return": "Đúng rồi! Gắn một mảnh rồi đánh trả",
       "hitServe": "Giao bóng",
       "hitReturn": "Đánh trả",
-      "reorder": "Kéo một mảnh sang chỗ khác, hoặc chạm hai mảnh để đổi chỗ",
+      "reorder": "Kéo hoặc chạm hai mảnh để đổi thứ tự",
       "orderProblem": {
         "before": "Trước cụm 〜てから chỉ đặt được 〜が, nếu không câu sẽ đổi nghĩa.",
         "companion": "〜と一緒に không đứng ngay sau 〜を hay 〜に, vì dễ hiểu nhầm là cùng với ai."
