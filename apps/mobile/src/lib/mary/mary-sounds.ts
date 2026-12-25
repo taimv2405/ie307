@@ -10,6 +10,8 @@ import { hasVoice, LOCALES } from "@/hooks/use-pronunciation";
 import { logger } from "@/lib/logger";
 import { stopVoice } from "@/lib/voice/voice-player";
 
+import { devLog } from "./dev-log";
+
 const EFFECTS = {
   ring: require("../../../assets/audio/mary/ring.m4a"),
   slam: require("../../../assets/audio/mary/slam.m4a"),
@@ -118,6 +120,7 @@ export function playCall({
     if (voice?.kind === "machine") void Speech.stop();
   }
   function end() {
+    devLog("call", "end");
     timers.push(
       setTimeout(() => {
         if (isOver) return;
@@ -140,6 +143,7 @@ export function playCall({
 
   function speak() {
     if (isOver) return;
+    devLog("call", "speak", { kind: voice?.kind, isEarpiece, haunting });
     if (!voice) {
       end();
     } else if (voice.kind === "machine") {

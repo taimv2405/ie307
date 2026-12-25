@@ -12,6 +12,7 @@ import { AppState } from "react-native";
 import { useMarkMicrophone } from "@/lib/voice/microphone";
 import { stopVoice } from "@/lib/voice/voice-player";
 
+import { devLog } from "./dev-log";
 import { joinHeard } from "./join-heard";
 import type { WhisperTake } from "./mary-api";
 import { deleteAudio, getAudioSize } from "./save-call-audio";
@@ -46,10 +47,6 @@ export async function canWhisper(): Promise<boolean> {
   return Boolean(
     speech?.isRecognitionAvailable() && speech.supportsRecording(),
   );
-}
-
-function log(step: string, details?: unknown) {
-  if (__DEV__) console.log("[mary whisper]", step, JSON.stringify(details));
 }
 
 export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
@@ -99,7 +96,7 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
         : permission?.canAskAgain
           ? "denied"
           : "blocked";
-      log("refused", { problem });
+      devLog("whisper", "refused", { problem });
       setState({ phase: "idle", problem, heard: "" });
       return;
     }
@@ -116,7 +113,7 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
     function stop() {
       if (isStopping) return;
       isStopping = true;
-      log("stop", { heard: getHeard()[0] });
+      devLog("whisper", "stop", { heard: getHeard()[0] });
       speech!.stop();
     }
 
@@ -136,7 +133,14 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
       const durationMs = Math.round((size - HEADER_BYTES) / BYTES_PER_MS);
       const verdict =
         heard.length > 0 ? judgeWhisper(heard, placeId, haunting) : null;
-      log("end", { verdict, heard, uri, size, durationMs, hasFailed });
+      devLog("whisper", "end", {
+        verdict,
+        heard,
+        uri,
+        size,
+        durationMs,
+        hasFailed,
+      });
 
       if (
         verdict === "fits" &&
@@ -184,7 +188,7 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
         const said = results
           .map(({ transcript }) => transcript.trim())
           .filter(Boolean);
-        log("result", { isFinal, said });
+        devLog("whisper", "result", { isFinal, said });
         if (said.length === 0) return;
         if (isFinal) segments.push(said);
         interim = isFinal ? [] : said;
@@ -198,7 +202,7 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
         }
       }),
       speech.addListener("error", ({ error, message }) => {
-        log("error", { error, message });
+        devLog("whisper", "error", { error, message });
         if (error !== "no-speech" && error !== "speech-timeout") {
           hasFailed = true;
         }
@@ -212,13 +216,13 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
 
     stopRef.current = stop;
     cancelRef.current = () => {
-      log("cancel");
+      devLog("whisper", "cancel");
       cleanUp();
       speech.abort();
       setState(IDLE);
     };
     setState({ phase: "listening", heard: "", volume: 0 });
-    log("start", { placeId, haunting });
+    devLog("whisper", "start", { placeId, haunting });
     try {
       speech.start({
         lang: "ja-JP",
@@ -235,7 +239,7 @@ export function useWhisper(placeId: MaryPlaceId, haunting: MaryHaunting) {
         volumeChangeEventOptions: { enabled: true, intervalMillis: 90 },
       });
     } catch (error) {
-      log("could not start", String(error));
+      devLog("whisper", "could not start", { error: String(error) });
       cleanUp();
       setState({ phase: "idle", problem: "failed", heard: "" });
     }

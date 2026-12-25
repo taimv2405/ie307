@@ -18,6 +18,8 @@ import { authorizedFetch } from "@/lib/auth/auth-api";
 import { authorizedRequest } from "@/lib/auth/authorized-request";
 import { readForUpload } from "@/lib/voice/upload-file";
 
+import { devLog } from "./dev-log";
+
 export type MaryAt = Pick<MaryState, "id" | "roomId" | "round">;
 export type WhisperTake = { uri: string; durationMs: number; heard: string[] };
 
@@ -83,6 +85,7 @@ export async function sendWhisper(
   body.append("placeId", placeId);
   body.append("durationMs", String(durationMs));
   body.append("heard", heard.join("\n"));
+  devLog("whisper", "send", { placeId, durationMs, heard });
   return authorizedRequest(getPath(at.roomId, "/whisper"), maryStateSchema, {
     method: "POST",
     body,
