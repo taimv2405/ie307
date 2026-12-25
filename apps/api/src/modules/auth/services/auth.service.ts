@@ -381,23 +381,30 @@ export class AuthService {
   async loginWithGoogle(input: GoogleLoginDto): Promise<AuthResponseDto> {
     const profile = await this.verifyGoogleCredentials(input);
 
-    const existing =
+    const findExisting = async () =>
       (await this.findUser(eq(users.googleId, profile.sub))) ??
       (await this.findUser(eq(users.email, profile.email)));
-
-    if (existing) {
-      const [updated] = await this.db
-        .update(users)
-        .set({
-          googleId: profile.sub,
-          avatarUrl: existing.avatarUrl ?? profile.picture,
-          name: existing.name || profile.name,
-        })
-        .where(eq(users.id, existing.id))
-        .returning();
-      return this.issueTokenPair(updated ?? existing);
+    const existing =
+      (await findExisting()) ??
+      (await this.addGoogleUser(profile)) ??
+      (await findExisting());
+    if (!existing) {
+      throw new BadRequestException("Failed to sign in with Google");
     }
 
+    const [updated] = await this.db
+      .update(users)
+      .set({
+        googleId: profile.sub,
+        avatarUrl: existing.avatarUrl ?? profile.picture,
+        name: existing.name || profile.name,
+      })
+      .where(eq(users.id, existing.id))
+      .returning();
+    return this.issueTokenPair(updated ?? existing);
+  }
+
+  private async addGoogleUser(profile: GoogleProfile) {
     const [created] = await this.db
       .insert(users)
       .values({
@@ -408,12 +415,9 @@ export class AuthService {
         googleId: profile.sub,
         avatarUrl: profile.picture,
       })
+      .onConflictDoNothing()
       .returning();
-
-    if (!created) {
-      throw new BadRequestException("Failed to sign in with Google");
-    }
-    return this.issueTokenPair(created);
+    return created;
   }
 
   async refresh(input: RefreshTokenDto): Promise<AuthResponseDto> {

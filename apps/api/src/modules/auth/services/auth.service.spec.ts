@@ -152,3 +152,12 @@ it("ends only the other sessions when the password changes", async () => {
     user: { id: user.id },
   });
 });
+
+it("uses one account when a first Google sign-in is sent twice together", async () => {
+  answerAsGoogle({ sub: "google-twice", email: "g-twice@example.com" });
+  const [first, second] = await Promise.all([
+    service.loginWithGoogle({ idToken: "token" }),
+    service.loginWithGoogle({ idToken: "token" }),
+  ]);
+  expect(second.user.id).toBe(first.user.id);
+});
