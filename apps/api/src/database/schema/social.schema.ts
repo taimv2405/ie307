@@ -135,7 +135,7 @@ export const gameResults = pgTable(
     roomId: uuid("room_id")
       .notNull()
       .references(() => chatRooms.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<GameKind>().notNull(),
+    kind: text("kind").$type<GameKind | "mary">().notNull(),
     playerAId: bigint("player_a_id", { mode: "number" })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
