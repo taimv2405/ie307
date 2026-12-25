@@ -98,6 +98,7 @@ export default function RootLayout() {
               <Stack.Screen name="readings/index" />
               <Stack.Screen name="readings/[id]" />
               <Stack.Screen name="review" options={{ headerShown: false }} />
+              <Stack.Screen name="speaking" />
             </Stack.Protected>
             <Stack.Protected guard={!isAuthenticated}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
