@@ -17,7 +17,13 @@ export type PushContent = {
   body: Record<PushLanguage, string>;
   /** The chat that opens when it is tapped. */
   roomId: string;
+  mary?: "call" | "news";
 };
+
+const MARY_CHANNELS = {
+  call: { channelId: "mary-calls", sound: "mary_ring.wav" },
+  news: { channelId: "messages", sound: "default" },
+} as const;
 
 const ticketsSchema = z.object({
   data: z.array(
@@ -55,7 +61,7 @@ export class PushService {
   }
 
   /** Never throws, as a chat must go on when a notification fails. */
-  async send(userId: number, { title, body, roomId }: PushContent) {
+  async send(userId: number, { title, body, roomId, mary }: PushContent) {
     try {
       const phones = await this.db
         .select({ token: pushTokens.token, language: pushTokens.language })
@@ -71,9 +77,8 @@ export class PushService {
             to: token,
             title,
             body: body[language],
-            data: { roomId },
-            channelId: "messages",
-            sound: "default",
+            data: mary ? { roomId, screen: "mary" } : { roomId },
+            ...MARY_CHANNELS[mary ?? "news"],
             priority: "high",
           })),
         ),

@@ -6,7 +6,8 @@
     "deleteOutDir": true,
     "assets": [
       { "include": "exam/data/*.json", "watchAssets": true },
-      { "include": "games/data/*.br", "watchAssets": true }
+      { "include": "games/data/*.br", "watchAssets": true },
+      { "include": "mary/backgrounds/*.m4a", "watchAssets": true }
     ]
   }
 }
