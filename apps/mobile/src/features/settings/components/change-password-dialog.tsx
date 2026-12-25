@@ -90,6 +90,7 @@ export function ChangePasswordDialog({ onClose }: ChangePasswordDialogProps) {
   if (!user) return null;
 
   const isGoogleProvider = user.provider === "google";
+  const isCodeLocked = busy || otpStatus === "busy" || otpStatus === "verified";
 
   function requestClose() {
     if (busy || closing) return;
@@ -457,7 +458,7 @@ export function ChangePasswordDialog({ onClose }: ChangePasswordDialogProps) {
                 <View className="flex-row items-center justify-between pt-2">
                   <Pressable
                     role="button"
-                    disabled={resendLeft > 0 || busy}
+                    disabled={resendLeft > 0 || isCodeLocked}
                     onPress={() => void handleSendOtp()}
                     hitSlop={8}
                   >
@@ -469,7 +470,7 @@ export function ChangePasswordDialog({ onClose }: ChangePasswordDialogProps) {
                   </Pressable>
                   <Pressable
                     role="button"
-                    disabled={busy}
+                    disabled={isCodeLocked}
                     onPress={() => {
                       setMode("direct");
                       setErrorText("");

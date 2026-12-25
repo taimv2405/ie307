@@ -259,6 +259,8 @@ export function ForgotPasswordCard({
     }
   }
 
+  const isCodeLocked = busy || otpStatus === "busy" || otpStatus === "verified";
+
   const cardShakeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: cardShakeX.value }],
   }));
@@ -456,7 +458,7 @@ export function ForgotPasswordCard({
           <View style={styles.otpFooterRow}>
             <Pressable
               role="button"
-              disabled={resendLeft > 0 || busy || otpStatus === "verified"}
+              disabled={resendLeft > 0 || isCodeLocked}
               onPress={() => {
                 void handleSendCode(true);
               }}
@@ -465,7 +467,7 @@ export function ForgotPasswordCard({
               <Text
                 style={[
                   styles.linkAccent,
-                  (resendLeft > 0 || busy) && styles.linkDisabled,
+                  (resendLeft > 0 || isCodeLocked) && styles.linkDisabled,
                 ]}
               >
                 {resendLeft > 0
@@ -476,7 +478,7 @@ export function ForgotPasswordCard({
 
             <Pressable
               role="button"
-              disabled={busy || otpStatus === "verified"}
+              disabled={isCodeLocked}
               onPress={() => {
                 setStep("email");
                 setErrorText("");
