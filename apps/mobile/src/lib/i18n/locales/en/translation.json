@@ -1083,7 +1083,7 @@
     "listen": "Hear {{word}}",
     "record": "You and {{name}}: {{wins}} won, {{losses}} lost, {{draws}} drawn",
     "firstTime": "Your first game with {{name}}",
-    "credit": "Words: JMdict by EDRDG, CC BY-SA 4.0. Photos are checked by D-FINE and never saved.",
+    "credit": "Words: JMdict, kanji: KANJIDIC2, both by EDRDG, CC BY-SA 4.0. Photos are checked by D-FINE and never saved.",
     "leave": {
       "title": "Leave the game?",
       "body": "If you leave now, you lose this game.",
@@ -1177,6 +1177,119 @@
       "score_one": "object found",
       "score_other": "objects found",
       "updateApp": "Install the newest version of the app to use the camera here."
+    },
+    "stones": {
+      "name": "Stone tablets",
+      "rules": "Turn stones to find the laws between Sino-Vietnamese and Japanese sounds, then read words you never learned.",
+      "needsVietnamese": "This game builds on Sino-Vietnamese sounds, so you need to read Vietnamese.",
+      "you": "you",
+      "turn": {
+        "dig": "Pick a stone to turn over",
+        "guess": "Read a lock word, or end your turn",
+        "last": "Last turn: read a word, or skip it",
+        "theirDig": "{{name}} is picking a stone…",
+        "theirGuess": "{{name}} is thinking it over…",
+        "theirLast": "{{name}}'s last turn…",
+        "end": "End my turn",
+        "skip": "Skip the last turn"
+      },
+      "move": {
+        "start": "Each column hides one false stone that breaks a law.",
+        "turned": "{{name}} turned {{kanji}} → {{reading}}",
+        "timedOut": "{{name}} ran out of time: {{kanji}} → {{reading}}",
+        "timedOutLast": "{{name}} ran out of time in the last turn",
+        "right": "{{name}} read {{word}} ({{reading}}) right, +{{points}}",
+        "wrong": "{{name}} read {{word}} as {{reading}}: wrong, +{{points}} for {{other}}",
+        "passed": "{{name}} skipped the last turn"
+      },
+      "stone": {
+        "down": "Face down: {{kanji}}, {{syllable}}",
+        "up": "{{kanji}}, {{syllable}}, read {{reading}}"
+      },
+      "lock": {
+        "read": "Read the lock word {{word}}, {{syllables}}, worth {{points}} points",
+        "explain": "See why {{word}} is read like this",
+        "blockedYou": "You wait 1 turn",
+        "blockedThem": "{{name}} waits 1 turn",
+        "openedYou": "You opened it",
+        "openedThem": "By {{name}}",
+        "openedNobody": "By itself"
+      },
+      "answer": {
+        "title": "Build the reading",
+        "risk": "Right +{{points}} · Wrong: {{name}} +2",
+        "finalRisk": "Right +2 · One try only",
+        "slot": "Slot {{index}}: {{kana}}",
+        "emptySlot": "Slot {{index}} is empty",
+        "tile": "Kana {{kana}}",
+        "speak": "Say the word",
+        "stop": "Stop listening",
+        "listening": "Listening, say the word out loud…",
+        "heard": "Heard",
+        "alsoHeard": "or {{readings}}",
+        "again": "Say it again",
+        "send": "Answer",
+        "close": "Close"
+      },
+      "speech": {
+        "denied": "Allow the microphone to say words, or use the tiles.",
+        "unavailable": "This device cannot recognize Japanese speech. Use the tiles instead.",
+        "notHeard": "No clear word was heard. Try again or use the tiles."
+      },
+      "law": {
+        "openedYou": "You opened a column, +{{points}}!",
+        "openedThem": "{{name}} opened a column, +{{points}}",
+        "openedNobody": "Nobody opened it, so it opened by itself",
+        "why": "Why it is read like this",
+        "holds": "holds for {{hits}} of {{total}} kanji",
+        "falseStone": "The false stone",
+        "broken": "{{viet}} is read {{sound}} here, not {{expected}}",
+        "noConsonant": "no first consonant",
+        "vowel": "a vowel",
+        "falseFriend": "Watch the meaning",
+        "continue": "Continue",
+        "waiting": "Waiting for {{name}}…",
+        "close": "Close"
+      },
+      "final": {
+        "title": "Final round: 3 new words for you",
+        "hint": "Every law you need is on the stones.",
+        "word": "Word {{index}}: {{word}}",
+        "right": "Right, +2!",
+        "wrong": "Not quite",
+        "given": "You read: {{given}}",
+        "late": "Out of time",
+        "next": "Next word",
+        "partner": "{{name}}: {{count}} of {{total}} words",
+        "done": "You are done! Waiting for {{name}}…",
+        "closing": "The final round is over, counting points…"
+      },
+      "review": {
+        "columns": "The three lock words",
+        "mine": "Your final words",
+        "theirs": "{{name}}'s final words",
+        "right": "Read right",
+        "wrong": "Not read"
+      },
+      "help": {
+        "open": "How to play",
+        "title": "How to play",
+        "dig": "On each turn, turn over exactly one stone to see how its kanji is read in Japanese.",
+        "laws": "Sino-Vietnamese and Japanese sounds follow laws. For example TAM → さん: the ending -AM is read an.",
+        "falseStone": "Each column has one false stone that breaks a law. Nobody knows which one.",
+        "wrong": "A wrong reading gives your opponent 2 points, and you wait one turn before you can try that column again.",
+        "marks": "The marks ゛ and ゜ are already in the slots, you only place the kana.",
+        "final": "Once all columns are open, you both have 75 seconds to read 3 new words, 2 points each.",
+        "close": "Got it",
+        "lock": "After that you may read the lock word at the foot of a column. It is worth 1 point, plus 1 for each stone that is still face down."
+      },
+      "resultHint": {
+        "won": "You found more laws than {{name}}.",
+        "lost": "{{name}} read the stones better this time.",
+        "draw": "Two equally good diggers."
+      },
+      "score_one": "point",
+      "score_other": "points"
     }
   },
   "notifications": {
@@ -1184,7 +1297,8 @@
     "close": "Dismiss",
     "invite": {
       "shiritori": "Challenges you to a game of shiritori",
-      "hunt": "Challenges you to an object hunt"
+      "hunt": "Challenges you to an object hunt",
+      "stones": "Challenges you to Stone tablets"
     },
     "settings": {
       "title": "App notifications",

@@ -23,6 +23,7 @@ function toGame(changes: Partial<GameState>): GameState {
     endReason: null,
     shiritori: null,
     hunt: null,
+    stones: null,
     ...changes,
   };
 }

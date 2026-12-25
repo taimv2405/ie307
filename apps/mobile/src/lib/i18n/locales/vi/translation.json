@@ -1083,7 +1083,7 @@
     "listen": "Nghe {{word}}",
     "record": "Bạn và {{name}}: {{wins}} thắng, {{losses}} thua, {{draws}} hoà",
     "firstTime": "Ván đầu tiên của bạn với {{name}}",
-    "credit": "Từ vựng: JMdict của EDRDG, CC BY-SA 4.0. Ảnh được D-FINE kiểm tra và không lưu lại.",
+    "credit": "Từ vựng: JMdict, chữ Hán: KANJIDIC2, đều của EDRDG, CC BY-SA 4.0. Ảnh được D-FINE kiểm tra và không lưu lại.",
     "leave": {
       "title": "Rời ván chơi?",
       "body": "Rời bây giờ là bạn thua ván này.",
@@ -1177,6 +1177,119 @@
       "score_one": "đồ vật tìm được",
       "score_other": "đồ vật tìm được",
       "updateApp": "Bạn cần cài bản app mới nhất để dùng camera ở đây."
+    },
+    "stones": {
+      "name": "Phiến đá hai thứ tiếng",
+      "rules": "Lật đá để tìm ra quy luật giữa âm Hán Việt và âm Nhật, rồi đọc những từ bạn chưa từng học.",
+      "needsVietnamese": "Trò này dựa trên âm Hán Việt, nên cần đọc được tiếng Việt.",
+      "you": "bạn",
+      "turn": {
+        "dig": "Chọn một phiến đá để lật",
+        "guess": "Đọc một từ khóa, hoặc kết thúc lượt",
+        "last": "Lượt cuối: đọc một từ, hoặc bỏ qua",
+        "theirDig": "{{name}} đang chọn đá…",
+        "theirGuess": "{{name}} đang suy luận…",
+        "theirLast": "Lượt cuối của {{name}}…",
+        "end": "Kết thúc lượt",
+        "skip": "Bỏ qua lượt cuối"
+      },
+      "move": {
+        "start": "Mỗi cột có một phiến đá giả, đọc sai quy luật.",
+        "turned": "{{name}} lật {{kanji}} → {{reading}}",
+        "timedOut": "{{name}} hết giờ: {{kanji}} → {{reading}}",
+        "timedOutLast": "{{name}} hết giờ ở lượt cuối",
+        "right": "{{name}} đọc đúng {{word}} ({{reading}}), +{{points}}",
+        "wrong": "{{name}} đọc {{word}} là {{reading}}: sai, {{other}} +{{points}}",
+        "passed": "{{name}} bỏ qua lượt cuối"
+      },
+      "stone": {
+        "down": "Đá úp: {{kanji}}, {{syllable}}",
+        "up": "{{kanji}}, {{syllable}}, đọc là {{reading}}"
+      },
+      "lock": {
+        "read": "Đọc từ khóa {{word}}, {{syllables}}, đúng được {{points}} điểm",
+        "explain": "Xem giải thích {{word}}",
+        "blockedYou": "Bạn chờ 1 lượt",
+        "blockedThem": "{{name}} chờ 1 lượt",
+        "openedYou": "Bạn mở",
+        "openedThem": "{{name}} mở",
+        "openedNobody": "Tự mở"
+      },
+      "answer": {
+        "title": "Ghép cách đọc",
+        "risk": "Đúng +{{points}} · Sai thì {{name}} +2",
+        "finalRisk": "Đúng +2 · Chỉ trả lời một lần",
+        "slot": "Ô {{index}}: {{kana}}",
+        "emptySlot": "Ô {{index}} còn trống",
+        "tile": "Chữ {{kana}}",
+        "speak": "Nói từ này",
+        "stop": "Ngừng nghe",
+        "listening": "Đang nghe, bạn đọc to từ này nhé…",
+        "heard": "Máy nghe được",
+        "alsoHeard": "hoặc {{readings}}",
+        "again": "Nói lại",
+        "send": "Trả lời",
+        "close": "Đóng"
+      },
+      "speech": {
+        "denied": "Hãy cho phép dùng micro để nói, hoặc ghép chữ nhé.",
+        "unavailable": "Máy này chưa nhận dạng được tiếng Nhật. Bạn ghép chữ nhé.",
+        "notHeard": "Chưa nghe rõ từ nào. Nói lại hoặc ghép chữ nhé."
+      },
+      "law": {
+        "openedYou": "Bạn mở được cột, +{{points}}!",
+        "openedThem": "{{name}} mở được cột, +{{points}}",
+        "openedNobody": "Không ai mở, đá tự lật",
+        "why": "Vì sao đọc như vậy",
+        "holds": "đúng {{hits}}/{{total}} chữ",
+        "falseStone": "Phiến đá giả",
+        "broken": "{{viet}} ở đây đọc là {{sound}}, không phải {{expected}}",
+        "noConsonant": "không phụ âm đầu",
+        "vowel": "nguyên âm",
+        "falseFriend": "Coi chừng nghĩa",
+        "continue": "Tiếp tục",
+        "waiting": "Đang chờ {{name}}…",
+        "close": "Đóng"
+      },
+      "final": {
+        "title": "Vòng cuối: 3 từ mới của bạn",
+        "hint": "Mọi quy luật cần dùng đều nằm trên các phiến đá.",
+        "word": "Từ {{index}}: {{word}}",
+        "right": "Đúng rồi, +2!",
+        "wrong": "Chưa đúng",
+        "given": "Bạn đọc: {{given}}",
+        "late": "Chưa kịp trả lời",
+        "next": "Từ tiếp theo",
+        "partner": "{{name}}: {{count}}/{{total}} từ",
+        "done": "Bạn xong rồi! Đang chờ {{name}}…",
+        "closing": "Hết vòng cuối, đang cộng điểm…"
+      },
+      "review": {
+        "columns": "Ba từ khóa",
+        "mine": "Từ của bạn ở vòng cuối",
+        "theirs": "Từ của {{name}} ở vòng cuối",
+        "right": "Đọc đúng",
+        "wrong": "Chưa đọc được"
+      },
+      "help": {
+        "open": "Xem cách chơi",
+        "title": "Cách chơi",
+        "dig": "Mỗi lượt lật đúng một phiến đá để thấy chữ đó đọc thế nào trong tiếng Nhật.",
+        "laws": "Âm Hán Việt và âm Nhật đi theo quy luật. Ví dụ TAM → さん: vần -AM đọc là an.",
+        "falseStone": "Mỗi cột có một phiến đá giả, không theo quy luật. Không ai biết là phiến nào.",
+        "wrong": "Đọc sai thì đối thủ được 2 điểm, và bạn phải chờ 1 lượt mới đọc lại cột đó.",
+        "marks": "Dấu ゛ và ゜ đã ghi sẵn trong ô, bạn chỉ cần ghép chữ.",
+        "final": "Khi ba cột đã mở, mỗi người có 75 giây để đọc 3 từ mới, mỗi từ 2 điểm.",
+        "close": "Đã hiểu",
+        "lock": "Lật xong, bạn có thể đọc từ khóa ở chân cột. Đúng được 1 điểm, cộng 1 điểm cho mỗi phiến còn úp."
+      },
+      "resultHint": {
+        "won": "Bạn tìm ra nhiều quy luật hơn {{name}}.",
+        "lost": "Lần này {{name}} đọc chữ trên đá giỏi hơn.",
+        "draw": "Hai nhà khảo cổ ngang tài."
+      },
+      "score_one": "điểm",
+      "score_other": "điểm"
     }
   },
   "notifications": {
@@ -1184,7 +1297,8 @@
     "close": "Ẩn",
     "invite": {
       "shiritori": "Thách bạn chơi nối từ shiritori",
-      "hunt": "Thách bạn chơi săn đồ vật"
+      "hunt": "Thách bạn chơi săn đồ vật",
+      "stones": "Thách bạn giải Phiến đá hai thứ tiếng"
     },
     "settings": {
       "title": "Thông báo app",
