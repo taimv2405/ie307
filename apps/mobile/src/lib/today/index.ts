@@ -16,7 +16,7 @@ import { useLearningPreferences } from "@/lib/learning/preferences";
 
 import { applyAction, combineStreaks, EMPTY_TODAY } from "./apply-action";
 import { getTodayKey } from "./dates";
-import { syncToday } from "./sync-today";
+import { syncAllLanguages } from "./sync-today";
 import { fetchPhrases, postActivity } from "./today-api";
 import {
   getAccountKey,
@@ -111,13 +111,13 @@ export function useTodaySync() {
   const savePhrases = usePhraseStore((state) => state.actions.save);
   const knownPhrases = useActivityPhrases();
   const hasPhrases = knownPhrases.length > 0;
-  const hasPending = account.pending.length > 0;
+  const hasPending = useAccounts().some(({ pending }) => pending.length > 0);
 
   const today = useQuery({
     queryKey: ["today", userId, language],
     queryFn: userId
       ? async () => {
-          await syncToday(userId, language);
+          await syncAllLanguages(userId, language);
           return true;
         }
       : skipToken,

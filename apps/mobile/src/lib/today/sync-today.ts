@@ -1,4 +1,8 @@
-import { type LearningLanguage, MAX_SYNC_ACTIONS } from "@ie307/contracts";
+import {
+  LEARNING_LANGUAGES,
+  type LearningLanguage,
+  MAX_SYNC_ACTIONS,
+} from "@ie307/contracts";
 
 import { ApiError } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth";
@@ -54,4 +58,16 @@ export function syncToday(userId: string, language: LearningLanguage) {
   const next = run(userId, language).finally(() => running.delete(key));
   running.set(key, next);
   return next;
+}
+
+export async function syncAllLanguages(
+  userId: string,
+  current: LearningLanguage,
+) {
+  await syncToday(userId, current);
+  for (const language of LEARNING_LANGUAGES) {
+    if (getPending(getAccountKey(userId, language)).length > 0) {
+      await syncToday(userId, language);
+    }
+  }
 }
