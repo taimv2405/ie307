@@ -285,6 +285,7 @@ export function ForgotPasswordCard({
           testID="reset-back-login"
           onPress={() => onBackToLogin(email.trim() || undefined)}
           hitSlop={8}
+          cssInterop={false}
           style={({ pressed }) => [
             styles.backBtn,
             pressed && styles.backBtnPressed,
@@ -395,6 +396,7 @@ export function ForgotPasswordCard({
             onPress={() => {
               void handleSendCode(false);
             }}
+            cssInterop={false}
             style={({ pressed }) => [
               styles.primaryBtn,
               pressed && !busy && styles.pressedScale,
@@ -607,6 +609,7 @@ export function ForgotPasswordCard({
             onPress={() => {
               void handleResetPassword();
             }}
+            cssInterop={false}
             style={({ pressed }) => [
               styles.saveBtnOuter,
               pressed && !busy && !done && styles.pressedScale,

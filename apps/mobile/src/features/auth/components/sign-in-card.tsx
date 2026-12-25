@@ -684,6 +684,7 @@ export function SignInCard({
           testID="signin-continue"
           role="button"
           onPress={handleContinueToApp}
+          cssInterop={false}
           style={({ pressed }) => [
             styles.continueBtn,
             pressed && styles.pressedScale,
@@ -698,6 +699,7 @@ export function SignInCard({
           testID="signin-use-another"
           role="button"
           onPress={handleUseAnotherAccount}
+          cssInterop={false}
           style={({ pressed }) => [
             styles.anotherBtn,
             pressed && styles.anotherBtnPressed,
