@@ -1,5 +1,6 @@
 import type { LearningLanguage } from "@ie307/contracts";
 import * as Speech from "expo-speech";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 
@@ -37,6 +38,14 @@ export function usePronunciation() {
   const { t } = useTranslation();
   const language = useLearningLanguage();
   const { ttsSpeed } = useLearningPreferences();
+
+  useEffect(
+    () => () => {
+      latestRequest += 1;
+      void Speech.stop();
+    },
+    [],
+  );
 
   return async (text: string) => {
     latestRequest += 1;
