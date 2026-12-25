@@ -34,6 +34,7 @@ import {
   readings,
   sentences,
   usedPhrases,
+  users,
   wordLookups,
 } from "../db/schema.js";
 import { toPhraseSpans } from "../readings/lookup/phrase-draft.js";
@@ -131,6 +132,13 @@ export class TodayService implements OnModuleInit {
     { language, actions }: TodaySyncRequest,
   ): Promise<TodayState> {
     return this.db.transaction(async (tx) => {
+      if (actions.length > 0) {
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, userId))
+          .for("no key update");
+      }
       const context: SyncContext = {
         tx,
         userId,
