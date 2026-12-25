@@ -16,10 +16,11 @@ function getPending(key: string) {
 async function run(userId: string, language: LearningLanguage) {
   const key = getAccountKey(userId, language);
   const { receive, discard } = useTodayStore.getState().actions;
+  let batchSize = MAX_SYNC_ACTIONS;
 
   // Requests carry the token of whoever is signed in right now.
   while (useAuthStore.getState().user?.id === userId) {
-    const actions = getPending(key).slice(0, MAX_SYNC_ACTIONS);
+    const actions = getPending(key).slice(0, batchSize);
     try {
       receive(key, await postSync({ language, actions }), actions.length);
     } catch (error) {
@@ -27,9 +28,14 @@ async function run(userId: string, language: LearningLanguage) {
       if (!isRefused || actions.length === 0) {
         throw error;
       }
-      // Sending them again would fail forever and block everything after them.
-      logger.error("today: the server refused saved actions", error);
-      discard(key, actions.length);
+      if (actions.length > 1) {
+        batchSize = Math.floor(actions.length / 2);
+        continue;
+      }
+      // Sending it again would fail forever and block everything after it.
+      logger.error("today: the server refused a saved action", error);
+      discard(key, 1);
+      batchSize = MAX_SYNC_ACTIONS;
       continue;
     }
     if (getPending(key).length === 0) {

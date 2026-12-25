@@ -98,3 +98,24 @@ it("never sends one learner's actions as another", async () => {
   expect(post).not.toHaveBeenCalled();
   expect(getAccount().pending).toHaveLength(1);
 });
+
+it("keeps the actions around the one the server refuses", async () => {
+  jest.spyOn(console, "error").mockImplementationOnce(() => {});
+  enqueue("a");
+  enqueue("bad");
+  enqueue("b");
+  const saved: string[] = [];
+  post.mockImplementation(async ({ actions }) => {
+    const ids = actions.map((action) =>
+      action.type === "setUsed" ? action.phraseId : "",
+    );
+    if (ids.includes("bad")) {
+      throw new ApiError(400, "Bad request");
+    }
+    saved.push(...ids);
+    return answer(...saved);
+  });
+  await syncToday("1", "en");
+
+  expect(getAccount()).toEqual({ state: answer("a", "b"), pending: [] });
+});
