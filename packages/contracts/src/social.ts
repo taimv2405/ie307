@@ -8,6 +8,7 @@ import {
   shownInterestsSchema,
 } from "./interests.js";
 import { shownLookSchema } from "./look.js";
+import { maryStateSchema } from "./mary.js";
 
 export const LEADERBOARD_SCOPES = ["friends", "world"] as const;
 export const leaderboardScopeSchema = z.enum(LEADERBOARD_SCOPES);
@@ -375,6 +376,11 @@ export const socialWsEventSchema = z.discriminatedUnion("type", [
     type: z.literal("game"),
     roomId: z.string().min(1),
     game: gameStateSchema,
+  }),
+  z.object({
+    type: z.literal("mary"),
+    roomId: z.string().min(1),
+    game: maryStateSchema,
   }),
 ]);
 export type SocialWsEvent = z.infer<typeof socialWsEventSchema>;
