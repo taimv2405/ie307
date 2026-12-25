@@ -106,6 +106,11 @@ describe("phrases", () => {
 });
 
 describe("plans", () => {
+  it("lists the new cards in the order of the pack", async () => {
+    const { cards } = await sync([addCoffee()]);
+    expect(cards.map(({ phraseId }) => phraseId)).toEqual(COFFEE);
+  });
+
   it("starts empty", async () => {
     expect(await sync([])).toEqual({
       activities: [],
@@ -215,7 +220,9 @@ describe("reviews", () => {
       review(TODAY, "forgot"),
       review(TODAY, "good"),
     ]);
-    expect(state.cards.at(-1)?.dueOn).toBe("2026-12-24");
+    expect(
+      state.cards.find(({ phraseId }) => phraseId === COFFEE[0])?.dueOn,
+    ).toBe("2026-12-24");
     const [card] = await db
       .select({ stage: phraseCards.stage })
       .from(phraseCards)

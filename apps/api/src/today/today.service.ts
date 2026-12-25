@@ -256,7 +256,9 @@ export class TodayService implements OnModuleInit {
     );
     await tx
       .insert(phraseCards)
-      .values(ids.map((phraseId) => ({ userId, phraseId, dueOn: date })))
+      .values(
+        ids.toReversed().map((phraseId) => ({ userId, phraseId, dueOn: date })),
+      )
       .onConflictDoNothing();
   }
 
