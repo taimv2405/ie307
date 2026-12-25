@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useDueCards, useLearningCards, useStreak } from "@/lib/learning";
 import { useMotionMs } from "@/lib/motion";
+import { useTodayKey } from "@/lib/today/dates";
 import { cn } from "@/lib/utils";
 
 import { useWhileFocused } from "../use-while-focused";
@@ -32,7 +33,7 @@ export function DailyReviewCard() {
   const reviewedToday = useWhileFocused(streak.reviewedToday);
   const { pastDays } = streak;
   const days = pastDays + (reviewedToday ? 1 : 0);
-  const todayIndex = (new Date().getDay() + 6) % 7;
+  const todayIndex = (new Date(`${useTodayKey()}T00:00`).getDay() + 6) % 7;
   const hint = getHint();
 
   function getHint() {

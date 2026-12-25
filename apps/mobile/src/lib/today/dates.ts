@@ -15,12 +15,30 @@ export function getNextDay(dateKey: string) {
 
 export const getTodayKey = () => toDateKey(new Date());
 
-function subscribeToAppState(onChange: () => void) {
-  const subscription = AppState.addEventListener("change", onChange);
-  return () => subscription.remove();
+function subscribeToDay(onChange: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+
+  function update() {
+    clearTimeout(timer);
+    const now = new Date();
+    const midnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    );
+    timer = setTimeout(update, midnight.getTime() - now.getTime());
+    onChange();
+  }
+
+  update();
+  const subscription = AppState.addEventListener("change", update);
+  return () => {
+    clearTimeout(timer);
+    subscription.remove();
+  };
 }
 
-/** Moves on when the app comes back to the front after midnight. */
+/** Moves on at midnight, also when the app was in the background then. */
 export function useTodayKey() {
-  return useSyncExternalStore(subscribeToAppState, getTodayKey, getTodayKey);
+  return useSyncExternalStore(subscribeToDay, getTodayKey, getTodayKey);
 }
