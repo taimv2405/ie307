@@ -61,17 +61,21 @@ export const activityPhrases = pgTable(
   {
     id: text("id").primaryKey(),
     language: learningLanguageEnum("language").notNull(),
-    activityId: text("activity_id").notNull(),
+    activityId: text("activity_id"),
     /** Null for the ready-made phrases, which everyone gets. */
     customActivityId: uuid("custom_activity_id").references(
       () => customActivities.id,
       { onDelete: "cascade" },
     ),
+    userId: bigint("user_id", { mode: "number" }).references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    readingTitle: text("reading_title"),
     text: text("text").notNull(),
     pronunciation: text("pronunciation"),
     meaning: text("meaning").notNull(),
-    usage: text("usage").notNull(),
-    grammarPattern: text("grammar_pattern").notNull(),
+    usage: text("usage"),
+    grammarPattern: text("grammar_pattern"),
     exampleText: text("example_text").notNull(),
     exampleTranslation: text("example_translation").notNull(),
     exampleSpans: jsonb("example_spans").$type<TextSpan[]>().notNull(),
@@ -81,6 +85,7 @@ export const activityPhrases = pgTable(
   (t) => [
     index("activity_phrase_language_idx").on(t.language, t.activityId),
     index("activity_phrase_custom_activity_idx").on(t.customActivityId),
+    index("activity_phrase_user_idx").on(t.userId),
   ],
 );
 

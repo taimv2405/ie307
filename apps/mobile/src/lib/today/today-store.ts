@@ -96,12 +96,11 @@ export const usePhraseStore = createPersistedStore({
     },
     add(key: string, phrases: ActivityPhrase[]) {
       const { accounts } = get();
-      set({
-        accounts: {
-          ...accounts,
-          [key]: [...(accounts[key] ?? NO_PHRASES), ...phrases],
-        },
-      });
+      const ids = new Set(phrases.map(({ id }) => id));
+      const others = (accounts[key] ?? NO_PHRASES).filter(
+        ({ id }) => !ids.has(id),
+      );
+      set({ accounts: { ...accounts, [key]: [...others, ...phrases] } });
     },
   }),
 });

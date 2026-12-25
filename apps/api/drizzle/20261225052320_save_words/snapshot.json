@@ -1,0 +1,210 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e38c9a87-9c43-4415-a166-2f247918f9bb",
+  "prevIds": ["c87e96af-9ee0-4a30-8d54-78e2dd9f5832"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "activity_phrases", "user_id"],
+      "writes": [
+        "s|col|public.activity_phrases.user_id",
+        "n|col|public.activity_phrases.user_id",
+        "e|col|public.activity_phrases.user_id"
+      ],
+      "reads": ["n|tbl|public.activity_phrases", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_phrases",
+        "reading_title"
+      ],
+      "writes": [
+        "s|col|public.activity_phrases.reading_title",
+        "n|col|public.activity_phrases.reading_title",
+        "e|col|public.activity_phrases.reading_title"
+      ],
+      "reads": ["n|tbl|public.activity_phrases", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_phrases",
+        "activity_id"
+      ],
+      "writes": ["s|colprop|public.activity_phrases.activity_id.notNull"],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.activity_phrases.activity_id"
+      ],
+      "sqlHash": "3d46d5d24dd87ccc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "activity_phrases", "usage"],
+      "writes": ["s|colprop|public.activity_phrases.usage.notNull"],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.activity_phrases.usage"
+      ],
+      "sqlHash": "64a5b0332e3a1390"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_phrases",
+        "grammar_pattern"
+      ],
+      "writes": ["s|colprop|public.activity_phrases.grammar_pattern.notNull"],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.activity_phrases.grammar_pattern"
+      ],
+      "sqlHash": "bf894f1b86a52132"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activity_phrases",
+        "activity_phrase_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.activity_phrase_user_idx",
+        "n|idx|public.activity_phrase_user_idx",
+        "e|idx|public.activity_phrase_user_idx",
+        "n|rel|public.activity_phrase_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.activity_phrases.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "activity_phrases"],
+      "writes": [
+        "s|fk|public.activity_phrases.activity_phrases_user_id_users_id_fkey",
+        "n|fk|public.activity_phrases.activity_phrases_user_id_users_id_fkey",
+        "e|fk|public.activity_phrases.activity_phrases_user_id_users_id_fkey",
+        "n|con|public.activity_phrases.activity_phrases_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.activity_phrases.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "user_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "reading_title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "activity_phrase_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "activity_phrases_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"activity_phrases\",\"activity_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"activity_phrases\",\"usage\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"activity_phrases\",\"grammar_pattern\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

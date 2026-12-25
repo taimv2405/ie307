@@ -1,4 +1,4 @@
-import type { TodayAction } from "@ie307/contracts";
+import type { ActivityPhrase, TodayAction } from "@ie307/contracts";
 import {
   skipToken,
   useMutation,
@@ -11,6 +11,7 @@ import { useLearningLanguage } from "@/lib/learning/learning-language";
 import { useLearningPreferences } from "@/lib/learning/preferences";
 
 import { applyAction, EMPTY_TODAY } from "./apply-action";
+import { getTodayKey } from "./dates";
 import { syncToday } from "./sync-today";
 import { fetchPhrases, postActivity } from "./today-api";
 import {
@@ -69,6 +70,22 @@ export function useCreateActivity() {
   });
 }
 
+export function useSaveWord() {
+  const key = useAccountKey();
+  const addPhrases = usePhraseStore((state) => state.actions.add);
+  const dispatch = useTodayDispatch();
+
+  return (phrase: ActivityPhrase) => {
+    addPhrases(key, [phrase]);
+    dispatch({ type: "saveWord", phraseId: phrase.id, date: getTodayKey() });
+  };
+}
+
+export function useUnsaveWord() {
+  const dispatch = useTodayDispatch();
+  return (phraseId: string) => dispatch({ type: "unsaveWord", phraseId });
+}
+
 /** Keeps the saved data up to date while a screen that needs it is open. */
 export function useTodaySync() {
   const userId = useAuthUser()?.id;
@@ -76,7 +93,8 @@ export function useTodaySync() {
   const key = useAccountKey();
   const account = useTodayStore(selectAccount(key));
   const savePhrases = usePhraseStore((state) => state.actions.save);
-  const hasPhrases = useActivityPhrases().length > 0;
+  const knownPhrases = useActivityPhrases();
+  const hasPhrases = knownPhrases.length > 0;
   const hasPending = account.pending.length > 0;
 
   const today = useQuery({
@@ -91,8 +109,20 @@ export function useTodaySync() {
   });
   // One more activity, typed here or on another phone, brings new phrases.
   const activityCount = account.state?.activities.length ?? 0;
+  const knownIds = new Set(knownPhrases.map(({ id }) => id));
+  const missingIds = hasPhrases
+    ? (account.state?.cards ?? [])
+        .map(({ phraseId }) => phraseId)
+        .filter((id) => !knownIds.has(id))
+    : [];
   const phrases = useQuery({
-    queryKey: ["activityPhrases", userId, language, activityCount],
+    queryKey: [
+      "activityPhrases",
+      userId,
+      language,
+      activityCount,
+      missingIds.join(),
+    ],
     queryFn: userId
       ? async () => {
           savePhrases(key, await fetchPhrases(language));

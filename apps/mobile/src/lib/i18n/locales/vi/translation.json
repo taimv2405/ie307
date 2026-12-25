@@ -126,7 +126,7 @@
     "title": "Thẻ của tôi",
     "none": {
       "title": "Chưa có thẻ nào",
-      "body": "Chọn một việc ở tab Hôm nay, các câu trong gói sẽ thành thẻ để ôn."
+      "body": "Chọn một việc ở tab Hôm nay, hoặc lưu từ khi đọc bài, để có thẻ ôn nhé."
     }
   },
   "collect": {
@@ -205,7 +205,11 @@
       "pending": "Đang tra…",
       "playSentence": "Nghe cả câu",
       "playWord": "Nghe phát âm",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "save": "Lưu",
+      "saved": "Đã lưu",
+      "similar": "Bạn đã có thẻ này với nghĩa: {{meaning}}",
+      "unsave": "Bỏ lưu"
     },
     "notFound": {
       "body": "Bài đọc này có thể đã bị xoá.",
@@ -223,10 +227,11 @@
   "review": {
     "close": "Đóng phiên ôn",
     "empty": {
-      "body": "Chọn một việc ở tab Hôm nay để có thêm thẻ nhé.",
+      "body": "Chọn một việc ở tab Hôm nay, hoặc lưu từ khi đọc bài, để có thêm thẻ nhé.",
       "title": "Chưa có thẻ nào cần ôn"
     },
     "from": "Từ gói: {{title}}",
+    "fromReading": "Từ bài đọc: {{title}}",
     "play": "Nghe phát âm",
     "progress": "Đã xong {{done}} trên {{total}} thẻ",
     "ratings": {

@@ -21,6 +21,22 @@ const reviewA: TodayAction = {
   date: TODAY,
 };
 
+describe("saved words", () => {
+  const save: TodayAction = { type: "saveWord", phraseId: "a", date: TODAY };
+  const unsave: TodayAction = { type: "unsaveWord", phraseId: "a" };
+
+  it("adds one card, due today", () => {
+    expect(apply([save, save]).cards).toEqual([
+      { phraseId: "a", status: "new", dueOn: TODAY },
+    ]);
+  });
+
+  it("takes back the card until it was reviewed", () => {
+    expect(apply([save, unsave]).cards).toEqual([]);
+    expect(apply([save, reviewA, unsave]).cards).toHaveLength(1);
+  });
+});
+
 describe("plans", () => {
   it("adds a pack once, with a card due today for each phrase", () => {
     const state = apply([addCoffee, addCoffee]);

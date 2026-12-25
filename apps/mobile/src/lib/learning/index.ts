@@ -24,7 +24,11 @@ export function useLearningCards(): LearningCard[] {
       translation: phrase.meaning,
       status,
       dueOn,
-      context: { ...phrase.example, activityId: phrase.activityId },
+      context: {
+        ...phrase.example,
+        activityId: phrase.activityId,
+        readingTitle: phrase.readingTitle,
+      },
     };
   });
 }

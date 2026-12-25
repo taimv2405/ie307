@@ -2,6 +2,7 @@ import type { Sentence, TextSpan } from "@ie307/contracts";
 import { type ComponentRef, useEffect, useEffectEvent, useRef } from "react";
 import type {
   FlatListInstance,
+  GestureResponderEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   TextLayoutEvent,
@@ -11,6 +12,7 @@ import type {
 type TextLayoutLine = TextLayoutEvent["nativeEvent"]["lines"][number];
 
 const MARGIN = 12;
+const TAP_SLOP = 12;
 
 function getLineRange(lines: TextLayoutLine[], { start, end }: TextSpan) {
   let offset = 0;
@@ -33,6 +35,7 @@ export function useKeepInView(
   const nodesRef = useRef(new Map<number, ComponentRef<typeof View>>());
   const linesRef = useRef(new Map<number, TextLayoutLine[]>());
   const scrollYRef = useRef(0);
+  const touchRef = useRef({ pageY: 0, scrollY: 0 });
 
   function reveal() {
     if (!selected) {
@@ -81,7 +84,16 @@ export function useKeepInView(
   }, [sentenceId, wordStart]);
 
   return {
-    viewportProps: { ref: viewportRef, onLayout: reveal },
+    viewportProps: {
+      ref: viewportRef,
+      onLayout: reveal,
+      onTouchStart: ({ nativeEvent: { pageY } }: GestureResponderEvent) => {
+        touchRef.current = { pageY, scrollY: scrollYRef.current };
+      },
+    },
+    isTap: ({ nativeEvent: { pageY } }: GestureResponderEvent) =>
+      Math.abs(pageY - touchRef.current.pageY) < TAP_SLOP &&
+      Math.abs(scrollYRef.current - touchRef.current.scrollY) < TAP_SLOP,
     listProps: {
       ref: listRef,
       scrollEventThrottle: 16,
