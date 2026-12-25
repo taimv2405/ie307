@@ -12,10 +12,24 @@ describe("findActivity", () => {
     ["ra siêu thi", "groceries"],
     ["di cho", "groceries"],
     ["ra tạp hoá", "groceries"],
+    ["meeting friends", "hangout"],
+    ["sang nhà hàng xóm rồi đi nhà hàng", "eatOut"],
     ["Drinks with friends tonight", "drinks"],
     ["Drinks? no, group work", "teamwork"],
   ])("maps %p to %p", (text, expected) => {
     expect(findActivity(text)).toBe(expected);
+  });
+
+  it.each([
+    "sang nhà hàng xóm chơi",
+    "sang nha hang xom choi",
+    "đi họp lớp cấp 3",
+    "đi họp phụ huynh",
+    "quay phim tốt nghiệp",
+    "running late for class",
+    "studying for the bar exam",
+  ])("is not fooled by a longer phrase in %p", (text) => {
+    expect(findActivity(text)).toBeNull();
   });
 
   it("matches whole words only", () => {

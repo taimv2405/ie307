@@ -37,7 +37,14 @@ const KEYWORDS: Record<ActivityId, string[]> = {
     "supermarket",
     "groceries",
   ],
-  hangout: ["gặp bạn", "đi chơi với bạn", "tụ tập", "hang out", "meet friends"],
+  hangout: [
+    "gặp bạn",
+    "đi chơi với bạn",
+    "tụ tập",
+    "hang out",
+    "meet friends",
+    "meeting friends",
+  ],
   teamwork: [
     "họp nhóm",
     "đi họp",
@@ -64,6 +71,15 @@ const KEYWORDS: Record<ActivityId, string[]> = {
 const NEEDS_ACCENTS = "nhậu";
 const NOT_HALF_ACCENTED = ["đi nhậu", "đi chợ"];
 
+const LOOKALIKES = [
+  "nhà hàng xóm",
+  "họp lớp",
+  "họp phụ huynh",
+  "quay phim",
+  "running late",
+  "bar exam",
+];
+
 function normalize(text: string) {
   return text
     .toLowerCase()
@@ -79,12 +95,19 @@ function removeAccents(text: string) {
     .replace(/đ/g, "d");
 }
 
+function removeLookalikes(padded: string) {
+  return LOOKALIKES.flatMap((phrase) => [phrase, removeAccents(phrase)]).reduce(
+    (text, phrase) => text.replaceAll(` ${phrase} `, " | "),
+    padded,
+  );
+}
+
 /**
  * Matches free text like "tối nay đi nhậu" to a ready-made activity. The
  * longest keyword wins, so "xem phim với bạn bè" is a movie, not a hangout.
  */
 export function findActivity(text: string): ActivityId | null {
-  const padded = ` ${normalize(text)} `;
+  const padded = removeLookalikes(` ${normalize(text)} `);
   let best: { id: ActivityId; length: number } | null = null;
 
   const typed = padded.trim().split(" ");
