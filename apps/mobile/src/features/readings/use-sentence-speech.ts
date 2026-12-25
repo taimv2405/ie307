@@ -2,15 +2,17 @@ import type { Sentence } from "@ie307/contracts";
 import * as Speech from "expo-speech";
 import { useEffect, useState } from "react";
 
+import { useLearningPreferences } from "@/lib/learning/preferences";
 import { logger } from "@/lib/logger";
 
-const SPEECH_LANGUAGE = "en";
+const SPEECH_LANGUAGE = "ja-JP";
 
 type Session = {
   startIndex: number;
 };
 
 export function useSentenceSpeech(sentences: Sentence[]) {
+  const { ttsSpeed } = useLearningPreferences();
   const [session, setSession] = useState<Session | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -25,6 +27,7 @@ export function useSentenceSpeech(sentences: Sentence[]) {
       const index = session.startIndex + offset;
       Speech.speak(sentence.text, {
         language: SPEECH_LANGUAGE,
+        rate: ttsSpeed,
         onStart: () => {
           if (isCurrent) {
             setCurrentIndex(index);
@@ -49,7 +52,7 @@ export function useSentenceSpeech(sentences: Sentence[]) {
       isCurrent = false;
       void Speech.stop();
     };
-  }, [session, sentences]);
+  }, [session, sentences, ttsSpeed]);
 
   return {
     isPlaying: session !== null,

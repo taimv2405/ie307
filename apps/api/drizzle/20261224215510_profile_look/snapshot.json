@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a53c9169-f87b-47a9-810d-f021d78da58b",
+  "prevIds": ["44f81c88-c1c3-498b-9c1a-93768d3173c9"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "look"],
+      "writes": [
+        "s|col|public.users.look",
+        "n|col|public.users.look",
+        "e|col|public.users.look"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "look",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

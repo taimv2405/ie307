@@ -20,8 +20,9 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
-import { useIsAuthenticated } from "@/lib/auth";
+import { useCanEnterApp } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
+import { SocialRealtimeBridge } from "@/lib/social/social-ws";
 import { NAV_THEME } from "@/lib/theme";
 import { initColorScheme } from "@/lib/theme/color-scheme";
 import { APP_FONT_FAMILY, APP_FONTS } from "@/lib/theme/fonts";
@@ -48,11 +49,11 @@ export default function RootLayout() {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const navTheme = NAV_THEME[colorScheme ?? "light"];
-  const isAuthenticated = useIsAuthenticated();
+  const canEnterApp = useCanEnterApp();
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   // A failed font load falls back to the system font instead of blocking.
   const isReady = fontsLoaded || fontError !== null;
-  const systemBarStyle = isAuthenticated
+  const systemBarStyle = canEnterApp
     ? colorScheme === "dark"
       ? "light"
       : "dark"
@@ -70,6 +71,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SocialRealtimeBridge />
       <GestureHandlerRootView>
         <ThemeProvider value={navTheme}>
           <StatusBar style={systemBarStyle} />
@@ -81,25 +83,39 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="auth/google" options={{ headerShown: false }} />
-            <Stack.Protected guard={isAuthenticated}>
+            <Stack.Protected guard={canEnterApp}>
               <Stack.Screen
                 name="(tabs)"
                 // The title labels the back button of the screens above the tabs.
                 options={({ route }) => ({
                   headerShown: false,
                   title:
-                    getFocusedRouteNameFromRoute(route) === "collect"
-                      ? t("nav.collect")
+                    getFocusedRouteNameFromRoute(route) === "match"
+                      ? t("nav.match")
                       : t("nav.today"),
                 })}
               />
               <Stack.Screen name="cards" />
+              <Stack.Screen name="chats" />
+              <Stack.Screen
+                name="look"
+                // Swiping back would skip the question about unsaved changes.
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
               <Stack.Screen name="pack/[activity]" />
               <Stack.Screen name="readings/index" />
               <Stack.Screen name="readings/[id]" />
               <Stack.Screen name="review" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="exam-session"
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen
+                name="chat/[roomId]"
+                options={{ headerShown: false }}
+              />
             </Stack.Protected>
-            <Stack.Protected guard={!isAuthenticated}>
+            <Stack.Protected guard={!canEnterApp}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             </Stack.Protected>
           </Stack>

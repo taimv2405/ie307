@@ -1,0 +1,60 @@
+// Art by others that the app shows. CC BY asks for the
+// artist, the license and a note that the work was changed; DiceBear redrew
+// each of these as parts that can be combined.
+
+export type Credit = {
+  work: string;
+  artist: string;
+  license: string;
+  url: string;
+};
+
+const CC_BY = "CC BY 4.0";
+const FREE_USE = "Free for personal and commercial use";
+
+const dicebear = (
+  style: string,
+  work: string,
+  artist: string,
+  license = CC_BY,
+): Credit => ({
+  work,
+  artist,
+  license,
+  url: `https://www.dicebear.com/styles/${style}/`,
+});
+
+export const CREDITS: readonly Credit[] = [
+  {
+    work: "DiceBear, 50 styles",
+    artist: "DiceBear, Lisa Wischofsky, Zoish, Pablo Stanley",
+    license: "CC0 1.0",
+    url: "https://www.dicebear.com/licenses/",
+  },
+  dicebear("adventurer", "Adventurer, Adventurer Neutral", "Lisa Wischofsky"),
+  dicebear("avataaars", "Avataaars", "Pablo Stanley", FREE_USE),
+  dicebear("big-ears", "Face Generator (Big Ears)", "The Visual Team"),
+  dicebear("big-smile", "Custom Avatar (Big Smile)", "Ashley Seo"),
+  dicebear("bottts", "Bottts", "Pablo Stanley", FREE_USE),
+  dicebear("croodles", "Croodles - Doodle your face", "vijay verma"),
+  dicebear("dylan", "Dylan! The Avatar Generator", "Natalia Spivak"),
+  dicebear("fun-emoji", "Fun Emoji Set", "Davis Uche"),
+  dicebear("glyphs", "Abstract Avatars (Glyphs)", "Matt Houser"),
+  dicebear("icons", "Bootstrap Icons", "The Bootstrap Authors", "MIT"),
+  dicebear("micah", "Avatar Illustration System", "Micah Lanier"),
+  dicebear("miniavs", "Miniavs - Free Avatar Creator", "Webpixels"),
+  dicebear("personas", "Personas by Draftbit", "Draftbit"),
+  dicebear("toon-head", "ToonHead", "Johan Melin"),
+  {
+    work: "Fluent Emoji",
+    artist: "Microsoft",
+    license: "MIT",
+    url: "https://github.com/microsoft/fluentui-emoji",
+  },
+  {
+    work: "Noto Emoji",
+    artist: "Google",
+    license: CC_BY,
+    url: "https://googlefonts.github.io/noto-emoji-animation/",
+  },
+];

@@ -1,4 +1,13 @@
 import {
+  cityIdSchema,
+  interestsSchema,
+  JLPT_LEVELS,
+  type JlptLevel,
+  profileLookSchema,
+  shownInterestsSchema,
+  shownLookSchema,
+} from "@ie307/contracts";
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -60,6 +69,16 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+const VALID_JLPT_LEVELS = new Set<string>(JLPT_LEVELS);
+const MAX_BIO_LENGTH = 240;
+
+function normalizeJlptLevel(raw: string | null | undefined): JlptLevel {
+  if (raw && VALID_JLPT_LEVELS.has(raw)) {
+    return raw as JlptLevel;
+  }
+  return "N5";
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -91,6 +110,11 @@ export class AuthService {
       role: row.role,
       provider: row.provider,
       avatarUrl: row.avatarUrl,
+      bio: row.bio ?? null,
+      jlptLevel: normalizeJlptLevel(row.jlptLevel),
+      city: cityIdSchema.safeParse(row.city).data ?? null,
+      look: shownLookSchema.parse(row.look),
+      interests: shownInterestsSchema.parse(row.interests),
     };
   }
 
@@ -381,7 +405,8 @@ export class AuthService {
         .update(users)
         .set({
           googleId: profile.sub,
-          avatarUrl: profile.picture ?? existing.avatarUrl,
+          // A photo the learner picked here wins over the Google one.
+          avatarUrl: existing.avatarUrl ?? profile.picture,
           name: existing.name || profile.name,
         })
         .where(eq(users.id, existing.id))
@@ -547,6 +572,51 @@ export class AuthService {
         }
         patch.avatarUrl = trimmedUrl;
       }
+    }
+
+    if (input.bio !== undefined) {
+      if (input.bio === null || input.bio.trim() === "") {
+        patch.bio = null;
+      } else {
+        const trimmedBio = input.bio.trim();
+        if (trimmedBio.length > MAX_BIO_LENGTH) {
+          throw new BadRequestException(
+            `Bio must be at most ${MAX_BIO_LENGTH} characters`,
+          );
+        }
+        patch.bio = trimmedBio;
+      }
+    }
+
+    if (input.jlptLevel !== undefined) {
+      if (!VALID_JLPT_LEVELS.has(input.jlptLevel)) {
+        throw new BadRequestException("Invalid JLPT level");
+      }
+      patch.jlptLevel = input.jlptLevel;
+    }
+
+    if (input.city !== undefined) {
+      const city = cityIdSchema.nullable().safeParse(input.city);
+      if (!city.success) {
+        throw new BadRequestException("Unknown city");
+      }
+      patch.city = city.data;
+    }
+
+    if (input.look !== undefined) {
+      const look = profileLookSchema.nullable().safeParse(input.look);
+      if (!look.success) {
+        throw new BadRequestException("Invalid profile look");
+      }
+      patch.look = look.data;
+    }
+
+    if (input.interests !== undefined) {
+      const interests = interestsSchema.safeParse(input.interests);
+      if (!interests.success) {
+        throw new BadRequestException("Invalid interests");
+      }
+      patch.interests = interests.data;
     }
 
     if (Object.keys(patch).length === 0) {

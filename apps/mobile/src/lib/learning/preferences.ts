@@ -1,3 +1,4 @@
+import { JLPT_LEVELS } from "@ie307/contracts";
 import { z } from "zod";
 
 import { createPersistedStore } from "@/lib/persisted-store";
@@ -6,7 +7,7 @@ export const DAILY_GOAL_MIN = 5;
 export const DAILY_GOAL_MAX = 100;
 export const DAILY_GOAL_STEP = 5;
 
-export const LEARNING_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export const LEARNING_LEVELS = JLPT_LEVELS;
 export type LearningLevel = (typeof LEARNING_LEVELS)[number];
 
 export const TTS_SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
@@ -49,11 +50,20 @@ export type LearningPreferencesState = z.infer<
 
 const INITIAL_PREFERENCES: LearningPreferencesState = {
   dailyGoal: 10,
-  level: "A2",
+  level: "N5",
   reminderEnabled: false,
   reminderMinutes: 20 * 60,
   ttsSpeed: 1,
   appTheme: "ocean",
+};
+
+const LEGACY_LEVEL_MAP: Record<string, LearningLevel> = {
+  A1: "N5",
+  A2: "N4",
+  B1: "N3",
+  B2: "N2",
+  C1: "N1",
+  C2: "N1",
 };
 
 export function formatReminderTime(totalMinutes: number): string {
@@ -65,12 +75,24 @@ export function formatReminderTime(totalMinutes: number): string {
 
 export const useLearningPreferencesStore = createPersistedStore({
   name: "learningPreferences",
-  version: 3,
+  version: 4,
   schema: learningPreferencesSchema,
   initialState: INITIAL_PREFERENCES,
   migrate: (persisted) => {
-    const parsed = learningPreferencesSchema.safeParse(persisted);
-    return parsed.success ? parsed.data : INITIAL_PREFERENCES;
+    if (persisted && typeof persisted === "object") {
+      const record = { ...(persisted as Record<string, unknown>) };
+      if (
+        typeof record.level === "string" &&
+        record.level in LEGACY_LEVEL_MAP
+      ) {
+        record.level = LEGACY_LEVEL_MAP[record.level];
+      }
+      const parsed = learningPreferencesSchema.safeParse(record);
+      if (parsed.success) {
+        return parsed.data;
+      }
+    }
+    return INITIAL_PREFERENCES;
   },
   actions: (set, get) => ({
     setDailyGoal(dailyGoal: number) {

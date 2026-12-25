@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { JLPT_LEVELS, jlptLevelSchema } from "./exam.js";
 
-export const LEARNING_LANGUAGES = ["en", "ja"] as const;
+export const LEARNING_LANGUAGES = ["ja"] as const;
 export const learningLanguageSchema = z.enum(LEARNING_LANGUAGES);
 export type LearningLanguage = z.infer<typeof learningLanguageSchema>;
 
@@ -159,8 +160,8 @@ export const todaySyncRequestSchema = z.object({
 });
 export type TodaySyncRequest = z.infer<typeof todaySyncRequestSchema>;
 
-export const LEARNER_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
-export const learnerLevelSchema = z.enum(LEARNER_LEVELS);
+export const LEARNER_LEVELS = JLPT_LEVELS;
+export const learnerLevelSchema = jlptLevelSchema;
 export type LearnerLevel = z.infer<typeof learnerLevelSchema>;
 
 export const createActivityRequestSchema = z.object({

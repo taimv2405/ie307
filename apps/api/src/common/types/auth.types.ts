@@ -1,3 +1,9 @@
+import type {
+  CityId,
+  InterestId,
+  JlptLevel,
+  ProfileLook,
+} from "@ie307/contracts";
 import type { Request } from "express";
 
 export type UserRole = "learner" | "admin";
@@ -10,6 +16,11 @@ export interface AuthUser {
   role: UserRole;
   provider: AuthProvider;
   avatarUrl: string | null;
+  bio: string | null;
+  jlptLevel: JlptLevel;
+  city: CityId | null;
+  look: ProfileLook | null;
+  interests: InterestId[];
 }
 
 export interface AccessTokenPayload {

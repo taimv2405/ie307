@@ -5,13 +5,13 @@ type PhraseDraft = ActivityDraft["phrases"][number];
 
 function phrase(changes: Partial<PhraseDraft> = {}): PhraseDraft {
   return {
-    text: "just a trim",
-    pronunciation: "/dʒʌst ə trɪm/",
-    meaning: "chỉ tỉa bớt",
-    usage: "Nói với thợ khi chỉ muốn cắt ngắn một chút.",
-    grammarPattern: "Just + danh từ, please.",
-    example: "[Just a trim], please.",
-    exampleTranslation: "Tỉa bớt thôi nhé.",
+    text: "短くして",
+    pronunciation: "みじかくして",
+    meaning: "cắt ngắn hơn",
+    usage: "Nói với thợ khi muốn cắt ngắn hơn một chút.",
+    grammarPattern: "もっと + tính từ + してください",
+    example: "もっと[短くして]ください。",
+    exampleTranslation: "Cắt ngắn hơn chút nữa nhé.",
     ...changes,
   };
 }
@@ -29,42 +29,39 @@ function draft(
   };
 }
 
-const GOOD = [
-  phrase({ text: "a" }),
-  phrase({ text: "b" }),
-  phrase({ text: "c" }),
-];
+const GOOD = ["あ", "い", "う"].map((text) =>
+  phrase({ text, pronunciation: null, example: `[${text}]です。` }),
+);
 
 describe("readActivityDraft", () => {
   it("splits the marked example and tidies the texts", () => {
     const read = readActivityDraft(
       draft([
         phrase({
-          text: "  just  a trim ",
-          grammarPattern: "[just] a + danh từ",
+          text: "  短く  して ",
+          grammarPattern: "[短く] + してください",
         }),
         ...GOOD,
       ]),
-      "en",
+      "ja",
     );
     expect(read?.phrases[0]).toMatchObject({
-      text: "just a trim",
-      grammarPattern: "just a + danh từ",
-      exampleText: "Just a trim, please.",
-      exampleSpans: [{ start: 0, end: 11 }],
+      text: "短く して",
+      grammarPattern: "短く + してください",
+      exampleText: "もっと短くしてください。",
+      exampleSpans: [{ start: 3, end: 7 }],
     });
   });
 
   it.each([
     ["no meaning", { meaning: " " }],
-    ["no marked phrase", { example: "Just a trim, please." }],
-    ["an empty mark", { example: "Just a trim[], please." }],
+    ["no marked phrase", { example: "もっと短くしてください。" }],
+    ["an empty mark", { example: "もっと短く[]してください。" }],
     ["a text that runs on", { usage: "x".repeat(201) }],
-    ["Vietnamese in the example", { example: "Hôm nay [just a trim] nhé." }],
     ["foreign letters in the meaning", { meaning: "bầu\u0E2D\u0E32 vui" }],
-  ])("drops an English phrase with %s", (_, changes) => {
-    const read = readActivityDraft(draft([phrase(changes), ...GOOD]), "en");
-    expect(read?.phrases.map(({ text }) => text)).toEqual(["a", "b", "c"]);
+  ])("drops a phrase with %s", (_, changes) => {
+    const read = readActivityDraft(draft([phrase(changes), ...GOOD]), "ja");
+    expect(read?.phrases.map(({ text }) => text)).toEqual(["あ", "い", "う"]);
   });
 
   it.each([
@@ -76,16 +73,7 @@ describe("readActivityDraft", () => {
     ["is in romaji", { example: "motto [mijikaku shite] kudasai." }, false],
     ["is half Vietnamese", { example: "Hôm nay [短くして]ください。" }, false],
   ])("a Japanese phrase that %s", (_, changes, isKept) => {
-    const japanese = phrase({
-      text: "短くして",
-      pronunciation: "みじかくして",
-      example: "もっと[短くして]ください。",
-      ...changes,
-    });
-    const others = ["あ", "い", "う"].map((text) =>
-      phrase({ text, pronunciation: null, example: `[${text}]です。` }),
-    );
-    const read = readActivityDraft(draft([japanese, ...others]), "ja");
+    const read = readActivityDraft(draft([phrase(changes), ...GOOD]), "ja");
     expect(read?.phrases).toHaveLength(isKept ? 4 : 3);
   });
 
@@ -95,7 +83,7 @@ describe("readActivityDraft", () => {
       draft([GOOD[0], GOOD[0], GOOD[1]]),
       draft(GOOD, { title: " " }),
     ]) {
-      expect(readActivityDraft(unusable, "en")).toBeNull();
+      expect(readActivityDraft(unusable, "ja")).toBeNull();
     }
   });
 
@@ -106,7 +94,7 @@ describe("readActivityDraft", () => {
     ["haircut", "✨"],
     ["", "✨"],
   ])("reads the emoji %j as %s", (emoji, expected) => {
-    const read = readActivityDraft(draft(GOOD, { emoji }), "en");
+    const read = readActivityDraft(draft(GOOD, { emoji }), "ja");
     expect(read?.emoji).toBe(expected);
   });
 });

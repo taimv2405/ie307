@@ -1,7 +1,8 @@
-import { router } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
+import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuthUser } from "@/lib/auth";
@@ -15,6 +16,7 @@ function getDayPart(hour: number) {
 export function TodayHeader() {
   const { t } = useTranslation();
   const user = useAuthUser();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const name = user?.name ?? "";
 
   return (
@@ -29,12 +31,23 @@ export function TodayHeader() {
       </View>
       <Pressable
         role="button"
-        aria-label={t("today.openAccount")}
+        testID="today-avatar"
+        aria-label={t("today.openProfile")}
         className="active:opacity-80"
-        onPress={() => router.navigate("/settings")}
+        onPress={() => setIsProfileOpen(true)}
       >
-        <UserAvatar name={name} avatarUrl={user?.avatarUrl ?? null} size={48} />
+        <UserAvatar
+          name={name}
+          avatarUrl={user?.avatarUrl ?? null}
+          look={user?.look ?? null}
+          size={48}
+        />
       </Pressable>
+      <LearnerProfileModal
+        visible={isProfileOpen}
+        userId={user ? Number(user.id) : null}
+        onClose={() => setIsProfileOpen(false)}
+      />
     </View>
   );
 }

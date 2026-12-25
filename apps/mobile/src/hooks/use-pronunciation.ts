@@ -8,9 +8,10 @@ import { useLearningLanguage } from "@/lib/learning/learning-language";
 import { useLearningPreferences } from "@/lib/learning/preferences";
 
 export const LOCALES: Record<LearningLanguage, string> = Platform.select({
-  // expo-speech on Android rejects "en-US" and falls back to the device language.
-  android: { en: "en", ja: "ja" },
-  default: { en: "en-US", ja: "ja-JP" },
+  // expo-speech on Android can reject a code with a region and fall back to the
+  // device language.
+  android: { ja: "ja" },
+  default: { ja: "ja-JP" },
 });
 const VOICES_TIMEOUT_MS = 1000;
 

@@ -1,6 +1,8 @@
+import type { InterestId, ProfileLook } from "@ie307/contracts";
 import {
   bigint,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -19,6 +21,11 @@ export const users = pgTable("users", {
   provider: authProviderEnum("provider").notNull().default("email"),
   googleId: text("google_id").unique(),
   avatarUrl: text("avatar_url"),
+  bio: text("bio"),
+  jlptLevel: text("jlpt_level").notNull().default("N5"),
+  city: text("city"),
+  look: jsonb("look").$type<ProfileLook>(),
+  interests: jsonb("interests").$type<InterestId[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

@@ -145,11 +145,12 @@ export function TabButton({ icon, label, style, ...props }: TabButtonProps) {
         />
       </Animated.View>
       <Text
+        numberOfLines={1}
         className={cn(
-          "mt-1.5 text-center text-xs font-bold",
+          "mt-1.5 px-0.5 text-center text-[11px] font-bold",
           focused ? "text-primary" : "text-muted-foreground",
         )}
-        maxFontSizeMultiplier={1.4}
+        maxFontSizeMultiplier={1.25}
       >
         {label}
       </Text>

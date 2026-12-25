@@ -60,6 +60,11 @@ it("ignores the answer for a word that is no longer selected", async () => {
       role: "learner",
       provider: "email",
       avatarUrl: null,
+      bio: null,
+      jlptLevel: "N5",
+      city: null,
+      look: null,
+      interests: [],
     },
   });
   const answers = new Map<number, (lookup: WordLookup) => void>();

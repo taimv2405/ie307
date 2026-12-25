@@ -29,7 +29,7 @@ jest.mock("lucide-react-native", () => ({
 }));
 const post = jest.mocked(postActivity);
 
-const KEY = getAccountKey("1", "en");
+const KEY = getAccountKey("1", "ja");
 const ID = "custom-0b9f8f5e-5d1c-4a53-9a55-0d3c1c1f7a10";
 const HAIRCUT: CreatedActivity = {
   activity: { id: ID, title: "Cắt tóc", emoji: "💇" },
@@ -70,6 +70,11 @@ beforeEach(() => {
       role: "learner",
       provider: "email",
       avatarUrl: null,
+      bio: null,
+      jlptLevel: "N5",
+      city: null,
+      look: null,
+      interests: [],
     },
   });
   useTodayStore.setState({
@@ -84,8 +89,8 @@ it("plans the phrases written for a new activity and opens them", async () => {
 
   expect(await screen.findByText("Cắt tóc")).toBeTruthy();
   expect(post).toHaveBeenCalledWith({
-    language: "en",
-    level: "A2",
+    language: "ja",
+    level: "N5",
     text: "đi cắt tóc",
   });
   expect(selectPhrases(KEY)(usePhraseStore.getState())).toHaveLength(5);

@@ -1,0 +1,132 @@
+import type { ProfileLook } from "@ie307/contracts";
+import { BadRequestException } from "@nestjs/common";
+import type { ConfigService } from "@nestjs/config";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { MailService } from "../../../common/services/mail.service.js";
+import { createDrizzleConfig } from "../../../config/database.config.js";
+import type { Database } from "../../../db/relations.js";
+import { users } from "../../../db/schema.js";
+import { AuthService } from "./auth.service.js";
+
+let db: Database;
+let service: AuthService;
+
+const look: ProfileLook = {
+  picture: "drawing",
+  drawing: {
+    style: "cats",
+    seed: "mochi",
+    parts: { collar: null },
+    colors: { fur: "#aa7744" },
+  },
+  frame: "torii",
+  cover: null,
+};
+
+async function addUser(email: string, avatarUrl: string | null = null) {
+  const [user] = await db
+    .insert(users)
+    .values({ email, name: "Learner", avatarUrl })
+    .returning({ id: users.id });
+  return user.id;
+}
+
+beforeAll(async () => {
+  const config = {
+    get: () => undefined,
+    getOrThrow: () => "pglite://memory",
+  } as unknown as ConfigService;
+  const options = await createDrizzleConfig(config);
+  if (!("db" in options)) throw new Error("Expected embedded PGlite DB");
+  db = options.db as unknown as Database;
+  service = new AuthService(
+    db as unknown as ConstructorParameters<typeof AuthService>[0],
+    config,
+    {} as MailService,
+  );
+}, 60_000);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("profile look", () => {
+  it("is saved, returned and kept when other fields change", async () => {
+    const id = await addUser("look@example.com");
+
+    expect((await service.getProfile(id)).look).toBeNull();
+    expect((await service.updateProfile(id, { look })).look).toEqual(look);
+    await service.updateProfile(id, { name: "Renamed" });
+    expect((await service.getProfile(id)).look).toEqual(look);
+  });
+
+  it.each([
+    ["an unknown frame", { ...look, frame: "stolen" }],
+    ["an unknown style", { ...look, cover: { ...look.drawing, style: "x" } }],
+    [
+      "a color that is not a color",
+      { ...look, drawing: { ...look.drawing, colors: { fur: "url(#x)" } } },
+    ],
+  ])("rejects %s", async (name, invalid) => {
+    const id = await addUser(`${name.replaceAll(" ", "-")}@example.com`);
+    await expect(
+      service.updateProfile(id, { look: invalid }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe("interests", () => {
+  it("are empty at first, then saved and returned", async () => {
+    const id = await addUser("interests@example.com");
+    expect((await service.getProfile(id)).interests).toEqual([]);
+
+    await service.updateProfile(id, { interests: ["anime", "food"] });
+    expect((await service.getProfile(id)).interests).toEqual(["anime", "food"]);
+  });
+
+  it.each([
+    ["unknown ones", ["anime", "nonsense"]],
+    ["repeated ones", ["anime", "anime"]],
+    ["too many", ["anime", "manga", "music", "movies", "games", "books"]],
+  ])("rejects %s", async (name, interests) => {
+    const id = await addUser(`${name.replaceAll(" ", "-")}@example.com`);
+    await expect(
+      service.updateProfile(id, { interests }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe("Google sign-in", () => {
+  const googlePhoto = "https://example.com/google.jpg";
+
+  function answerAsGoogle(email: string) {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        Response.json({
+          sub: `google-${email}`,
+          email,
+          email_verified: true,
+          name: "Learner",
+          picture: googlePhoto,
+        }),
+      ),
+    );
+  }
+
+  it("keeps the photo the learner chose in the app", async () => {
+    const chosen = "https://example.com/chosen.jpg";
+    await addUser("chosen@example.com", chosen);
+    answerAsGoogle("chosen@example.com");
+
+    const { user } = await service.loginWithGoogle({ idToken: "token" });
+    expect(user.avatarUrl).toBe(chosen);
+  });
+
+  it("uses the Google photo when there is none", async () => {
+    await addUser("empty@example.com");
+    answerAsGoogle("empty@example.com");
+
+    const { user } = await service.loginWithGoogle({ idToken: "token" });
+    expect(user.avatarUrl).toBe(googlePhoto);
+  });
+});

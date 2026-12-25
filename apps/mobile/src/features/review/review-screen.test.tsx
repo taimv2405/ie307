@@ -48,7 +48,7 @@ jest.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 
-const KEY = getAccountKey("1", "en");
+const KEY = getAccountKey("1", "ja");
 const params = jest.mocked(useLocalSearchParams);
 
 function phrase(id: string): ActivityPhrase {
@@ -89,6 +89,11 @@ beforeEach(() => {
       role: "learner",
       provider: "email",
       avatarUrl: null,
+      bio: null,
+      jlptLevel: "N5",
+      city: null,
+      look: null,
+      interests: [],
     },
   });
   usePhraseStore.setState({

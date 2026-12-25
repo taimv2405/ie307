@@ -6,9 +6,10 @@ import { LEARNING_LANGUAGES, type LearningLanguage } from "./types";
 
 export const useLearningLanguageStore = createPersistedStore({
   name: "learningLanguage",
-  version: 1,
+  version: 2,
   schema: z.object({ language: z.enum(LEARNING_LANGUAGES) }),
-  initialState: { language: "en" as LearningLanguage },
+  initialState: { language: "ja" as LearningLanguage },
+  migrate: () => ({ language: "ja" as LearningLanguage }),
   actions: (set) => ({
     choose(language: LearningLanguage) {
       set({ language });
@@ -16,7 +17,7 @@ export const useLearningLanguageStore = createPersistedStore({
   }),
 });
 
-export function useLearningLanguage() {
+export function useLearningLanguage(): LearningLanguage {
   return useLearningLanguageStore((state) => state.language);
 }
 
