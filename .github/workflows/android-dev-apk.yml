@@ -50,6 +50,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Build the shared package
+        run: pnpm -F @ie307/contracts build
       - name: Generate the Android project
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
