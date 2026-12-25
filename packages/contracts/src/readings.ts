@@ -28,13 +28,17 @@ export const readingSchema = z.object({
 
 export type Reading = z.infer<typeof readingSchema>;
 
+export const MAX_READING_TITLE_LENGTH = 200;
+export const MAX_READING_TEXT_LENGTH = 20_000;
+
 export const createReadingSchema = z.object({
   title: z
     .string()
     .trim()
+    .max(MAX_READING_TITLE_LENGTH)
     .optional()
     .transform((value) => (value && value.length > 0 ? value : null)),
-  text: z.string().trim().min(1),
+  text: z.string().trim().min(1).max(MAX_READING_TEXT_LENGTH),
 });
 
 export type CreateReadingInput = z.input<typeof createReadingSchema>;
