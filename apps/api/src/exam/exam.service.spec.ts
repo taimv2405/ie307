@@ -1,9 +1,11 @@
 import {
+  type CreateExamAttemptRequest,
+  examAttemptsResponseSchema,
   examPaperQuestionsResponseSchema,
   examPapersResponseSchema,
 } from "@ie307/contracts";
 import type { ConfigService } from "@nestjs/config";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { users } from "../db/schema.js";
@@ -108,5 +110,130 @@ describe("JLPT N5 real exam bank in DB", () => {
     const history = await service.getUserAttempts(userId, "N5");
     expect(history.attempts).toHaveLength(2);
     expect(history.mistakeIds).toEqual(["n5-2012-12:q002"]);
+  });
+
+  it("scores each skill by the last answer to its questions", async () => {
+    const { questions } = await service.getPaperQuestions("n5-2012-12");
+    const pick = (section: string) =>
+      questions.filter((q) => q.section === section).map(({ id }) => id);
+    const [firstWord, secondWord] = pick("vocab");
+    const [firstRule] = pick("grammar");
+    const attempt = { correct: 1, total: 2, durationSec: 60 };
+
+    await service.recordAttempt(userId, {
+      ...attempt,
+      level: "N5",
+      mode: "mock",
+      wrongQuestionIds: [firstWord, secondWord, "not-in-the-bank"],
+      correctQuestionIds: [firstRule],
+    });
+    await service.recordAttempt(userId, {
+      ...attempt,
+      level: "N5",
+      mode: "mistakes",
+      wrongQuestionIds: [],
+      correctQuestionIds: [firstWord],
+    });
+
+    const { skills } = examAttemptsResponseSchema.parse(
+      await service.getUserAttempts(userId, "N5"),
+    );
+    expect(skills).toEqual([
+      { section: "vocab", correct: 1, total: 2 },
+      { section: "grammar", correct: 1, total: 1 },
+    ]);
+    expect((await service.getUserAttempts(userId, "N4")).skills).toEqual([]);
+  });
+
+  it("leaves out mistakes that it cannot open again", async () => {
+    await service.recordAttempt(userId, {
+      level: "N4",
+      mode: "vocab",
+      correct: 0,
+      total: 2,
+      durationSec: 60,
+      // The first question comes with the app and is not on the server
+      wrongQuestionIds: ["n4-v-01", "n4-practice-1:q001"],
+      correctQuestionIds: [],
+    });
+
+    const { attempts, mistakeIds } = await service.getUserAttempts(
+      userId,
+      "N4",
+    );
+    expect(attempts).toHaveLength(1);
+    expect(mistakeIds).toEqual(["n4-practice-1:q001"]);
+  });
+});
+
+describe("an attempt that is sent later", () => {
+  const attempt = {
+    requestId: "1798300000000-a1b2c",
+    completedAt: "2026-12-20T03:00:00.000Z",
+    level: "N5",
+    mode: "mock",
+    correct: 9,
+    total: 10,
+    durationSec: 300,
+    wrongQuestionIds: ["n5-2010:q001"],
+    correctQuestionIds: ["n5-2010:q002"],
+  } as const satisfies CreateExamAttemptRequest;
+  const request = () => ({
+    ...attempt,
+    wrongQuestionIds: [...attempt.wrongQuestionIds],
+    correctQuestionIds: [...attempt.correctQuestionIds],
+  });
+
+  it("counts once, however often it arrives", async () => {
+    const onPass = vi.fn();
+    service.onPass(onPass);
+
+    const first = await service.recordAttempt(userId, request());
+    const second = await service.recordAttempt(userId, request());
+
+    expect(second).toEqual(first);
+    expect(onPass.mock.calls).toEqual([[userId]]);
+    const { attempts } = await service.getUserAttempts(userId, "N5");
+    expect(attempts).toHaveLength(1);
+
+    // Someone else can have the same one.
+    const other = await service.recordAttempt(await addUser(), request());
+    expect(other.id).not.toBe(first.id);
+  });
+
+  it("keeps the time it was finished, but none in the future", async () => {
+    const late = await service.recordAttempt(userId, request());
+    expect(late.completedAt).toBe(attempt.completedAt);
+
+    const ahead = await service.recordAttempt(userId, {
+      ...request(),
+      requestId: "ahead",
+      completedAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    expect(Date.parse(ahead.completedAt)).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("lets the answers given after it count", async () => {
+    await service.recordAttempt(userId, {
+      level: "N5",
+      mode: "mistakes",
+      correct: 1,
+      total: 1,
+      durationSec: 10,
+      wrongQuestionIds: [],
+      correctQuestionIds: ["n5-2010:q001"],
+    });
+    await service.recordAttempt(userId, request());
+
+    const { mistakeIds } = await service.getUserAttempts(userId, "N5");
+    expect(mistakeIds).toEqual([]);
+  });
+
+  it("still takes attempts without an id, as older versions send them", async () => {
+    const { requestId: _id, completedAt: _at, ...old } = request();
+    await service.recordAttempt(userId, old);
+    await service.recordAttempt(userId, old);
+    const { attempts } = await service.getUserAttempts(userId, "N5");
+    expect(attempts).toHaveLength(2);
   });
 });

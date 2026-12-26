@@ -227,6 +227,15 @@ export class SocialRealtimeHub implements OnModuleDestroy {
     return this.connections.size;
   }
 
+  /** Closes the app's connections of an account that is gone. */
+  disconnectUser(userId: number) {
+    const closeFrame = encodeWsFrame(OPCODE_CLOSE, Buffer.alloc(0));
+    for (const conn of this.connections.get(userId) ?? []) {
+      conn.socket.end(closeFrame);
+      this.removeConnection(conn);
+    }
+  }
+
   sendToUser(userId: number, event: SocialWsEvent) {
     const set = this.connections.get(userId);
     if (!set || set.size === 0) return;

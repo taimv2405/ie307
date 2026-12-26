@@ -72,9 +72,11 @@ export function PhraseCard({
           spans={phrase.example.spans}
           className="mt-2 text-lg font-semibold"
         />
-        <Text className="text-sm text-muted-foreground">
-          {phrase.example.translation}
-        </Text>
+        {phrase.example.translation && (
+          <Text className="text-sm text-muted-foreground">
+            {phrase.example.translation}
+          </Text>
+        )}
       </View>
       <Pressable
         role="checkbox"

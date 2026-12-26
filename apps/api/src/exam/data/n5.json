@@ -3121,7 +3121,7 @@
           "passage": null,
           "audioText": null,
           "furigana": null,
-          "options": ["ろくほん", "ろくぼん", "ろっぽん", "ろっぽん"],
+          "options": ["ろくほん", "ろくぼん", "ろくぽん", "ろっぽん"],
           "correctIndex": 3,
           "explanationVi": "Đáp án chính thức đề JLPT N5 (2010): D. 「ろっぽん」.",
           "explanationEn": "Official JLPT N5 (2010) answer: D. 「ろっぽん」."
@@ -3249,7 +3249,7 @@
           "passage": null,
           "audioText": null,
           "furigana": null,
-          "options": ["羊分", "半分", "羊分", "半分"],
+          "options": ["羊分", "平分", "米分", "半分"],
           "correctIndex": 3,
           "explanationVi": "Đáp án chính thức đề JLPT N5 (2010): D. 「半分」.",
           "explanationEn": "Official JLPT N5 (2010) answer: D. 「半分」."
@@ -3297,7 +3297,7 @@
           "passage": null,
           "audioText": null,
           "furigana": null,
-          "options": ["同じ", "回じ", "同じ", "固じ"],
+          "options": ["同じ", "回じ", "円じ", "固じ"],
           "correctIndex": 0,
           "explanationVi": "Đáp án chính thức đề JLPT N5 (2010): A. 「同じ」.",
           "explanationEn": "Official JLPT N5 (2010) answer: A. 「同じ」."

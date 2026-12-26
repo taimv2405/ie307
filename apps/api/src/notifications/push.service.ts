@@ -1,4 +1,4 @@
-import type { PushTokenRequest } from "@ie307/contracts";
+import type { NotificationKind, PushTokenRequest } from "@ie307/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { and, eq, inArray } from "drizzle-orm";
@@ -12,6 +12,7 @@ const TIMEOUT_MS = 10_000;
 export type PushLanguage = PushTokenRequest["language"];
 
 export type PushContent = {
+  kind: NotificationKind;
   title: string;
   /** Written in the language that the phone is set to. */
   body: Record<PushLanguage, string>;
@@ -36,13 +37,13 @@ export class PushService {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   /** A phone belongs to whoever signed in on it last. */
-  async register(userId: number, { token, language }: PushTokenRequest) {
+  async register(userId: number, { token, language, muted }: PushTokenRequest) {
     await this.db
       .insert(pushTokens)
-      .values({ token, userId, language })
+      .values({ token, userId, language, muted })
       .onConflictDoUpdate({
         target: pushTokens.token,
-        set: { userId, language },
+        set: { userId, language, muted },
       });
     return { ok: true };
   }
@@ -55,12 +56,14 @@ export class PushService {
   }
 
   /** Never throws, as a chat must go on when a notification fails. */
-  async send(userId: number, { title, body, data }: PushContent) {
+  async send(userId: number, { kind, title, body, data }: PushContent) {
     try {
-      const phones = await this.db
-        .select({ token: pushTokens.token, language: pushTokens.language })
-        .from(pushTokens)
-        .where(eq(pushTokens.userId, userId));
+      const phones = (
+        await this.db
+          .select()
+          .from(pushTokens)
+          .where(eq(pushTokens.userId, userId))
+      ).filter(({ muted }) => !muted.includes(kind));
       if (phones.length === 0) return;
 
       const response = await fetch(EXPO_PUSH_URL, {

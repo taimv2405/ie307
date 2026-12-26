@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from "expo";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
@@ -392,6 +393,12 @@ export async function exchangeGoogleAuthCode(params: {
 }
 
 async function launchNativeGoogleSignIn(): Promise<GoogleOAuthResult | null> {
+  if (isRunningInExpoGo()) {
+    throw new GoogleAuthError(
+      "NOT_CONFIGURED",
+      "Google Sign-In does not work in Expo Go.",
+    );
+  }
   const { GoogleOneTapSignIn, isSuccessResponse } =
     await import("react-native-nitro-google-signin");
 

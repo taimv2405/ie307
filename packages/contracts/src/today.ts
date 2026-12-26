@@ -51,6 +51,8 @@ export const activityPhraseSchema = z.object({
   id: z.string().min(1),
   activityId: anyActivityIdSchema.nullable(),
   readingTitle: z.string().nullable().optional(),
+  /** The example is a message then. */
+  isFromChat: z.boolean().optional(),
   /** Dictionary form of the word or phrase. */
   text: z.string().min(1),
   /** IPA for English. Kana for Japanese, or null when the text is all kana. */
@@ -60,7 +62,7 @@ export const activityPhraseSchema = z.object({
   grammarPattern: z.string().min(1).nullable(),
   example: z.object({
     text: z.string().min(1),
-    translation: z.string().min(1),
+    translation: z.string().min(1).nullable(),
     spans: z.array(textSpanSchema),
   }),
 });

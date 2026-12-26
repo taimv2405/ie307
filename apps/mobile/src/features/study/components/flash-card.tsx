@@ -1,12 +1,6 @@
 // Lucian UX/UI Prompt #053 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#053
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Repeat,
-  Undo2,
-} from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Check, Repeat } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -27,6 +21,7 @@ import { LUCIAN_EASE, LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { ExampleSentence, ExampleWords } from "./examples";
+import { UndoButton } from "./undo-button";
 import type { StudyItem } from "../data";
 
 /** How far, or how fast, a card must be thrown to count as an answer. */
@@ -155,30 +150,7 @@ export function FlashCard({
             {t("study.again")}
           </Text>
         </View>
-        {onUndo && (
-          // Taller than the row it sits in, to be easy to hit.
-          <Pressable
-            role="button"
-            testID="study-undo"
-            onPress={onUndo}
-            className="-my-2.5 h-11 justify-center active:opacity-70"
-          >
-            <View className="h-6 flex-row items-center gap-1 rounded-full bg-primary-container px-2">
-              <Icon
-                as={Undo2}
-                size={14}
-                strokeWidth={3}
-                className="text-primary-container-foreground"
-              />
-              <Text
-                maxFontSizeMultiplier={1.2}
-                className="text-xs font-extrabold text-primary-container-foreground"
-              >
-                {t("study.undo")}
-              </Text>
-            </View>
-          </Pressable>
-        )}
+        {onUndo && <UndoButton onPress={onUndo} />}
         <Text className="text-sm font-extrabold text-muted-foreground">
           {position}
         </Text>

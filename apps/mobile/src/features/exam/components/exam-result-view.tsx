@@ -22,6 +22,7 @@ import { PASS_THRESHOLD_PERCENT } from "@/lib/exam/exam-store";
 import { toAppLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { formatDuration } from "../format";
 import { PromptText } from "./prompt-text";
 
 const OPTION_LABELS = ["A", "B", "C", "D"] as const;
@@ -35,12 +36,6 @@ type ExamResultViewProps = {
   onRetryMistakes: (wrongQuestions: ExamQuestion[]) => void;
   onExit: () => void;
 };
-
-function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
 
 export function ExamResultView({
   level,

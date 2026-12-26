@@ -277,6 +277,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       });
     } else if (!this.hub.isUserLooking(partner.id)) {
       void this.push.send(partner.id, {
+        kind: "games",
         title: player.name,
         body: INVITE_TEXTS[kind],
         data: { roomId },

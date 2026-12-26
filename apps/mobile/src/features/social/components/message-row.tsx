@@ -1,10 +1,21 @@
 // Lucian UX/UI Prompt #078 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#078
 
-import type { ChatImage, ChatMessage, ChatPartner } from "@ie307/contracts";
+import {
+  type ChatImage,
+  type ChatMessage,
+  type ChatPartner,
+  hasJapanese,
+} from "@ie307/contracts";
 import { CheckCheck, Reply } from "lucide-react-native";
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View, type ViewInstance } from "react-native";
+import {
+  type GestureResponderEvent,
+  Platform,
+  Pressable,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   interpolate,
@@ -28,6 +39,8 @@ import type { Anchor } from "./anchored-popover";
 import { GifPicture, Sticker } from "./message-media";
 import type { TimelineItem, TimelineMessage } from "../chat/build-timeline";
 import { isJumboEmoji } from "../emoji/emoji";
+import { DrawnText, NOT_DRAWN } from "../lookup/drawn-text";
+import { findCharacter, type TapPoint } from "../lookup/find-character";
 import { fitPhoto, PhotoPicture } from "../photos/photo-picture";
 import { VoiceBubble } from "../voice/voice-bubble";
 
@@ -56,6 +69,8 @@ type MessageRowProps = {
   onReply: () => void;
   onOpenActions: (anchor: Anchor) => void;
   onOpenPhoto: (anchor: Anchor) => void;
+  /** A word of the text was tapped, at this character. */
+  onLookUp: (text: string, at: number) => void;
   onToggleReaction: (emoji: string) => void;
   onRetry: () => void;
   onOpenProfile: () => void;
@@ -71,6 +86,7 @@ export function MessageRow({
   onReply,
   onOpenActions,
   onOpenPhoto,
+  onLookUp,
   onToggleReaction,
   onRetry,
   onOpenProfile,
@@ -78,6 +94,8 @@ export function MessageRow({
   const { t, i18n } = useTranslation();
   const ms = useMotionMs();
   const bubbleRef = useRef<ViewInstance>(null);
+  const contentRef = useRef(NOT_DRAWN);
+  const correctionRef = useRef(NOT_DRAWN);
   const pull = useSharedValue(0);
 
   const swipe = usePanGesture({
@@ -136,8 +154,32 @@ export function MessageRow({
     );
   }
 
-  function press() {
+  const { correction } = message;
+  const content = message.kind === "text" ? message.content : "";
+  const canLookUp =
+    message.status !== "failed" && hasJapanese(`${correction ?? ""}${content}`);
+
+  async function lookUpAt(point: TapPoint) {
+    const texts = [
+      { text: correction, drawnRef: correctionRef },
+      { text: content, drawnRef: contentRef },
+    ];
+    for (const { text, drawnRef } of texts) {
+      const at = await findCharacter(drawnRef.current, point);
+      if (at !== null && text && hasJapanese(text)) {
+        onLookUp(text, at);
+        return;
+      }
+    }
+    openActions();
+  }
+
+  function press({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) {
     const { image, voice, localUri } = message;
+    if (canLookUp) {
+      void lookUpAt({ pageX, pageY });
+      return;
+    }
     if (message.status === "failed" || (!image && !voice)) {
       openActions();
       return;
@@ -227,7 +269,7 @@ export function MessageRow({
                         })
                       : message.image
                         ? t("social.chat.photo.open")
-                        : `${previewMessage(message, t)}. ${t("social.chat.actions")}`
+                        : `${previewMessage(message, t)}. ${t(canLookUp ? "social.lookup.hint" : "social.chat.actions")}`
                   }
                   delayLongPress={280}
                   onPress={press}
@@ -248,6 +290,8 @@ export function MessageRow({
                     message={message}
                     isMine={isMine}
                     isTurnEnd={isTurnEnd}
+                    contentRef={contentRef}
+                    correctionRef={correctionRef}
                     quoteName={
                       repliedTo &&
                       (repliedTo.senderId === partner.id
@@ -306,6 +350,8 @@ type MessageBodyProps = {
   isTurnEnd: boolean;
   repliedTo: ChatMessage | null;
   quoteName: string | null;
+  contentRef: RefObject<typeof NOT_DRAWN>;
+  correctionRef: RefObject<typeof NOT_DRAWN>;
 };
 
 function MessageBody({
@@ -314,6 +360,8 @@ function MessageBody({
   isTurnEnd,
   repliedTo,
   quoteName,
+  contentRef,
+  correctionRef,
 }: MessageBodyProps) {
   const { t } = useTranslation();
   const { kind, content, mediaId, voice, image, correction } = message;
@@ -363,22 +411,26 @@ function MessageBody({
           <Text className="text-[11px] font-extrabold text-success">
             {t("social.chat.correctionTag")}
           </Text>
-          <Text className="text-sm font-bold leading-5 text-success">
+          <DrawnText
+            drawnRef={correctionRef}
+            className="text-sm font-bold leading-5 text-success"
+          >
             {correction}
-          </Text>
+          </DrawnText>
         </View>
       )}
       {voice ? (
         <VoiceBubble playKey={message.key} voice={voice} isMine={isMine} />
       ) : (
-        <Text
+        <DrawnText
+          drawnRef={contentRef}
           className={cn(
             "text-[15px] font-semibold leading-6",
             isMine ? "text-primary-foreground" : "text-card-foreground",
           )}
         >
           {content}
-        </Text>
+        </DrawnText>
       )}
     </View>
   );

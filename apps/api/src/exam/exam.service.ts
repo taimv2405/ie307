@@ -1,15 +1,16 @@
-import type {
-  CreateExamAttemptRequest,
-  ExamAttemptRecord,
-  ExamAttemptsResponse,
-  ExamMode,
-  ExamPaperQuestionsResponse,
-  ExamPapersResponse,
-  ExamPaperSummary,
-  ExamQuestion,
-  ExamSectionCounts,
-  JlptLevel,
-  JlptSection,
+import {
+  type CreateExamAttemptRequest,
+  type ExamAttemptRecord,
+  type ExamAttemptsResponse,
+  type ExamMode,
+  type ExamPaperQuestionsResponse,
+  type ExamPapersResponse,
+  type ExamPaperSummary,
+  type ExamQuestion,
+  type ExamSectionCounts,
+  JLPT_SECTIONS,
+  type JlptLevel,
+  type JlptSection,
 } from "@ie307/contracts";
 import {
   Injectable,
@@ -24,7 +25,7 @@ import { examAttempts, examPapers, examQuestions } from "../db/schema.js";
 import { loadExamSeedPapers } from "./data/load-papers.js";
 
 const PASS_THRESHOLD_PERCENT = 60;
-const MAX_RETURNED_ATTEMPTS = 30;
+const MAX_RETURNED_ATTEMPTS = 200;
 const UPSERT_CHUNK_SIZE = 100;
 
 function emptyCounts(): ExamSectionCounts {
@@ -371,6 +372,7 @@ export class ExamService implements OnModuleInit {
       .insert(examAttempts)
       .values({
         userId,
+        requestId: body.requestId,
         paperId: validPaperId,
         level: body.level,
         mode: body.mode,
@@ -381,24 +383,38 @@ export class ExamService implements OnModuleInit {
         durationSec: Math.max(1, body.durationSec),
         wrongQuestionIds: body.wrongQuestionIds,
         correctQuestionIds: body.correctQuestionIds,
+        // The clock of a phone can be ahead.
+        completedAt: body.completedAt
+          ? new Date(Math.min(Date.now(), Date.parse(body.completedAt)))
+          : undefined,
+      })
+      .onConflictDoNothing({
+        target: [examAttempts.userId, examAttempts.requestId],
       })
       .returning();
-    if (passed) {
+    if (inserted && passed) {
       for (const listener of this.passListeners) listener(userId);
     }
 
+    // Without a new row, the app is sending one again whose answer it missed.
+    const attempt =
+      inserted ??
+      (await this.db.query.examAttempts.findFirst({
+        where: { userId, requestId: body.requestId },
+      }));
+
     return {
-      id: String(inserted.id),
-      paperId: inserted.paperId,
+      id: String(attempt.id),
+      paperId: attempt.paperId,
       paperTitle,
-      level: inserted.level,
-      mode: inserted.mode as ExamMode,
-      correct: inserted.correct,
-      total: inserted.total,
-      percentage: inserted.percentage,
-      passed: inserted.passed,
-      durationSec: inserted.durationSec,
-      completedAt: inserted.completedAt.toISOString(),
+      level: attempt.level,
+      mode: attempt.mode as ExamMode,
+      correct: attempt.correct,
+      total: attempt.total,
+      percentage: attempt.percentage,
+      passed: attempt.passed,
+      durationSec: attempt.durationSec,
+      completedAt: attempt.completedAt.toISOString(),
     };
   }
 
@@ -422,12 +438,12 @@ export class ExamService implements OnModuleInit {
       .from(examPapers);
     const titleByPaperId = new Map(papers.map((p) => [p.id, p.title]));
 
-    // Replay attempts oldest -> newest to maintain active mistake list
-    const mistakes = new Set<string>();
+    // Replay attempts oldest -> newest, so the last answer to a question counts
+    const lastAnswers = new Map<string, boolean>();
     for (let i = rows.length - 1; i >= 0; i -= 1) {
       const row = rows[i];
-      for (const id of row.wrongQuestionIds) mistakes.add(id);
-      for (const id of row.correctQuestionIds) mistakes.delete(id);
+      for (const id of row.wrongQuestionIds) lastAnswers.set(id, false);
+      for (const id of row.correctQuestionIds) lastAnswers.set(id, true);
     }
 
     const attempts: ExamAttemptRecord[] = rows
@@ -448,9 +464,44 @@ export class ExamService implements OnModuleInit {
         completedAt: row.completedAt.toISOString(),
       }));
 
+    return { attempts, ...(await this.reviewAnswers(lastAnswers)) };
+  }
+
+  /**
+   * Attempts can hold questions that are not in the bank: the ones that come
+   * with the app, or ones taken out since. Those cannot be opened again.
+   */
+  private async reviewAnswers(
+    lastAnswers: ReadonlyMap<string, boolean>,
+  ): Promise<Pick<ExamAttemptsResponse, "mistakeIds" | "skills">> {
+    if (lastAnswers.size === 0) {
+      return { mistakeIds: [], skills: [] };
+    }
+    const questions = await this.db
+      .select({ id: examQuestions.id, section: examQuestions.section })
+      .from(examQuestions)
+      .where(
+        and(
+          inArray(examQuestions.id, [...lastAnswers.keys()]),
+          eq(examQuestions.isActive, true),
+        ),
+      );
+    const known = new Set(questions.map(({ id }) => id));
+
+    const skills = JLPT_SECTIONS.map((section) => {
+      const answered = questions.filter((q) => q.section === section);
+      return {
+        section,
+        correct: answered.filter(({ id }) => lastAnswers.get(id)).length,
+        total: answered.length,
+      };
+    }).filter(({ total }) => total > 0);
+
     return {
-      attempts,
-      mistakeIds: [...mistakes],
+      mistakeIds: [...lastAnswers]
+        .filter(([id, correct]) => !correct && known.has(id))
+        .map(([id]) => id),
+      skills,
     };
   }
 }

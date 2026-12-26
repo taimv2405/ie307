@@ -1,7 +1,6 @@
 import { Tabs } from "expo-router/js-tabs";
 import {
   BookMarked,
-  CalendarCheck,
   GraduationCap,
   Settings,
   Users,
@@ -16,7 +15,7 @@ import {
 } from "@/features/navigation/tab-bar";
 
 const TABS = [
-  { route: "index", key: "today", icon: CalendarCheck },
+  { route: "index", key: "ranking", icon: "ranking" },
   { route: "match", key: "match", icon: Users },
   { route: "exam", key: "exam", icon: GraduationCap },
   { route: "study", key: "study", icon: BookMarked },

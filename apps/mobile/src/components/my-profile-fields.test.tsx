@@ -5,7 +5,6 @@ import { useState } from "react";
 import type { AuthUser } from "@/lib/auth";
 import { updateProfile } from "@/lib/auth/auth-api";
 import i18n from "@/lib/i18n";
-import { useLearningPreferencesStore } from "@/lib/learning/preferences";
 
 import { MyProfileFields, type ProfileField } from "./my-profile-fields";
 
@@ -37,6 +36,10 @@ const USER: AuthUser = {
   city: null,
   look: null,
   interests: [],
+  hideCity: false,
+  hideOnline: false,
+  hasPassword: true,
+  needsSetup: false,
 };
 
 function Fields({ user }: { user: AuthUser }) {
@@ -104,14 +107,13 @@ it("keeps what was typed when saving fails", async () => {
   expect(screen.getByTestId("my-profile-bio-input").props.value).toBe(text);
 });
 
-it("changes the study level together with the profile level", async () => {
+it("saves the picked level", async () => {
   await open();
   await press("my-profile-level");
   await press("my-profile-level-N2");
 
   expect(await screen.findByTestId("my-profile-level")).toBeTruthy();
   expect(update.mock.calls).toEqual([[{ jlptLevel: "N2" }]]);
-  expect(useLearningPreferencesStore.getState().level).toBe("N2");
 });
 
 it("saves the picked interests, up to the limit", async () => {

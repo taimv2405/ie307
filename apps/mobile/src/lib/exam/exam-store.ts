@@ -1,18 +1,18 @@
 import {
+  type CreateExamAttemptRequest,
+  createExamAttemptRequestSchema,
   examModeSchema,
   type ExamMode,
-  type ExamQuestion,
   jlptLevelSchema,
   type JlptLevel,
 } from "@ie307/contracts";
 import { z } from "zod";
-import { create } from "zustand";
 
 import { keepPerAccount } from "@/lib/auth/per-account";
 import { createPersistedStore } from "@/lib/persisted-store";
 
 export const PASS_THRESHOLD_PERCENT = 60;
-const MAX_ATTEMPTS = 30;
+const MAX_ATTEMPTS = 100;
 
 const examAttemptSchema = z.object({
   id: z.string(),
@@ -31,13 +31,19 @@ export type ExamAttempt = z.infer<typeof examAttemptSchema>;
 
 const examProgressSchema = z.object({
   attempts: z.array(examAttemptSchema),
+  /** Questions whose last answer was wrong, and those where it was right. */
   mistakeIds: z.array(z.string()),
+  correctIds: z.array(z.string()).default([]),
+  /** Attempts the server does not have yet, oldest first. */
+  unsent: z.array(createExamAttemptRequestSchema).default([]),
 });
 type ExamProgressState = z.infer<typeof examProgressSchema>;
 
 const INITIAL_PROGRESS: ExamProgressState = {
   attempts: [],
   mistakeIds: [],
+  correctIds: [],
+  unsent: [],
 };
 
 export const useExamProgressStore = createPersistedStore({
@@ -72,20 +78,43 @@ export const useExamProgressStore = createPersistedStore({
         completedAt: new Date().toISOString(),
       };
 
-      const existingMistakes = new Set(get().mistakeIds);
+      const request: CreateExamAttemptRequest = {
+        requestId: attempt.id,
+        completedAt: attempt.completedAt,
+        paperId: attempt.paperId,
+        level: attempt.level,
+        mode: attempt.mode,
+        correct: attempt.correct,
+        total: attempt.total,
+        durationSec: attempt.durationSec,
+        wrongQuestionIds: params.wrongIds,
+        correctQuestionIds: params.correctIds,
+      };
+
+      const mistakes = new Set(get().mistakeIds);
+      const known = new Set(get().correctIds);
       for (const id of params.wrongIds) {
-        existingMistakes.add(id);
+        mistakes.add(id);
+        known.delete(id);
       }
       for (const id of params.correctIds) {
-        existingMistakes.delete(id);
+        known.add(id);
+        mistakes.delete(id);
       }
 
       set({
         attempts: [attempt, ...get().attempts].slice(0, MAX_ATTEMPTS),
-        mistakeIds: [...existingMistakes],
+        mistakeIds: [...mistakes],
+        correctIds: [...known],
+        unsent: [...get().unsent, request].slice(-MAX_ATTEMPTS),
       });
 
       return attempt;
+    },
+    removeUnsent(requestId: string | undefined) {
+      set({
+        unsent: get().unsent.filter((other) => other.requestId !== requestId),
+      });
     },
     clearHistory() {
       set({ attempts: [] });
@@ -94,38 +123,3 @@ export const useExamProgressStore = createPersistedStore({
 });
 
 keepPerAccount(useExamProgressStore);
-
-export type ActiveExamSession = {
-  id: string;
-  startedAt: number;
-  paperId?: string | null;
-  paperTitle?: string | null;
-  level: JlptLevel;
-  mode: ExamMode;
-  questions: ExamQuestion[];
-  /** Non-null only for timed mock exams. */
-  timeLimitSec: number | null;
-};
-
-type StartSessionInput = Omit<ActiveExamSession, "id" | "startedAt">;
-
-type ActiveExamSessionStore = {
-  session: ActiveExamSession | null;
-  startSession: (session: StartSessionInput) => void;
-  clearSession: () => void;
-};
-
-export const useActiveExamSessionStore = create<ActiveExamSessionStore>(
-  (set) => ({
-    session: null,
-    startSession: (session) =>
-      set({
-        session: {
-          ...session,
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          startedAt: Date.now(),
-        },
-      }),
-    clearSession: () => set({ session: null }),
-  }),
-);

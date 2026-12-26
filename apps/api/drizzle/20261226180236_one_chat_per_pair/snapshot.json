@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "152c1fee-3644-4b6a-9afa-383eaed1ccdf",
+  "prevIds": ["5484338e-d00c-4c1b-965e-226492543a1e"],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chat_rooms",
+        "chat_room_pair_idx"
+      ],
+      "writes": [
+        "s|idx|public.chat_room_pair_idx",
+        "n|idx|public.chat_room_pair_idx",
+        "e|idx|public.chat_room_pair_idx",
+        "n|rel|public.chat_room_pair_idx"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "chat_room_pair_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "least(\"user_a_id\", \"user_b_id\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "greatest(\"user_a_id\", \"user_b_id\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

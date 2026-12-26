@@ -4,7 +4,6 @@ import { hasVoice, LOCALES } from "@/hooks/use-pronunciation";
 import { selectIsAuthenticated, useAuthStore } from "@/lib/auth";
 import { getDueCards, getStreak, toLearningCards } from "@/lib/learning/cards";
 import { useLearningLanguageStore } from "@/lib/learning/learning-language";
-import { useLearningPreferencesStore } from "@/lib/learning/preferences";
 import { queryClient } from "@/lib/query-client";
 import { applyAction } from "@/lib/today/apply-action";
 import { getTodayKey } from "@/lib/today/dates";
@@ -110,7 +109,6 @@ async function speakHeadword(cardId: unknown, volume: number) {
   await new Promise<void>((resolve) => {
     Speech.speak(card.headword, {
       language: LOCALES[language],
-      rate: useLearningPreferencesStore.getState().ttsSpeed,
       volume,
       onDone: () => resolve(),
       onStopped: () => resolve(),

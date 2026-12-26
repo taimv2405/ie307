@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
 
+import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
@@ -19,7 +20,6 @@ import { cn } from "@/lib/utils";
 
 import { getWishIdeas } from "./wish-ideas";
 import { WISH_PAPER, WishStrip } from "./wish-strip";
-import { BottomSheet } from "../components/bottom-sheet";
 
 type WishComposerProps = {
   current: ClimbWish | null;

@@ -5,9 +5,11 @@ import {
   MAX_CARD_STAMPS,
   type ShownStamps,
 } from "@ie307/contracts";
-import { desc, eq, inArray, min, or } from "drizzle-orm";
+import { and, desc, eq, inArray, min, or } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { chatMessages, chatRooms, cityStamps, users } from "../db/schema.js";
+import { isVisibleTo } from "./blocks.js";
+import { SHOWN_CITY } from "./shown-city.js";
 
 /** Where someone says they are. Simulated learners are not in the database. */
 type GetCity = (partnerId: number, storedCity: string | null) => CityId | null;
@@ -77,7 +79,7 @@ export async function collectStamps(
   if (partnerIds.length === 0) return [];
 
   const partners = await db
-    .select({ id: users.id, name: users.name, city: users.city })
+    .select({ id: users.id, name: users.name, city: SHOWN_CITY })
     .from(users)
     .where(inArray(users.id, partnerIds));
 
@@ -119,7 +121,10 @@ export async function collectStamps(
     }));
 }
 
-/** Newest first, without cities that are no longer on the map. */
+/**
+ * Newest first, without cities that are no longer on the map. A stamp stays
+ * when its giver hides where they live, but no longer says who it was.
+ */
 export async function getStampBook(
   db: Database,
   userId: number,
@@ -132,7 +137,14 @@ export async function getStampBook(
       partnerName: users.name,
     })
     .from(cityStamps)
-    .leftJoin(users, eq(users.id, cityStamps.partnerId))
+    .leftJoin(
+      users,
+      and(
+        eq(users.id, cityStamps.partnerId),
+        eq(users.hideCity, false),
+        isVisibleTo(db, userId, users.id),
+      ),
+    )
     .where(eq(cityStamps.userId, userId))
     .orderBy(desc(cityStamps.stampedAt));
 

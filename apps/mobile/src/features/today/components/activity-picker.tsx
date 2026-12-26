@@ -1,5 +1,4 @@
 import { ArrowRight } from "lucide-react-native";
-import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,7 +20,7 @@ import {
   type AnyActivityId,
 } from "@/lib/activities/types";
 import { ApiError } from "@/lib/api";
-import { THEME } from "@/lib/theme";
+import { useAppColors } from "@/lib/theme/app-theme";
 import { cn } from "@/lib/utils";
 
 const MIN_LENGTH = 2;
@@ -43,7 +42,7 @@ function getErrorKey(error: Error) {
 
 export function ActivityPicker({ onPick }: ActivityPickerProps) {
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
+  const colors = useAppColors();
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const { customIds, getTitle } = useActivities();
@@ -105,9 +104,7 @@ export function ActivityPicker({ onPick }: ActivityPickerProps) {
           >
             <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary">
               {isPending ? (
-                <ActivityIndicator
-                  color={THEME[colorScheme ?? "light"].primaryForeground}
-                />
+                <ActivityIndicator color={colors.primaryForeground} />
               ) : (
                 <Icon
                   as={ArrowRight}

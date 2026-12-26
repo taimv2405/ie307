@@ -60,6 +60,10 @@ function mockLiveIn(city: AuthUser["city"]) {
       city,
       look: null,
       interests: [],
+      hideCity: false,
+      hideOnline: false,
+      hasPassword: true,
+      needsSetup: false,
     },
   });
 }

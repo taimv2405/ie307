@@ -1,6 +1,12 @@
 import type { JlptLevel } from "@ie307/contracts";
-import { useScrollToTop } from "expo-router";
-import { Check, RotateCcw } from "lucide-react-native";
+import { router, useScrollToTop } from "expo-router";
+import {
+  Check,
+  ListChecks,
+  type LucideIcon,
+  RotateCcw,
+  Shuffle,
+} from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +15,7 @@ import {
   type ScrollViewInstance,
   View,
 } from "react-native";
+import { shuffle } from "remeda";
 
 import { LevelPicker } from "@/components/level-picker";
 import { ScreenContainer } from "@/components/screen-container";
@@ -18,13 +25,14 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
 import { toAppLanguage } from "@/lib/i18n";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 import { useStudyProgressStore } from "@/lib/study/study-store";
 import { cn } from "@/lib/utils";
 
+import { DeckFinished } from "./components/deck-finished";
+import { DeckList } from "./components/deck-list";
 import { FlashCard } from "./components/flash-card";
 import { GrammarCard, KanjiCard, VocabCard } from "./components/item-cards";
-import { ItemGrid } from "./components/item-grid";
 import {
   getLevelStudyItemIds,
   STUDY_BY_LEVEL,
@@ -33,14 +41,21 @@ import {
   type StudyItem,
 } from "./data";
 import { filterPack } from "./filter-pack";
-import { findNextId, findStartId } from "./next-item";
+import {
+  findNextId,
+  getPosition,
+  getRemaining,
+  NEW_ROUND,
+  type Round,
+} from "./round";
 
 type Answer = {
   deckKey: string;
   id: string;
   learned: boolean;
-  /** Whether it was already learned before. */
+  /** How things were before it. */
   wasLearned: boolean;
+  round: Round;
   undone: boolean;
 };
 
@@ -51,7 +66,7 @@ export function StudyScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
 
-  const { level: targetLevel } = useLearningPreferences();
+  const targetLevel = useLearningLevel();
   const [picked, setPicked] = useState<{
     base: JlptLevel;
     level: JlptLevel;
@@ -61,8 +76,8 @@ export function StudyScreen() {
 
   const [category, setCategory] = useState<StudyCategory>("kanji");
   const [query, setQuery] = useState("");
-  /** The card each deck is on, by level and category. */
-  const [openIds, setOpenIds] = useState<Record<string, string>>({});
+  /** By level and category. */
+  const [rounds, setRounds] = useState<Record<string, Round>>({});
   const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
@@ -78,21 +93,29 @@ export function StudyScreen() {
   const deck: readonly StudyItem[] = pack[category];
   const deckIds = deck.map(({ id }) => id);
   const deckKey = `${selectedLevel}-${category}`;
-  const currentId = openIds[deckKey] ?? findStartId(deckIds, learnedSet);
+  const round = rounds[deckKey] ?? NEW_ROUND;
+  const order = round.order ?? deckIds;
+  const remaining = getRemaining(order, round, learnedSet);
+  const currentId = round.openId ?? remaining[0];
   const current = deck.find(({ id }) => id === currentId);
 
-  function openCard(id: string) {
-    setOpenIds((ids) => ({ ...ids, [deckKey]: id }));
+  function setRound(next: Round) {
+    setRounds((all) => ({ ...all, [deckKey]: next }));
   }
 
   function answer(learned: boolean) {
     if (current) {
-      openCard(findNextId(deckIds, current.id, learnedSet));
+      setRound({
+        ...round,
+        answers: { ...round.answers, [current.id]: learned },
+        openId: findNextId(order, current.id, remaining),
+      });
       setLastAnswer({
         deckKey,
         id: current.id,
         learned,
         wasLearned: learnedSet.has(current.id),
+        round,
         undone: false,
       });
       setLearned(current.id, learned);
@@ -103,10 +126,41 @@ export function StudyScreen() {
 
   function undo() {
     if (lastAnswer) {
-      openCard(lastAnswer.id);
+      setRound({
+        ...lastAnswer.round,
+        order: round.order,
+        openId: lastAnswer.id,
+      });
       setLastAnswer({ ...lastAnswer, undone: true });
       setLearned(lastAnswer.id, lastAnswer.wasLearned);
     }
+  }
+
+  const leftCount = deckIds.filter((id) => !learnedSet.has(id)).length;
+  const place = STUDY_CATEGORIES.indexOf(category);
+  const nextCategory = [
+    ...STUDY_CATEGORIES.slice(place + 1),
+    ...STUDY_CATEGORIES.slice(0, place),
+  ].find((name) => pack[name].some(({ id }) => !learnedSet.has(id)));
+
+  function restart() {
+    setRound({
+      ...NEW_ROUND,
+      all: leftCount === 0,
+      order: round.order && shuffle(deckIds),
+    });
+    setLastAnswer(null);
+  }
+
+  function toggleShuffle() {
+    // The card on screen goes last, so a new one always comes up.
+    const others = deckIds.filter((id) => id !== currentId);
+    const last = deckIds.filter((id) => id === currentId);
+    setRound({
+      ...round,
+      order: round.order ? undefined : [...shuffle(others), ...last],
+      openId: undefined,
+    });
   }
 
   const speak = (text: string) => void pronounce(text);
@@ -136,16 +190,14 @@ export function StudyScreen() {
               </Text>
             </Text>
           </View>
-          <View aria-hidden className="flex-row gap-1">
-            {levelIds.map((id, index) => (
-              <View
-                key={id}
-                className={cn(
-                  "h-2 flex-1 rounded-full",
-                  index < learnedCount ? "bg-primary" : "bg-muted",
-                )}
-              />
-            ))}
+          <View
+            aria-hidden
+            className="h-2 overflow-hidden rounded-full bg-muted"
+          >
+            <View
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${(learnedCount / levelIds.length) * 100}%` }}
+            />
           </View>
         </View>
 
@@ -220,80 +272,150 @@ export function StudyScreen() {
             </View>
           )
         ) : (
-          current && (
-            <>
-              <FlashCard
-                key={current.id}
-                item={current}
-                position={`${deckIds.indexOf(current.id) + 1} / ${deck.length}`}
-                learned={learnedSet.has(current.id)}
-                appLang={appLang}
-                cameBackFrom={
-                  lastAnswer?.undone && lastAnswer.id === current.id
-                    ? lastAnswer.learned
-                      ? "right"
-                      : "left"
-                    : undefined
-                }
-                onAnswer={answer}
-                onUndo={canUndo ? undo : undefined}
-                onSpeak={speak}
-              />
-              <View className="flex-row gap-3">
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  testID="study-again"
-                  className="flex-1 bg-warm-container px-3 shadow-none active:bg-warm-container/80"
-                  onPress={() => answer(false)}
-                >
-                  <Icon
-                    as={RotateCcw}
-                    size={20}
-                    strokeWidth={2.5}
-                    className="text-warm"
-                  />
-                  <Text className="font-extrabold text-warm">
-                    {t("study.again")}
-                  </Text>
-                </Button>
-                <Button
-                  size="lg"
-                  testID="study-mark-learned"
-                  className="flex-1 px-3"
-                  onPress={() => answer(true)}
-                >
-                  {learnedSet.has(current.id) && (
-                    <Icon as={Check} size={20} strokeWidth={3} />
-                  )}
-                  <Text className="font-extrabold">
-                    {learnedSet.has(current.id)
-                      ? t("study.learned")
-                      : t("study.markLearned")}
-                  </Text>
-                </Button>
-              </View>
-
-              <View className="gap-3 pt-2">
-                <Text className="text-lg font-extrabold">
-                  {t("study.allItems", {
-                    category: t(`study.categories.${category}`),
-                  })}
-                </Text>
-                <ItemGrid
-                  items={deck}
-                  currentId={current.id}
-                  learnedIds={learnedSet}
-                  onPick={(id) => {
-                    openCard(id);
-                    scrollRef.current?.scrollTo({ y: 0, animated: true });
-                  }}
+          <>
+            {current ? (
+              <>
+                <FlashCard
+                  key={current.id}
+                  item={current}
+                  position={getPosition(round, current.id, remaining)}
+                  learned={learnedSet.has(current.id)}
+                  appLang={appLang}
+                  cameBackFrom={
+                    lastAnswer?.undone && lastAnswer.id === current.id
+                      ? lastAnswer.learned
+                        ? "right"
+                        : "left"
+                      : undefined
+                  }
+                  onAnswer={answer}
+                  onUndo={canUndo ? undo : undefined}
+                  onSpeak={speak}
                 />
-              </View>
-            </>
-          )
+                <View className="flex-row gap-3">
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    testID="study-again"
+                    className="flex-1 bg-warm-container px-3 shadow-none active:bg-warm-container/80"
+                    onPress={() => answer(false)}
+                  >
+                    <Icon
+                      as={RotateCcw}
+                      size={20}
+                      strokeWidth={2.5}
+                      className="text-warm"
+                    />
+                    <Text className="font-extrabold text-warm">
+                      {t("study.again")}
+                    </Text>
+                  </Button>
+                  <Button
+                    size="lg"
+                    testID="study-mark-learned"
+                    className="flex-1 px-3"
+                    onPress={() => answer(true)}
+                  >
+                    {learnedSet.has(current.id) && (
+                      <Icon as={Check} size={20} strokeWidth={3} />
+                    )}
+                    <Text className="font-extrabold">
+                      {learnedSet.has(current.id)
+                        ? t("study.learned")
+                        : t("study.markLearned")}
+                    </Text>
+                  </Button>
+                </View>
+              </>
+            ) : (
+              <DeckFinished
+                key={deckKey}
+                category={category}
+                answers={round.answers}
+                total={deck.length}
+                left={leftCount}
+                nextCategory={nextCategory}
+                onRestart={restart}
+                onNextCategory={setCategory}
+                onUndo={canUndo ? undo : undefined}
+              />
+            )}
+
+            <View className="flex-row gap-3">
+              <DeckButton
+                icon={Shuffle}
+                label={t("study.deck.shuffle")}
+                testID="study-shuffle"
+                on={round.order !== undefined}
+                onPress={toggleShuffle}
+              />
+              <DeckButton
+                icon={ListChecks}
+                label={t("study.deck.quiz")}
+                testID="study-quiz"
+                onPress={() =>
+                  router.push({
+                    pathname: "/study-quiz",
+                    params: { level: selectedLevel, category },
+                  })
+                }
+              />
+            </View>
+
+            <DeckList
+              key={`list-${deckKey}`}
+              category={category}
+              items={deck}
+              currentId={current?.id}
+              learnedIds={learnedSet}
+              onPick={(id) => {
+                setRound({ ...round, openId: id });
+                scrollRef.current?.scrollTo({ y: 0, animated: true });
+              }}
+            />
+          </>
         )}
       </ScrollView>
     </ScreenContainer>
+  );
+}
+
+type DeckButtonProps = {
+  icon: LucideIcon;
+  label: string;
+  testID: string;
+  /** Only for a button that stays on. */
+  on?: boolean;
+  onPress: () => void;
+};
+
+function DeckButton({ icon, label, testID, on, onPress }: DeckButtonProps) {
+  return (
+    <Pressable
+      role={on === undefined ? "button" : "switch"}
+      testID={testID}
+      aria-checked={on}
+      aria-label={label}
+      onPress={onPress}
+      className={cn(
+        "min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-3 active:opacity-75",
+        on ? "border-primary bg-primary-container" : "border-outline bg-card",
+      )}
+    >
+      <Icon
+        as={icon}
+        size={18}
+        strokeWidth={2.5}
+        className={on ? "text-primary-container-foreground" : "text-primary"}
+      />
+      <Text
+        className={cn(
+          "shrink text-sm font-extrabold",
+          on && "text-primary-container-foreground",
+        )}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }

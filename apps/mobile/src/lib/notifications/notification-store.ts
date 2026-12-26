@@ -1,3 +1,7 @@
+import {
+  type NotificationKind,
+  notificationKindSchema,
+} from "@ie307/contracts";
 import { z } from "zod";
 import { create } from "zustand";
 
@@ -13,6 +17,8 @@ const notificationSettingsSchema = z.object({
   isEnabled: z.boolean(),
   /** Whether the learner put off the question in the list of chats. */
   isPromptDismissed: z.boolean(),
+  /** What the learner does not want to hear about. */
+  muted: z.array(notificationKindSchema).default([]),
 });
 
 /** Belongs to the device, not to one of the accounts on it. */
@@ -20,10 +26,18 @@ export const useNotificationSettings = createPersistedStore({
   name: "appNotifications",
   version: 1,
   schema: notificationSettingsSchema,
-  initialState: { isEnabled: true, isPromptDismissed: false },
-  actions: (set) => ({
+  initialState: {
+    isEnabled: true,
+    isPromptDismissed: false,
+    muted: [] as NotificationKind[],
+  },
+  actions: (set, get) => ({
     setEnabled(isEnabled: boolean) {
       set({ isEnabled });
+    },
+    setMuted(kind: NotificationKind, isMuted: boolean) {
+      const others = get().muted.filter((other) => other !== kind);
+      set({ muted: isMuted ? [...others, kind] : others });
     },
     dismissPrompt() {
       set({ isPromptDismissed: true });

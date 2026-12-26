@@ -5,7 +5,6 @@ import { Platform } from "react-native";
 
 import { showErrorToast } from "@/components/toast";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
-import { useLearningPreferences } from "@/lib/learning/preferences";
 
 export const LOCALES: Record<LearningLanguage, string> = Platform.select({
   // expo-speech on Android can reject a code with a region and fall back to the
@@ -35,7 +34,6 @@ let latestRequest = 0;
 export function usePronunciation() {
   const { t } = useTranslation();
   const language = useLearningLanguage();
-  const { ttsSpeed } = useLearningPreferences();
 
   return async (text: string) => {
     latestRequest += 1;
@@ -61,7 +59,6 @@ export function usePronunciation() {
     if (request === latestRequest) {
       Speech.speak(text, {
         language: LOCALES[language],
-        rate: ttsSpeed,
         onError: fail,
       });
     }
