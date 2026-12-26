@@ -1,6 +1,7 @@
 import type {
   ChatImage,
   ChatMessageKind,
+  CityId,
   GameKind,
   VoiceClip,
 } from "@ie307/contracts";
@@ -14,6 +15,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth.schema.js";
@@ -158,6 +160,29 @@ export const friendships = pgTable(
   (t) => [
     primaryKey({ columns: [t.userAId, t.userBId] }),
     index("friendship_user_b_idx").on(t.userBId),
+  ],
+);
+
+/**
+ * One stamp for each city, from the first learner there who chatted back.
+ * Nobody gives a second one, so moving house again and again earns nothing.
+ */
+export const cityStamps = pgTable(
+  "city_stamps",
+  {
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    city: text("city").$type<CityId>().notNull(),
+    partnerId: bigint("partner_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" },
+    ),
+    stampedAt: timestamp("stamped_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.city] }),
+    uniqueIndex("city_stamp_partner_idx").on(t.userId, t.partnerId),
   ],
 );
 

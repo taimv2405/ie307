@@ -21,6 +21,15 @@ const look: ProfileLook = {
   },
   frame: "torii",
   cover: null,
+  card: {
+    paper: "kinpaku",
+    pattern: "seigaiha",
+    font: "brush",
+    kana: "ミン・アイン",
+    seal: { text: "明", shape: "square", filled: true },
+    stamps: ["hanoi", "osaka"],
+  },
+  season: "momiji",
 };
 
 async function addUser(email: string, avatarUrl: string | null = null) {
@@ -60,8 +69,32 @@ describe("profile look", () => {
     expect((await service.getProfile(id)).look).toEqual(look);
   });
 
+  it("keeps the card when an older app saves a look without one", async () => {
+    const id = await addUser("older-app@example.com");
+    await service.updateProfile(id, { look });
+
+    const { card: _card, season: _season, ...olderLook } = look;
+    await service.updateProfile(id, { look: { ...olderLook, frame: "cat" } });
+
+    expect((await service.getProfile(id)).look).toEqual({
+      ...look,
+      frame: "cat",
+    });
+  });
+
   it.each([
     ["an unknown frame", { ...look, frame: "stolen" }],
+    [
+      "a name that is not in kana",
+      { ...look, card: { ...look.card, kana: "Minh" } },
+    ],
+    [
+      "more stamps than fit",
+      {
+        ...look,
+        card: { ...look.card, stamps: ["hue", "nara", "kobe", "lima"] },
+      },
+    ],
     ["an unknown style", { ...look, cover: { ...look.drawing, style: "x" } }],
     [
       "a color that is not a color",

@@ -5,6 +5,7 @@ import type {
   InterestId,
   JlptLevel,
   MatchGoal,
+  NameCard,
   ProfileLook,
 } from "@ie307/contracts";
 
@@ -16,6 +17,8 @@ export type VirtualPartnerSeed = {
   isOnline: boolean;
   city: CityId;
   look: ProfileLook;
+  /** Cities they have been stamped for, newest first. */
+  stamps: readonly CityId[];
   bio: string;
   interests: readonly InterestId[];
   /** What they are up for in a chat. */
@@ -37,6 +40,24 @@ function draw(
   return { style, seed, parts: {}, colors: {}, ...picks };
 }
 
+function card(
+  paper: NameCard["paper"],
+  pattern: NameCard["pattern"],
+  font: NameCard["font"],
+  kana: string,
+  seal: [text: string, shape: NameCard["seal"]["shape"], filled: boolean],
+): NameCard {
+  const [text, shape, filled] = seal;
+  return {
+    paper,
+    pattern,
+    font,
+    kana,
+    seal: { text, shape, filled },
+    stamps: [],
+  };
+}
+
 export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
   {
     email: "aoi.nakamura@jlpt.practice",
@@ -53,7 +74,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       }),
       frame: "sakura",
       cover: draw("landscape", "aoi"),
+      card: card("sakura", "asanoha", "brush", "ナカムラ アオイ", [
+        "中村",
+        "round",
+        false,
+      ]),
+      season: "sakura",
     },
+    stamps: ["kyoto", "hanoi", "paris", "nara", "sapporo"],
     bio: "Thích đọc tiểu thuyết Nhật, thảo luận tin tức và luyện hội thoại tự nhiên trình độ N1.",
     interests: ["books", "culture", "food"],
     goals: ["chat", "correction"],
@@ -76,7 +104,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("lorelei", "hana", { parts: { beard: null } }),
       frame: "music",
       cover: draw("waves", "ren"),
+      card: card("holo", null, "poster", "タカハシ ソラ", [
+        "空",
+        "square",
+        true,
+      ]),
+      season: "hotaru",
     },
+    stamps: ["tokyo", "hochiminh", "kobe", "taipei"],
     bio: "Đang ôn JLPT N2 và thích giao lưu tiếng Nhật đời thường, phim ảnh và âm nhạc J-Pop.",
     interests: ["music", "movies", "travel"],
     goals: ["chat"],
@@ -99,7 +134,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("adventurer", "yuki", { parts: { mouth: "variant30" } }),
       frame: "snow",
       cover: draw("constellation", "yuki"),
+      card: card("asagiri", "kikko", "mincho", "タナカ ユキ", [
+        "田中",
+        "oval",
+        false,
+      ]),
+      season: "yuki",
     },
+    stamps: ["nagano", "halong", "seoul"],
     bio: "Yêu thích anime, ẩm thực Nhật Bản và luyện nói tiếng Nhật mỗi ngày cùng bạn mới.",
     interests: ["anime", "food", "photography"],
     goals: ["chat", "exam"],
@@ -122,7 +164,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("cats", "mochi"),
       frame: "torii",
       cover: draw("patchwork", "kaze"),
+      card: card("matcha", "yagasuri", "mincho", "サトウ ハルカ", [
+        "佐藤",
+        "square",
+        true,
+      ]),
+      season: "momiji",
     },
+    stamps: ["osaka", "hue", "fukuoka"],
     bio: "Đang luyện JLPT N4 mỗi tối, thích trao đổi từ vựng và mẫu câu ngắn dễ áp dụng.",
     interests: ["pets", "manga", "nature"],
     goals: ["exam", "correction"],
@@ -145,7 +194,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("pixel-art", "kaze", { parts: { beard: null } }),
       frame: "gamer",
       cover: draw("planets", "ren"),
+      card: card("sumi", "uroko", "pixel", "ワタナベ ケンジ", [
+        "健",
+        "square",
+        true,
+      ]),
+      season: null,
     },
+    stamps: ["dalat", "tokyo"],
     bio: "Mới bắt đầu hành trình JLPT N5, thích luyện chào hỏi và đặt câu ngắn cùng mọi người.",
     interests: ["games", "anime", "cooking"],
     goals: ["chat", "exam"],
@@ -168,7 +224,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("jonna-kids", "sora"),
       frame: "lotus",
       cover: draw("skyline", "aoi"),
+      card: card("cover", null, "marker", "ミン・アイン", [
+        "明",
+        "round",
+        true,
+      ]),
+      season: "sakura",
     },
+    stamps: ["osaka", "danang", "singapore"],
     bio: "Sinh viên ở Sài Gòn, mới học bảng chữ cái và muốn có bạn luyện chào hỏi mỗi ngày.",
     interests: ["anime", "music", "fashion"],
     goals: ["chat", "exam"],
@@ -188,7 +251,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("bears", "kenji"),
       frame: "cafe",
       cover: draw("waves", "haruka"),
+      card: card("ai", "seigaiha", "poster", "クオック・バオ", [
+        "宝",
+        "square",
+        true,
+      ]),
+      season: "auto",
     },
+    stamps: ["tokyo", "sendai", "haiphong", "munich"],
     bio: "Lập trình viên ở Hà Nội, đang ôn N3 để làm việc với khách hàng Nhật.",
     interests: ["technology", "games", "sports"],
     goals: ["exam", "correction"],
@@ -208,7 +278,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("dogs", "hana"),
       frame: "sunflowers",
       cover: draw("landscape", "umi"),
+      card: card("washi", "seigaiha", "marker", "トゥー・ハー", [
+        "河",
+        "oval",
+        true,
+      ]),
+      season: "hotaru",
     },
+    stamps: ["naha", "hoian"],
     bio: "Thích chụp ảnh biển Đà Nẵng, đang tập viết nhật ký bằng tiếng Nhật và cần người sửa câu.",
     interests: ["photography", "travel", "nature"],
     goals: ["correction", "chat"],
@@ -228,7 +305,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("critters", "tora"),
       frame: "bookworm",
       cover: draw("constellation", "kaze"),
+      card: card("kinpaku", "shippo", "brush", "ザー・フイ", [
+        "輝",
+        "square",
+        false,
+      ]),
+      season: "momiji",
     },
+    stamps: ["kyoto", "hiroshima", "cantho", "sydney"],
     bio: "Đang ôn N2, thích đọc manga bản gốc và nói chuyện về phim Nhật.",
     interests: ["manga", "movies", "books"],
     goals: ["exam", "chat"],
@@ -247,7 +331,14 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
       drawing: draw("lorelei", "ren", { parts: { beard: null } }),
       frame: "butterflies",
       cover: draw("planets", "yuki"),
+      card: card("fuji", "ichimatsu", "mincho", "メイ・リン", [
+        "林",
+        "round",
+        false,
+      ]),
+      season: "sakura",
     },
+    stamps: ["kyoto", "kanazawa", "hongkong"],
     bio: "Sống ở Đài Bắc, thích nấu món Nhật và đi du lịch Kyoto mỗi năm.",
     interests: ["cooking", "travel", "culture"],
     goals: ["chat"],

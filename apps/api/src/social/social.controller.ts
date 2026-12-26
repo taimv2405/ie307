@@ -24,6 +24,7 @@ import {
   MAX_VOICE_BYTES,
   sendImageMessageFieldsSchema,
   sendVoiceMessageFieldsSchema,
+  type StampBookResponse,
 } from "@ie307/contracts";
 import {
   BadRequestException,
@@ -67,6 +68,11 @@ export class SocialController {
     const parsed = leaderboardScopeSchema.safeParse(rawScope);
     const scope: LeaderboardScope = parsed.success ? parsed.data : "world";
     return this.socialService.getLeaderboard(user.sub, scope);
+  }
+
+  @Get("stamps")
+  stamps(@CurrentUser() user: AccessTokenPayload): Promise<StampBookResponse> {
+    return this.socialService.getStamps(user.sub);
   }
 
   @Get("users/:userId/profile")
