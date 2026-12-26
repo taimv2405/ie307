@@ -7,6 +7,7 @@ import { ActivityIndicator, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { useAppColors } from "@/lib/theme/app-theme";
 import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/voice/levels";
 import { useVoicePlayback } from "@/lib/voice/voice-player";
@@ -18,6 +19,7 @@ type VoiceBubbleProps = { playKey: string; voice: VoiceClip; isMine: boolean };
 /** Shows a recording. The message around it is what plays when pressed. */
 export function VoiceBubble({ playKey, voice, isMine }: VoiceBubbleProps) {
   const { t } = useTranslation();
+  const colors = useAppColors();
   const playback = useVoicePlayback();
   const isLoaded = playback.key === playKey;
   const phase = isLoaded ? playback.phase : "paused";
@@ -37,7 +39,7 @@ export function VoiceBubble({ playKey, voice, isMine }: VoiceBubbleProps) {
           {phase === "loading" ? (
             <ActivityIndicator
               size="small"
-              color={isMine ? "#0F7AD9" : "#fff"}
+              color={isMine ? colors.primary : colors.primaryForeground}
             />
           ) : (
             <Icon

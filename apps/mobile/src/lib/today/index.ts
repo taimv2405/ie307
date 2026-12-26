@@ -8,7 +8,7 @@ import {
 
 import { useAuthUser } from "@/lib/auth";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 
 import { applyAction, EMPTY_TODAY } from "./apply-action";
 import { getTodayKey } from "./dates";
@@ -55,7 +55,7 @@ export function useTodayDispatch() {
 export function useCreateActivity() {
   const key = useAccountKey();
   const language = useLearningLanguage();
-  const { level } = useLearningPreferences();
+  const level = useLearningLevel();
   const addPhrases = usePhraseStore((state) => state.actions.add);
   const addActivity = useTodayStore((state) => state.actions.addActivity);
 

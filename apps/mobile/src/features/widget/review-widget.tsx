@@ -14,15 +14,19 @@ import {
 
 import i18n from "@/lib/i18n";
 import type { LearningCard } from "@/lib/learning/types";
-import { THEME } from "@/lib/theme";
+import {
+  type ColorSchemeName as Scheme,
+  type ThemeColors,
+  THEMES,
+} from "@/lib/theme";
+import { useAppThemeStore } from "@/lib/theme/app-theme";
 import { useColorSchemeStore } from "@/lib/theme/color-scheme";
 
 import { shortenSentence } from "./shorten-sentence";
 import type { WidgetAnswer } from "./widget-review";
 import type { WidgetState } from "./widget-state";
 
-type Scheme = keyof typeof THEME;
-type ThemeColor = Exclude<keyof (typeof THEME)["light"], "radius">;
+type ThemeColor = Exclude<keyof ThemeColors, "radius">;
 type CardState = Extract<WidgetState, { status: "card" }>;
 type MessageState = Exclude<WidgetState, { status: "card" }>;
 
@@ -49,7 +53,8 @@ const RATING_COLORS: Record<
 };
 
 function toChannels(scheme: Scheme, name: ThemeColor) {
-  const argb = Number(processColor(THEME[scheme][name])) >>> 0;
+  const { theme } = useAppThemeStore.getState();
+  const argb = Number(processColor(THEMES[theme][scheme][name])) >>> 0;
   return [(argb >> 16) & 255, (argb >> 8) & 255, argb & 255];
 }
 

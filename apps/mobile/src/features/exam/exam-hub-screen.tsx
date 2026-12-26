@@ -46,7 +46,7 @@ import {
   useActiveExamSessionStore,
   useExamProgressStore,
 } from "@/lib/exam/exam-store";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 import { cn } from "@/lib/utils";
 
 import {
@@ -97,7 +97,7 @@ export function ExamHubScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
 
-  const { level: targetLevel } = useLearningPreferences();
+  const targetLevel = useLearningLevel();
   const [picked, setPicked] = useState<{
     base: JlptLevel;
     level: JlptLevel;
@@ -356,7 +356,7 @@ export function ExamHubScreen() {
         <View className="flex-row items-center justify-between gap-2 rounded-2xl border-2 border-outline bg-card px-4 py-3">
           <View className="min-w-0 flex-1 gap-0.5">
             <Text className="text-sm font-extrabold text-foreground">
-              {t(`settings.learning.levels.${selectedLevel}`)}
+              {t(`study.levels.${selectedLevel}`)}
             </Text>
             <Text className="text-xs text-muted-foreground" numberOfLines={1}>
               {hasDbBank

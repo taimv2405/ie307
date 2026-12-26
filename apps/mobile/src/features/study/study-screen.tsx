@@ -24,7 +24,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
 import { toAppLanguage } from "@/lib/i18n";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 import { useStudyProgressStore } from "@/lib/study/study-store";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,7 @@ export function StudyScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
 
-  const { level: targetLevel } = useLearningPreferences();
+  const targetLevel = useLearningLevel();
   const [picked, setPicked] = useState<{
     base: JlptLevel;
     level: JlptLevel;
@@ -158,7 +158,7 @@ export function StudyScreen() {
         <View className="gap-2 rounded-2xl border-2 border-outline bg-card px-4 py-3.5">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-extrabold text-foreground">
-              {t(`settings.learning.levels.${selectedLevel}`)}
+              {t(`study.levels.${selectedLevel}`)}
             </Text>
             <Text className="text-xs font-extrabold text-primary">
               {t("study.progress", {

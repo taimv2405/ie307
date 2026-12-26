@@ -190,7 +190,7 @@ export function EditProfileDialog({ onClose }: EditProfileDialogProps) {
                     {t("settings.profile.jlptLevelLabel")}
                   </Text>
                   <Text className="text-[11px] font-bold text-primary">
-                    {t(`settings.learning.levels.${jlptLevel}`)}
+                    {t(`study.levels.${jlptLevel}`)}
                   </Text>
                 </View>
                 <View className="flex-row gap-1.5">

@@ -100,7 +100,7 @@
       "login": "Sign in",
       "register": "Sign up"
     },
-    "termsLabel": "I agree to the terms and privacy policy",
+    "termsLabel": "I agree to the <terms>terms of use</terms> and <privacy>privacy policy</privacy>",
     "toast": {
       "googleSuccess": "Signed in with Google as {{name}}",
       "loginSuccess": "Welcome back, {{name}}!",
@@ -127,7 +127,7 @@
     "clearSearch": "Clear search",
     "empty": {
       "body": "Try another word or filter.",
-      "title": "No cards found"
+      "title": "No words found"
     },
     "search": "Search word, reading or meaning",
     "status": {
@@ -135,11 +135,13 @@
       "learning": "Learning",
       "new": "New"
     },
-    "title": "My cards",
+    "title": "Word list",
     "none": {
-      "title": "No cards yet",
-      "body": "Pick something to do in the Today tab and its phrases become cards to review."
-    }
+      "title": "No words yet",
+      "body": "Tap a word in a message, then Save to review, and it will be here."
+    },
+    "review_one": "Review {{count}} word",
+    "review_other": "Review {{count}} words"
   },
   "collect": {
     "import": "Import",
@@ -277,11 +279,11 @@
     "title": "Language you are learning"
   },
   "nav": {
+    "ranking": "Ranking",
     "exam": "Exam",
     "match": "Match",
     "settings": "Settings",
-    "study": "Study",
-    "today": "Today"
+    "study": "Study"
   },
   "pack": {
     "grammar": "Sentence pattern",
@@ -344,7 +346,7 @@
   "review": {
     "close": "Close review",
     "empty": {
-      "body": "Pick something to do in the Today tab to get more cards.",
+      "body": "Tap a word in a message, then Save to review, and it becomes a card.",
       "title": "No cards to review"
     },
     "from": "From the pack: {{title}}",
@@ -363,7 +365,8 @@
       "title_other": "{{count}} cards reviewed!"
     },
     "tapHint": "Tap the card to see the meaning",
-    "fromReading": "From reading: {{title}}"
+    "fromReading": "From reading: {{title}}",
+    "fromChat": "From a chat message"
   },
   "settings": {
     "account": {
@@ -386,28 +389,6 @@
       "title": "Sign out of the app?"
     },
     "title": "Settings",
-    "learning": {
-      "cardsUnit": "{{count}} cards",
-      "dailyGoalTitle": "Daily goal",
-      "dailyGoalValue": "{{count}} cards / day",
-      "levels": {
-        "N5": "JLPT N5 · Beginner",
-        "N4": "JLPT N4 · Elementary",
-        "N3": "JLPT N3 · Intermediate",
-        "N2": "JLPT N2 · Upper intermediate",
-        "N1": "JLPT N1 · Advanced"
-      },
-      "levelTitle": "Target level",
-      "sectionTitle": "Learning",
-      "speeds": {
-        "fast": "Fast · Sharper listening",
-        "normal": "Normal · Natural pace",
-        "slow": "Slow · Clearer pronunciation",
-        "veryFast": "Very fast · Speed challenge",
-        "verySlow": "Very slow · Every syllable clear"
-      },
-      "ttsSpeedTitle": "Reading speed"
-    },
     "password": {
       "backToDirect": "Use current password",
       "currentLabel": "Current password",
@@ -433,14 +414,71 @@
       "saved": "Profile updated!"
     },
     "theme": {
-      "comingSoon": "More app color themes are coming soon!",
+      "title": "Color theme",
       "options": {
-        "amber": "Warm Amber (Soon)",
-        "emerald": "Emerald Mint (Soon)",
-        "ocean": "Ocean Blue",
-        "violet": "Soft Violet (Soon)"
+        "ocean": "Ocean blue",
+        "emerald": "Emerald",
+        "violet": "Lavender",
+        "amber": "Warm orange"
+      }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "hideCity": "Hide my city",
+      "hideCityOn": "Nobody sees where you are, not even friends",
+      "hideCityOff": "Others see the name of your city",
+      "hideOnline": "Hide when I am online",
+      "hideOnlineOn": "You always look offline",
+      "hideOnlineOff": "Others see when you have the app open",
+      "failed": "Could not save that. Try again.",
+      "blockedNone": "Nobody",
+      "blockedCount_one": "{{count}} person",
+      "blockedCount_other": "{{count}} people",
+      "onlyYou": "Only you see this"
+    },
+    "about": {
+      "title": "About and help",
+      "feedback": "Ideas and bug reports",
+      "feedbackHint": "Goes straight to the team",
+      "terms": "Terms of use",
+      "privacy": "Privacy policy",
+      "version": "Version {{version}}"
+    },
+    "feedback": {
+      "title": "Tell us about the app",
+      "close": "Close feedback",
+      "kindLabel": "What you want to send",
+      "idea": "Idea",
+      "bug": "Bug",
+      "ideaLabel": "What should the app add or change?",
+      "ideaPlaceholder": "e.g. I would like to save good sentences from a chat…",
+      "bugLabel": "What were you doing, and what went wrong?",
+      "bugPlaceholder": "e.g. I tapped send on a photo and the app froze…",
+      "attached": "Sent along: app version {{version}} and device type {{platform}}.",
+      "send": "Send",
+      "failed": "Could not send it. Try again.",
+      "sentTitle": "Sent, thank you!",
+      "sentBody": "The team reads every message.",
+      "done": "Done"
+    },
+    "deleteAccount": {
+      "title": "Delete account",
+      "close": "Close, keep the account",
+      "body": "The account {{email}} will be gone for good. It cannot be brought back.",
+      "loses": {
+        "profile": "Your profile, name card and stamp book",
+        "chats": "Every chat, photo and voice message, on the other side too",
+        "friends": "Friends, likes, and how far you climbed",
+        "study": "Exam results and study progress on this device"
       },
-      "title": "Theme"
+      "password": "Enter your password to confirm",
+      "passwordRequired": "Please enter your password.",
+      "passwordWrong": "That password is not right.",
+      "failed": "Could not delete the account. Try again.",
+      "hold": "Hold to delete account",
+      "holding": "Keep holding…",
+      "deleting": "Deleting…",
+      "done": "Your account is deleted"
     }
   },
   "situations": {
@@ -489,7 +527,7 @@
       "intro": "Say hi to {{name}} in Japanese!",
       "endDialog": {
         "title": "End this chat?",
-        "body": "Neither of you will be able to send more messages here.",
+        "body": "Neither of you can send messages here until you meet again.",
         "cancel": "Keep chatting"
       },
       "tray": {
@@ -639,14 +677,14 @@
         "reset": "Reset",
         "close": "Close filters",
         "clearAll": "Clear all filters",
-        "show_one": "See {{count}} learner",
-        "show_other": "See {{count}} learners",
+        "show_one": "See {{count}} partner",
+        "show_other": "See {{count}} partners",
         "showNobody": "Nobody fits yet",
         "done": "Done",
         "fit_one": "{{count}} fits",
         "fit_other": "{{count}} fit",
-        "drop_one": "Drop “{{name}}”: {{count}} learner fits",
-        "drop_other": "Drop “{{name}}”: {{count}} learners fit",
+        "drop_one": "Drop “{{name}}”: {{count}} partner fits",
+        "drop_other": "Drop “{{name}}”: {{count}} partners fit",
         "myCity": "You are in {{place}}",
         "changeCity": "Change",
         "levels": {
@@ -702,7 +740,11 @@
         "hintPlace": "Tap the globe above to look everywhere",
         "hintSearch": "The chat opens as soon as someone is found",
         "hintNoFriends": "Add friends to see them on the globe"
-      }
+      },
+      "statusOnlyAi_one": "No learner fits yet, but {{count}} AI partner does",
+      "statusOnlyAi_other": "No learner fits yet, but {{count}} AI partners do",
+      "statusMoreAi_one": "plus {{count}} AI partner",
+      "statusMoreAi_other": "plus {{count}} AI partners"
     },
     "onlineCount": "{{count}} online",
     "rooms": {
@@ -761,6 +803,98 @@
       "requestCount_one": "{{count}} friend request",
       "requestCount_other": "{{count}} friend requests",
       "noChat": "No messages yet. Tap to chat."
+    },
+    "lookup": {
+      "title": "Look up",
+      "hint": "Tap a word to see its meaning",
+      "save": "Save to review",
+      "saveFailed": "This word could not be saved. Please try again.",
+      "unknown": "Not in the dictionary",
+      "unknownBody": "It may be a name or slang.",
+      "others": "It can also be",
+      "more_one": "Show {{count}} more meaning",
+      "more_other": "Show {{count}} more meanings",
+      "englishOnly": "This word only has an English meaning so far",
+      "notebook_one": "Your word list: {{count}} word",
+      "notebook_other": "Your word list: {{count}} words",
+      "openNotebook": "Open your word list",
+      "credit": "JMdict dictionary by EDRDG, CC BY-SA 4.0",
+      "kinds": {
+        "noun": "noun",
+        "suruNoun": "noun + する",
+        "pronoun": "pronoun",
+        "verb": "verb",
+        "transitive": "transitive verb",
+        "intransitive": "intransitive verb",
+        "iAdjective": "い-adjective",
+        "naAdjective": "な-adjective",
+        "beforeNoun": "before a noun",
+        "adverb": "adverb",
+        "particle": "particle",
+        "conjunction": "conjunction",
+        "interjection": "interjection",
+        "expression": "expression",
+        "auxiliary": "auxiliary",
+        "number": "number",
+        "counter": "counter",
+        "prefix": "prefix",
+        "suffix": "suffix"
+      },
+      "forms": {
+        "polite": "polite",
+        "past": "past",
+        "negative": "negative",
+        "te": "te-form",
+        "stem": "joining form",
+        "progressive": "in progress",
+        "want": "want to",
+        "volitional": "let's or going to",
+        "conditional": "conditional",
+        "potential": "can",
+        "passive": "passive",
+        "potentialOrPassive": "can, or passive",
+        "causative": "make or let do",
+        "imperative": "command",
+        "must": "must",
+        "seems": "looks like",
+        "tooMuch": "too much",
+        "easy": "easy to",
+        "hard": "hard to",
+        "completely": "completely, or by mistake",
+        "prepare": "in advance",
+        "try": "try doing",
+        "while": "while",
+        "suchAs": "such as",
+        "wayTo": "way of doing",
+        "adverb": "adverb form",
+        "noun": "noun form"
+      }
+    },
+    "streak": {
+      "title": "Day streak",
+      "close": "Close",
+      "days_one": "{{count}}-day streak",
+      "days_other": "{{count}}-day streak",
+      "unit_one": "day in a row",
+      "unit_other": "days in a row",
+      "none": "No streak yet",
+      "with": "Chatting with {{name}}",
+      "wrote": "Wrote today",
+      "notYet": "Not yet",
+      "rules": "Every day on which you both send at least one message adds 1. Miss a day and the streak goes back to 0. A new day starts at midnight in Vietnam.",
+      "waits": {
+        "me_one": "{{count}}-day streak. Send a message to keep it!",
+        "me_other": "{{count}}-day streak. Send a message to keep it!",
+        "partner_one": "{{count}}-day streak. Waiting for {{name}} to write.",
+        "partner_other": "{{count}}-day streak. Waiting for {{name}} to write.",
+        "both_one": "{{count}}-day streak. Nobody has written today.",
+        "both_other": "{{count}}-day streak. Nobody has written today."
+      }
+    },
+    "ai": {
+      "name": "AI partner",
+      "about": "Answered by AI so you can practice. Not a real person.",
+      "notice": "{{name}} is an AI practice partner, not a real person. Messages here go to Google Gemini, which writes the answers."
     }
   },
   "speaking": {
@@ -849,7 +983,14 @@
     "onyomi": "On",
     "progress": "Learned {{done}}/{{total}}",
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
-    "title": "JLPT Study"
+    "title": "JLPT Study",
+    "levels": {
+      "N5": "JLPT N5 · Beginner",
+      "N4": "JLPT N4 · Elementary",
+      "N3": "JLPT N3 · Intermediate",
+      "N2": "JLPT N2 · Upper intermediate",
+      "N1": "JLPT N1 · Advanced"
+    }
   },
   "today": {
     "addAnother": "Add something else",
@@ -960,9 +1101,9 @@
     },
     "colorsLabel": "Colors",
     "credits": {
-      "body": "The art in this app comes from the open sources below. DiceBear adapted the original drawings so their parts can be combined.",
+      "body": "The app uses the open sources below. DiceBear adapted the original drawings so their parts can be combined.",
       "open": "Art credits",
-      "title": "Art credits"
+      "title": "Art, font and data credits"
     },
     "customize": "Edit look",
     "discard": {
@@ -1371,7 +1512,7 @@
     },
     "settings": {
       "title": "App notifications",
-      "on": "New messages and game challenges",
+      "on": "Choose what you want to hear about",
       "off": "Off",
       "ask": {
         "web": "Only while you look at this tab. Tap to also hear about them from other tabs.",
@@ -1380,6 +1521,20 @@
       "blocked": {
         "web": "Your browser blocks notifications for this site. Allow them next to the address.",
         "phone": "Blocked in the settings of your phone. Tap to open them."
+      },
+      "kinds": {
+        "messages": "Messages",
+        "streaks": "Day streaks",
+        "games": "Game challenges",
+        "friends": "Friend requests",
+        "climb": "Ranking"
+      },
+      "kindHints": {
+        "messages": "When someone writes to you",
+        "streaks": "At 8 PM in Vietnam, when one is about to end",
+        "games": "When someone wants to play",
+        "friends": "Requests, and when yours is accepted",
+        "climb": "When a friend passes you or asks for a bridge"
       }
     },
     "prompt": {
@@ -1392,6 +1547,14 @@
     "friend": {
       "received": "Wants to be your friend",
       "friends": "Accepted your friend request"
+    },
+    "streak": {
+      "title_one": "🔥 Your {{count}}-day streak with {{name}} is about to end",
+      "title_other": "🔥 Your {{count}}-day streak with {{name}} is about to end",
+      "body": "Send a message before midnight in Vietnam to keep it.",
+      "many_one": "🔥 {{count}} streak is about to end",
+      "many_other": "🔥 {{count}} streaks are about to end",
+      "manyBody": "Write to {{names}} before midnight in Vietnam."
     }
   },
   "nameCard": {
@@ -1723,6 +1886,101 @@
     "card": {
       "locked": "{{name}}, clear {{floor}} to get it",
       "lockedToast": "Clear {{floor}} on the map to get {{name}}"
+    }
+  },
+  "safety": {
+    "block": "Block",
+    "report": "Report",
+    "blockDialog": {
+      "title": "Block {{name}}?",
+      "body": "You two will no longer be matched, chat, or see each other in the app. Your chat closes and you stop being friends. {{name}} is not told.",
+      "cancel": "Cancel"
+    },
+    "blockFailed": "Could not block them. Try again.",
+    "blocked": "You blocked {{name}}",
+    "blockedAndReported": "You reported and blocked {{name}}",
+    "blockedHint": "You can unblock them in Settings.",
+    "gone": "This profile is not available any more.",
+    "reportSheet": {
+      "title": "Report {{name}}",
+      "body": "The team will look at this. {{name}} does not learn who sent it.",
+      "close": "Close the report",
+      "reasonLabel": "Why you are reporting",
+      "reasons": {
+        "harassment": "Harassment or insults",
+        "sexual": "Sexual content",
+        "spam": "Spam or a scam",
+        "impersonation": "Pretending to be someone else",
+        "underage": "Someone under 13",
+        "other": "Something else"
+      },
+      "note": "Tell us more (optional)",
+      "notePlaceholder": "What happened?",
+      "alsoBlock": "Block {{name}} too",
+      "send": "Send report",
+      "failed": "Could not send it. Try again.",
+      "sentTitle": "Thank you for telling us",
+      "sentBody": "The team will look at your report.",
+      "done": "Done"
+    },
+    "list": {
+      "title": "Blocked people",
+      "close": "Close the list",
+      "empty": "You have not blocked anyone.",
+      "emptyBody": "You can block someone from their profile or your chat with them.",
+      "unblock": "Unblock",
+      "unblockName": "Unblock {{name}}",
+      "unblockFailed": "Could not unblock them. Try again.",
+      "failed": "Could not load the list.",
+      "retry": "Try again",
+      "note": "Unblocking does not bring back your friendship or old chat."
+    }
+  },
+  "setup": {
+    "answers": "Your answers",
+    "back": "Back to the last question",
+    "next": "Next",
+    "skip": "Skip",
+    "level": {
+      "title": "How far are you with Japanese?",
+      "body": "This helps to find partners who fit you. You can change it any time.",
+      "names": {
+        "N5": "Just starting",
+        "N4": "Basic",
+        "N3": "Intermediate",
+        "N2": "Upper intermediate",
+        "N1": "Advanced"
+      },
+      "hints": {
+        "N5": "Kana and a few greetings",
+        "N4": "Simple everyday topics",
+        "N3": "Most everyday conversations",
+        "N2": "The news, and fairly relaxed talks",
+        "N1": "Almost everything"
+      }
+    },
+    "city": {
+      "choose": "Choose a city",
+      "change": "Change city"
+    },
+    "interests": {
+      "title": "What do you like to talk about?",
+      "body": "Pick up to {{max}}. Shared interests make it easier to start a chat."
+    },
+    "avatar": {
+      "title": "Pick an avatar",
+      "body": "You can draw your own or use a photo later in the app.",
+      "more": "Show others",
+      "option": "Avatar {{number}}",
+      "photo": "Keep the current photo",
+      "initials": "Use your initials",
+      "chip": "Avatar"
+    },
+    "card": {
+      "title": "Here is your name card!",
+      "body": "Whoever you match with sees it. Tap your avatar in the app to decorate it.",
+      "match": "Find someone to talk to",
+      "enter": "Look around first"
     }
   }
 }

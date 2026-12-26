@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { AiLabel } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
@@ -97,9 +98,12 @@ export function ChatPeek({
                   <Text numberOfLines={1} className="font-extrabold leading-6">
                     {partner.name}
                   </Text>
-                  {partner.city && (
-                    <CityLabel city={partner.city} showDistance />
-                  )}
+                  <View className="flex-row items-center gap-2.5">
+                    {partner.isAi && <AiLabel />}
+                    {partner.city && (
+                      <CityLabel city={partner.city} showDistance />
+                    )}
+                  </View>
                 </View>
               </View>
               <View className="min-h-32 justify-end gap-2">
