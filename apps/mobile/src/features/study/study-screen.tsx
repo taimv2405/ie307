@@ -35,6 +35,15 @@ import {
 import { filterPack } from "./filter-pack";
 import { findNextId, findStartId } from "./next-item";
 
+type Answer = {
+  deckKey: string;
+  id: string;
+  learned: boolean;
+  /** Whether it was already learned before. */
+  wasLearned: boolean;
+  undone: boolean;
+};
+
 export function StudyScreen() {
   const { t, i18n } = useTranslation();
   const appLang = toAppLanguage(i18n.resolvedLanguage);
@@ -54,6 +63,7 @@ export function StudyScreen() {
   const [query, setQuery] = useState("");
   /** The card each deck is on, by level and category. */
   const [openIds, setOpenIds] = useState<Record<string, string>>({});
+  const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
   const { setLearned, toggleLearned } = useStudyProgressStore((s) => s.actions);
@@ -78,7 +88,24 @@ export function StudyScreen() {
   function answer(learned: boolean) {
     if (current) {
       openCard(findNextId(deckIds, current.id, learnedSet));
+      setLastAnswer({
+        deckKey,
+        id: current.id,
+        learned,
+        wasLearned: learnedSet.has(current.id),
+        undone: false,
+      });
       setLearned(current.id, learned);
+    }
+  }
+
+  const canUndo = lastAnswer?.deckKey === deckKey && !lastAnswer.undone;
+
+  function undo() {
+    if (lastAnswer) {
+      openCard(lastAnswer.id);
+      setLastAnswer({ ...lastAnswer, undone: true });
+      setLearned(lastAnswer.id, lastAnswer.wasLearned);
     }
   }
 
@@ -201,7 +228,15 @@ export function StudyScreen() {
                 position={`${deckIds.indexOf(current.id) + 1} / ${deck.length}`}
                 learned={learnedSet.has(current.id)}
                 appLang={appLang}
+                cameBackFrom={
+                  lastAnswer?.undone && lastAnswer.id === current.id
+                    ? lastAnswer.learned
+                      ? "right"
+                      : "left"
+                    : undefined
+                }
                 onAnswer={answer}
+                onUndo={canUndo ? undo : undefined}
                 onSpeak={speak}
               />
               <View className="flex-row gap-3">

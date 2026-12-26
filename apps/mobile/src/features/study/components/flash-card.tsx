@@ -1,6 +1,12 @@
 // Lucian UX/UI Prompt #053 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#053
 
-import { ArrowLeft, ArrowRight, Check, Repeat } from "lucide-react-native";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Repeat,
+  Undo2,
+} from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -32,6 +38,17 @@ const rise = {
   from: { opacity: 0, transform: [{ translateY: 14 }, { scale: 0.95 }] },
   to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
 };
+/** A card taken back flies in from the side it was thrown to. */
+const comeBack = {
+  left: {
+    from: { transform: [{ translateX: "-120%" }, { rotate: "-14deg" }] },
+    to: { transform: [{ translateX: "0%" }, { rotate: "0deg" }] },
+  },
+  right: {
+    from: { transform: [{ translateX: "120%" }, { rotate: "14deg" }] },
+    to: { transform: [{ translateX: "0%" }, { rotate: "0deg" }] },
+  },
+} as const;
 const turn = {
   from: { transform: [{ perspective: 900 }, { rotateY: "90deg" }] },
   to: { transform: [{ perspective: 900 }, { rotateY: "0deg" }] },
@@ -43,7 +60,11 @@ type FlashCardProps = {
   position: string;
   learned: boolean;
   appLang: AppLanguage;
+  /** Set when the card was just taken back: the side it had gone to. */
+  cameBackFrom?: "left" | "right";
   onAnswer: (learned: boolean) => void;
+  /** Takes back the last answer. Leave out when there is none. */
+  onUndo?: () => void;
   onSpeak: (text: string) => void;
 };
 
@@ -56,7 +77,9 @@ export function FlashCard({
   position,
   learned,
   appLang,
+  cameBackFrom,
   onAnswer,
+  onUndo,
   onSpeak,
 }: FlashCardProps) {
   const { t } = useTranslation();
@@ -125,13 +148,37 @@ export function FlashCard({
 
   return (
     <View className="gap-2">
-      <View className="flex-row items-center justify-between px-1.5">
+      <View className="min-h-6 flex-row items-center justify-between gap-1.5 px-1.5">
         <View className="flex-1 flex-row items-center gap-1.5">
           <Icon as={ArrowLeft} size={16} className="text-warm" />
           <Text className="text-sm font-extrabold text-warm">
             {t("study.again")}
           </Text>
         </View>
+        {onUndo && (
+          // Taller than the row it sits in, to be easy to hit.
+          <Pressable
+            role="button"
+            testID="study-undo"
+            onPress={onUndo}
+            className="-my-2.5 h-11 justify-center active:opacity-70"
+          >
+            <View className="h-6 flex-row items-center gap-1 rounded-full bg-primary-container px-2">
+              <Icon
+                as={Undo2}
+                size={14}
+                strokeWidth={3}
+                className="text-primary-container-foreground"
+              />
+              <Text
+                maxFontSizeMultiplier={1.2}
+                className="text-xs font-extrabold text-primary-container-foreground"
+              >
+                {t("study.undo")}
+              </Text>
+            </View>
+          </Pressable>
+        )}
         <Text className="text-sm font-extrabold text-muted-foreground">
           {position}
         </Text>
@@ -149,9 +196,9 @@ export function FlashCard({
         <View className="absolute bottom-3 left-0 right-0 top-0 rounded-[28px] border-2 border-outline bg-card" />
         <Animated.View
           style={{
-            animationName: rise,
+            animationName: cameBackFrom ? comeBack[cameBackFrom] : rise,
             animationDuration: ms(320),
-            animationTimingFunction: LUCIAN_SPRING,
+            animationTimingFunction: cameBackFrom ? LUCIAN_EASE : LUCIAN_SPRING,
           }}
         >
           <GestureDetector gesture={swipe} touchAction="pan-y">

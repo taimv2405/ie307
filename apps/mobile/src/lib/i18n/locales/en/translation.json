@@ -859,7 +859,8 @@
     "progress": "Learned {{done}}/{{total}}",
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
     "tapToFlip": "Tap to flip",
-    "title": "JLPT Study"
+    "title": "JLPT Study",
+    "undo": "Undo"
   },
   "today": {
     "addAnother": "Add something else",

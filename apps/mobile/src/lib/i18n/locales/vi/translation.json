@@ -859,7 +859,8 @@
     "progress": "Đã học {{done}}/{{total}}",
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
     "tapToFlip": "Chạm để lật",
-    "title": "Học JLPT"
+    "title": "Học JLPT",
+    "undo": "Hoàn tác"
   },
   "today": {
     "addAnother": "Thêm việc khác",

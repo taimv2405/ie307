@@ -85,6 +85,41 @@ describe("StudyScreen", () => {
     expect(screen.getByText("2 / 10")).toBeOnTheScreen();
   });
 
+  it("takes back the last answer", async () => {
+    await render(<StudyScreen />);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+
+    expect(getLearned()).toEqual([]);
+    expect(screen.getByText("1 / 10")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("keeps a card mastered when seeing it again is taken back", async () => {
+    useStudyProgressStore.setState({ learnedIds: [kanji[0]!.id] });
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId(`study-item-${kanji[0]!.id}`));
+    await fireEvent.press(screen.getByTestId("study-again"));
+    expect(getLearned()).toEqual([]);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(getLearned()).toEqual([kanji[0]!.id]);
+    expect(screen.getByText("1 / 10")).toBeOnTheScreen();
+  });
+
+  it("only takes back an answer in the deck it was given in", async () => {
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+
+    await fireEvent.press(screen.getByTestId("study-cat-vocab"));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("study-cat-kanji"));
+    expect(screen.getByRole("button", { name: "Undo" })).toBeOnTheScreen();
+  });
+
   it("lists what matches the search and counts it on every tab", async () => {
     await render(<StudyScreen />);
     const search = screen.getByTestId("study-search");
