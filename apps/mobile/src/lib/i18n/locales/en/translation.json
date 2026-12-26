@@ -171,16 +171,13 @@
       "stop": "Stop audio",
       "transcriptLocked": "Transcript unlocks after submitting the test."
     },
-    "bankStatus": {
-      "questionOnly": "{{questions}} questions",
-      "withPapers": "{{papers}} papers · {{questions}} questions"
-    },
     "errors": {
       "emptyPaper": "This exam paper has no questions yet.",
       "loadFailed": "Could not load exam paper from the server. Please try again."
     },
     "history": {
-      "empty": "No attempts yet. Pick a skill or try a mock test above!",
+      "chart": "Your last {{count}} scores, oldest first",
+      "empty": "No attempts yet. Pick a skill or try a mock test below!",
       "title": "Recent results"
     },
     "levelPickerLabel": "Choose JLPT level",
@@ -206,11 +203,14 @@
       "reading": "Reading",
       "vocab": "Vocab & Kanji"
     },
+    "outcome": {
+      "failed": "Not passed",
+      "passed": "Passed"
+    },
     "paperActions": {
       "practice": "Practice mode",
       "timed": "Timed exam"
     },
-    "papersCount": "{{count}} papers",
     "papersHeading": "JLPT {{level}} papers by year",
     "questionShort": "{{count}} Qs",
     "result": {
@@ -262,7 +262,10 @@
     "skillsHeading": "Practice by skill",
     "stats": {
       "attempts": "Attempts",
-      "best": "Best"
+      "best": "Best score",
+      "noScore": "No score yet",
+      "papers": "Papers",
+      "questions": "Questions"
     },
     "subtitle": "JLPT N5 → N1 past-paper bank across all 4 skills",
     "title": "JLPT Exam Prep"
@@ -279,11 +282,11 @@
     "title": "Language you are learning"
   },
   "nav": {
-    "ranking": "Ranking",
     "exam": "Exam",
     "match": "Match",
     "settings": "Settings",
-    "study": "Study"
+    "study": "Study",
+    "ranking": "Ranking"
   },
   "pack": {
     "grammar": "Sentence pattern",
@@ -414,13 +417,13 @@
       "saved": "Profile updated!"
     },
     "theme": {
-      "title": "Color theme",
       "options": {
-        "ocean": "Ocean blue",
+        "amber": "Warm orange",
         "emerald": "Emerald",
-        "violet": "Lavender",
-        "amber": "Warm orange"
-      }
+        "ocean": "Ocean blue",
+        "violet": "Lavender"
+      },
+      "title": "Color theme"
     },
     "privacy": {
       "title": "Privacy",
@@ -971,26 +974,34 @@
     "title": "Speaking practice"
   },
   "study": {
+    "again": "Again",
+    "allItems": "All {{category}}",
     "categories": {
       "grammar": "Grammar",
       "kanji": "Kanji",
       "vocab": "Vocab"
     },
+    "clearSearch": "Clear search",
     "emptySearch": "No matching items found.",
+    "flipBack": "Flip back",
     "kunyomi": "Kun",
     "learned": "Mastered",
-    "markLearned": "Mark learned",
-    "onyomi": "On",
-    "progress": "Learned {{done}}/{{total}}",
-    "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
-    "title": "JLPT Study",
+    "learnedLabel": "Learned",
     "levels": {
       "N5": "JLPT N5 · Beginner",
       "N4": "JLPT N4 · Elementary",
       "N3": "JLPT N3 · Intermediate",
       "N2": "JLPT N2 · Upper intermediate",
       "N1": "JLPT N1 · Advanced"
-    }
+    },
+    "markLearned": "Mark learned",
+    "onyomi": "On",
+    "play": "Play audio",
+    "progress": "Learned {{done}}/{{total}}",
+    "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
+    "tapToFlip": "Tap to flip",
+    "title": "JLPT Study",
+    "undo": "Undo"
   },
   "today": {
     "addAnother": "Add something else",

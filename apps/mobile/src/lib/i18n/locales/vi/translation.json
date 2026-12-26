@@ -171,16 +171,13 @@
       "stop": "Dừng phát",
       "transcriptLocked": "Lời thoại sẽ mở sau khi nộp bài thi."
     },
-    "bankStatus": {
-      "questionOnly": "{{questions}} câu hỏi",
-      "withPapers": "{{papers}} bộ đề · {{questions}} câu hỏi"
-    },
     "errors": {
       "emptyPaper": "Đề thi này chưa có câu hỏi nào.",
       "loadFailed": "Không tải được đề thi từ máy chủ. Kiểm tra kết nối rồi thử lại nhé."
     },
     "history": {
-      "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở trên nhé!",
+      "chart": "{{count}} điểm gần nhất, từ cũ đến mới",
+      "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở dưới nhé!",
       "title": "Lịch sử làm bài"
     },
     "levelPickerLabel": "Chọn cấp độ JLPT",
@@ -206,11 +203,14 @@
       "reading": "Đọc hiểu",
       "vocab": "Từ vựng & Kanji"
     },
+    "outcome": {
+      "failed": "Chưa đạt",
+      "passed": "Đạt"
+    },
     "paperActions": {
       "practice": "Luyện từng câu",
       "timed": "Thi thử bấm giờ"
     },
-    "papersCount": "{{count}} bộ đề",
     "papersHeading": "Đề thi JLPT {{level}} theo năm",
     "questionShort": "{{count}} câu",
     "result": {
@@ -262,7 +262,10 @@
     "skillsHeading": "Luyện theo kỹ năng",
     "stats": {
       "attempts": "Lượt thi",
-      "best": "Cao nhất"
+      "best": "Điểm cao nhất",
+      "noScore": "Chưa có điểm",
+      "papers": "Bộ đề",
+      "questions": "Câu hỏi"
     },
     "subtitle": "Ngân hàng đề JLPT N5 → N1 đủ 4 kỹ năng",
     "title": "Luyện thi JLPT"
@@ -279,11 +282,11 @@
     "title": "Ngôn ngữ đang học"
   },
   "nav": {
-    "ranking": "Xếp hạng",
     "exam": "Luyện thi",
     "match": "Ghép đôi",
     "settings": "Cài đặt",
-    "study": "Học JLPT"
+    "study": "Học JLPT",
+    "ranking": "Xếp hạng"
   },
   "pack": {
     "grammar": "Mẫu câu",
@@ -414,13 +417,13 @@
       "saved": "Đã cập nhật hồ sơ!"
     },
     "theme": {
-      "title": "Màu chủ đề",
       "options": {
-        "ocean": "Xanh đại dương",
+        "amber": "Cam ấm",
         "emerald": "Xanh ngọc",
-        "violet": "Tím lavender",
-        "amber": "Cam ấm"
-      }
+        "ocean": "Xanh đại dương",
+        "violet": "Tím lavender"
+      },
+      "title": "Màu chủ đề"
     },
     "privacy": {
       "title": "Quyền riêng tư",
@@ -971,26 +974,34 @@
     "title": "Luyện nói"
   },
   "study": {
+    "again": "Học lại",
+    "allItems": "Tất cả {{category}}",
     "categories": {
       "grammar": "Ngữ pháp",
       "kanji": "Kanji",
       "vocab": "Từ vựng"
     },
+    "clearSearch": "Xoá tìm kiếm",
     "emptySearch": "Không tìm thấy mục nào phù hợp.",
+    "flipBack": "Lật lại",
     "kunyomi": "Kun",
     "learned": "Đã thuộc",
-    "markLearned": "Đánh dấu thuộc",
-    "onyomi": "On",
-    "progress": "Đã học {{done}}/{{total}}",
-    "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
-    "title": "Học JLPT",
+    "learnedLabel": "Đã học",
     "levels": {
       "N5": "JLPT N5 · Nhập môn",
       "N4": "JLPT N4 · Cơ bản",
       "N3": "JLPT N3 · Trung cấp",
       "N2": "JLPT N2 · Trung thượng cấp",
       "N1": "JLPT N1 · Cao cấp"
-    }
+    },
+    "markLearned": "Đánh dấu thuộc",
+    "onyomi": "On",
+    "play": "Nghe phát âm",
+    "progress": "Đã học {{done}}/{{total}}",
+    "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
+    "tapToFlip": "Chạm để lật",
+    "title": "Học JLPT",
+    "undo": "Hoàn tác"
   },
   "today": {
     "addAnother": "Thêm việc khác",
