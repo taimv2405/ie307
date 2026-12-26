@@ -10,6 +10,7 @@ import { describeCall } from "@/lib/mary/mary-news";
 import { isSilenced } from "@/lib/mary/mary-settings";
 import {
   getRinging,
+  getStage,
   pickUp,
   putOff,
   useMaryCalls,
@@ -19,6 +20,8 @@ import { showSystemNotification } from "@/lib/notifications/system-notifications
 import { useIsMicrophoneUsed } from "@/lib/voice/microphone";
 
 import { IncomingCall } from "./incoming-call";
+
+const BUSY_STAGES = ["listening", "behind", "searching", "reveal"];
 
 export function MaryBridge() {
   const canEnterApp = useCanEnterApp();
@@ -45,7 +48,13 @@ function Calls() {
     .find(
       ({ call }) => call && !pickedUp.has(call.key) && !postponed.has(call.key),
     );
-  const call = isMicrophoneUsed ? null : (waiting?.call ?? null);
+  const opened = entries.find(
+    ({ game }) => pathname === `/mary/${game.roomId}`,
+  );
+  const isBusy =
+    isMicrophoneUsed ||
+    (!!opened && BUSY_STAGES.includes(getStage(opened.game, pickedUp)));
+  const call = isBusy ? null : (waiting?.call ?? null);
   const game = waiting?.entry.game;
   const callKey = call?.key ?? null;
 

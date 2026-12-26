@@ -145,6 +145,18 @@ it("waits while something is being recorded", async () => {
   expect(screen.getByTestId("mary-incoming")).toBeTruthy();
 });
 
+it("lets another game ring only after the open call is answered", async () => {
+  jest.mocked(usePathname).mockReturnValue("/mary/room");
+  await show();
+  await act(() => putMary(ringing()));
+  await fireEvent.press(screen.getByTestId("mary-answer"));
+  await act(() => putMary({ ...ringing(), id: "other", roomId: "other" }));
+  expect(screen.queryByTestId("mary-incoming")).toBeNull();
+  await act(() => putMary({ ...ringing(), revision: 2, phase: "result" }));
+  expect(screen.getByTestId("mary-incoming")).toBeTruthy();
+  jest.mocked(usePathname).mockReturnValue("/study");
+});
+
 it("makes no noise in the quiet hours of the slow pace", async () => {
   jest.setSystemTime(new Date(2026, 11, 26, 23, 30));
   await show();
