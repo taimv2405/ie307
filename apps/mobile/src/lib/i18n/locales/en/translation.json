@@ -485,7 +485,7 @@
         "seen": "Seen",
         "failed": "Not sent. Tap to try again"
       },
-      "intro": "You matched with {{name}}. Say hello in Japanese!",
+      "intro": "Say hi to {{name}} in Japanese!",
       "endDialog": {
         "title": "End this chat?",
         "body": "Neither of you will be able to send more messages here.",
@@ -508,10 +508,6 @@
         "gifCredit": "Powered By GIPHY",
         "gifFailed": "Could not load GIFs. Try again.",
         "gifLimit": "Too many GIF searches. Try again in a while.",
-        "gifOff": "GIF search is not turned on yet",
-        "gifOffHint": "Animated stickers work right now.",
-        "gifOffDev": "Developers: add EXPO_PUBLIC_GIPHY_API_KEY to apps/mobile/.env and restart Expo.",
-        "openStickers": "See stickers",
         "categories": {
           "recent": "Recent",
           "smileys": "Smileys",
@@ -523,7 +519,20 @@
           "objects": "Objects",
           "symbols": "Symbols",
           "flags": "Flags"
-        }
+        },
+        "moods": {
+          "hello": "Hello",
+          "happy": "Happy",
+          "laugh": "Laughing",
+          "praise": "Well done",
+          "care": "Friendly",
+          "sad": "Sad",
+          "sorry": "Sorry",
+          "wow": "Wow",
+          "confused": "Confused",
+          "tired": "Tired"
+        },
+        "moodCredit": "Anime GIFs from OtakuGIFs"
       },
       "voice": {
         "preview": "Voice message",
@@ -538,6 +547,36 @@
           "blocked": "The microphone is blocked. Allow it in the settings of your device.",
           "failed": "The recording did not work. Try again.",
           "tooShort": "That was too short. Hold the button while you speak."
+        }
+      },
+      "photo": {
+        "preview": "Photo",
+        "add": "Send photos",
+        "camera": "Take a photo",
+        "library": "Choose from library",
+        "remove": "Remove photo {{number}}",
+        "open": "Open the photo",
+        "viewer": "Photos of this chat",
+        "close": "Close the photo",
+        "previous": "Previous photo",
+        "next": "Next photo",
+        "zoomed": "Zoomed in",
+        "loadFailed": "Could not load. Tap to try again.",
+        "unavailable": "This photo could not be loaded.",
+        "shot": "The photo you took",
+        "retake": "Retake",
+        "use": "Use this photo",
+        "flip": "Switch camera",
+        "closeCamera": "Close the camera",
+        "tryAgain": "Try again",
+        "problems": {
+          "denied": "Allow the camera to take a photo.",
+          "unreadable": "Some photos were skipped: the format is not supported, or the file is over 8 MB.",
+          "tooMany": "You can send 6 photos at a time.",
+          "failed": "Could not open the photos. Try again.",
+          "cameraBlocked": "The browser is blocking the camera. Allow it from the icon next to the page address, then try again.",
+          "noCamera": "No camera was found on this device.",
+          "cameraBusy": "Could not open the camera. Close other apps that use it, then try again."
         }
       }
     },
@@ -574,14 +613,14 @@
     "leaderboard": {
       "empty": "No leaderboard data yet.",
       "examsPassed": "{{count}} passed",
-      "friendsCtaTitle": "Match to add friends",
-      "friendsEmptyHint": "Learners you chat with appear here automatically.",
+      "friendsCtaTitle": "Add friends to rank together",
+      "friendsEmptyHint": "Tap Add friend in a chat or on a learner’s profile.",
       "leadingHint": "You are leading the board!",
       "mySummaryTitle": "Your current rank: #{{rank}}",
       "pointsToNext": "{{points}} more pts to reach #{{rank}}",
       "pointsUnit": "pts",
       "scopeSubtitle": {
-        "friends": "Ranking among connected study buddies",
+        "friends": "Ranking among your friends",
         "world": "Ranking across all Japanese learners"
       },
       "tabs": {
@@ -597,14 +636,14 @@
       "start": "Random match",
       "cancel": "Cancel",
       "opening": "Opening the chat…",
-      "statusIdle": "Tap the button to match with a learner who is online",
-      "statusFit_one": "{{count}} learner online fits you",
-      "statusFit_other": "{{count}} learners online fit you",
+      "statusIdle": "Match with a learner who is online",
+      "statusFit_one": "{{count}} learner fits you",
+      "statusFit_other": "{{count}} learners fit you",
       "statusSearching": "Finding someone who fits you…",
       "statusNobody": "Nobody online meets every filter. Match to see who comes closest, or drop one:",
       "statusWaiting": "Waiting for someone who fits. Or drop a filter:",
       "statusEmpty": "Nobody is online right now. Match anyway to wait for the next learner.",
-      "statusMatched": "Matched with {{name}}",
+      "statusMatched": "It’s a match",
       "filters": {
         "title": "Who to meet?",
         "reset": "Reset",
@@ -630,7 +669,8 @@
           "anywhere": "Anywhere",
           "country": "Same country",
           "city": "Same city",
-          "japan": "In Japan"
+          "japan": "In Japan",
+          "title": "Where to look?"
         },
         "goal": {
           "name": "Goal",
@@ -651,7 +691,7 @@
         "title": "Nobody meets every filter right now",
         "hint": "The chat only opens once you confirm.",
         "sentHint": "The chat opens when both of you say yes.",
-        "accept": "Confirm and chat",
+        "accept": "Confirm",
         "decline": "Someone else",
         "gone": "{{name}} just found someone else. Still looking.",
         "missed": {
@@ -662,6 +702,16 @@
           "goal": "Not here for {{wanted}}",
           "interests": "Doesn’t share the interests you chose ({{wanted}})"
         }
+      },
+      "map": {
+        "me": "You",
+        "country": "{{country}} {{count}}",
+        "km": "{{km}} km",
+        "globe": "Back to the whole globe",
+        "hintGlobe": "Tap a country to look only there",
+        "hintPlace": "Tap the globe above to look everywhere",
+        "hintSearch": "The chat opens as soon as someone is found",
+        "hintNoFriends": "Add friends to see them on the globe"
       }
     },
     "onlineCount": "{{count}} online",
@@ -680,7 +730,7 @@
     },
     "place": {
       "title": "Where are you?",
-      "body": "People you match with see only the city, never your exact position.",
+      "body": "Friends see your city on the match map, others on your profile. Nobody sees your exact position.",
       "detect": "Use my current location",
       "detecting": "Finding your city…",
       "search": "Search for a city or country",
@@ -698,6 +748,34 @@
         "unavailable": "Could not find your location. Choose your city from the list.",
         "unknownPlace": "No listed city is near you. Choose one from the list.",
         "save": "Could not save your location. Try again."
+      }
+    },
+    "friends": {
+      "add": "Add friend",
+      "sent": "Request sent",
+      "cancel": "Cancel request",
+      "asks": "{{name}} wants to be your friend",
+      "accept": "Accept",
+      "acceptName": "Accept {{name}}’s request",
+      "acceptRequest": "Accept friend request",
+      "decline": "Decline",
+      "declineName": "Decline {{name}}’s request",
+      "isFriend": "Friends",
+      "chat": "Message",
+      "chatName": "Message {{name}}",
+      "remove": "Unfriend",
+      "removeTitle": "Unfriend {{name}}?",
+      "keep": "Keep",
+      "failed": "That did not save. Try again.",
+      "requests": "Friend requests ({{count}})",
+      "requestCount_one": "{{count}} friend request",
+      "requestCount_other": "{{count}} friend requests",
+      "all": "Friends ({{count}})",
+      "emptyTitle": "No friends yet",
+      "emptyBody": "Match, then tap Add friend in the chat or on a profile. Friends show up on the globe.",
+      "tabs": {
+        "chats": "Chats",
+        "friends": "Friends"
       }
     }
   },
@@ -1205,6 +1283,10 @@
       "phone": "Hear about new messages and game challenges while the app is closed.",
       "allow": "Turn on",
       "later": "Later"
+    },
+    "friend": {
+      "received": "Wants to be your friend",
+      "friends": "Accepted your friend request"
     }
   }
 }

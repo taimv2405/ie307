@@ -13,6 +13,8 @@ export function previewMessage(
       return t("social.chat.sticker", { emoji: content });
     case "voice":
       return t("social.chat.voice.preview");
+    case "image":
+      return t("social.chat.photo.preview");
     case "text":
       return content;
   }

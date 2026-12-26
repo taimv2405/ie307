@@ -1,10 +1,12 @@
+// Lucian UX/UI Prompt #336 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#336
+
 import {
   isMatchConditionSet,
-  MATCH_CONDITIONS,
   type MatchCondition,
   type MatchFilters,
 } from "@ie307/contracts";
 import {
+  ChevronDown,
   GraduationCap,
   Heart,
   type LucideIcon,
@@ -26,20 +28,24 @@ export const CONDITION_ICONS: Record<MatchCondition, LucideIcon> = {
   interests: Heart,
 };
 
-const ROWS = [MATCH_CONDITIONS.slice(0, 2), MATCH_CONDITIONS.slice(2)];
+/** The place comes first, right below the map that it moves. */
+const ROWS = [
+  ["place", "levels"],
+  ["goal", "interests"],
+] as const satisfies readonly MatchCondition[][];
 
-type MatchFilterTilesProps = {
+type MatchFilterChipsProps = {
   filters: MatchFilters;
   disabled: boolean;
   onOpen: (condition: MatchCondition) => void;
 };
 
 /** Every condition with its current value; the ones in use stand out. */
-export function MatchFilterTiles({
+export function MatchFilterChips({
   filters,
   disabled,
   onOpen,
-}: MatchFilterTilesProps) {
+}: MatchFilterChipsProps) {
   const { getName, getValue } = useFilterLabels();
 
   return (
@@ -48,18 +54,20 @@ export function MatchFilterTiles({
         <View key={row[0]} className="flex-row gap-2">
           {row.map((condition) => {
             const isSet = isMatchConditionSet(filters, condition);
-            const name = getName(condition);
             const value = getValue(filters, condition);
+            const color = isSet
+              ? "text-primary-container-foreground"
+              : "text-primary";
             return (
               <Pressable
                 key={condition}
                 role="button"
                 testID={`match-filter-${condition}`}
-                aria-label={`${name}: ${value}`}
+                aria-label={`${getName(condition)}: ${value}`}
                 disabled={disabled}
                 onPress={() => onOpen(condition)}
                 className={cn(
-                  "h-[54px] min-w-0 flex-1 flex-row items-center gap-2.5 rounded-2xl border-2 px-2.5 active:opacity-75",
+                  "h-11 min-w-0 flex-1 flex-row items-center gap-2 rounded-full border-2 px-3 active:opacity-75",
                   isSet
                     ? "border-primary bg-primary-container"
                     : "border-outline bg-card",
@@ -68,45 +76,28 @@ export function MatchFilterTiles({
                   }),
                 )}
               >
-                <View
+                <Icon
+                  as={CONDITION_ICONS[condition]}
+                  size={16}
+                  strokeWidth={2.5}
+                  className={color}
+                />
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
                   className={cn(
-                    "h-8 w-8 items-center justify-center rounded-xl",
-                    isSet ? "bg-primary" : "bg-muted",
+                    "min-w-0 flex-1 text-[13px] font-extrabold",
+                    isSet && "text-primary-container-foreground",
                   )}
                 >
-                  <Icon
-                    as={CONDITION_ICONS[condition]}
-                    size={17}
-                    strokeWidth={2.5}
-                    className={
-                      isSet ? "text-primary-foreground" : "text-primary"
-                    }
-                  />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.2}
-                    className={cn(
-                      "text-[11px] font-bold leading-[14px]",
-                      isSet
-                        ? "text-primary-container-foreground"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {name}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.2}
-                    className={cn(
-                      "text-[13px] font-extrabold leading-[18px]",
-                      isSet && "text-primary-container-foreground",
-                    )}
-                  >
-                    {value}
-                  </Text>
-                </View>
+                  {value}
+                </Text>
+                <Icon
+                  as={ChevronDown}
+                  size={15}
+                  strokeWidth={2.5}
+                  className={isSet ? color : "text-muted-foreground"}
+                />
               </Pressable>
             );
           })}

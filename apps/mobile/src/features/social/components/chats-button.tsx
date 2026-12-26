@@ -12,25 +12,34 @@ import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type ChatsButtonProps = {
-  /** Unread messages, shown on the badge. */
-  count: number;
+  /** Both are counted on the badge. */
+  unreadCount: number;
+  requestCount: number;
   onPress: () => void;
 };
 
-export function ChatsButton({ count, onPress }: ChatsButtonProps) {
+export function ChatsButton({
+  unreadCount,
+  requestCount,
+  onPress,
+}: ChatsButtonProps) {
   const { t } = useTranslation();
   const ms = useMotionMs();
   const { pressed, pressHandlers } = usePressed();
+  const count = unreadCount + requestCount;
 
   return (
     <Pressable
       role="button"
       testID="open-my-chats-button"
-      aria-label={
-        count > 0
-          ? `${t("social.rooms.title")}, ${t("social.rooms.unread", { count })}`
-          : t("social.rooms.title")
-      }
+      aria-label={[
+        t("social.rooms.title"),
+        unreadCount > 0 && t("social.rooms.unread", { count: unreadCount }),
+        requestCount > 0 &&
+          t("social.friends.requestCount", { count: requestCount }),
+      ]
+        .filter(Boolean)
+        .join(", ")}
       onPress={onPress}
       {...pressHandlers}
       className={cn(

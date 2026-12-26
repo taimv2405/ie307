@@ -1,5 +1,5 @@
 import { type ChatRoomSummary, COUNTRIES, CITIES } from "@ie307/contracts";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, Pressable, View } from "react-native";
@@ -11,6 +11,7 @@ import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
 import { SearchField } from "@/components/search-field";
+import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
@@ -18,10 +19,12 @@ import { toAppLanguage } from "@/lib/i18n";
 import { toSearchText } from "@/lib/search-text";
 import { previewMessage } from "@/lib/social/preview-message";
 import { subscribeSocialEvents } from "@/lib/social/social-ws";
+import { useFriends } from "@/lib/social/use-friends";
 import { cn } from "@/lib/utils";
 
 import { ChatPeek } from "./components/chat-peek";
 import { EndChatDialog } from "./components/end-chat-dialog";
+import { FriendList } from "./components/friend-list";
 import { NotificationPrompt } from "./components/notification-prompt";
 import { useChatRooms } from "./use-chat-rooms";
 
@@ -80,7 +83,45 @@ function useTypingRooms() {
   return roomIds;
 }
 
+/** Conversations and friends, one tab each. */
 export function ChatsScreen() {
+  const { t } = useTranslation();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const tab = params.tab === "friends" ? "friends" : "chats";
+  const { unreadCount } = useChatRooms();
+  const requestCount = useFriends().data?.requests.length ?? 0;
+
+  function toOption(value: "chats" | "friends", count: number) {
+    const name = t(`social.friends.tabs.${value}`);
+    const label = count > 0 ? `${name} (${count})` : name;
+    return { value, label, name: label };
+  }
+
+  return (
+    <ScreenContainer>
+      <Stack.Title>{t("social.rooms.title")}</Stack.Title>
+      <View className="w-full max-w-xl self-center px-4 pb-2 pt-1">
+        <SegmentedControl
+          label={t("social.rooms.title")}
+          value={tab}
+          options={[
+            toOption("chats", unreadCount),
+            toOption("friends", requestCount),
+          ]}
+          onValueChange={(value) => router.setParams({ tab: value })}
+          style={{ height: 44 }}
+        />
+      </View>
+      {tab === "friends" ? (
+        <FriendList onFindMatch={backToMatch} onOpenRoom={openRoom} />
+      ) : (
+        <ChatList />
+      )}
+    </ScreenContainer>
+  );
+}
+
+function ChatList() {
   const { t } = useTranslation();
   const { query, rooms } = useChatRooms();
   const typingRooms = useTypingRooms();
@@ -100,8 +141,7 @@ export function ChatsScreen() {
   }
 
   return (
-    <ScreenContainer>
-      <Stack.Title>{t("social.rooms.title")}</Stack.Title>
+    <>
       {query.isPending ? (
         <LoadingState />
       ) : query.data === undefined ? (
@@ -180,7 +220,7 @@ export function ChatsScreen() {
         fallback={profiled?.partner}
         onClose={() => setProfiled(null)}
       />
-    </ScreenContainer>
+    </>
   );
 }
 

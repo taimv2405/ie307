@@ -12,6 +12,8 @@ import { API_URL } from "@/lib/api";
 import { useAuthSessionMeta, useIsAuthenticated } from "@/lib/auth";
 import { putGame } from "@/lib/games/room-games";
 
+import { refreshFriends } from "./use-friends";
+
 type EventListener = (event: SocialWsEvent) => void;
 
 type SocialPresenceStore = {
@@ -196,6 +198,10 @@ export function SocialRealtimeBridge() {
       }
       if (event.type === "game") {
         putGame(queryClient, event.game);
+        return;
+      }
+      if (event.type === "friend") {
+        void refreshFriends(queryClient);
         return;
       }
       if (event.type === "connected") {

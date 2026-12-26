@@ -70,6 +70,7 @@ function Sheet() {
     <MatchFilterSheet
       openAt="levels"
       filters={filters}
+      countries={["JP", "TW"]}
       fitCount={3}
       onClose={jest.fn()}
     />

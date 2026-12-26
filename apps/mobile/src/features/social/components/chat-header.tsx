@@ -5,19 +5,22 @@ import {
   DoorOpen,
   EllipsisVertical,
   Gamepad2,
+  UserPlus,
 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View, type ViewInstance } from "react-native";
 
 import { CityLabel } from "@/components/city-label";
+import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
+import { useChangeFriendship, useFriendship } from "@/lib/social/use-friends";
 import { cn } from "@/lib/utils";
 
 import { type Anchor, AnchoredPopover } from "./anchored-popover";
-import { MENU_ROW_HEIGHT, PopoverMenu } from "./popover-menu";
+import { MENU_ROW_HEIGHT, type MenuItem, PopoverMenu } from "./popover-menu";
 
 const FOCUS_RING = Platform.select({
   web: "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
@@ -58,6 +61,44 @@ export function ChatHeader({
   }
 
   const partner = room?.partner;
+  const partnerId = partner?.id ?? -1;
+  const friendship = useFriendship(partnerId);
+  const change = useChangeFriendship(partnerId);
+
+  function addFriend() {
+    change.mutate("add", {
+      onError: () => showErrorToast(t("social.friends.failed")),
+    });
+  }
+
+  const menuItems: MenuItem[] = [
+    {
+      id: "profile",
+      label: t("social.profile.title"),
+      icon: CircleUserRound,
+      onPress: runFromMenu(onOpenProfile),
+    },
+  ];
+  if (friendship === "none" || friendship === "received") {
+    menuItems.push({
+      id: "add-friend",
+      label:
+        friendship === "none"
+          ? t("social.friends.add")
+          : t("social.friends.acceptRequest"),
+      icon: UserPlus,
+      onPress: runFromMenu(addFriend),
+    });
+  }
+  if (room?.status === "active") {
+    menuItems.push({
+      id: "end",
+      label: t("social.chat.end"),
+      icon: DoorOpen,
+      destructive: true,
+      onPress: runFromMenu(onEndChat),
+    });
+  }
 
   return (
     <View className="flex-row items-center gap-1 border-b border-border bg-card px-2 py-2.5">
@@ -175,30 +216,10 @@ export function ChatHeader({
           anchor={menuAnchor}
           align="end"
           width={228}
-          height={MENU_ROW_HEIGHT * 2}
+          height={MENU_ROW_HEIGHT * menuItems.length}
           onClose={() => setMenuAnchor(null)}
         >
-          <PopoverMenu
-            items={[
-              {
-                id: "profile",
-                label: t("social.profile.title"),
-                icon: CircleUserRound,
-                onPress: runFromMenu(onOpenProfile),
-              },
-              ...(room?.status === "active"
-                ? [
-                    {
-                      id: "end",
-                      label: t("social.chat.end"),
-                      icon: DoorOpen,
-                      destructive: true,
-                      onPress: runFromMenu(onEndChat),
-                    },
-                  ]
-                : []),
-            ]}
-          />
+          <PopoverMenu items={menuItems} />
         </AnchoredPopover>
       )}
     </View>

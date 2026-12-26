@@ -16,6 +16,7 @@ import {
 } from "react-native";
 
 import { CityLabel } from "@/components/city-label";
+import { FriendActions } from "@/components/friend-actions";
 import { InterestTags } from "@/components/interest-chips";
 import { type LookTab, ProfileBanner } from "@/components/look/profile-banner";
 import {
@@ -26,6 +27,7 @@ import { ProfileStats } from "@/components/profile-stats";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
+import { getOpenRoomId } from "@/lib/notifications/open-room";
 import { fetchLearnerProfile } from "@/lib/social/social-api";
 import { cn } from "@/lib/utils";
 
@@ -93,6 +95,12 @@ export function LearnerProfileModal({
   function openLook(tab: LookTab) {
     setEditing(null);
     router.push({ pathname: "/look", params: { tab } });
+  }
+
+  function openChat(roomId: string) {
+    onClose();
+    if (getOpenRoomId() === roomId) return;
+    router.push({ pathname: "/chat/[roomId]", params: { roomId } });
   }
 
   const status = (
@@ -220,6 +228,14 @@ export function LearnerProfileModal({
                   )}
                 </View>
                 {stats}
+                {userId !== null && (
+                  <FriendActions
+                    key={`friend-${userId}`}
+                    userId={userId}
+                    name={name}
+                    onOpenChat={openChat}
+                  />
+                )}
               </>
             )}
 

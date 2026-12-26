@@ -1,3 +1,5 @@
+import { type NotificationTarget, toTargetKey } from "./notification-target";
+
 export type NotificationPermission =
   | "granted"
   | "denied"
@@ -5,9 +7,13 @@ export type NotificationPermission =
   /** This device or browser cannot show any. */
   | "unsupported";
 
-export type AppNotification = { title: string; body: string; roomId: string };
+export type AppNotification = {
+  title: string;
+  body: string;
+  target: NotificationTarget;
+};
 
-let openRoom: ((roomId: string) => void) | null = null;
+let openTarget: ((target: NotificationTarget) => void) | null = null;
 
 function toPermission(
   permission: globalThis.NotificationPermission,
@@ -31,16 +37,19 @@ export async function requestPermission(): Promise<NotificationPermission> {
 export async function showSystemNotification({
   title,
   body,
-  roomId,
+  target,
 }: AppNotification) {
   if ((await getPermission()) !== "granted") return;
   try {
     // One per chat, the newest message replaces the one before.
-    const notification = new Notification(title, { body, tag: roomId });
+    const notification = new Notification(title, {
+      body,
+      tag: toTargetKey(target),
+    });
     notification.onclick = () => {
       window.focus();
       notification.close();
-      openRoom?.(roomId);
+      openTarget?.(target);
     };
   } catch {
     // Browsers on Android only allow this from a service worker.
@@ -53,10 +62,10 @@ export function getPushToken(): Promise<string | null> {
 }
 
 export function onNotificationOpened(
-  open: (roomId: string) => void,
+  open: (target: NotificationTarget) => void,
 ): () => void {
-  openRoom = open;
+  openTarget = open;
   return () => {
-    openRoom = null;
+    openTarget = null;
   };
 }
