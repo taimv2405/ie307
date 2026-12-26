@@ -286,13 +286,11 @@ describe("a rally between two learners", () => {
 it("a simulated learner plays a whole game", async () => {
   vi.useRealTimers();
   const loneId = await addUser("Lone");
-  await social.getRooms(loneId);
-  await social.joinMatch(loneId, { filters: NO_MATCH_FILTERS });
-  await vi.waitFor(
-    async () => expect((await social.getRooms(loneId)).rooms).toHaveLength(1),
-    { timeout: 6_000, interval: 100 },
-  );
-  const [{ id }] = (await social.getRooms(loneId)).rooms;
+  // A beginner, because the game has to show what a wrong answer does.
+  const [simulatedId] = [...(await social.getVirtualPartners())].find(
+    ([, { level }]) => level === "N5",
+  )!;
+  const { id } = await social.openRoomWith(loneId, simulatedId);
 
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   await service.invite(loneId, id, "rally");

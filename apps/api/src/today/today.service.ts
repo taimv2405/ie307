@@ -1,7 +1,11 @@
 import {
   type ActivityPhrase,
   type AnyActivityId,
+  getCardStatus,
+  LAST_REVIEW_STAGE,
   type LearningLanguage,
+  scheduleReview,
+  scheduleStage,
   splitWords,
   type TodayAction,
   type TodayState,
@@ -16,8 +20,10 @@ import {
   eq,
   getColumns,
   inArray,
+  isNotNull,
   isNull,
   lt,
+  min,
   notExists,
   notInArray,
   or,
@@ -39,11 +45,7 @@ import {
 import { toPhraseSpans } from "../readings/lookup/phrase-draft.js";
 import { toActivityPhrase } from "./phrases/activity-phrase.js";
 import { PHRASE_DATASET } from "./phrases/index.js";
-import {
-  getCardStatus,
-  getLatestRun,
-  scheduleReview,
-} from "./review-schedule.js";
+import { getLatestRun } from "./review-schedule.js";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -226,6 +228,17 @@ export class TodayService implements OnModuleInit {
         return this.saveWord(context, action);
       case "unsaveWord":
         return this.unsaveWord(context, action);
+      case "markKnown":
+        return this.changeCard(
+          context,
+          action.phraseId,
+          scheduleStage(LAST_REVIEW_STAGE, action.date),
+        );
+      case "relearn":
+        return this.changeCard(context, action.phraseId, {
+          stage: 0,
+          dueOn: action.date,
+        });
     }
   }
 
@@ -254,10 +267,41 @@ export class TodayService implements OnModuleInit {
         sortOrder,
       })),
     );
+    await this.addCards(tx, userId, ids, date);
+  }
+
+  /** A word that was removed before starts over. */
+  private async addCards(
+    tx: Transaction,
+    userId: number,
+    phraseIds: string[],
+    dueOn: string,
+  ) {
     await tx
       .insert(phraseCards)
-      .values(ids.map((phraseId) => ({ userId, phraseId, dueOn: date })))
-      .onConflictDoNothing();
+      .values(phraseIds.map((phraseId) => ({ userId, phraseId, dueOn })))
+      .onConflictDoUpdate({
+        target: [phraseCards.userId, phraseCards.phraseId],
+        set: { removedAt: null, stage: 0, dueOn, createdAt: sql`now()` },
+        setWhere: isNotNull(phraseCards.removedAt),
+      });
+  }
+
+  private async changeCard(
+    { tx, userId }: SyncContext,
+    phraseId: string,
+    change: Partial<typeof phraseCards.$inferInsert>,
+  ) {
+    await tx
+      .update(phraseCards)
+      .set(change)
+      .where(
+        and(
+          eq(phraseCards.userId, userId),
+          eq(phraseCards.phraseId, phraseId),
+          isNull(phraseCards.removedAt),
+        ),
+      );
   }
 
   private async removePlan(
@@ -357,7 +401,11 @@ export class TodayService implements OnModuleInit {
       .select({ id: phraseCards.id, stage: phraseCards.stage })
       .from(phraseCards)
       .where(
-        and(eq(phraseCards.userId, userId), eq(phraseCards.phraseId, phraseId)),
+        and(
+          eq(phraseCards.userId, userId),
+          eq(phraseCards.phraseId, phraseId),
+          isNull(phraseCards.removedAt),
+        ),
       )
       .for("update");
     if (!card) {
@@ -368,7 +416,8 @@ export class TodayService implements OnModuleInit {
       .values({ cardId: card.id, reviewedOn: date, rating })
       .onConflictDoNothing()
       .returning({ cardId: phraseReviews.cardId });
-    if (saved.length > 0) {
+    // A word that started over today may already have a review from today.
+    if (saved.length > 0 || card.stage === 0) {
       await tx
         .update(phraseCards)
         .set(scheduleReview(card.stage, rating, date))
@@ -387,28 +436,14 @@ export class TodayService implements OnModuleInit {
     if (activityByPhraseId.get(phraseId) !== null) {
       return;
     }
-    await tx
-      .insert(phraseCards)
-      .values({ userId, phraseId, dueOn: date })
-      .onConflictDoNothing();
+    await this.addCards(tx, userId, [phraseId], date);
   }
 
   private async unsaveWord(
-    { tx, userId, activityByPhraseId }: SyncContext,
+    context: SyncContext,
     { phraseId }: ActionOf<"unsaveWord">,
   ) {
-    if (activityByPhraseId.get(phraseId) !== null) {
-      return;
-    }
-    await tx
-      .delete(phraseCards)
-      .where(
-        and(
-          eq(phraseCards.userId, userId),
-          eq(phraseCards.phraseId, phraseId),
-          this.isNotReviewed(tx),
-        ),
-      );
+    await this.changeCard(context, phraseId, { removedAt: new Date() });
   }
 
   private async copyLookup(
@@ -516,16 +551,20 @@ export class TodayService implements OnModuleInit {
         phraseId: phraseCards.phraseId,
         stage: phraseCards.stage,
         dueOn: phraseCards.dueOn,
+        learnedOn: min(phraseReviews.reviewedOn),
       })
       .from(phraseCards)
       .innerJoin(activityPhrases, eq(activityPhrases.id, phraseCards.phraseId))
+      .leftJoin(phraseReviews, eq(phraseReviews.cardId, phraseCards.id))
       .where(
         and(
           eq(phraseCards.userId, userId),
           eq(activityPhrases.language, language),
+          isNull(phraseCards.removedAt),
         ),
       )
-      .orderBy(desc(phraseCards.id));
+      .groupBy(phraseCards.id)
+      .orderBy(desc(phraseCards.createdAt), desc(phraseCards.id));
 
     const reviewDays = await tx
       .selectDistinct({ date: phraseReviews.reviewedOn })
@@ -552,10 +591,9 @@ export class TodayService implements OnModuleInit {
       })),
       plans: [...planById.values()],
       usedPhraseIds: used.map(({ phraseId }) => phraseId),
-      cards: cards.map(({ phraseId, stage, dueOn }) => ({
-        phraseId,
-        status: getCardStatus(stage),
-        dueOn,
+      cards: cards.map((card) => ({
+        ...card,
+        status: getCardStatus(card.stage),
       })),
       streak: getLatestRun(reviewDays.map(({ date }) => date)),
     };

@@ -1,4 +1,8 @@
-import type { LearningLanguage, TodayAction } from "@ie307/contracts";
+import type {
+  LearningLanguage,
+  TodayAction,
+  TodayState,
+} from "@ie307/contracts";
 import {
   ACTIVITY_IDS,
   activityPhrasesSchema,
@@ -205,8 +209,10 @@ describe("reviews", () => {
     ]);
     expect(state.cards.find((card) => card.phraseId === COFFEE[0])).toEqual({
       phraseId: COFFEE[0],
-      status: "learning",
-      dueOn: "2026-12-30",
+      status: "known",
+      stage: 4,
+      dueOn: "2027-01-06",
+      learnedOn: "2026-12-20",
     });
     expect(state.streak).toEqual({ days: 2, lastDate: TODAY });
   });
@@ -229,6 +235,58 @@ describe("reviews", () => {
   it("does not accept a day that has not started anywhere", async () => {
     const state = await sync([addCoffee(), review("2099-01-01")]);
     expect(state.streak.days).toBe(0);
+  });
+});
+
+describe("words", () => {
+  const [id] = COFFEE;
+  const remove: TodayAction = { type: "unsaveWord", phraseId: id };
+  const relearn: TodayAction = { type: "relearn", phraseId: id, date: TODAY };
+  const findCard = ({ cards }: TodayState) =>
+    cards.find(({ phraseId }) => phraseId === id);
+
+  it("leave the book for good, and the streak keeps their reviews", async () => {
+    const state = await sync([addCoffee(), review(TODAY), remove]);
+    expect(state.cards.map(({ phraseId }) => phraseId)).toEqual([COFFEE[1]]);
+    expect(state.streak).toEqual({ days: 1, lastDate: TODAY });
+
+    const later = await sync([review("2026-12-24"), relearn]);
+    expect(findCard(later)).toBeUndefined();
+    expect(later.streak.lastDate).toBe(TODAY);
+  });
+
+  it("start over when they come back, and can be reviewed the same day", async () => {
+    await sync([addCoffee(), review("2026-12-22"), review(TODAY), remove]);
+    const again = [addCoffee("2026-12-24"), review(TODAY, "hard")];
+    for (const actions of [again, again]) {
+      expect(findCard(await sync(actions))).toMatchObject({
+        stage: 1,
+        dueOn: "2026-12-24",
+      });
+    }
+  });
+
+  it("can be marked as known and learned again", async () => {
+    const known = await sync([
+      addCoffee(),
+      { type: "markKnown", phraseId: id, date: TODAY },
+    ]);
+    expect(findCard(known)).toMatchObject({
+      status: "known",
+      dueOn: "2027-02-21",
+      learnedOn: null,
+    });
+    expect(findCard(await sync([relearn]))).toMatchObject({
+      status: "new",
+      stage: 0,
+      dueOn: TODAY,
+    });
+  });
+
+  it("belong to one learner", async () => {
+    await sync([addCoffee()]);
+    await sync([remove, relearn], { as: await addUser() });
+    expect(findCard(await sync([]))).toBeDefined();
   });
 });
 

@@ -84,7 +84,11 @@ export type CardStatus = z.infer<typeof cardStatusSchema>;
 export const phraseCardSchema = z.object({
   phraseId: z.string(),
   status: cardStatusSchema,
+  /** Missing in what an older version of the app or the API saved. */
+  stage: z.number().int().nonnegative().optional(),
   dueOn: dateKeySchema,
+  /** The day of the first review. */
+  learnedOn: dateKeySchema.nullable().optional(),
 });
 export type PhraseCard = z.infer<typeof phraseCardSchema>;
 
@@ -149,6 +153,18 @@ export const todayActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("unsaveWord"),
     phraseId: z.string().max(200),
+  }),
+  z.object({
+    /** Asked once more, after the longest wait there is. */
+    type: z.literal("markKnown"),
+    phraseId: z.string().max(200),
+    date: dateKeySchema,
+  }),
+  z.object({
+    /** Makes it a new word again. */
+    type: z.literal("relearn"),
+    phraseId: z.string().max(200),
+    date: dateKeySchema,
   }),
 ]);
 export type TodayAction = z.infer<typeof todayActionSchema>;
