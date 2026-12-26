@@ -403,6 +403,8 @@ describe("stickers, GIFs, reactions, read state and places", () => {
       drawing,
       frame: "sakura",
       cover: { ...drawing, style: "waves" },
+      card: null,
+      season: null,
     };
     const photo = "https://example.com/bob.jpg";
 
