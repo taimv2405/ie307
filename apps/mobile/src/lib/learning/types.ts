@@ -10,10 +10,12 @@ export {
 
 export type CardContext = {
   text: string;
-  translation: string;
+  /** Null for a sentence nobody translated, like one from a chat. */
+  translation: string | null;
   spans: TextSpan[];
   activityId: AnyActivityId | null;
   readingTitle?: string | null;
+  isFromChat?: boolean;
 };
 
 export type LearningCard = {

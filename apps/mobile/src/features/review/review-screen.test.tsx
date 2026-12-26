@@ -94,6 +94,10 @@ beforeEach(() => {
       city: null,
       look: null,
       interests: [],
+      hideCity: false,
+      hideOnline: false,
+      hasPassword: true,
+      needsSetup: false,
     },
   });
   usePhraseStore.setState({

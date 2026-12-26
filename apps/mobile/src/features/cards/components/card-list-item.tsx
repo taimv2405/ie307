@@ -39,9 +39,11 @@ export function CardListItem({ card }: { card: LearningCard }) {
             spans={card.context.spans}
             className="font-semibold"
           />
-          <Text className="text-sm text-muted-foreground">
-            {card.context.translation}
-          </Text>
+          {card.context.translation && (
+            <Text className="text-sm text-muted-foreground">
+              {card.context.translation}
+            </Text>
+          )}
           <Text className="mt-1 text-sm font-bold text-muted-foreground">
             {getSource(card.context)}
           </Text>

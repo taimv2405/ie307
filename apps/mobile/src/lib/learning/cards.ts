@@ -27,6 +27,7 @@ export function toLearningCards(
         ...phrase.example,
         activityId: phrase.activityId,
         readingTitle: phrase.readingTitle,
+        isFromChat: phrase.isFromChat,
       },
     };
   });

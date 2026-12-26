@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { useAppColors } from "@/lib/theme/app-theme";
 import { cn } from "@/lib/utils";
 
 import { CameraProblem } from "./camera-problem";
@@ -33,6 +34,7 @@ export default function HuntCamera({
   onPhoto,
   onFailed,
 }: HuntCameraProps) {
+  const colors = useAppColors();
   const { t } = useTranslation();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -121,7 +123,7 @@ export default function HuntCamera({
         >
           <View className="h-[60px] w-[60px] items-center justify-center rounded-full bg-white">
             {(isTaking || isChecking) && (
-              <ActivityIndicator size="large" color="#0F7AD9" />
+              <ActivityIndicator size="large" color={colors.primary} />
             )}
           </View>
         </Pressable>

@@ -24,6 +24,8 @@ import {
   FLOOR_SIGNS,
   MOON_SIGNS,
 } from "@/lib/climb/floor-names";
+import { THEMES } from "@/lib/theme";
+import { useAppThemeStore } from "@/lib/theme/app-theme";
 
 import {
   type Band,
@@ -39,7 +41,6 @@ import { type Placed, placeClimbers } from "./place-climbers";
 import { Scene, SKIES } from "./scenes";
 
 const DARK_INK = "#172840";
-const TRAIL = "#0e6dd8";
 const CHIP_HEIGHT = 38;
 const CHIP_WIDTH = 112;
 const CHIP_INSET = 8;
@@ -141,6 +142,8 @@ function OpenBand({
   onOpenMe,
 }: FloorBandProps & { floor: ClimbFloor }) {
   const { t } = useTranslation();
+  // It is always day on the map, so it takes the color for light mode.
+  const myColor = useAppThemeStore(({ theme }) => THEMES[theme].light.primary);
   const user = useAuthUser();
   const { labelTop, stations } = FLOOR_BANDS[floor];
   const state = getFloorState(climb, floor);
@@ -200,7 +203,7 @@ function OpenBand({
                 floor === "fuji" ? stations[0] : start,
                 isBehind && floor !== "fuji" ? end : mySpot.y,
               )}
-              stroke={TRAIL}
+              stroke={myColor}
               strokeWidth={5.5}
               strokeLinecap="round"
               fill="none"
@@ -295,7 +298,7 @@ function OpenBand({
           <View
             className="rounded-full p-1"
             style={{
-              backgroundColor: TRAIL,
+              backgroundColor: myColor,
               boxShadow: "0px 4px 12px rgba(10, 20, 45, 0.35)",
             }}
           >
@@ -308,7 +311,7 @@ function OpenBand({
           </View>
           <View
             className="-mt-1.5 rounded-full px-2.5 py-0.5"
-            style={{ backgroundColor: TRAIL }}
+            style={{ backgroundColor: myColor }}
           >
             <Text className="text-xs font-extrabold text-white">
               {t("climb.map.you")}
@@ -422,10 +425,10 @@ function ClimberChip({ entry, scale, onPress }: ClimberChipProps) {
     <Pressable
       role="button"
       testID={`climber-${partner.id}`}
-      aria-label={t("climb.map.climber", {
-        name: partner.name,
-        count: points,
-      })}
+      aria-label={[
+        t("climb.map.climber", { name: partner.name, count: points }),
+        ...(partner.isAi ? [t("social.ai.name")] : []),
+      ].join(". ")}
       onPress={onPress}
       className="absolute flex-row items-center gap-2.5 rounded-full pl-2 pr-2.5 active:opacity-75"
       style={{
@@ -444,8 +447,16 @@ function ClimberChip({ entry, scale, onPress }: ClimberChipProps) {
           look={partner.look}
           size={25}
         />
-        {partner.isOnline && (
-          <View className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#17a06d]" />
+        {partner.isAi ? (
+          <View className="absolute -bottom-1 -right-1.5 rounded-full border border-white bg-[#33415f] px-1">
+            <Text className="text-[8px] font-black leading-[11px] text-white">
+              AI
+            </Text>
+          </View>
+        ) : (
+          partner.isOnline && (
+            <View className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#17a06d]" />
+          )
         )}
       </View>
       <Text

@@ -43,7 +43,7 @@ import {
   useActiveExamSessionStore,
   useExamProgressStore,
 } from "@/lib/exam/exam-store";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 import { cn } from "@/lib/utils";
 
 import { PaperCard } from "./components/paper-card";
@@ -91,7 +91,7 @@ export function ExamHubScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
 
-  const { level: targetLevel } = useLearningPreferences();
+  const targetLevel = useLearningLevel();
   const [picked, setPicked] = useState<{
     base: JlptLevel;
     level: JlptLevel;
@@ -316,7 +316,7 @@ export function ExamHubScreen() {
             {t("exam.title")}
           </Text>
           <Text className="font-bold text-muted-foreground">
-            {t(`settings.learning.levels.${selectedLevel}`)}
+            {t(`study.levels.${selectedLevel}`)}
           </Text>
         </View>
 

@@ -177,6 +177,11 @@ export function AccountCard() {
               ? getCityName(user.city, appLanguage).full
               : t("social.place.add")}
           </Text>
+          {user.city && user.hideCity && (
+            <Text className="text-xs font-semibold text-muted-foreground">
+              {t("settings.privacy.onlyYou")}
+            </Text>
+          )}
         </Pressable>
 
         {/* Self-introduction / Bio strip */}

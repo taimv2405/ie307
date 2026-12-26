@@ -26,6 +26,7 @@ import {
   View,
 } from "react-native";
 
+import { AiBadge } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import {
   useMatchFilters,
   useMatchFiltersActions,
 } from "@/lib/social/match-filters";
+import { putRoom } from "@/lib/social/room-cache";
 import {
   answerMatchOffer,
   fetchMatchStatus,
@@ -135,7 +137,7 @@ export function MatchScreen() {
       setSearching(false);
       setBusy(false);
       setPartner(room.partner);
-      void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
+      putRoom(queryClient, room);
 
       if (navTimerRef.current) clearTimeout(navTimerRef.current);
       navTimerRef.current = setTimeout(
@@ -288,9 +290,15 @@ export function MatchScreen() {
     }
     if (canLoosen) return t("social.match.statusNobody");
     if (nobodyFits) return t("social.match.statusEmpty");
-    return fitCount
-      ? t("social.match.statusFit", { count: fitCount })
-      : t("social.match.statusIdle");
+    if (!fitCount) return t("social.match.statusIdle");
+    const aiCount = preview?.aiFitCount ?? 0;
+    if (aiCount === fitCount) {
+      return t("social.match.statusOnlyAi", { count: aiCount });
+    }
+    const people = t("social.match.statusFit", { count: fitCount - aiCount });
+    return aiCount > 0
+      ? `${people} · ${t("social.match.statusMoreAi", { count: aiCount })}`
+      : people;
   }
 
   const isChoosing = isPickingPlace && state === "idle";
@@ -562,7 +570,8 @@ function PartnerSummary({ partner, isMatched }: PartnerSummaryProps) {
           {partner.name}
         </Text>
       )}
-      <View className="max-w-full flex-row items-center gap-2">
+      <View className="max-w-full flex-row flex-wrap items-center gap-2">
+        {partner.isAi && <AiBadge />}
         <View
           testID="match-partner-level"
           className="rounded-full bg-primary-container px-3 py-1.5"

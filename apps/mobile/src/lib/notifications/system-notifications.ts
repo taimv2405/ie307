@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from "expo";
 import Constants from "expo-constants";
 import type { PermissionStatus } from "expo-notifications";
 import { Platform } from "react-native";
@@ -24,15 +25,22 @@ export type AppNotification = {
   target: NotificationTarget;
 };
 
+export type AppReminder = AppNotification & { at: Date };
+
 const CHANNEL_ID = "messages";
+/** One for each reminder that can wait at the same time. */
+const REMINDER_IDS = ["reminder-1", "reminder-2"];
 
 let library: Promise<Library | null> | null = null;
 
 /**
  * Loaded on demand: importing it throws in an app that was built before it was
- * added.
+ * added, and in Expo Go on Android.
  */
 function loadLibrary(): Promise<Library | null> {
+  if (Platform.OS === "android" && isRunningInExpoGo()) {
+    return Promise.resolve(null);
+  }
   library ??= import("expo-notifications")
     .then(async (notifications) => {
       // The app shows its own banner while it is open.
@@ -82,6 +90,41 @@ export async function showSystemNotification({
     content: { title, body, data: target },
     trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
   });
+}
+
+async function replaceReminders(reminders: AppReminder[]) {
+  const notifications = await loadLibrary();
+  if (!notifications) return;
+  await Promise.all(
+    REMINDER_IDS.map(async (identifier, index) => {
+      await notifications.cancelScheduledNotificationAsync(identifier);
+      const reminder = reminders.at(index);
+      if (!reminder) return;
+      const { title, body, target, at } = reminder;
+      await notifications.scheduleNotificationAsync({
+        identifier,
+        content: { title, body, data: target },
+        trigger: {
+          type: notifications.SchedulableTriggerInputTypes.DATE,
+          date: at,
+          channelId: CHANNEL_ID,
+        },
+      });
+    }),
+  );
+}
+
+let reminderQueue = Promise.resolve();
+
+/** Replaces the notifications that wait for a later time. */
+export function scheduleReminders(reminders: AppReminder[]): Promise<void> {
+  // One change at a time, so an old plan cannot win from a newer one.
+  reminderQueue = reminderQueue
+    .then(() => replaceReminders(reminders))
+    .catch((error: unknown) => {
+      logger.error("could not plan the reminders", error);
+    });
+  return reminderQueue;
 }
 
 /** Where the server can reach this phone, once push is set up for the app. */

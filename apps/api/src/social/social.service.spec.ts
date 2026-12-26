@@ -27,6 +27,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { SILENT_AI } from "../../test/silent-ai.js";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { users } from "../db/schema.js";
@@ -63,7 +64,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   push = new PushService(db);
-  service = new SocialService(db, hub, push);
+  service = new SocialService(db, hub, push, SILENT_AI);
   service.onModuleInit();
 }, 60_000);
 
@@ -120,6 +121,8 @@ describe("1-on-1 matchmaking & chat", () => {
     );
     expect(detail.messages).toHaveLength(2);
     expect(detail.room.partner.name).toBe("Bob");
+    // Both have written today.
+    expect(detail.room.streak.days).toBe(1);
 
     // Non-member cannot read the private 1-on-1 room
     await expect(service.getRoomDetail(charlieId, roomId)).rejects.toThrow(
@@ -418,6 +421,66 @@ describe("stickers, GIFs, reactions, read state and places", () => {
         expect(entry.look?.frame).toBeTruthy();
       }
     });
+  });
+});
+
+describe("learners who meet again", () => {
+  async function match(firstId: number, secondId: number) {
+    await service.joinMatch(firstId, { filters: NO_MATCH_FILTERS });
+    const { room } = await service.joinMatch(secondId, {
+      filters: NO_MATCH_FILTERS,
+    });
+    return room!;
+  }
+
+  it("go on in the chat they had, whoever searched first", async () => {
+    const { id } = await match(aliceId, bobId);
+    await service.sendMessage(aliceId, id, { content: "またね！" });
+
+    const again = await match(bobId, aliceId);
+    expect(again).toMatchObject({
+      id,
+      partner: { id: bobId },
+      lastMessage: { content: "またね！" },
+    });
+    expect((await service.getRooms(aliceId)).rooms).toHaveLength(1);
+    expect((await match(aliceId, charlieId)).id).not.toBe(id);
+  });
+
+  it("open a chat again that had ended", async () => {
+    const { id } = await match(aliceId, bobId);
+    await service.sendMessage(aliceId, id, { content: "またね！" });
+    await service.closeRoom(bobId, id);
+
+    expect(await match(aliceId, bobId)).toMatchObject({ id, status: "active" });
+    await service.sendMessage(bobId, id, { content: "久しぶり！" });
+    const { messages } = await service.getRoomDetail(aliceId, id);
+    expect(messages.map(({ content }) => content)).toEqual([
+      "またね！",
+      "久しぶり！",
+    ]);
+  });
+
+  it("are not greeted as strangers by a simulated learner", async () => {
+    async function matchSimulated() {
+      // Only one simulated learner is that good.
+      await service.joinMatch(aliceId, {
+        filters: { ...NO_MATCH_FILTERS, levels: ["N1"] },
+      });
+      return vi.waitFor(
+        () => {
+          const { room } = service.getMatchStatus(aliceId);
+          expect(room).toBeDefined();
+          return room!;
+        },
+        { timeout: 5_000 },
+      );
+    }
+
+    const { id } = await matchSimulated();
+    expect((await matchSimulated()).id).toBe(id);
+    const { messages } = await service.getRoomDetail(aliceId, id);
+    expect(messages).toHaveLength(1);
   });
 });
 
@@ -751,6 +814,7 @@ describe("voice messages and notifications", () => {
     isLooking.mockReturnValue(false);
     await service.sendMessage(aliceId, roomId, { content: "元気？" });
     expect(sendPush).toHaveBeenLastCalledWith(bobId, {
+      kind: "messages",
       title: "Alice",
       body: { en: "元気？", vi: "元気？" },
       data: { roomId },
@@ -762,5 +826,47 @@ describe("voice messages and notifications", () => {
         body: expect.objectContaining({ vi: "Đã gửi một tin nhắn thoại" }),
       }),
     );
+  });
+
+  it("calls an AI partner an AI and lets it answer the last message once", async () => {
+    const reply = vi
+      .spyOn(SILENT_AI, "reply")
+      .mockResolvedValue({ content: "私はラーメンです！", correction: null });
+    try {
+      const partners = await service.getVirtualPartners();
+      const [partnerId] = [...partners.keys()];
+      const room = await service.openRoomWith(aliceId, partnerId);
+      expect(room.partner.isAi).toBe(true);
+
+      await service.sendMessage(aliceId, room.id, { content: "こんばんは" });
+      await service.sendMessage(aliceId, room.id, {
+        content: "好きな食べ物は何ですか？",
+      });
+      await vi.waitFor(
+        async () => {
+          const { messages, room: now } = await service.getRoomDetail(
+            aliceId,
+            room.id,
+          );
+          expect(messages.map(({ content }) => content)).toEqual([
+            "こんばんは",
+            "好きな食べ物は何ですか？",
+            "私はラーメンです！",
+          ]);
+          expect(now.streak.days).toBe(1);
+        },
+        { timeout: 5000 },
+      );
+      expect(reply).toHaveBeenCalledOnce();
+      expect(reply.mock.calls[0][0]).toMatchObject({
+        learnerId: aliceId,
+        history: [
+          { isLearner: true, content: "こんばんは" },
+          { isLearner: true, content: "好きな食べ物は何ですか？" },
+        ],
+      });
+    } finally {
+      reply.mockRestore();
+    }
   });
 });

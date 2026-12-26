@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from "expo";
 import { useEffect, useRef, useState } from "react";
 
 type Library = typeof import("expo-speech-recognition");
@@ -11,9 +12,10 @@ let library: Promise<Library["ExpoSpeechRecognitionModule"] | null> | null =
 
 /**
  * Loaded on demand: importing it throws in an app that was built before it was
- * added.
+ * added. Expo Go does not have it.
  */
 function loadModule() {
+  if (isRunningInExpoGo()) return Promise.resolve(null);
   library ??= import("expo-speech-recognition").then(
     ({ ExpoSpeechRecognitionModule }) => ExpoSpeechRecognitionModule,
     () => null,

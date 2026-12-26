@@ -38,6 +38,7 @@ const aoi: ChatPartner = {
   level: "N3",
   isOnline: true,
   city: null,
+  isAi: false,
 };
 const NOBODY: FriendsResponse = { friends: [], requests: [], sentIds: [] };
 const onOpenChat = jest.fn();

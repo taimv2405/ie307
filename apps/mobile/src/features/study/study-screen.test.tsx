@@ -34,8 +34,8 @@ jest.mock("expo-router", () => ({ useScrollToTop: jest.fn() }));
 jest.mock("@/hooks/use-pronunciation", () => ({
   usePronunciation: () => mockSpeak,
 }));
-jest.mock("@/lib/learning/preferences", () => ({
-  useLearningPreferences: () => ({ level: "N5" }),
+jest.mock("@/lib/learning/level", () => ({
+  useLearningLevel: () => "N5",
 }));
 
 const { kanji, vocab } = STUDY_BY_LEVEL.N5;

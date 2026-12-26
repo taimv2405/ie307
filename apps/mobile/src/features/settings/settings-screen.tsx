@@ -1,23 +1,22 @@
 import { useScrollToTop } from "expo-router";
-import { ChevronRight, KeyRound } from "lucide-react-native";
+import { KeyRound } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Pressable,
-  ScrollView,
-  type ScrollViewInstance,
-  View,
-} from "react-native";
+import { ScrollView, type ScrollViewInstance } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { APP_VERSION } from "@/lib/app-version";
 
+import { AboutSection } from "./components/about-section";
 import { AccountCard } from "./components/account-card";
 import { AppThemeRow } from "./components/app-theme-row";
 import { ChangePasswordDialog } from "./components/change-password-dialog";
-import { LearningCard } from "./components/learning-card";
+import { DeleteAccountButton } from "./components/delete-account-button";
 import { NotificationRow } from "./components/notification-row";
+import { PrivacySection } from "./components/privacy-section";
+import { SettingsLink } from "./components/settings-link";
+import { SettingsSection } from "./components/settings-section";
 import { SignOutButton } from "./components/sign-out-button";
 import { SwitchAccountButton } from "./components/switch-account-button";
 
@@ -39,55 +38,26 @@ export function SettingsScreen() {
 
         <AccountCard />
 
-        <Text role="heading" className="mt-2 text-xl font-extrabold">
-          {t("settings.learning.sectionTitle")}
-        </Text>
-        <LearningCard />
-
-        <Text role="heading" className="mt-2 text-xl font-extrabold">
-          {t("settings.preferences")}
-        </Text>
-        <View className="rounded-3xl border-2 border-outline bg-card px-5">
+        <SettingsSection title={t("settings.preferences")}>
           <NotificationRow />
-          <View className="h-px bg-border" />
           <AppThemeRow />
-          <View className="h-px bg-border" />
-          <Pressable
-            role="button"
+          <SettingsLink
             testID="open-reset-password"
+            icon={KeyRound}
+            title={t("settings.password.title")}
+            hint={t("settings.password.subtitle")}
             onPress={() => setChangingPassword(true)}
-            className="flex-row items-center justify-between gap-3 py-4 active:opacity-75"
-          >
-            <View className="min-w-0 flex-1 flex-row items-center gap-3">
-              <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary-container">
-                <Icon
-                  as={KeyRound}
-                  size={18}
-                  className="text-primary-container-foreground"
-                />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text className="font-bold">
-                  {t("settings.password.title")}
-                </Text>
-                <Text
-                  className="text-xs text-muted-foreground"
-                  numberOfLines={1}
-                >
-                  {t("settings.password.subtitle")}
-                </Text>
-              </View>
-            </View>
-            <Icon
-              as={ChevronRight}
-              size={18}
-              className="text-muted-foreground"
-            />
-          </Pressable>
-        </View>
+          />
+        </SettingsSection>
+        <PrivacySection />
+        <AboutSection />
 
+        <Text className="text-center text-xs font-semibold text-muted-foreground">
+          {t("settings.about.version", { version: APP_VERSION })}
+        </Text>
         <SwitchAccountButton />
         <SignOutButton />
+        <DeleteAccountButton />
       </ScrollView>
 
       {changingPassword && (

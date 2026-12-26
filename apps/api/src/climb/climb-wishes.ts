@@ -2,6 +2,7 @@ import type { HangWishRequest, WishColor } from "@ie307/contracts";
 import { and, count, desc, eq, gte, ne, notExists } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { climbWishes, climbWishReports } from "../db/schema.js";
+import { isVisibleTo } from "../social/blocks.js";
 
 const MAX_WISHES = 12;
 /** After this many reports nobody else sees a wish. */
@@ -37,6 +38,7 @@ export async function getWishes(
       .where(
         and(
           ne(climbWishes.userId, userId),
+          isVisibleTo(db, userId, climbWishes.userId),
           notExists(
             db
               .select({ wishId: climbWishReports.wishId })

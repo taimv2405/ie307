@@ -34,6 +34,11 @@ export async function requestPermission(): Promise<NotificationPermission> {
   return toPermission(await Notification.requestPermission());
 }
 
+/** Browsers cannot show a notification at a later time. */
+export function scheduleReminders(): Promise<void> {
+  return Promise.resolve();
+}
+
 export async function showSystemNotification({
   title,
   body,

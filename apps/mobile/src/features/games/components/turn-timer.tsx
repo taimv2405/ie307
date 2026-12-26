@@ -1,12 +1,11 @@
 // Lucian UX/UI Prompt #067 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#067
 
-import { useColorScheme } from "nativewind";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { Text } from "@/components/ui/text";
 import { useSecondsLeft } from "@/lib/games/use-seconds-left";
-import { THEME } from "@/lib/theme";
+import { useAppColors } from "@/lib/theme/app-theme";
 import { cn } from "@/lib/utils";
 
 const SIZE = 58;
@@ -19,8 +18,7 @@ type TurnTimerProps = { endsAt: number | null; totalMs: number | null };
 
 /** A ring that runs out together with the turn. */
 export function TurnTimer({ endsAt, totalMs }: TurnTimerProps) {
-  const { colorScheme } = useColorScheme();
-  const colors = THEME[colorScheme ?? "light"];
+  const colors = useAppColors();
   const secondsLeft = useSecondsLeft(endsAt);
   const share =
     secondsLeft === null || !totalMs

@@ -30,6 +30,10 @@ function session(id: string, refreshToken = `refresh-${id}`): AuthSessionInput {
       city: null,
       look: null,
       interests: [],
+      hideCity: false,
+      hideOnline: false,
+      hasPassword: true,
+      needsSetup: false,
     },
     accessToken: `access-${id}`,
     refreshToken,
@@ -54,7 +58,6 @@ const summarize = (accounts: SavedAccount[]) =>
 const fetchMock = jest.fn();
 
 beforeEach(() => {
-  process.env.EXPO_PUBLIC_API_URL = "http://api.test";
   globalThis.fetch = fetchMock;
   fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({}) });
   useAuthStore.setState(useAuthStore.getInitialState());

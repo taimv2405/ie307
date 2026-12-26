@@ -23,9 +23,9 @@ import {
 } from "@nestjs/common";
 import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { AuthGuard } from "../common/guards/auth.guard.js";
+import { LearnerThrottlerGuard } from "../common/guards/learner-throttler.guard.js";
 import type { AccessTokenPayload } from "../common/types/auth.types.js";
 import { CustomActivityService } from "./custom-activity.service.js";
-import { LearnerThrottlerGuard } from "./learner-throttler.guard.js";
 import { TodayService } from "./today.service.js";
 
 @Controller("today")

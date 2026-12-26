@@ -44,6 +44,7 @@ const PROFILE: LearnerProfileResponse = {
   level: "N3",
   isOnline: true,
   city: null,
+  isAi: false,
   bio: "",
   interests: [],
   totalPoints: 120,

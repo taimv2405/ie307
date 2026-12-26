@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 
+import { AiBadge } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { FriendActions } from "@/components/friend-actions";
 import { InterestTags } from "@/components/interest-chips";
@@ -26,10 +27,12 @@ import {
 } from "@/components/my-profile-fields";
 import { NameCard } from "@/components/name-card/name-card";
 import { ProfileStats } from "@/components/profile-stats";
+import { SafetyActions } from "@/components/safety/safety-actions";
 import { SeasonScene } from "@/components/season/season-scene";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
 import { getShownSeason } from "@/lib/look/season";
 import { getOpenRoomId } from "@/lib/notifications/open-room";
@@ -51,7 +54,11 @@ type LearnerProfileModalProps = {
     isOnline: boolean;
     city?: CityId | null;
   };
+  /** The chat it was opened from, for reports. */
+  roomId?: string;
   onClose: () => void;
+  /** Called after closing, when the learner blocked them here. */
+  onBlocked?: () => void;
 };
 
 /** The sheet's own padding on both sides. */
@@ -63,7 +70,9 @@ export function LearnerProfileModal({
   visible,
   userId,
   fallback,
+  roomId,
   onClose,
+  onBlocked,
 }: LearnerProfileModalProps) {
   const { t } = useTranslation();
   const user = useAuthUser();
@@ -72,13 +81,16 @@ export function LearnerProfileModal({
   const isFocused = useIsFocused();
   const [editing, setEditing] = useState<ProfileField | null>(null);
 
-  const { data, isPending } = useQuery({
+  const { data, error, isPending } = useQuery({
     queryKey: ["socialProfile", userId],
     queryFn: () => fetchLearnerProfile(userId!),
     enabled: visible && userId !== null,
     staleTime: 30_000,
     retry: 1,
   });
+
+  // Also when they blocked this learner, which the server does not tell.
+  const isGone = !me && error instanceof ApiError && error.status === 404;
 
   const name = me?.name ?? data?.name ?? fallback?.name ?? "";
   // The photo and the look belong together: taking the photo from one answer
@@ -208,7 +220,7 @@ export function LearnerProfileModal({
                 avatarUrl,
                 look,
                 level: me?.jlptLevel ?? level,
-                city: me ? me.city : city,
+                city: me?.hideCity ? null : (me?.city ?? city),
                 joinedAt: data?.joinedAt,
                 stamps: data?.stamps,
               }}
@@ -253,10 +265,14 @@ export function LearnerProfileModal({
                 editing={editing}
                 onEdit={setEditing}
               />
+            ) : isGone ? (
+              <Text className="py-4 text-center font-semibold text-muted-foreground">
+                {t("safety.gone")}
+              </Text>
             ) : (
               <>
                 <View className="max-w-full flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-                  {status}
+                  {data?.isAi ? <AiBadge /> : status}
                   {city && (
                     <CityLabel
                       city={city}
@@ -277,12 +293,17 @@ export function LearnerProfileModal({
               </>
             )}
 
-            {isPending && !data && !me ? (
+            {isGone ? null : isPending && !data && !me ? (
               <View className="py-6">
                 <ActivityIndicator />
               </View>
             ) : data ? (
               <>
+                {data.isAi && (
+                  <Text className="px-2 text-center text-[13px] font-bold leading-5">
+                    {t("social.ai.about")}
+                  </Text>
+                )}
                 {!me && (
                   <Text className="px-2 text-center text-sm font-medium leading-5 text-muted-foreground">
                     {data.bio}
@@ -300,6 +321,19 @@ export function LearnerProfileModal({
                 )}
               </>
             ) : null}
+
+            {!me && !isGone && userId !== null && (
+              <SafetyActions
+                key={`safety-${userId}`}
+                userId={userId}
+                name={name}
+                roomId={roomId}
+                onBlocked={() => {
+                  onClose();
+                  onBlocked?.();
+                }}
+              />
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
