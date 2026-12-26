@@ -9,7 +9,6 @@ import {
   type LearnerProfileResponse,
   type LikeProfileRequest,
   likeProfileRequestSchema,
-  type MatchPeopleResponse,
   type MatchPreviewResponse,
   type MatchRequest,
   type MatchOfferAnswer,
@@ -21,7 +20,9 @@ import {
   reactToMessageRequestSchema,
   type SendChatMessageRequest,
   sendChatMessageRequestSchema,
+  MAX_CHAT_IMAGE_BYTES,
   MAX_VOICE_BYTES,
+  sendImageMessageFieldsSchema,
   sendVoiceMessageFieldsSchema,
 } from "@ie307/contracts";
 import {
@@ -50,14 +51,7 @@ import { CurrentUser } from "../common/decorators/current-user.decorator.js";
 import { AuthGuard } from "../common/guards/auth.guard.js";
 import type { AccessTokenPayload } from "../common/types/auth.types.js";
 import { SocialService } from "./social.service.js";
-
-function toUserId(raw: string): number {
-  const userId = Number(raw);
-  if (!Number.isSafeInteger(userId) || userId <= 0) {
-    throw new BadRequestException("Invalid user id");
-  }
-  return userId;
-}
+import { toUserId } from "./to-user-id.js";
 
 @Controller("social")
 @UseGuards(AuthGuard)
@@ -99,13 +93,6 @@ export class SocialController {
   @Get("match")
   matchStatus(@CurrentUser() user: AccessTokenPayload): MatchStatusResponse {
     return this.socialService.getMatchStatus(user.sub);
-  }
-
-  @Get("match/people")
-  matchPeople(
-    @CurrentUser() user: AccessTokenPayload,
-  ): Promise<MatchPeopleResponse> {
-    return this.socialService.getMatchPeople(user.sub);
   }
 
   @Post("match/preview")
@@ -210,6 +197,49 @@ export class SocialController {
     return new StreamableFile(audio, {
       type: mimeType,
       length: audio.length,
+    });
+  }
+
+  @Post("rooms/:roomId/image")
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor("image", {
+      limits: { fileSize: MAX_CHAT_IMAGE_BYTES, files: 1, fields: 1 },
+    }),
+  )
+  sendImageMessage(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @UploadedFile() image: { buffer: Buffer } | undefined,
+    @Body({ schema: sendImageMessageFieldsSchema })
+    { replyToMessageId }: z.infer<typeof sendImageMessageFieldsSchema>,
+  ): Promise<ChatMessage> {
+    if (!image) {
+      throw new BadRequestException("A photo is required");
+    }
+    return this.socialService.sendImageMessage(
+      user.sub,
+      roomId,
+      image.buffer,
+      replyToMessageId,
+    );
+  }
+
+  @Get("rooms/:roomId/messages/:messageId/image")
+  @Header("Cache-Control", "private, max-age=31536000, immutable")
+  async photo(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("roomId") roomId: string,
+    @Param("messageId", ParseIntPipe) messageId: number,
+  ): Promise<StreamableFile> {
+    const picture = await this.socialService.getPhoto(
+      user.sub,
+      roomId,
+      messageId,
+    );
+    return new StreamableFile(picture, {
+      type: "image/webp",
+      length: picture.length,
     });
   }
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { shownCitySchema } from "./cities.js";
+import { COUNTRY_CODES, shownCitySchema } from "./cities.js";
 import { JLPT_LEVELS, jlptLevelSchema } from "./exam.js";
 import { gameStateSchema } from "./games.js";
 import {
@@ -47,6 +47,26 @@ export const chatPartnerSchema = z.object({
 });
 export type ChatPartner = z.infer<typeof chatPartnerSchema>;
 
+/** How the learner who asks stands with someone else. */
+export const FRIENDSHIPS = ["none", "sent", "received", "friends"] as const;
+export const friendshipSchema = z.enum(FRIENDSHIPS);
+export type Friendship = z.infer<typeof friendshipSchema>;
+
+export const friendsResponseSchema = z.object({
+  /** Whoever is online comes first. */
+  friends: z.array(chatPartnerSchema),
+  /** Learners who wait for an answer, the newest request first. */
+  requests: z.array(chatPartnerSchema),
+  /** Learners who have not answered yet. */
+  sentIds: z.array(z.number().int().positive()),
+});
+export type FriendsResponse = z.infer<typeof friendsResponseSchema>;
+
+export const friendshipResponseSchema = z.object({
+  friendship: friendshipSchema,
+});
+export type FriendshipResponse = z.infer<typeof friendshipResponseSchema>;
+
 export const learnerProfileResponseSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
@@ -80,7 +100,13 @@ export const profileLikesSchema = learnerProfileResponseSchema.pick({
 });
 export type ProfileLikes = z.infer<typeof profileLikesSchema>;
 
-export const CHAT_MESSAGE_KINDS = ["text", "sticker", "gif", "voice"] as const;
+export const CHAT_MESSAGE_KINDS = [
+  "text",
+  "sticker",
+  "gif",
+  "voice",
+  "image",
+] as const;
 export const chatMessageKindSchema = z.enum(CHAT_MESSAGE_KINDS);
 export type ChatMessageKind = z.infer<typeof chatMessageKindSchema>;
 
@@ -100,6 +126,16 @@ export const voiceClipSchema = z.object({
 });
 export type VoiceClip = z.infer<typeof voiceClipSchema>;
 
+export const MAX_CHAT_IMAGE_BYTES = 8 * 1024 * 1024;
+/** Longer sides are scaled down to this many pixels. */
+export const MAX_CHAT_IMAGE_SIDE = 1280;
+
+export const chatImageSchema = z.object({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+export type ChatImage = z.infer<typeof chatImageSchema>;
+
 /** Each learner has at most one reaction on a message. */
 export const chatReactionSchema = z.object({
   userId: z.number().int().positive(),
@@ -113,12 +149,14 @@ export const chatMessageSchema = z.object({
   senderId: z.number().int().positive(),
   senderName: z.string().min(1),
   kind: chatMessageKindSchema,
-  /** The text, or a plain stand-in for a sticker, GIF or recording. */
+  /** The text, or a plain stand-in for a sticker, GIF, recording or photo. */
   content: z.string().min(1),
-  /** A Noto emoji codepoint for a sticker, a GIPHY id for a GIF. */
+  /** A Noto emoji codepoint for a sticker, a GIPHY or OtakuGIFs id for a GIF. */
   mediaId: z.string().nullable(),
   /** The sound itself is loaded separately. */
   voice: voiceClipSchema.nullable(),
+  /** The size of a photo, which is loaded separately too. */
+  image: chatImageSchema.nullable(),
   correction: z.string().nullable(),
   replyToMessageId: z.number().int().positive().nullable(),
   reactions: z.array(chatReactionSchema),
@@ -165,7 +203,9 @@ export type ChatRoomDetailResponse = z.infer<
 
 /** "country" and "city" mean the learner's own. */
 export const MATCH_PLACES = ["anywhere", "country", "city", "japan"] as const;
-export type MatchPlace = (typeof MATCH_PLACES)[number];
+/** One of the above, or a country picked on the map. */
+export const matchPlaceSchema = z.enum([...MATCH_PLACES, ...COUNTRY_CODES]);
+export type MatchPlace = z.infer<typeof matchPlaceSchema>;
 
 /** What the learner wants to do in the chat. */
 export const MATCH_GOALS = ["any", "chat", "exam", "correction"] as const;
@@ -174,7 +214,7 @@ export type MatchGoal = (typeof MATCH_GOALS)[number];
 /** Who the learner wants to meet. An empty list accepts everyone. */
 export const matchFiltersSchema = z.object({
   levels: z.array(jlptLevelSchema).max(JLPT_LEVELS.length),
-  place: z.enum(MATCH_PLACES),
+  place: matchPlaceSchema,
   goal: z.enum(MATCH_GOALS),
   /** Sharing one of these is enough. */
   interests: z.array(interestIdSchema).max(INTERESTS.length),
@@ -234,22 +274,16 @@ export const matchOfferAnswerSchema = z.object({
 });
 export type MatchOfferAnswer = z.infer<typeof matchOfferAnswerSchema>;
 
-/** Some of the learners who are online, to show around the match button. */
-export const matchPeopleResponseSchema = z.object({
-  people: z.array(
-    z.object({
-      id: z.number().int().positive(),
-      name: z.string().min(1),
-      avatarUrl: z.string().nullable(),
-      look: shownLookSchema,
-    }),
-  ),
-});
-export type MatchPeopleResponse = z.infer<typeof matchPeopleResponseSchema>;
+/** The countries that the filters offer, so the list stays short. */
+export const MAX_MATCH_COUNTRIES = 6;
 
 export const matchPreviewResponseSchema = z.object({
-  /** Everyone online who fits, which can be more people than are shown. */
-  fitIds: z.array(z.number().int().positive()),
+  /** Everyone online who fits. */
+  fitCount: z.number().int().nonnegative(),
+  /** The friends among them, as only friends are on the map. */
+  friendIds: z.array(z.number().int().positive()),
+  /** Where learners are online, the busiest country first. */
+  countries: z.array(z.enum(COUNTRY_CODES)).max(MAX_MATCH_COUNTRIES),
   /** How many would fit without each of the conditions that are set. */
   fitCountWithout: z.partialRecord(
     z.enum(MATCH_CONDITIONS),
@@ -268,7 +302,7 @@ export const matchStatusResponseSchema = z.object({
 });
 export type MatchStatusResponse = z.infer<typeof matchStatusResponseSchema>;
 
-/** Voice messages are uploaded instead, see `sendVoiceMessageFieldsSchema`. */
+/** Voice messages and photos are uploaded instead. */
 const SENDABLE_KINDS = ["text", "sticker", "gif"] as const;
 
 const MEDIA_ID_PATTERNS: Record<
@@ -277,7 +311,8 @@ const MEDIA_ID_PATTERNS: Record<
 > = {
   text: null,
   sticker: /^[0-9a-f]{2,6}(_[0-9a-f]{2,6}){0,9}$/,
-  gif: /^[A-Za-z0-9]{1,64}$/,
+  // From GIPHY, or from OtakuGIFs as "otaku:<reaction>:<file>".
+  gif: /^([A-Za-z0-9]{1,64}|otaku:[a-z]{2,20}:[A-Za-z0-9_-]{4,40})$/,
 };
 
 export const sendChatMessageRequestSchema = z
@@ -308,6 +343,11 @@ export const sendVoiceMessageFieldsSchema = z.object({
     .transform((text) => (text === "" ? [] : text.split(",").map(Number)))
     .pipe(voiceClipSchema.shape.levels),
   replyToMessageId: z.coerce.number().int().positive().optional(),
+});
+
+/** The text fields that come along with an uploaded photo. */
+export const sendImageMessageFieldsSchema = sendVoiceMessageFieldsSchema.pick({
+  replyToMessageId: true,
 });
 
 export const pushTokenRequestSchema = z.object({
@@ -375,6 +415,12 @@ export const socialWsEventSchema = z.discriminatedUnion("type", [
     type: z.literal("game"),
     roomId: z.string().min(1),
     game: gameStateSchema,
+  }),
+  z.object({
+    /** Someone else asked, accepted, or is no longer a friend. */
+    type: z.literal("friend"),
+    partner: chatPartnerSchema,
+    friendship: friendshipSchema,
   }),
 ]);
 export type SocialWsEvent = z.infer<typeof socialWsEventSchema>;

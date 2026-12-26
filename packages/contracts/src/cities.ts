@@ -59,6 +59,11 @@ export const COUNTRIES = {
 } as const;
 export type CountryCode = keyof typeof COUNTRIES;
 
+export const COUNTRY_CODES = Object.keys(COUNTRIES) as [
+  CountryCode,
+  ...CountryCode[],
+];
+
 type CityRow = readonly [
   country: CountryCode,
   lat: number,
@@ -70,7 +75,7 @@ type CityRow = readonly [
 
 /**
  * The places a learner can show on their profile. A city is as precise as it
- * gets: strangers see it after a match, so coordinates never leave the phone.
+ * gets: strangers see it on the match map, so coordinates never leave the phone.
  */
 const CITY_ROWS = {
   hanoi: ["VN", 21.03, 105.85, "Hanoi", "Hà Nội"],

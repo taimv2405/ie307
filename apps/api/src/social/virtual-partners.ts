@@ -279,6 +279,12 @@ const GENERAL_REPLIES: ReadonlyArray<{
   },
 ];
 
+const PHOTO_REPLIES = [
+  "すてきな写真ですね！📷 これは何ですか？日本語で説明してみてください。",
+  "わあ、いい写真！😊 どこで撮りましたか？",
+  "おもしろい写真ですね！いつ撮ったんですか？もっと教えてください。",
+];
+
 export function generateVirtualReply(
   userMessage: string,
   turnIndex: number,
@@ -294,6 +300,13 @@ export function generateVirtualReply(
   if (kind === "sticker") {
     return {
       content: "かわいいスタンプですね！😄 日本語でも気持ちを教えてください。",
+      correction: null,
+    };
+  }
+
+  if (kind === "image") {
+    return {
+      content: PHOTO_REPLIES[turnIndex % PHOTO_REPLIES.length],
       correction: null,
     };
   }
