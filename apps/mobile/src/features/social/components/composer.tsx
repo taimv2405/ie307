@@ -25,6 +25,9 @@ import { previewMessage } from "@/lib/social/preview-message";
 import { sendSocialTyping } from "@/lib/social/social-ws";
 import { cn } from "@/lib/utils";
 
+import { PhotoButton } from "../photos/photo-button";
+import { PhotoStrip } from "../photos/photo-strip";
+import type { PickedPhoto } from "../photos/picked-photo";
 import { RecordingBar } from "../voice/recording-bar";
 import { useVoiceRecorder, type VoiceTake } from "../voice/use-voice-recorder";
 import { VoiceButton } from "../voice/voice-button";
@@ -32,6 +35,7 @@ import { MediaTray } from "./tray/media-tray";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const STOPPED_TYPING_MS = 2500;
+const MAX_PHOTOS = 6;
 /** Sent along with a correction when the learner adds no words of their own. */
 const DEFAULT_CORRECTION_NOTE = "こう言うともっと自然ですよ！";
 
@@ -63,6 +67,9 @@ type ComposerProps = {
   onClearTarget: () => void;
   onSend: (body: SendChatMessageRequest) => void;
   onSendVoice: (voice: VoiceTake & { replyToMessageId: number | null }) => void;
+  onSendPhoto: (
+    photo: PickedPhoto & { replyToMessageId: number | null },
+  ) => void;
 };
 
 export function Composer({
@@ -72,6 +79,7 @@ export function Composer({
   onClearTarget,
   onSend,
   onSendVoice,
+  onSendPhoto,
 }: ComposerProps) {
   const { t } = useTranslation();
   const ms = useMotionMs();
@@ -84,6 +92,7 @@ export function Composer({
   const [sentCount, setSentCount] = useState(0);
   const [correction, setCorrection] = useState("");
   const [isHeld, setIsHeld] = useState(false);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const recorder = useVoiceRecorder((problem) =>
     showErrorToast(t(`social.chat.voice.problems.${problem}`)),
   );
@@ -91,8 +100,11 @@ export function Composer({
     recorder.phase === "recording" || recorder.phase === "full";
 
   const correcting = target?.mode === "correct" ? target.message : null;
+  // Photos wait while the learner corrects a sentence.
+  const photosToSend = correcting ? [] : photos;
   const canSend =
     draft.trim().length > 0 ||
+    photosToSend.length > 0 ||
     (correcting !== null &&
       correction.trim().length > 0 &&
       correction.trim() !== correcting.content);
@@ -126,10 +138,25 @@ export function Composer({
     if (!canSend) {
       return;
     }
-    send({
-      content: draft.trim() || DEFAULT_CORRECTION_NOTE,
-      correction: correcting ? correction.trim() || null : null,
-    });
+    photosToSend.forEach((photo, index) =>
+      onSendPhoto({
+        ...photo,
+        replyToMessageId: index === 0 ? (target?.message.id ?? null) : null,
+      }),
+    );
+    // Words are a message of their own, so the partner can correct them.
+    if (correcting || draft.trim()) {
+      send({
+        content: draft.trim() || DEFAULT_CORRECTION_NOTE,
+        correction: correcting ? correction.trim() || null : null,
+        ...(photosToSend.length > 0 && { replyToMessageId: null }),
+      });
+    }
+    if (photosToSend.length > 0) {
+      setPhotos([]);
+      setSentCount((count) => count + 1);
+      onClearTarget();
+    }
     setDraft("");
     setCorrection("");
   }
@@ -148,6 +175,13 @@ export function Composer({
     }
     onSendVoice({ ...take, replyToMessageId: target?.message.id ?? null });
     onClearTarget();
+  }
+
+  function addPhotos(picked: PickedPhoto[]) {
+    setPhotos((current) => [...current, ...picked].slice(0, MAX_PHOTOS));
+    setTrayOpen(false);
+    // Enter sends them right away.
+    if (Platform.OS === "web") inputRef.current?.focus();
   }
 
   function toggleTray() {
@@ -171,6 +205,13 @@ export function Composer({
       sendDraft();
     }
   }
+
+  const showQuickReplies =
+    draft.length === 0 &&
+    photos.length === 0 &&
+    !target &&
+    !trayOpen &&
+    !isRecording;
 
   return (
     <View className="border-t border-border bg-card px-3 pb-3 pt-2">
@@ -203,7 +244,16 @@ export function Composer({
         </TargetBar>
       )}
 
-      {draft.length === 0 && !target && !trayOpen && !isRecording && (
+      {photosToSend.length > 0 && (
+        <PhotoStrip
+          photos={photosToSend}
+          onRemove={({ uri }) =>
+            setPhotos((current) => current.filter((photo) => photo.uri !== uri))
+          }
+        />
+      )}
+
+      {showQuickReplies && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -267,13 +317,21 @@ export function Composer({
             aria-label={t("social.chat.inputPlaceholder")}
             placeholderTextColor="#7A879A"
             className={cn(
-              "max-h-32 min-w-0 flex-1 py-3 pr-4 font-sans text-[15px] font-semibold leading-6 text-foreground",
+              "max-h-32 min-w-0 flex-1 py-3 pr-1 font-sans text-[15px] font-semibold leading-6 text-foreground",
               // Grows with the text; phones do this without help.
               Platform.select({
                 web: "outline-none [field-sizing:content]",
               }),
             )}
           />
+          {correcting ? (
+            <View className="w-3" />
+          ) : (
+            <PhotoButton
+              limit={MAX_PHOTOS - photos.length}
+              onPick={addPhotos}
+            />
+          )}
         </View>
 
         {!canSend && !correcting ? (

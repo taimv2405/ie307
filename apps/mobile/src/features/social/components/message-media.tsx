@@ -7,8 +7,10 @@ import { useReducedMotion } from "react-native-reanimated";
 
 import { Text } from "@/components/ui/text";
 
+import { OtakuImage } from "./otaku-image";
 import { getStickerUrl } from "../emoji/emoji";
 import { fetchGif, isGifSearchEnabled } from "../gif/giphy";
+import { getOtakuGifUrl, OTAKU_ASPECT_RATIO } from "../gif/otaku-gifs";
 
 const STICKER_SIZE = 128;
 const GIF_WIDTH = 220;
@@ -41,6 +43,38 @@ export function Sticker({ stickerId, emoji }: StickerProps) {
 }
 
 export function GifPicture({ gifId }: { gifId: string }) {
+  const otakuUrl = getOtakuGifUrl(gifId);
+  return otakuUrl ? (
+    <OtakuPicture key={otakuUrl} url={otakuUrl} />
+  ) : (
+    <GiphyPicture gifId={gifId} />
+  );
+}
+
+function getGifStyle(aspectRatio: number) {
+  return {
+    width: GIF_WIDTH,
+    height: Math.min(GIF_WIDTH / aspectRatio, GIF_MAX_HEIGHT),
+    borderRadius: 16,
+  };
+}
+
+function OtakuPicture({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const [aspectRatio, setAspectRatio] = useState(OTAKU_ASPECT_RATIO);
+
+  return (
+    <OtakuImage
+      url={url}
+      isInMessage
+      label={t("social.chat.gif")}
+      style={getGifStyle(aspectRatio)}
+      onLoad={setAspectRatio}
+    />
+  );
+}
+
+function GiphyPicture({ gifId }: { gifId: string }) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const gif = useQuery({
@@ -71,11 +105,7 @@ export function GifPicture({ gifId }: { gifId: string }) {
     <Image
       source={gif.data.url}
       autoplay={!reducedMotion}
-      style={{
-        width: GIF_WIDTH,
-        height: Math.min(GIF_WIDTH / gif.data.aspectRatio, GIF_MAX_HEIGHT),
-        borderRadius: 16,
-      }}
+      style={getGifStyle(gif.data.aspectRatio)}
       contentFit="cover"
       accessibilityLabel={gif.data.title || t("social.chat.gif")}
     />

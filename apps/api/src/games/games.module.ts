@@ -12,5 +12,6 @@ import { StonesController } from "./stones/stones.controller.js";
   imports: [NotificationsModule, SocialModule],
   controllers: [GamesController, StonesController],
   providers: [GamesService, NounDictionary, ObjectDetector, StonesLibrary],
+  exports: [GamesService],
 })
 export class GamesModule {}

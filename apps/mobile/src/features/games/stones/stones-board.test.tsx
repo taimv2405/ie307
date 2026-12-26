@@ -157,6 +157,7 @@ function toGame(stones: StonesState): GameState {
     endReason: null,
     shiritori: null,
     hunt: null,
+    rally: null,
     stones,
   };
 }

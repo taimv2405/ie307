@@ -6,6 +6,11 @@ import { z } from "zod";
 import i18n from "@/lib/i18n";
 import { logger } from "@/lib/logger";
 
+import {
+  type NotificationTarget,
+  notificationTargetSchema,
+} from "./notification-target";
+
 type Library = typeof import("expo-notifications");
 
 export type NotificationPermission =
@@ -13,10 +18,13 @@ export type NotificationPermission =
   /** This device or browser cannot show any. */
   | "unsupported";
 
-export type AppNotification = { title: string; body: string; roomId: string };
+export type AppNotification = {
+  title: string;
+  body: string;
+  target: NotificationTarget;
+};
 
 const CHANNEL_ID = "messages";
-const dataSchema = z.object({ roomId: z.string().min(1) });
 
 let library: Promise<Library | null> | null = null;
 
@@ -67,11 +75,11 @@ export async function requestPermission(): Promise<NotificationPermission> {
 export async function showSystemNotification({
   title,
   body,
-  roomId,
+  target,
 }: AppNotification) {
   const notifications = await loadLibrary();
   await notifications?.scheduleNotificationAsync({
-    content: { title, body, data: { roomId } },
+    content: { title, body, data: target },
     trigger: Platform.OS === "android" ? { channelId: CHANNEL_ID } : null,
   });
 }
@@ -94,7 +102,7 @@ export async function getPushToken(): Promise<string | null> {
 
 /** Also reports the notification that opened the app. */
 export function onNotificationOpened(
-  open: (roomId: string) => void,
+  open: (target: NotificationTarget) => void,
 ): () => void {
   let isActive = true;
   let subscription: { remove: () => void } | undefined;
@@ -102,8 +110,8 @@ export function onNotificationOpened(
     if (!isActive || !notifications) return;
 
     function handle(data: unknown) {
-      const parsed = dataSchema.safeParse(data);
-      if (parsed.success) open(parsed.data.roomId);
+      const parsed = notificationTargetSchema.safeParse(data);
+      if (parsed.success) open(parsed.data);
     }
     const first = notifications.getLastNotificationResponse();
     if (first) {

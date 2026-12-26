@@ -40,6 +40,9 @@ jobs:
       VARIANT: ${{ inputs.variant || 'debug' }}
       ARCHITECTURE: ${{ inputs.architecture || 'arm64-v8a' }}
       EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+      # Both only end up in a release APK: a debug one loads its code from the
+      # computer that runs Expo, with the .env file there.
+      EXPO_PUBLIC_GIPHY_API_KEY: ${{ secrets.EXPO_PUBLIC_GIPHY_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3

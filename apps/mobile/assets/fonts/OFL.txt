@@ -1,4 +1,13 @@
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Copyright 2021 The Shippori Mincho Project Authors (https://github.com/fontdasu/ShipporiMincho)
+Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+Copyright 2020 The Yusei Magic Project Authors (https://github.com/tanukifont/YuseiMagic)
+Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
+Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)
+
+The Card*.ttf files are cut down to the characters that the name cards use:
+CardMincho is Shippori Mincho Bold, CardBrush is Yuji Syuku, CardMarker is
+Yusei Magic, CardPoster is Dela Gothic One and CardPixel is DotGothic16.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

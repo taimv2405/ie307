@@ -38,6 +38,7 @@ const invitation: GameState = {
   shiritori: null,
   hunt: null,
   stones: null,
+  rally: null,
 };
 
 const queryClient = new QueryClient({

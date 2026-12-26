@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 
+import type { Gif } from "./gif";
+
 // GIPHY asks apps to call it straight from the device and not to store its
 // responses or media links. A chat message therefore keeps only the GIF's id,
 // and each phone looks the picture up again.
@@ -27,13 +29,12 @@ const gifSchema = z
       }),
     }),
   })
-  .transform(({ id, title, images: { fixed_width: image } }) => ({
+  .transform(({ id, title, images: { fixed_width: image } }): Gif => ({
     id,
     title,
     url: image.webp ?? image.url,
     aspectRatio: image.width / image.height,
   }));
-export type Gif = z.output<typeof gifSchema>;
 
 const responseSchema = z.object({
   // Skips the odd GIF that lacks this size instead of failing the whole page.

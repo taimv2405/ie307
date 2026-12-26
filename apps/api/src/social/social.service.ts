@@ -9,25 +9,24 @@ import {
   type ChatRoomSummary,
   type CityId,
   cityIdSchema,
+  type CountryCode,
   JLPT_LEVELS,
   type JlptLevel,
-  type LeaderboardEntry,
-  type LeaderboardResponse,
-  type LeaderboardScope,
   type LearnerProfileResponse,
   clearMatchCondition,
   isMatchConditionSet,
   MATCH_CONDITIONS,
+  MAX_MATCH_COUNTRIES,
   type MatchFilters,
   type MatchOffer,
   type MatchOfferAnswer,
-  type MatchPeopleResponse,
   type MatchPreviewResponse,
   type MatchRequest,
   type MatchStatusResponse,
   type ProfileLikes,
   type SendChatMessageRequest,
   type SocialWsEvent,
+  type StampBookResponse,
   type VoiceClip,
   shownInterestsSchema,
 } from "@ie307/contracts";
@@ -58,6 +57,7 @@ import type { Database } from "../db/relations.js";
 import {
   chatMessageReactions,
   chatMessages,
+  chatPhotos,
   chatRooms,
   chatVoiceAudio,
   examAttempts,
@@ -66,11 +66,17 @@ import {
   profileLikes,
   users,
 } from "../db/schema.js";
+import { getPointsUpTo } from "../climb/climb-order.js";
+import { getStanding } from "../climb/climb-week.js";
 import { PushService } from "../notifications/push.service.js";
 import { getLatestRun } from "../today/review-schedule.js";
+import { toChatPhoto } from "./chat-photo.js";
+import { collectStamps, getStampBook, pickShownStamps } from "./city-stamps.js";
 import { pickConversationStarter } from "./conversation-starters.js";
+import { getFriendIds } from "./friendships.js";
 import {
   accepts,
+  getCountry,
   getEasierLevel,
   getMissed,
   type MatchLearner,
@@ -97,6 +103,7 @@ type QueueEntry = {
   offer: MatchOffer | null;
 };
 
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type RoomRow = typeof chatRooms.$inferSelect;
 type MessageRow = typeof chatMessages.$inferSelect;
 type PartnerRow = Pick<
@@ -117,17 +124,17 @@ export type RoomPlayer = { id: number; name: string; level: JlptLevel };
 
 type NewMessage = Pick<
   typeof chatMessages.$inferInsert,
-  "content" | "mediaId" | "correction" | "replyToMessageId" | "voice"
+  "content" | "mediaId" | "correction" | "replyToMessageId" | "voice" | "image"
 > & { kind: ChatMessageKind };
+
+type RoomMembers = Pick<RoomRow, "id" | "userAId" | "userBId">;
 
 type RecentMatch = {
   room: ChatRoomSummary;
   matchedAt: number;
 };
 
-const MAX_LEADERBOARD_ENTRIES = 20;
 const MAX_ROOM_MESSAGES = 100;
-const MAX_MATCH_PEOPLE = 9;
 const AUTO_MATCH_DELAY_MS = 950;
 /** How long someone who fits has to turn up before anyone else is offered. */
 const OFFER_DELAY_MS = 2_500;
@@ -183,6 +190,7 @@ function toChatMessage(
     content: row.content,
     mediaId: row.mediaId,
     voice: row.voice,
+    image: row.image,
     correction: row.correction,
     replyToMessageId: row.replyToMessageId,
     reactions,
@@ -202,11 +210,12 @@ function hasConfirmed({ offer }: QueueEntry, partnerId: number): boolean {
   return offer?.partner.id === partnerId && offer.confirmed;
 }
 
-function shuffle<T>(items: readonly T[]): T[] {
-  return items
-    .map((item) => ({ item, order: Math.random() }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ item }) => item);
+function getBusiestCountries(learners: MatchLearner[]): CountryCode[] {
+  const countries = learners.flatMap(({ city }) => getCountry(city) ?? []);
+  return [...groupBy(countries, (country) => country).entries()]
+    .sort(([, a], [, b]) => b.length - a.length)
+    .slice(0, MAX_MATCH_COUNTRIES)
+    .map(([country]) => country);
 }
 
 @Injectable()
@@ -225,6 +234,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
   private readonly roomClosedListeners = new Set<
     (roomId: string, closedById: number) => void
   >();
+  private readonly messageListeners = new Set<(room: RoomMembers) => void>();
   private ensureVirtualPromise: Promise<void> | null = null;
   private virtualSeeded = false;
 
@@ -357,162 +367,6 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return this.hub.getOnlineCount() + virtualOnline;
   }
 
-  async getLeaderboard(
-    currentUserId: number,
-    scope: LeaderboardScope = "world",
-  ): Promise<LeaderboardResponse> {
-    await this.ensureVirtualPartners();
-
-    let allowedUserIds: Set<number> | null = null;
-    if (scope === "friends") {
-      const myRooms = await this.db
-        .select({ userAId: chatRooms.userAId, userBId: chatRooms.userBId })
-        .from(chatRooms)
-        .where(
-          or(
-            eq(chatRooms.userAId, currentUserId),
-            eq(chatRooms.userBId, currentUserId),
-          ),
-        );
-      allowedUserIds = new Set<number>([currentUserId]);
-      for (const room of myRooms) {
-        allowedUserIds.add(room.userAId);
-        allowedUserIds.add(room.userBId);
-      }
-    }
-
-    const [allUsers, allExams, allReviews, allChatCounts] = await Promise.all([
-      allowedUserIds
-        ? this.db
-            .select({
-              id: users.id,
-              name: users.name,
-              avatarUrl: users.avatarUrl,
-              jlptLevel: users.jlptLevel,
-              look: users.look,
-            })
-            .from(users)
-            .where(inArray(users.id, [...allowedUserIds]))
-        : this.db
-            .select({
-              id: users.id,
-              name: users.name,
-              avatarUrl: users.avatarUrl,
-              jlptLevel: users.jlptLevel,
-              look: users.look,
-            })
-            .from(users),
-      this.db
-        .select({
-          userId: examAttempts.userId,
-          level: examAttempts.level,
-          correct: examAttempts.correct,
-          passed: examAttempts.passed,
-        })
-        .from(examAttempts),
-      this.db
-        .select({
-          userId: phraseCards.userId,
-          reviewedOn: phraseReviews.reviewedOn,
-        })
-        .from(phraseReviews)
-        .innerJoin(phraseCards, eq(phraseReviews.cardId, phraseCards.id)),
-      this.db
-        .select({
-          senderId: chatMessages.senderId,
-        })
-        .from(chatMessages),
-    ]);
-
-    const reviewDatesByUser = new Map<number, Set<string>>();
-    for (const row of allReviews) {
-      let dates = reviewDatesByUser.get(row.userId);
-      if (!dates) {
-        dates = new Set();
-        reviewDatesByUser.set(row.userId, dates);
-      }
-      dates.add(row.reviewedOn);
-    }
-
-    const examStatsByUser = new Map<
-      number,
-      { correct: number; passed: number; lastLevel?: JlptLevel }
-    >();
-    for (const row of allExams) {
-      const stat = examStatsByUser.get(row.userId) ?? {
-        correct: 0,
-        passed: 0,
-      };
-      stat.correct += row.correct;
-      if (row.passed) stat.passed += 1;
-      stat.lastLevel = row.level;
-      examStatsByUser.set(row.userId, stat);
-    }
-
-    const chatCountByUser = new Map<number, number>();
-    for (const row of allChatCounts) {
-      chatCountByUser.set(
-        row.senderId,
-        (chatCountByUser.get(row.senderId) ?? 0) + 1,
-      );
-    }
-
-    const scored = allUsers.map((u) => {
-      const reviewDates = [...(reviewDatesByUser.get(u.id) ?? [])];
-      const streak = getLatestRun(reviewDates);
-      const examStat = examStatsByUser.get(u.id) ?? { correct: 0, passed: 0 };
-      const chats = Math.min(chatCountByUser.get(u.id) ?? 0, 50);
-
-      const totalPoints =
-        streak.days * 25 +
-        examStat.correct * 5 +
-        examStat.passed * 30 +
-        chats * 3;
-
-      const level =
-        this.virtualPartners.get(u.id)?.level ??
-        (u.jlptLevel && VALID_JLPT_LEVELS.has(u.jlptLevel)
-          ? (u.jlptLevel as JlptLevel)
-          : (examStat.lastLevel ?? ("N5" as JlptLevel)));
-
-      return {
-        userId: u.id,
-        name: u.name,
-        ...toShownPicture(
-          u.avatarUrl,
-          u.look ?? this.virtualPartners.get(u.id)?.look,
-        ),
-        level,
-        streakDays: streak.days,
-        examsPassed: examStat.passed,
-        totalPoints,
-        isOnline: this.isPartnerOnline(u.id),
-        isMe: u.id === currentUserId,
-      };
-    });
-
-    scored.sort(
-      (a, b) =>
-        b.totalPoints - a.totalPoints ||
-        b.streakDays - a.streakDays ||
-        a.userId - b.userId,
-    );
-
-    const ranked: LeaderboardEntry[] = scored.map((entry, idx) => ({
-      rank: idx + 1,
-      ...entry,
-    }));
-
-    const myRank = ranked.find((r) => r.userId === currentUserId) ?? null;
-
-    return {
-      scope,
-      entries: ranked.slice(0, MAX_LEADERBOARD_ENTRIES),
-      myRank,
-      onlineCount: this.getEffectiveOnlineCount(),
-    };
-  }
-
   async getLearnerProfile(
     viewerId: number,
     targetUserId: number,
@@ -539,26 +393,49 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException("Learner profile not found");
     }
 
-    const [board, likes, msgRows] = await Promise.all([
-      this.getLeaderboard(targetUserId, "world"),
-      this.getProfileLikes(viewerId, targetUserId),
-      this.db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(eq(chatMessages.senderId, targetUserId)),
-    ]);
-
-    const ranked = board.myRank;
     const virtualSeed = this.virtualPartners.get(target.id);
+    const [standing, likes, messagesCount, examsPassed, reviewDays] =
+      await Promise.all([
+        getStanding(this.db, targetUserId),
+        this.getProfileLikes(viewerId, targetUserId),
+        this.db.$count(chatMessages, eq(chatMessages.senderId, targetUserId)),
+        this.db.$count(
+          examAttempts,
+          and(
+            eq(examAttempts.userId, targetUserId),
+            eq(examAttempts.passed, true),
+          ),
+        ),
+        this.db
+          .selectDistinct({ day: phraseReviews.reviewedOn })
+          .from(phraseReviews)
+          .innerJoin(phraseCards, eq(phraseReviews.cardId, phraseCards.id))
+          .where(eq(phraseCards.userId, targetUserId))
+          .orderBy(desc(phraseReviews.reviewedOn)),
+      ]);
+    const climb = virtualSeed ? virtualSeed.climb : standing.spot;
+
     const level = virtualSeed?.level ?? toJlptLevel(target.jlptLevel);
+    const picture = toShownPicture(
+      target.avatarUrl,
+      target.look ?? virtualSeed?.look,
+    );
+    const stamps = virtualSeed
+      ? virtualSeed.stamps.map((city) => ({
+          city,
+          stampedAt: target.createdAt.toISOString(),
+        }))
+      : viewerId === targetUserId
+        ? (await this.getStamps(targetUserId)).stamps
+        : await getStampBook(this.db, targetUserId);
 
     return {
       id: target.id,
       name: target.name,
-      ...toShownPicture(target.avatarUrl, target.look ?? virtualSeed?.look),
+      ...picture,
       level,
       isOnline: this.isPartnerOnline(target.id),
-      city: virtualSeed?.city ?? toCityId(target.city),
+      city: this.getPartnerCity(target.id, target.city),
       bio:
         target.bio?.trim() ||
         virtualSeed?.bio ||
@@ -566,15 +443,53 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       interests: virtualSeed
         ? [...virtualSeed.interests]
         : shownInterestsSchema.parse(target.interests),
-      totalPoints: ranked?.totalPoints ?? 0,
-      rank: ranked?.rank ?? null,
-      streakDays: ranked?.streakDays ?? 0,
-      examsPassed: ranked?.examsPassed ?? 0,
-      messagesCount: msgRows.length,
+      totalPoints: virtualSeed
+        ? getPointsUpTo(virtualSeed.climb)
+        : standing.total,
+      rank: standing.rank,
+      climb,
+      streakDays: getLatestRun(reviewDays.map(({ day }) => day)).days,
+      examsPassed,
+      messagesCount,
       ...likes,
+      stamps: pickShownStamps(stamps, picture.look?.card?.stamps),
       joinedAt: target.createdAt.toISOString(),
     };
   }
+
+  /** Includes what was earned before there were stamps. */
+  async getStamps(userId: number): Promise<StampBookResponse> {
+    await this.ensureVirtualPartners();
+    await collectStamps(this.db, userId, { getCity: this.getPartnerCity });
+    return { stamps: await getStampBook(this.db, userId) };
+  }
+
+  /** Stamps both books when this message made the chat a conversation. */
+  private async giveStamps(room: RoomRow): Promise<void> {
+    for (const userId of [room.userAId, room.userBId]) {
+      if (this.virtualPartners.has(userId)) continue;
+      const stamps = await collectStamps(this.db, userId, {
+        getCity: this.getPartnerCity,
+        only: { roomId: room.id, partnerId: getPartnerId(room, userId) },
+      });
+      for (const stamp of stamps) {
+        this.hub.sendToUser(userId, { type: "stamp", stamp });
+      }
+    }
+  }
+
+  /** What a new message can earn the two in the chat. */
+  private rewardMessage(room: RoomRow) {
+    for (const listener of this.messageListeners) listener(room);
+    void this.giveStamps(room).catch((error: unknown) => {
+      this.logger.error("Could not give a city stamp", error);
+    });
+  }
+
+  private readonly getPartnerCity = (
+    partnerId: number,
+    storedCity: string | null,
+  ) => this.virtualPartners.get(partnerId)?.city ?? toCityId(storedCity);
 
   /** Sets whether the viewer likes a profile, so repeating it is harmless. */
   async likeProfile(
@@ -644,46 +559,16 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return this.getWaitingStatus(userId);
   }
 
-  /** A few of the learners who are online, real ones first. */
-  async getMatchPeople(userId: number): Promise<MatchPeopleResponse> {
-    await this.ensureVirtualPartners();
-    const realIds = this.hub
-      .getOnlineUserIds()
-      .filter((id) => id !== userId && !this.virtualPartners.has(id));
-    const virtualIds = [...this.virtualPartners.entries()]
-      .filter(([, { isOnline }]) => isOnline)
-      .map(([id]) => id);
-    const ids = [...shuffle(realIds), ...shuffle(virtualIds)].slice(
-      0,
-      MAX_MATCH_PEOPLE,
-    );
-    if (ids.length === 0) return { people: [] };
-
-    const rows = await this.db
-      .select(PARTNER_COLUMNS)
-      .from(users)
-      .where(inArray(users.id, ids));
-    return {
-      people: rows.map(({ id, name, avatarUrl, look }) => ({
-        id,
-        name,
-        ...toShownPicture(
-          avatarUrl,
-          look ?? this.virtualPartners.get(id)?.look,
-        ),
-      })),
-    };
-  }
-
   /** Who online would fit, so the filters can show it before searching. */
   async previewMatch(
     userId: number,
     { filters }: MatchRequest,
   ): Promise<MatchPreviewResponse> {
     await this.ensureVirtualPartners();
-    const [me, others] = await Promise.all([
+    const [me, others, friendIds] = await Promise.all([
       this.getMatchLearner(userId),
       this.getOnlineLearners(userId),
+      getFriendIds(this.db, userId),
     ]);
 
     const findFits = (wanted: MatchFilters) =>
@@ -697,8 +582,11 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         })
         .map(([id]) => id);
 
+    const fitIds = findFits(filters);
     return {
-      fitIds: findFits(filters),
+      fitCount: fitIds.length,
+      friendIds: fitIds.filter((id) => friendIds.includes(id)),
+      countries: getBusiestCountries([...others.values()]),
       fitCountWithout: Object.fromEntries(
         MATCH_CONDITIONS.filter((condition) =>
           isMatchConditionSet(filters, condition),
@@ -1008,21 +896,59 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async createMatchedRoom(
+  /** The chat that two learners have open, or a new one. */
+  async openRoomWith(
+    userId: number,
+    partnerId: number,
+  ): Promise<ChatRoomSummary> {
+    const [open] = await this.db
+      .select({ id: chatRooms.id })
+      .from(chatRooms)
+      .where(
+        and(
+          eq(chatRooms.status, "active"),
+          or(
+            and(
+              eq(chatRooms.userAId, userId),
+              eq(chatRooms.userBId, partnerId),
+            ),
+            and(
+              eq(chatRooms.userAId, partnerId),
+              eq(chatRooms.userBId, userId),
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(chatRooms.updatedAt))
+      .limit(1);
+    const [me, partner] = await this.getChatPartners([userId, partnerId]);
+    if (!me || !partner) throw new NotFoundException("Learner not found");
+
+    const roomId =
+      open?.id ??
+      (await this.insertRoom(
+        partnerId,
+        userId,
+        getEasierLevel(me.level, partner.level),
+      ));
+    const summary = await this.buildRoomSummary(roomId, userId);
+    if (!summary) throw new NotFoundException("Chat room not found");
+    return summary;
+  }
+
+  private async insertRoom(
     userAId: number,
     userBId: number,
-    roomLevel: JlptLevel,
-    initialPartnerGreeting?: string,
-  ): Promise<ChatRoomSummary | null> {
-    const starter = pickConversationStarter(roomLevel);
-    const roomId = randomUUID();
+    level: JlptLevel,
+  ): Promise<string> {
+    const starter = pickConversationStarter(level);
+    const id = randomUUID();
     const now = new Date();
-
     await this.db.insert(chatRooms).values({
-      id: roomId,
+      id,
       userAId,
       userBId,
-      level: roomLevel,
+      level,
       topicPromptJp: starter.jp,
       topicPromptVi: starter.vi,
       topicPromptEn: starter.en,
@@ -1030,6 +956,16 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       createdAt: now,
       updatedAt: now,
     });
+    return id;
+  }
+
+  private async createMatchedRoom(
+    userAId: number,
+    userBId: number,
+    roomLevel: JlptLevel,
+    initialPartnerGreeting?: string,
+  ): Promise<ChatRoomSummary | null> {
+    const roomId = await this.insertRoom(userAId, userBId, roomLevel);
 
     if (initialPartnerGreeting) {
       await this.db.insert(chatMessages).values({
@@ -1038,7 +974,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         content: initialPartnerGreeting,
         correction: null,
         replyToMessageId: null,
-        createdAt: now,
+        createdAt: new Date(),
       });
     }
 
@@ -1191,7 +1127,8 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       room,
       userId,
       { kind: "voice", content: "🎤", voice, replyToMessageId },
-      { mimeType, audio },
+      (tx, messageId) =>
+        tx.insert(chatVoiceAudio).values({ messageId, mimeType, audio }),
     );
   }
 
@@ -1214,11 +1151,49 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return found;
   }
 
+  async sendImageMessage(
+    userId: number,
+    roomId: string,
+    upload: Buffer,
+    replyToMessageId?: number,
+  ): Promise<ChatMessage> {
+    // Before the work of drawing the picture again.
+    const room = await this.assertOpenRoom(userId, roomId);
+    const { picture, image } = await toChatPhoto(upload);
+    return this.postMessage(
+      room,
+      userId,
+      { kind: "image", content: "📷", image, replyToMessageId },
+      (tx, messageId) => tx.insert(chatPhotos).values({ messageId, picture }),
+    );
+  }
+
+  async getPhoto(
+    userId: number,
+    roomId: string,
+    messageId: number,
+  ): Promise<Buffer> {
+    const room = await this.assertRoomMember(userId, roomId);
+    const [found] = await this.db
+      .select({ picture: chatPhotos.picture })
+      .from(chatPhotos)
+      .innerJoin(chatMessages, eq(chatMessages.id, chatPhotos.messageId))
+      .where(
+        and(eq(chatMessages.id, messageId), eq(chatMessages.roomId, room.id)),
+      )
+      .limit(1);
+    if (!found) {
+      throw new NotFoundException("Photo not found");
+    }
+    return found.picture;
+  }
+
   private async postMessage(
     room: RoomRow,
     userId: number,
     values: NewMessage,
-    recording?: { mimeType: string; audio: Buffer },
+    /** Saves the sound or picture that belongs to the message. */
+    saveFile?: (tx: Transaction, messageId: number) => Promise<unknown>,
   ): Promise<ChatMessage> {
     const [sender] = await this.db
       .select({ name: users.name })
@@ -1237,11 +1212,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
           createdAt: now,
         })
         .returning();
-      if (recording) {
-        await tx
-          .insert(chatVoiceAudio)
-          .values({ messageId: row.id, ...recording });
-      }
+      await saveFile?.(tx, row.id);
       await tx
         .update(chatRooms)
         .set({ updatedAt: now })
@@ -1251,6 +1222,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
 
     const message = toChatMessage(inserted, sender?.name ?? "Learner");
     this.sendToRoom(room, { type: "message", roomId: room.id, message });
+    this.rewardMessage(room);
 
     await this.markReadUpTo(room, userId, message.id);
 
@@ -1467,6 +1439,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         roomId,
         message,
       });
+      this.rewardMessage(room);
     } catch {
       this.hub.sendToUser(learnerId, {
         type: "typing",
@@ -1526,6 +1499,10 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     this.roomClosedListeners.add(listener);
   }
 
+  onMessage(listener: (room: RoomMembers) => void) {
+    this.messageListeners.add(listener);
+  }
+
   /** The two learners of an open chat, the one who asks first. */
   async getRoomPlayers(
     userId: number,
@@ -1544,6 +1521,25 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       return { id, name, level };
     });
     return [player, partner];
+  }
+
+  /** In the order of the ids; ids that do not exist are left out. */
+  async getChatPartners(userIds: number[]): Promise<ChatPartner[]> {
+    await this.ensureVirtualPartners();
+    if (userIds.length === 0) return [];
+    const rows = await this.db
+      .select(PARTNER_COLUMNS)
+      .from(users)
+      .where(inArray(users.id, userIds));
+    return userIds.flatMap((id) => {
+      const row = rows.find((candidate) => candidate.id === id);
+      return row ? [this.toChatPartner(row)] : [];
+    });
+  }
+
+  async getVirtualPartners(): Promise<ReadonlyMap<number, VirtualPartnerSeed>> {
+    await this.ensureVirtualPartners();
+    return this.virtualPartners;
   }
 
   isVirtualPartner(userId: number): boolean {
@@ -1647,7 +1643,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       ...toShownPicture(row.avatarUrl, row.look ?? virtualSeed?.look),
       level: virtualSeed?.level ?? toJlptLevel(row.jlptLevel),
       isOnline: this.isPartnerOnline(row.id),
-      city: virtualSeed?.city ?? toCityId(row.city),
+      city: this.getPartnerCity(row.id, row.city),
     };
   }
 

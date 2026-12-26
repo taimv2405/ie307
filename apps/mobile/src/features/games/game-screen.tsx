@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, KeyboardAvoidingView, Platform } from "react-native";
+import { BackHandler, KeyboardAvoidingView } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
@@ -18,6 +18,7 @@ import { GameHeader } from "./components/game-header";
 import { GameResult } from "./components/game-result";
 import { LeaveGameDialog } from "./components/leave-game-dialog";
 import { HuntBoard } from "./hunt/hunt-board";
+import { RallyBoard } from "./rally/rally-board";
 import { ShiritoriBoard } from "./shiritori/shiritori-board";
 import { StonesBoard } from "./stones/stones-board";
 
@@ -107,7 +108,7 @@ function Game({ roomId }: { roomId: string }) {
   return (
     <ScreenContainer edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         className="w-full max-w-xl flex-1 self-center"
       >
         {game && isPlaying ? (
@@ -141,6 +142,15 @@ function Game({ roomId }: { roomId: string }) {
                 key={game.id}
                 game={game}
                 state={game.stones}
+                myUserId={myUserId}
+                partnerName={partner.name}
+              />
+            ) : game.rally ? (
+              <RallyBoard
+                key={game.id}
+                game={game}
+                state={game.rally}
+                endsAt={games.data.endsAt}
                 myUserId={myUserId}
                 partnerName={partner.name}
               />

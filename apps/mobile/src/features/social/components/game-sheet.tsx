@@ -2,7 +2,7 @@
 
 import { GAME_KINDS, type GameKind } from "@ie307/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, MessagesSquare, Pickaxe, X } from "lucide-react-native";
+import { Camera, Drama, MessagesSquare, Pickaxe, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -25,6 +25,7 @@ export const GAME_ICONS = {
   shiritori: MessagesSquare,
   hunt: Camera,
   stones: Pickaxe,
+  rally: Drama,
 } as const;
 
 type GameSheetProps = {

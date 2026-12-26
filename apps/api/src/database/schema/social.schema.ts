@@ -1,4 +1,10 @@
-import type { ChatMessageKind, GameKind, VoiceClip } from "@ie307/contracts";
+import type {
+  ChatImage,
+  ChatMessageKind,
+  CityId,
+  GameKind,
+  VoiceClip,
+} from "@ie307/contracts";
 import {
   bigint,
   bytea,
@@ -9,6 +15,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth.schema.js";
@@ -62,6 +69,7 @@ export const chatMessages = pgTable(
     content: text("content").notNull(),
     mediaId: text("media_id"),
     voice: jsonb("voice").$type<VoiceClip>(),
+    image: jsonb("image").$type<ChatImage>(),
     correction: text("correction"),
     replyToMessageId: bigint("reply_to_message_id", { mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -78,6 +86,15 @@ export const chatVoiceAudio = pgTable("chat_voice_audio", {
     .references(() => chatMessages.id, { onDelete: "cascade" }),
   mimeType: text("mime_type").notNull(),
   audio: bytea("audio").notNull(),
+});
+
+/** The picture of a photo message, apart for the same reason. */
+export const chatPhotos = pgTable("chat_photos", {
+  messageId: bigint("message_id", { mode: "number" })
+    .primaryKey()
+    .references(() => chatMessages.id, { onDelete: "cascade" }),
+  /** Always WebP. */
+  picture: bytea("picture").notNull(),
 });
 
 /** One emoji per learner and message, like in most chat apps. */
@@ -110,6 +127,63 @@ export const profileLikes = pgTable(
       .defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.likedById] })],
+);
+
+/**
+ * One row for each two learners who are friends, or where one asked. The
+ * smaller id comes first, so nobody can be in the table twice.
+ */
+export const friendships = pgTable(
+  "friendships",
+  {
+    userAId: bigint("user_a_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userBId: bigint("user_b_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    requesterId: bigint("requester_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /**
+     * After "declined", the one who asked still sees a request that waits.
+     * Taking it back makes it "withdrawn", so asking again stays silent.
+     */
+    status: text("status")
+      .$type<"pending" | "accepted" | "declined" | "withdrawn">()
+      .notNull()
+      .default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userAId, t.userBId] }),
+    index("friendship_user_b_idx").on(t.userBId),
+  ],
+);
+
+/**
+ * One stamp for each city, from the first learner there who chatted back.
+ * Nobody gives a second one, so moving house again and again earns nothing.
+ */
+export const cityStamps = pgTable(
+  "city_stamps",
+  {
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    city: text("city").$type<CityId>().notNull(),
+    partnerId: bigint("partner_id", { mode: "number" }).references(
+      () => users.id,
+      { onDelete: "set null" },
+    ),
+    stampedAt: timestamp("stamped_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.city] }),
+    uniqueIndex("city_stamp_partner_idx").on(t.userId, t.partnerId),
+  ],
 );
 
 /** Phones that want to hear about new messages while the app is closed. */

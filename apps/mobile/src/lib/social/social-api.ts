@@ -7,15 +7,16 @@ import {
   chatRoomDetailResponseSchema,
   type ChatRoomsResponse,
   chatRoomsResponseSchema,
-  type LeaderboardResponse,
-  leaderboardResponseSchema,
-  type LeaderboardScope,
+  type ChatRoomSummary,
+  chatRoomSummarySchema,
+  type FriendshipResponse,
+  friendshipResponseSchema,
+  type FriendsResponse,
+  friendsResponseSchema,
   type LearnerProfileResponse,
   learnerProfileResponseSchema,
   type LikeProfileRequest,
   type MatchOfferAnswer,
-  type MatchPeopleResponse,
-  matchPeopleResponseSchema,
   type MatchPreviewResponse,
   matchPreviewResponseSchema,
   type MatchRequest,
@@ -25,12 +26,14 @@ import {
   profileLikesSchema,
   type SendChatMessageRequest,
   type VoiceClip,
+  type StampBookResponse,
+  stampBookResponseSchema,
 } from "@ie307/contracts";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { authorizedFetch } from "@/lib/auth/auth-api";
-import { saveAudio } from "@/lib/voice/save-audio";
+import { saveDownload } from "@/lib/files/save-download";
 import { readForUpload } from "@/lib/voice/upload-file";
 
 const topicResponseSchema = z.object({
@@ -56,15 +59,6 @@ async function request<T extends z.ZodType>(
   return schema.parse(await response.json());
 }
 
-export function fetchLeaderboard(
-  scope: LeaderboardScope = "world",
-): Promise<LeaderboardResponse> {
-  return request(
-    `/social/leaderboard?scope=${encodeURIComponent(scope)}`,
-    leaderboardResponseSchema,
-  );
-}
-
 export function fetchLearnerProfile(
   userId: number,
 ): Promise<LearnerProfileResponse> {
@@ -72,6 +66,10 @@ export function fetchLearnerProfile(
     `/social/users/${encodeURIComponent(String(userId))}/profile`,
     learnerProfileResponseSchema,
   );
+}
+
+export function fetchStampBook(): Promise<StampBookResponse> {
+  return request("/social/stamps", stampBookResponseSchema);
 }
 
 export function likeProfile(
@@ -85,12 +83,32 @@ export function likeProfile(
   });
 }
 
-export function fetchMatchStatus(): Promise<MatchStatusResponse> {
-  return request("/social/match", matchStatusResponseSchema);
+export function fetchFriends(): Promise<FriendsResponse> {
+  return request("/social/friends", friendsResponseSchema);
 }
 
-export function fetchMatchPeople(): Promise<MatchPeopleResponse> {
-  return request("/social/match/people", matchPeopleResponseSchema);
+/** Asks someone, or accepts when they already asked. */
+export function addFriend(userId: number): Promise<FriendshipResponse> {
+  return request(`/social/friends/${userId}`, friendshipResponseSchema, {
+    method: "PUT",
+  });
+}
+
+/** Ends a friendship, takes a request back, or turns one down. */
+export function removeFriend(userId: number): Promise<FriendshipResponse> {
+  return request(`/social/friends/${userId}`, friendshipResponseSchema, {
+    method: "DELETE",
+  });
+}
+
+export function openFriendChat(userId: number): Promise<ChatRoomSummary> {
+  return request(`/social/friends/${userId}/chat`, chatRoomSummarySchema, {
+    method: "POST",
+  });
+}
+
+export function fetchMatchStatus(): Promise<MatchStatusResponse> {
+  return request("/social/match", matchStatusResponseSchema);
 }
 
 export function previewMatch(
@@ -180,23 +198,59 @@ export async function sendVoiceMessage(
   );
 }
 
-const loadedVoices = new Map<number, Promise<string>>();
+export type OutgoingPhoto = {
+  uri: string;
+  width: number;
+  height: number;
+  replyToMessageId: number | null;
+};
 
-/** Downloads the sound of a voice message once and returns its address. */
-export function loadVoice(roomId: string, messageId: number): Promise<string> {
-  const loaded = loadedVoices.get(messageId);
-  if (loaded) return loaded;
+export async function sendPhotoMessage(
+  roomId: string,
+  { uri, replyToMessageId }: OutgoingPhoto,
+): Promise<ChatMessage> {
+  const body = new FormData();
+  body.append("image", await readForUpload(uri), "photo");
+  if (replyToMessageId !== null) {
+    body.append("replyToMessageId", String(replyToMessageId));
+  }
+  return request(
+    `/social/rooms/${encodeURIComponent(roomId)}/image`,
+    chatMessageSchema,
+    { method: "POST", body },
+  );
+}
 
-  const path = `/social/rooms/${encodeURIComponent(roomId)}/messages/${messageId}/voice`;
-  const loading = authorizedFetch(path).then((response) => {
+const downloads = new Map<string, Promise<string>>();
+
+/** Downloads the file of a message once and returns its address. */
+function downloadFile(
+  roomId: string,
+  messageId: number,
+  file: "voice" | "image",
+): Promise<string> {
+  const name = `${file}-${messageId}`;
+  const started = downloads.get(name);
+  if (started) return started;
+
+  const path = `/social/rooms/${encodeURIComponent(roomId)}/messages/${messageId}/${file}`;
+  const download = authorizedFetch(path).then((response) => {
     if (!response.ok) {
       throw new ApiError(response.status, `GET ${path} failed`);
     }
-    return saveAudio(messageId, response);
+    return saveDownload(name, response);
   });
-  loadedVoices.set(messageId, loading);
-  loading.catch(() => loadedVoices.delete(messageId));
-  return loading;
+  downloads.set(name, download);
+  download.catch(() => downloads.delete(name));
+  return download;
+}
+
+export function loadVoice(roomId: string, messageId: number) {
+  return downloadFile(roomId, messageId, "voice");
+}
+
+export function loadPhoto(roomId: string, messageId: number) {
+  return downloadFile(roomId, messageId, "image");
 }
 
 export function reactToMessage(

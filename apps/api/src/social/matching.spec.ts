@@ -44,6 +44,9 @@ describe("accepts", () => {
     ["japan", "tokyo", true],
     ["japan", "hanoi", false],
     ["japan", null, false],
+    ["TW", "taipei", true],
+    ["TW", "tokyo", false],
+    ["TW", null, false],
     ["city", null, false],
     ["anywhere", null, true],
   ] as const)("with place %s, someone in %s: %s", (place, city, expected) => {

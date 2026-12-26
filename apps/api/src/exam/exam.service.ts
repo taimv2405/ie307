@@ -58,6 +58,8 @@ function toContractQuestion(
 export class ExamService implements OnModuleInit {
   private readonly logger = new Logger(ExamService.name);
 
+  private readonly passListeners = new Set<(userId: number) => void>();
+
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async onModuleInit() {
@@ -340,6 +342,10 @@ export class ExamService implements OnModuleInit {
     );
   }
 
+  onPass(listener: (userId: number) => void) {
+    this.passListeners.add(listener);
+  }
+
   async recordAttempt(
     userId: number,
     body: CreateExamAttemptRequest,
@@ -377,6 +383,9 @@ export class ExamService implements OnModuleInit {
         correctQuestionIds: body.correctQuestionIds,
       })
       .returning();
+    if (passed) {
+      for (const listener of this.passListeners) listener(userId);
+    }
 
     return {
       id: String(inserted.id),

@@ -27,6 +27,7 @@ import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { Confetti } from "./confetti";
+import { RallyRecap } from "../rally/rally-recap";
 import { StonesReview } from "../stones/stones-review";
 
 const pop = {
@@ -149,6 +150,8 @@ export function GameResult({
             myUserId={myUserId}
             partnerName={partner.name}
           />
+        ) : game.rally ? (
+          <RallyRecap state={game.rally} myUserId={myUserId} />
         ) : (
           <WordList game={game} myUserId={myUserId} />
         )}

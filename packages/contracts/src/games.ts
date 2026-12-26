@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { jlptLevelSchema } from "./exam.js";
 import { huntObjectIdSchema } from "./hunt-objects.js";
+import { rallyStateSchema } from "./rally.js";
 import { stonesStateSchema } from "./stones.js";
 
-export const GAME_KINDS = ["shiritori", "hunt", "stones"] as const;
+export const GAME_KINDS = ["shiritori", "hunt", "rally", "stones"] as const;
 export const gameKindSchema = z.enum(GAME_KINDS);
 export type GameKind = z.infer<typeof gameKindSchema>;
 
@@ -94,6 +95,7 @@ export const gameStateSchema = z.object({
   shiritori: shiritoriStateSchema.nullable(),
   hunt: huntStateSchema.nullable(),
   stones: stonesStateSchema.nullable(),
+  rally: rallyStateSchema.nullable(),
 });
 export type GameState = z.infer<typeof gameStateSchema>;
 

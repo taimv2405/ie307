@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AiModule } from "@nestjs/ai";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { hours, minutes, ThrottlerModule } from "@nestjs/throttler";
+import { ClimbModule } from "./climb/climb.module.js";
 import { createAiOptions } from "./config/ai.config.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { ExamModule } from "./exam/exam.module.js";
@@ -30,6 +31,7 @@ import { TodayModule } from "./today/today.module.js";
     DatabaseModule,
     HealthModule,
     AuthModule,
+    ClimbModule,
     ExamModule,
     GamesModule,
     NotificationsModule,

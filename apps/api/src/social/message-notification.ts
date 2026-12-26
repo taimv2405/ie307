@@ -10,6 +10,7 @@ const KIND_TEXTS: Record<
   sticker: { en: "Sent a sticker", vi: "Đã gửi một nhãn dán" },
   gif: { en: "Sent a GIF", vi: "Đã gửi một ảnh GIF" },
   voice: { en: "Sent a voice message", vi: "Đã gửi một tin nhắn thoại" },
+  image: { en: "Sent a photo", vi: "Đã gửi một ảnh" },
 };
 
 export function toMessageNotification(message: ChatMessage): PushContent {
@@ -19,6 +20,6 @@ export function toMessageNotification(message: ChatMessage): PushContent {
   return {
     title: senderName,
     body: kind === "text" ? { en: text, vi: text } : KIND_TEXTS[kind],
-    roomId,
+    data: { roomId },
   };
 }

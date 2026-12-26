@@ -169,16 +169,13 @@
       "stop": "Dừng phát",
       "transcriptLocked": "Lời thoại sẽ mở sau khi nộp bài thi."
     },
-    "bankStatus": {
-      "questionOnly": "{{questions}} câu hỏi",
-      "withPapers": "{{papers}} bộ đề · {{questions}} câu hỏi"
-    },
     "errors": {
       "emptyPaper": "Đề thi này chưa có câu hỏi nào.",
       "loadFailed": "Không tải được đề thi từ máy chủ. Kiểm tra kết nối rồi thử lại nhé."
     },
     "history": {
-      "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở trên nhé!",
+      "chart": "{{count}} điểm gần nhất, từ cũ đến mới",
+      "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở dưới nhé!",
       "title": "Lịch sử làm bài"
     },
     "levelPickerLabel": "Chọn cấp độ JLPT",
@@ -204,11 +201,14 @@
       "reading": "Đọc hiểu",
       "vocab": "Từ vựng & Kanji"
     },
+    "outcome": {
+      "failed": "Chưa đạt",
+      "passed": "Đạt"
+    },
     "paperActions": {
       "practice": "Luyện từng câu",
       "timed": "Thi thử bấm giờ"
     },
-    "papersCount": "{{count}} bộ đề",
     "papersHeading": "Đề thi JLPT {{level}} theo năm",
     "questionShort": "{{count}} câu",
     "result": {
@@ -260,7 +260,10 @@
     "skillsHeading": "Luyện theo kỹ năng",
     "stats": {
       "attempts": "Lượt thi",
-      "best": "Cao nhất"
+      "best": "Điểm cao nhất",
+      "noScore": "Chưa có điểm",
+      "papers": "Bộ đề",
+      "questions": "Câu hỏi"
     },
     "subtitle": "Ngân hàng đề JLPT N5 → N1 đủ 4 kỹ năng",
     "title": "Luyện thi JLPT"
@@ -415,6 +418,7 @@
       "currentRequired": "Vui lòng nhập mật khẩu hiện tại",
       "subtitle": "Đổi mật khẩu hoặc gửi mã xác nhận qua Gmail",
       "title": "Đặt lại mật khẩu",
+      "update": "Cập nhật",
       "updated": "Đã cập nhật mật khẩu thành công!",
       "useGmailOtp": "Quên mật khẩu? Gửi mã qua Gmail"
     },
@@ -485,7 +489,7 @@
         "seen": "Đã xem",
         "failed": "Chưa gửi được. Chạm để gửi lại"
       },
-      "intro": "Bạn đã ghép đôi với {{name}}. Chào nhau bằng tiếng Nhật nhé!",
+      "intro": "Chào {{name}} bằng tiếng Nhật nhé!",
       "endDialog": {
         "title": "Kết thúc cuộc trò chuyện?",
         "body": "Cả hai bạn sẽ không nhắn thêm được ở đây nữa.",
@@ -508,10 +512,6 @@
         "gifCredit": "Powered By GIPHY",
         "gifFailed": "Chưa tải được GIF. Thử lại nhé.",
         "gifLimit": "Tìm GIF hơi nhiều rồi. Lát nữa thử lại nhé.",
-        "gifOff": "Chưa bật tìm GIF",
-        "gifOffHint": "Nhãn dán động thì dùng được ngay.",
-        "gifOffDev": "Dành cho dev: thêm EXPO_PUBLIC_GIPHY_API_KEY vào apps/mobile/.env rồi chạy lại Expo.",
-        "openStickers": "Xem nhãn dán",
         "categories": {
           "recent": "Gần đây",
           "smileys": "Mặt cười",
@@ -523,7 +523,20 @@
           "objects": "Đồ vật",
           "symbols": "Biểu tượng",
           "flags": "Cờ"
-        }
+        },
+        "moods": {
+          "hello": "Chào hỏi",
+          "happy": "Vui",
+          "laugh": "Cười",
+          "praise": "Khen",
+          "care": "Thân thiện",
+          "sad": "Buồn",
+          "sorry": "Xin lỗi",
+          "wow": "Bất ngờ",
+          "confused": "Bối rối",
+          "tired": "Mệt"
+        },
+        "moodCredit": "GIF anime từ OtakuGIFs"
       },
       "voice": {
         "preview": "Tin nhắn thoại",
@@ -539,6 +552,36 @@
           "failed": "Ghi âm chưa được. Thử lại nhé.",
           "tooShort": "Ngắn quá. Hãy giữ nút trong lúc nói nhé."
         }
+      },
+      "photo": {
+        "preview": "Ảnh",
+        "add": "Gửi ảnh",
+        "camera": "Chụp ảnh",
+        "library": "Chọn từ thư viện",
+        "remove": "Bỏ ảnh {{number}}",
+        "open": "Mở ảnh",
+        "viewer": "Ảnh trong cuộc trò chuyện",
+        "close": "Đóng ảnh",
+        "previous": "Ảnh trước",
+        "next": "Ảnh sau",
+        "zoomed": "Đang phóng to",
+        "loadFailed": "Chưa tải được. Chạm để thử lại.",
+        "unavailable": "Chưa tải được ảnh này.",
+        "shot": "Ảnh vừa chụp",
+        "retake": "Chụp lại",
+        "use": "Dùng ảnh này",
+        "flip": "Đổi camera",
+        "closeCamera": "Đóng camera",
+        "tryAgain": "Thử lại",
+        "problems": {
+          "denied": "Hãy cho phép dùng camera để chụp ảnh.",
+          "unreadable": "Có ảnh bị bỏ qua vì không đọc được hoặc nặng quá 8 MB.",
+          "tooMany": "Mỗi lần gửi tối đa 6 ảnh.",
+          "failed": "Chưa mở được ảnh. Thử lại nhé.",
+          "cameraBlocked": "Trình duyệt đang chặn camera. Hãy cho phép camera ở biểu tượng cạnh địa chỉ trang, rồi thử lại.",
+          "noCamera": "Không tìm thấy camera trên máy này.",
+          "cameraBusy": "Chưa mở được camera. Hãy tắt ứng dụng khác đang dùng camera, rồi thử lại."
+        }
       }
     },
     "profile": {
@@ -552,7 +595,6 @@
       "mine": {
         "editAvatar": "Đổi avatar",
         "editBio": "Sửa giới thiệu",
-        "editCover": "Đổi ảnh bìa",
         "editName": "Sửa tên",
         "hint": "Chạm vào mục bất kỳ để sửa",
         "title": "Hồ sơ của bạn",
@@ -561,9 +603,9 @@
         "interestsCount": "Đã chọn {{count}}/{{max}}"
       },
       "points": "Điểm",
-      "rank": "Hạng",
-      "title": "Hồ sơ người học",
-      "viewPartner": "Xem hồ sơ của {{name}}"
+      "rank": "Hạng tuần",
+      "viewPartner": "Xem hồ sơ của {{name}}",
+      "title": "Hồ sơ người học"
     },
     "errors": {
       "closeFailed": "Không thể kết thúc cuộc trò chuyện.",
@@ -572,39 +614,29 @@
       "topicFailed": "Chưa đổi được chủ đề. Thử lại nhé."
     },
     "leaderboard": {
-      "empty": "Chưa có dữ liệu xếp hạng.",
-      "examsPassed": "{{count}} bài đạt",
-      "friendsCtaTitle": "Ghép đôi để thêm bạn bè",
-      "friendsEmptyHint": "Người bạn từng trò chuyện sẽ tự động xuất hiện ở bảng này.",
-      "leadingHint": "Bạn đang dẫn đầu bảng xếp hạng!",
-      "mySummaryTitle": "Hạng hiện tại của bạn: #{{rank}}",
-      "pointsToNext": "Cần thêm {{points}} điểm để lên hạng #{{rank}}",
+      "friendsCtaTitle": "Kết bạn để cùng xếp hạng",
+      "friendsEmptyHint": "Bấm Kết bạn trong phòng chat hoặc hồ sơ của người học khác.",
       "pointsUnit": "điểm",
-      "scopeSubtitle": {
-        "friends": "Xếp hạng cùng những bạn đã kết nối",
-        "world": "Xếp hạng tất cả người học tiếng Nhật"
-      },
       "tabs": {
         "friends": "Bạn bè",
         "world": "Thế giới"
       },
-      "title": "Bảng xếp hạng",
       "you": "Bạn",
-      "yourRank": "Hạng #{{rank}}"
+      "title": "Bảng xếp hạng"
     },
     "match": {
       "title": "Ghép đôi",
       "start": "Ghép đôi ngẫu nhiên",
       "cancel": "Hủy tìm",
       "opening": "Đang mở phòng chat…",
-      "statusIdle": "Bấm nút bên dưới để ghép với một người đang online",
-      "statusFit_one": "{{count}} người đang online hợp với bạn",
-      "statusFit_other": "{{count}} người đang online hợp với bạn",
+      "statusIdle": "Ghép với một người đang online",
+      "statusFit_one": "{{count}} người hợp với bạn",
+      "statusFit_other": "{{count}} người hợp với bạn",
       "statusSearching": "Đang tìm người hợp với bạn…",
       "statusNobody": "Chưa ai online đúng hết bộ lọc. Cứ ghép để xem người gần nhất, hoặc bỏ bớt:",
       "statusWaiting": "Đang chờ người phù hợp. Hoặc bỏ bớt:",
       "statusEmpty": "Chưa có ai online. Cứ bấm ghép đôi để chờ người tiếp theo.",
-      "statusMatched": "Đã ghép với {{name}}",
+      "statusMatched": "Đã ghép đôi",
       "filters": {
         "title": "Bạn muốn gặp ai?",
         "reset": "Đặt lại",
@@ -630,7 +662,8 @@
           "anywhere": "Mọi nơi",
           "country": "Cùng quốc gia",
           "city": "Cùng thành phố",
-          "japan": "Đang ở Nhật"
+          "japan": "Đang ở Nhật",
+          "title": "Tìm người ở đâu?"
         },
         "goal": {
           "name": "Mục đích",
@@ -662,6 +695,16 @@
           "goal": "Khác mục đích bạn chọn ({{wanted}})",
           "interests": "Không có sở thích bạn chọn ({{wanted}})"
         }
+      },
+      "map": {
+        "me": "Bạn",
+        "country": "{{country}} {{count}}",
+        "km": "{{km}} km",
+        "globe": "Về lại cả quả địa cầu",
+        "hintGlobe": "Chạm vào một nước để chỉ tìm ở đó",
+        "hintPlace": "Chạm nút quả địa cầu để xem khắp nơi",
+        "hintSearch": "Tìm được người là phòng chat tự mở",
+        "hintNoFriends": "Kết bạn để thấy họ trên quả địa cầu"
       }
     },
     "onlineCount": "{{count}} online",
@@ -680,7 +723,7 @@
     },
     "place": {
       "title": "Bạn đang ở đâu?",
-      "body": "Người ghép đôi với bạn chỉ thấy tên thành phố, không thấy vị trí chính xác.",
+      "body": "Bạn bè thấy thành phố của bạn trên bản đồ Ghép đôi, người khác thấy trong hồ sơ. Không ai thấy vị trí chính xác.",
       "detect": "Dùng vị trí hiện tại",
       "detecting": "Đang tìm thành phố của bạn…",
       "search": "Tìm thành phố hoặc quốc gia",
@@ -699,6 +742,28 @@
         "unknownPlace": "Không có thành phố nào trong danh sách ở gần bạn. Bạn tự chọn nhé.",
         "save": "Chưa lưu được vị trí. Thử lại nhé."
       }
+    },
+    "friends": {
+      "add": "Kết bạn",
+      "sent": "Đã gửi lời mời",
+      "cancel": "Hủy lời mời",
+      "asks": "{{name}} muốn kết bạn với bạn",
+      "accept": "Chấp nhận",
+      "acceptName": "Chấp nhận lời mời của {{name}}",
+      "acceptRequest": "Chấp nhận kết bạn",
+      "decline": "Từ chối",
+      "declineName": "Từ chối lời mời của {{name}}",
+      "isFriend": "Bạn bè",
+      "chat": "Nhắn tin",
+      "chatName": "Nhắn tin cho {{name}}",
+      "remove": "Hủy kết bạn",
+      "removeTitle": "Hủy kết bạn với {{name}}?",
+      "keep": "Giữ lại",
+      "failed": "Chưa lưu được. Bạn thử lại nhé.",
+      "requests": "Lời mời kết bạn ({{count}})",
+      "requestCount_one": "{{count}} lời mời kết bạn",
+      "requestCount_other": "{{count}} lời mời kết bạn",
+      "noChat": "Chưa có tin nhắn. Chạm để trò chuyện."
     }
   },
   "speaking": {
@@ -775,19 +840,27 @@
     "title": "Luyện nói"
   },
   "study": {
+    "again": "Học lại",
+    "allItems": "Tất cả {{category}}",
     "categories": {
       "grammar": "Ngữ pháp",
       "kanji": "Kanji",
       "vocab": "Từ vựng"
     },
+    "clearSearch": "Xoá tìm kiếm",
     "emptySearch": "Không tìm thấy mục nào phù hợp.",
+    "flipBack": "Lật lại",
     "kunyomi": "Kun",
     "learned": "Đã thuộc",
+    "learnedLabel": "Đã học",
     "markLearned": "Đánh dấu thuộc",
     "onyomi": "On",
+    "play": "Nghe phát âm",
     "progress": "Đã học {{done}}/{{total}}",
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
-    "title": "Học JLPT"
+    "tapToFlip": "Chạm để lật",
+    "title": "Học JLPT",
+    "undo": "Hoàn tác"
   },
   "today": {
     "addAnother": "Thêm việc khác",
@@ -1036,12 +1109,12 @@
     "saveFailed": "Chưa lưu được diện mạo. Thử lại nhé.",
     "saved": "Đã lưu diện mạo mới!",
     "shuffle": "Ngẫu nhiên",
-    "shuffleCovers": "Đổi mẫu khác",
     "styles": "Kiểu vẽ",
     "tabs": {
       "avatar": "Avatar",
-      "cover": "Ảnh bìa",
-      "frame": "Khung"
+      "frame": "Khung",
+      "card": "Thẻ",
+      "season": "Mùa"
     },
     "title": "Diện mạo của bạn"
   },
@@ -1291,6 +1364,126 @@
       },
       "score_one": "điểm",
       "score_other": "điểm"
+    },
+    "rally": {
+      "name": "Quần vợt câu",
+      "rules": "Câu tiếng Nhật là quả bóng. Nhìn trợ từ, kéo rối diễn lại cho đúng, gắn thêm một mảnh rồi đánh trả. Ai hiểu sai thì mất điểm.",
+      "serve": "Bạn giao bóng: chọn một mảnh để gắn",
+      "return": "Đúng rồi! Gắn một mảnh rồi đánh trả",
+      "hitServe": "Giao bóng",
+      "hitReturn": "Đánh trả",
+      "reorder": "Kéo hoặc chạm hai mảnh để đổi thứ tự",
+      "orderProblem": {
+        "before": "Trước cụm 〜てから chỉ đặt được 〜が, nếu không câu sẽ đổi nghĩa.",
+        "companion": "〜と一緒に không đứng ngay sau 〜を hay 〜に, vì dễ hiểu nhầm là cùng với ai."
+      },
+      "nothingFits": "Không còn mảnh nào hợp. Bạn vẫn đổi thứ tự được.",
+      "drag": "Kéo từ người làm sang người bị tác động, hoặc chạm lần lượt hai con rối",
+      "stampHint": "Chạm vào hình trên mũi tên để đổi số lần, chọn “không” hoặc xoá",
+      "clear": "Xoá hết mũi tên",
+      "act": "Diễn!",
+      "delete": "Xoá",
+      "not": "không",
+      "stamps": {
+        "times_one": "{{count}} lần",
+        "times_other": "{{count}} lần",
+        "not": "không"
+      },
+      "arrow": "{{from}} → {{action}} → {{to}}, {{stamp}}",
+      "listen": "Nghe cả câu",
+      "new": "mới",
+      "waiting": {
+        "acting": "{{name}} đang diễn câu của bạn…",
+        "serving": "{{name}} đang chuẩn bị giao bóng…",
+        "right": "{{name}} diễn đúng rồi! Đang gắn thêm mảnh…"
+      },
+      "actions": {
+        "eat": "ăn",
+        "chase": "đuổi",
+        "push": "đẩy",
+        "save": "cứu",
+        "wake": "đánh thức",
+        "bite": "cắn",
+        "call": "gọi",
+        "wash": "tắm cho",
+        "order": "ra lệnh"
+      },
+      "pieces": {
+        "passive": {
+          "name": "bị động",
+          "body": "Bên có が là bên bị tác động. Bên có に mới là bên ra tay."
+        },
+        "causative": {
+          "name": "sai khiến",
+          "body": "Bên có が ra lệnh, bên có に phải làm, bên có を bị tác động."
+        },
+        "negative": {
+          "name": "phủ định",
+          "body": "Việc này không xảy ra. Vẽ mũi tên như thường rồi đóng dấu “không”."
+        },
+        "times": {
+          "name": "số lần",
+          "body": "二回 là hai lần, 三回 là ba lần. Đóng dấu ×2 hoặc ×3 lên mũi tên."
+        },
+        "companion": {
+          "name": "cùng nhau",
+          "body": "Bên có と一緒に chung vai với bên có が, nên phải vẽ hai mũi tên."
+        },
+        "before": {
+          "name": "làm trước",
+          "body": "Bên có が làm việc trước 〜てから trước, rồi mới tới việc ở cuối câu. Vẽ đúng thứ tự đó."
+        }
+      },
+      "guide": {
+        "open": "Xem các mảnh đặc biệt",
+        "title": "Các mảnh đặc biệt",
+        "body": "Thua một điểm thì được giữ mảnh đã làm khó mình, để lần sau dùng lại. Trợ từ cho biết ai làm gì, thứ tự trong câu thì không."
+      },
+      "reveal": {
+        "lost": "Bạn mất điểm này",
+        "won": "{{name}} hiểu sai, bạn được điểm!",
+        "limit": {
+          "lost": "Đánh qua lại 20 lần không ai sai! Điểm này về {{name}}.",
+          "won": "Đánh qua lại 20 lần không ai sai! Bạn được điểm."
+        },
+        "youDrew": "Bạn đã diễn",
+        "theyDrew": "{{name}} đã diễn",
+        "nothingDrawn": "Chưa vẽ mũi tên nào",
+        "youKeep": "Bạn được giữ mảnh này",
+        "theyKeep": "{{name}} được giữ mảnh này",
+        "next": "Tiếp",
+        "wait": "Đang chờ {{name}}…"
+      },
+      "mistakes": {
+        "timeUp": "Hết giờ rồi.",
+        "nothing": "Chưa có mũi tên nào.",
+        "who": "Nhầm người làm. Nhìn {{mark}}: người làm là {{name}}.",
+        "toWhom": "Nhầm người bị tác động. Nhìn {{mark}}: phải là {{name}}.",
+        "twin": "Nhầm con rồi. Câu nói là {{name}}.",
+        "same": "Trong một câu, {{name}} luôn là cùng một con.",
+        "action": "Nhầm hành động. Đúng ra là “{{action}}”.",
+        "count_one": "Sai số lần. Đúng ra là ×{{count}}.",
+        "count_other": "Sai số lần. Đúng ra là ×{{count}}.",
+        "not": "Đây là câu phủ định, cần đóng dấu “không”.",
+        "notNot": "Câu này không phải câu phủ định.",
+        "missing": "Còn thiếu: {{from}} → {{action}} → {{to}}.",
+        "extra": "Có mũi tên thừa.",
+        "order": "Sai thứ tự. Việc có 〜てから phải diễn trước."
+      },
+      "recap": {
+        "sentences": "Các câu quyết định điểm",
+        "verbs": "Động từ đã gặp",
+        "pieces": "Mảnh đặc biệt đã gặp",
+        "won": "Bạn được điểm",
+        "lost": "Bạn mất điểm"
+      },
+      "resultHint": {
+        "won": "Bạn đọc trợ từ chắc hơn {{name}}.",
+        "lost": "Lần này {{name}} đọc trợ từ chắc hơn.",
+        "draw": "Hai bạn ngang nhau."
+      },
+      "score_one": "điểm",
+      "score_other": "điểm"
     }
   },
   "notifications": {
@@ -1299,7 +1492,8 @@
     "invite": {
       "shiritori": "Thách bạn chơi nối từ shiritori",
       "hunt": "Thách bạn chơi săn đồ vật",
-      "stones": "Thách bạn giải Phiến đá hai thứ tiếng"
+      "stones": "Thách bạn giải Phiến đá hai thứ tiếng",
+      "rally": "Thách bạn chơi quần vợt câu"
     },
     "settings": {
       "title": "Thông báo app",
@@ -1320,6 +1514,341 @@
       "phone": "Nhận tin nhắn mới và lời thách đấu cả khi app đang đóng.",
       "allow": "Bật",
       "later": "Để sau"
+    },
+    "friend": {
+      "received": "Muốn kết bạn với bạn",
+      "friends": "Đã chấp nhận lời mời kết bạn"
+    }
+  },
+  "nameCard": {
+    "of": "Danh thiếp của {{name}}",
+    "flipToBack": "Lật ra mặt sau",
+    "flipToFront": "Lật về mặt trước",
+    "customize": "Sửa thẻ",
+    "cities_one": "Đã trò chuyện với người ở {{count}} thành phố",
+    "cities_other": "Đã trò chuyện với người ở {{count}} thành phố",
+    "noStamps": "Chưa có con dấu thành phố nào",
+    "filled": "nền đặc",
+    "outlined": "viền",
+    "papers": {
+      "washi": "Giấy washi",
+      "sakura": "Anh đào",
+      "matcha": "Matcha",
+      "asagiri": "Sương sớm",
+      "fuji": "Tử đằng",
+      "ai": "Chàm",
+      "sumi": "Mực tàu",
+      "kinpaku": "Vàng lá",
+      "ginpaku": "Bạc lá",
+      "holo": "Hologram",
+      "unkai": "Biển mây",
+      "amanogawa": "Sông Ngân",
+      "ryugu": "Long Cung"
+    },
+    "patterns": {
+      "seigaiha": "Sóng biển",
+      "asanoha": "Lá gai",
+      "shippo": "Thất bảo",
+      "ichimatsu": "Ca-rô",
+      "yagasuri": "Mũi tên",
+      "kikko": "Mai rùa",
+      "uroko": "Vảy rồng",
+      "hoshi": "Sao trời",
+      "awa": "Bong bóng"
+    },
+    "fonts": {
+      "mincho": "Mincho",
+      "brush": "Bút lông",
+      "marker": "Bút dạ",
+      "poster": "Áp phích",
+      "pixel": "Pixel"
+    },
+    "shapes": {
+      "square": "Vuông",
+      "round": "Tròn",
+      "oval": "Bầu dục"
+    },
+    "edit": {
+      "paper": "Giấy",
+      "pattern": "Hoa văn",
+      "name": "Tên bằng Kana",
+      "nameHint": "Gõ Kana, hoặc gõ chữ thường rồi app tự đổi sang Kana",
+      "suggest": "Đặt lại",
+      "font": "Kiểu chữ",
+      "seal": "Con dấu tên",
+      "sealHint": "Chọn một chữ, hoặc tự gõ tối đa 3 chữ Kana hay Kanji",
+      "sealText": "Tự gõ",
+      "sealShape": "Dáng con dấu",
+      "stamps": "Con dấu ở mặt sau",
+      "stampsHint": "Chọn tối đa {{max}} dấu; nếu không chọn thì hiện các dấu mới nhất",
+      "art": "Tranh in",
+      "artHint": "In một bức tranh lên cả tấm thẻ"
+    }
+  },
+  "stamps": {
+    "title": "Sổ con dấu",
+    "of": "trên {{total}} thành phố",
+    "how": "Trò chuyện với người ở một thành phố mới. Khi cả hai đã nhắn cho nhau, bạn nhận được con dấu của nơi đó.",
+    "progress": "{{owned}} trên {{total}} thành phố",
+    "owned": "đã có",
+    "missing": "chưa có",
+    "missingBody": "Trò chuyện với người ở {{city}} để nhận con dấu này.",
+    "from": "Từ cuộc trò chuyện với {{name}}",
+    "fromGone": "Từ cuộc trò chuyện với một người đã rời app",
+    "find": "Tìm người ở {{country}}",
+    "new": "Con dấu mới",
+    "close": "Đóng"
+  },
+  "season": {
+    "hint": "Rơi trên cả trang hồ sơ, ai mở hồ sơ của bạn cũng thấy.",
+    "auto": "Theo mùa ({{season}})",
+    "names": {
+      "sakura": "Hoa anh đào",
+      "hotaru": "Đom đóm",
+      "momiji": "Lá đỏ",
+      "yuki": "Tuyết rơi"
+    }
+  },
+  "climb": {
+    "title": "Hành trình",
+    "total_one": "{{count}} điểm",
+    "total_other": "{{count}} điểm",
+    "failed": {
+      "title": "Chưa tải được bản đồ",
+      "body": "Bạn kiểm tra mạng rồi thử lại nhé.",
+      "retry": "Thử lại"
+    },
+    "floors": {
+      "fuji": "Núi Phú Sĩ",
+      "clouds": "Biển mây",
+      "river": "Sông Ngân",
+      "reef": "Rạn san hô",
+      "palace": "Long Cung"
+    },
+    "about": {
+      "fuji": "Ai cũng bắt đầu từ đây. Lên tới đỉnh thì bạn chọn đi tiếp lên trời hoặc xuống biển.",
+      "clouds": "Mỗi trạm giấu một từ về thời tiết. Bạn tới trạm nào thì từ ở đó vào bộ thẻ ôn.",
+      "river": "Tầng này phải đi hai người: bạn và một người bạn xây cầu từ hai bờ, như Ngưu Lang và Chức Nữ.",
+      "reef": "Mỗi trạm giấu một từ về biển. Bạn tới trạm nào thì từ ở đó vào bộ thẻ ôn.",
+      "palace": "Long Cung kể chuyện chàng Urashima Tarō cưỡi rùa xuống biển, mỗi trạm một câu."
+    },
+    "state": {
+      "current": "Bạn ở trạm {{station}}",
+      "cleared": "Đã qua",
+      "visited": "Đang dừng ở trạm {{station}}",
+      "next": "Tầng kế tiếp",
+      "locked": "Chưa mở"
+    },
+    "moon": {
+      "name": "Cung trăng",
+      "status": "Sắp mở"
+    },
+    "secret": {
+      "name": "Tầng bí mật",
+      "status": "Chưa ai tới"
+    },
+    "map": {
+      "you": "Bạn",
+      "me": "Bạn đang ở {{floor}}, trạm {{station}}. Mở hồ sơ của bạn",
+      "climber_one": "{{name}}, {{count}} điểm ở tầng này. Xem hồ sơ",
+      "climber_other": "{{name}}, {{count}} điểm ở tầng này. Xem hồ sơ",
+      "more_one": "và {{count}} người nữa",
+      "more_other": "và {{count}} người nữa",
+      "goHome": "Về chỗ của bạn"
+    },
+    "panel": {
+      "place": "{{floor}}, trạm {{station}}",
+      "station": "Trạm {{station}}",
+      "gate": "Cổng",
+      "progress": "{{points}}/{{max}} điểm",
+      "open": "Xem tầng {{floor}}",
+      "week": "Bảng tuần",
+      "weekRank": "Hạng {{rank}}",
+      "weekLabel": "Bảng xếp hạng tuần này",
+      "end": "Đích",
+      "hide": "Ẩn khung này",
+      "show": "Hiện lại khung"
+    },
+    "lanterns": {
+      "duel": "Đấu",
+      "study": "Học",
+      "bond": "Kết nối",
+      "bridge": "Xây cầu"
+    },
+    "needs": {
+      "duel_one": "Thắng {{count}} ván",
+      "duel_other": "Thắng {{count}} ván",
+      "study_one": "Đậu {{count}} đề thi thử",
+      "study_other": "Đậu {{count}} đề thi thử",
+      "bond_one": "Trò chuyện với {{count}} người mới",
+      "bond_other": "Trò chuyện với {{count}} người mới",
+      "bridge_one": "Nối đủ {{count}} nhịp cầu",
+      "bridge_other": "Nối đủ {{count}} nhịp cầu"
+    },
+    "hint": {
+      "duel_one": "Thắng thêm {{count}} ván là đèn Đấu sáng",
+      "duel_other": "Thắng thêm {{count}} ván là đèn Đấu sáng",
+      "study_one": "Đậu thêm {{count}} đề là đèn Học sáng",
+      "study_other": "Đậu thêm {{count}} đề là đèn Học sáng",
+      "bond_one": "Trò chuyện với thêm {{count}} người mới là đèn Kết nối sáng",
+      "bond_other": "Trò chuyện với thêm {{count}} người mới là đèn Kết nối sáng",
+      "bridge_one": "Thêm {{count}} nhịp là cầu nối liền",
+      "bridge_other": "Thêm {{count}} nhịp là cầu nối liền",
+      "points_one": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
+      "points_other": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
+      "gate": "Cổng đã mở, đi tiếp thôi",
+      "end": "Bạn đã đi hết đường này"
+    },
+    "action": {
+      "duel": "Tìm đối thủ",
+      "study": "Làm đề thi",
+      "bond": "Tìm người mới",
+      "bridge": "Xây cầu",
+      "points": "Tìm đối thủ",
+      "gate": "Tới cổng",
+      "end": "Xem đường đi"
+    },
+    "floor": {
+      "back": "Quay lại",
+      "lanternsTitle": "Ba đèn ở cổng",
+      "lanternsEnd": "Ba đèn của tầng này",
+      "lit": "đã sáng",
+      "count": "{{have}}/{{need}}",
+      "reward": {
+        "paper": "Qua tầng này bạn nhận giấy danh thiếp {{name}}",
+        "pattern": "Qua tầng này bạn nhận hoa văn danh thiếp {{name}}",
+        "hasPaper": "Giấy danh thiếp {{name}} đã là của bạn",
+        "hasPattern": "Hoa văn danh thiếp {{name}} đã là của bạn",
+        "use": "Dùng thử"
+      },
+      "locked": "Qua cổng ở {{floor}} là tới đây",
+      "resume": "Leo tiếp ở đây",
+      "paused": "Bạn đang dừng ở trạm {{station}}. Điểm mới đang tính cho {{floor}}.",
+      "ways": {
+        "title": "Chọn đường đi tiếp",
+        "hint": "Bạn đổi đường lúc nào cũng được, chỗ đã leo vẫn giữ nguyên.",
+        "sky": "Lên trời",
+        "sea": "Xuống biển",
+        "on": "Đi tiếp",
+        "here": "Bạn đang ở đây",
+        "cleared": "Đã qua"
+      },
+      "moveFailed": "Chưa đi được. Bạn thử lại nhé.",
+      "end": {
+        "river": "Bạn đã qua Sông Ngân. Cung trăng sẽ mở sau, giờ bạn thử đường xuống biển nhé.",
+        "palace": "Bạn đã tới đáy biển. Trên kia còn một đường lên trời đang chờ.",
+        "both": "Bạn đã đi hết cả đường lên trời lẫn đường xuống biển. Cung trăng sẽ mở sau."
+      }
+    },
+    "words": {
+      "title": "Từ giấu ở các trạm",
+      "found": "Đã tìm thấy {{found}}/{{all}}, có trong bộ thẻ ôn của bạn",
+      "hidden": "Trạm {{station}}, chưa tìm thấy",
+      "listen": "Nghe {{text}}",
+      "review": "Ôn các từ này"
+    },
+    "tale": {
+      "title": "Chuyện Urashima Tarō",
+      "hidden": "Tới trạm {{station}} để đọc câu này"
+    },
+    "bridge": {
+      "title": "Cầu qua Sông Ngân",
+      "how": "Ngày nào có đấu hoặc đậu đề thi thì phía của người đó dài thêm một nhịp.",
+      "left_one": "Còn {{count}} nhịp là hai bạn gặp nhau",
+      "left_other": "Còn {{count}} nhịp là hai bạn gặp nhau",
+      "done": "Hai bạn đã gặp nhau giữa sông",
+      "me_one": "Bạn, {{count}} nhịp",
+      "me_other": "Bạn, {{count}} nhịp",
+      "them_one": "{{name}}, {{count}} nhịp",
+      "them_other": "{{name}}, {{count}} nhịp",
+      "pick": "Chọn người xây cầu cùng bạn",
+      "pickHint": "Người đó sẽ nhận được thông báo.",
+      "play": "Chơi với {{name}}",
+      "change": "Đổi người",
+      "changeHint": "Đổi người thì phần bạn đã xây vẫn giữ, phía bên kia xây lại từ đầu.",
+      "noFriends": "Bạn chưa có bạn bè nào. Ghép đôi rồi kết bạn để cùng xây cầu nhé.",
+      "find": "Đi ghép đôi",
+      "failed": "Chưa chọn được. Bạn thử lại nhé.",
+      "close": "Đóng"
+    },
+    "wishes": {
+      "title": "Điều ước",
+      "hint": "Treo một câu tiếng Nhật cho người đi sau đọc.",
+      "write": "Treo điều ước",
+      "rewrite": "Viết lại điều ước",
+      "mine": "Điều ước của bạn",
+      "by": "Điều ước của {{name}}",
+      "placeholder": "日本へ行けますように",
+      "inputLabel": "Điều ước bằng tiếng Nhật",
+      "rule": "Viết bằng tiếng Nhật, có chữ hiragana, tối đa {{max}} chữ.",
+      "ideas": "Gợi ý, chạm để dùng",
+      "color": "Màu giấy",
+      "colors": {
+        "pink": "Hồng",
+        "yellow": "Vàng",
+        "green": "Xanh lá",
+        "blue": "Xanh dương",
+        "white": "Trắng"
+      },
+      "hang": "Treo lên",
+      "takeDown": "Gỡ xuống",
+      "listen": "Nghe",
+      "report": "Báo cáo",
+      "reported": "Đã ẩn điều ước này. Cảm ơn bạn đã báo.",
+      "failed": "Chưa lưu được. Bạn thử lại nhé.",
+      "close": "Đóng",
+      "profile": "Xem hồ sơ"
+    },
+    "week": {
+      "title": "Bảng tuần này",
+      "left": "Còn {{time}}",
+      "days": "{{days}} ngày {{hours}} giờ",
+      "hours": "{{hours}} giờ {{minutes}} phút",
+      "empty": "Tuần này chưa ai có điểm. Bạn mở hàng nhé!",
+      "climbers_one": "{{count}} người đang leo",
+      "climbers_other": "{{count}} người đang leo",
+      "me": "Bạn đang hạng {{rank}}",
+      "meNone": "Bạn chưa có điểm tuần này",
+      "next_one": "Thêm {{count}} điểm là lên hạng {{rank}}",
+      "next_other": "Thêm {{count}} điểm là lên hạng {{rank}}",
+      "first": "Bạn đang dẫn đầu",
+      "start": "Thắng một ván là bạn vào bảng",
+      "last": "Tuần trước",
+      "lastMe": "Bạn đứng hạng {{rank}} trên {{count}} người",
+      "rules": "Cách tính điểm",
+      "reset": "Thứ Hai hằng tuần bảng tính lại từ đầu, độ cao trên bản đồ thì giữ mãi.",
+      "rule": {
+        "win": "Thắng một ván",
+        "draw": "Hoà",
+        "loss": "Thua nhưng chơi hết ván",
+        "talk": "Trò chuyện với người mới",
+        "exam": "Đậu một đề thi thử"
+      },
+      "limits": {
+        "game": "{{max}} ván mỗi ngày với cùng một người",
+        "talk": "{{max}} người mỗi ngày, cả hai đều phải nhắn",
+        "exam": "Mỗi đề một lần mỗi tuần"
+      }
+    },
+    "news": {
+      "earned_one": "+{{count}} điểm",
+      "earned_other": "+{{count}} điểm",
+      "source": {
+        "win": "Thắng một ván",
+        "draw": "Hoà một ván",
+        "loss": "Chơi hết ván",
+        "talk": "Trò chuyện với người mới",
+        "exam": "Đậu đề thi thử"
+      },
+      "station": "Bạn vừa tới trạm {{station}} ở {{floor}}",
+      "word": "Tìm thấy từ {{text}} ({{reading}}): {{meaning}}",
+      "overtaken": "Vừa vượt bạn ở trạm {{station}}",
+      "nextFloor": "Vừa vượt bạn, đã tới {{floor}}",
+      "bridge": "Đang xây cầu Sông Ngân cùng bạn"
+    },
+    "card": {
+      "locked": "{{name}}, qua {{floor}} để nhận",
+      "lockedToast": "Qua {{floor}} trên bản đồ là bạn nhận được {{name}}"
     }
   }
 }

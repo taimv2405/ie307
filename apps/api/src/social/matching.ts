@@ -21,7 +21,7 @@ export type MatchLearner = {
 
 const COUNTRY_BY_CITY = new Map(CITIES.map(({ id, country }) => [id, country]));
 
-function getCountry(city: CityId | null) {
+export function getCountry(city: CityId | null) {
   return city && COUNTRY_BY_CITY.get(city);
 }
 
@@ -35,7 +35,10 @@ function fitsPlace(
   if (other.city === null) return false;
   if (place === "japan") return getCountry(other.city) === "JP";
   if (place === "city") return other.city === me.city;
-  return getCountry(other.city) === getCountry(me.city);
+  if (place === "country") {
+    return getCountry(other.city) === getCountry(me.city);
+  }
+  return getCountry(other.city) === place;
 }
 
 /** The conditions that the other learner does not meet. */
