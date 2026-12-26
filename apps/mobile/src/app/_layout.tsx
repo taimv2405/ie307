@@ -21,6 +21,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
 import { ClimbNews } from "@/features/climb/climb-news";
+import { ExamSyncBridge } from "@/features/exam/exam-sync-bridge";
 import { NotificationBridge } from "@/features/notifications/notification-bridge";
 import { NewStampBridge } from "@/features/stamps/new-stamp-bridge";
 import { useCanEnterApp } from "@/lib/auth";
@@ -141,6 +142,7 @@ export default function RootLayout() {
           </Stack>
           <PortalHost />
           <NotificationBridge />
+          <ExamSyncBridge />
           <NewStampBridge />
           <ClimbNews />
           <ToastOutlet />

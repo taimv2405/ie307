@@ -372,6 +372,7 @@ export class ExamService implements OnModuleInit {
       .insert(examAttempts)
       .values({
         userId,
+        requestId: body.requestId,
         paperId: validPaperId,
         level: body.level,
         mode: body.mode,
@@ -382,24 +383,38 @@ export class ExamService implements OnModuleInit {
         durationSec: Math.max(1, body.durationSec),
         wrongQuestionIds: body.wrongQuestionIds,
         correctQuestionIds: body.correctQuestionIds,
+        // The clock of a phone can be ahead.
+        completedAt: body.completedAt
+          ? new Date(Math.min(Date.now(), Date.parse(body.completedAt)))
+          : undefined,
+      })
+      .onConflictDoNothing({
+        target: [examAttempts.userId, examAttempts.requestId],
       })
       .returning();
-    if (passed) {
+    if (inserted && passed) {
       for (const listener of this.passListeners) listener(userId);
     }
 
+    // Without a new row, the app is sending one again whose answer it missed.
+    const attempt =
+      inserted ??
+      (await this.db.query.examAttempts.findFirst({
+        where: { userId, requestId: body.requestId },
+      }));
+
     return {
-      id: String(inserted.id),
-      paperId: inserted.paperId,
+      id: String(attempt.id),
+      paperId: attempt.paperId,
       paperTitle,
-      level: inserted.level,
-      mode: inserted.mode as ExamMode,
-      correct: inserted.correct,
-      total: inserted.total,
-      percentage: inserted.percentage,
-      passed: inserted.passed,
-      durationSec: inserted.durationSec,
-      completedAt: inserted.completedAt.toISOString(),
+      level: attempt.level,
+      mode: attempt.mode as ExamMode,
+      correct: attempt.correct,
+      total: attempt.total,
+      percentage: attempt.percentage,
+      passed: attempt.passed,
+      durationSec: attempt.durationSec,
+      completedAt: attempt.completedAt.toISOString(),
     };
   }
 

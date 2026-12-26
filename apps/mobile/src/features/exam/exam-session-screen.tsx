@@ -1,5 +1,4 @@
 import type { ExamQuestion } from "@ie307/contracts";
-import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import * as Speech from "expo-speech";
 import {
@@ -28,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
-import { postExamAttempt } from "@/lib/exam/exam-api";
 import {
   type ActiveExamSession,
   type ExamProgress,
@@ -105,7 +103,6 @@ function ActiveExamSessionRunner({
 }: ActiveExamSessionRunnerProps) {
   const { t, i18n } = useTranslation();
   const appLang = toAppLanguage(i18n.resolvedLanguage);
-  const queryClient = useQueryClient();
   const pronounce = usePronunciation();
   const startSession = useActiveExamSessionStore((s) => s.startSession);
   const recordResult = useExamProgressStore((s) => s.actions.recordResult);
@@ -148,32 +145,19 @@ function ActiveExamSessionRunner({
     const wrongIds = session.questions
       .filter((q) => !isRight(q))
       .map(({ id }) => id);
-    const result = {
+
+    // ExamSyncBridge sends it to the server.
+    recordResult({
       paperId: session.paperId ?? null,
+      paperTitle: session.paperTitle ?? null,
       level: session.level,
       mode: session.mode,
       correct: correctIds.length,
       total: session.questions.length,
       durationSec,
-    };
-
-    recordResult({
-      ...result,
-      paperTitle: session.paperTitle ?? null,
       wrongIds,
       correctIds,
     });
-    void postExamAttempt({
-      ...result,
-      wrongQuestionIds: wrongIds,
-      correctQuestionIds: correctIds,
-    })
-      .then(() => {
-        void queryClient.invalidateQueries({ queryKey: ["examAttempts"] });
-      })
-      .catch(() => {
-        // Local store keeps the attempt if offline.
-      });
 
     removeDraft(session.id);
     setElapsedSec(durationSec);

@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth.schema.js";
 
@@ -84,6 +85,8 @@ export const examAttempts = pgTable(
     userId: bigint("user_id", { mode: "number" })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Chosen by the app. Attempts from older versions have none. */
+    requestId: text("request_id"),
     paperId: text("paper_id").references(() => examPapers.id, {
       onDelete: "set null",
     }),
@@ -102,5 +105,8 @@ export const examAttempts = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [index("exam_attempt_user_level_idx").on(t.userId, t.level)],
+  (t) => [
+    unique("exam_attempt_user_request_unique").on(t.userId, t.requestId),
+    index("exam_attempt_user_level_idx").on(t.userId, t.level),
+  ],
 );

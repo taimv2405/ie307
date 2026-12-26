@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { BackHandler } from "react-native";
 
-import { postExamAttempt } from "@/lib/exam/exam-api";
 import {
   useActiveExamSessionStore,
   useExamDraftStore,
@@ -35,12 +34,6 @@ jest.mock("react-native-safe-area-context", () => {
 jest.mock("@/hooks/use-pronunciation", () => ({
   usePronunciation: () => jest.fn(),
 }));
-jest.mock("@/lib/exam/exam-api", () => ({
-  postExamAttempt: jest.fn(() => Promise.resolve()),
-}));
-jest.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
-}));
 
 const questions = getQuestionsBySection("N5", "vocab").slice(0, 3);
 const START = new Date(2026, 11, 27, 9, 0, 0);
@@ -58,6 +51,10 @@ function getDrafts() {
   return useExamDraftStore.getState().drafts;
 }
 
+function getUnsent() {
+  return useExamProgressStore.getState().unsent;
+}
+
 beforeEach(async () => {
   jest.useFakeTimers({ now: START });
   jest.clearAllMocks();
@@ -67,6 +64,7 @@ beforeEach(async () => {
     attempts: [],
     mistakeIds: [],
     correctIds: [],
+    unsent: [],
   });
   useActiveExamSessionStore.getState().clearSession();
 });
@@ -239,11 +237,11 @@ describe("handing in a mock exam", () => {
       screen.getByRole("button", { name: "Question 2, Unanswered" }),
     );
     expect(screen.getByText("Question 2 / 3")).toBeOnTheScreen();
-    expect(postExamAttempt).not.toHaveBeenCalled();
+    expect(getUnsent()).toEqual([]);
 
     await fireEvent.press(screen.getByTestId("exam-open-overview"));
     await fireEvent.press(screen.getByTestId("exam-submit"));
-    expect(postExamAttempt).toHaveBeenCalledTimes(1);
+    expect(getUnsent()).toHaveLength(1);
     expect(getDrafts()).toEqual([]);
   });
 
@@ -258,9 +256,14 @@ describe("handing in a mock exam", () => {
     jest.setSystemTime(new Date(START.getTime() + 600_000));
     await act(() => jest.advanceTimersByTime(1000));
 
-    expect(postExamAttempt).toHaveBeenCalledWith(
-      expect.objectContaining({ correct: 1, total: 3, durationSec: 180 }),
-    );
+    expect(getUnsent()).toEqual([
+      expect.objectContaining({
+        correct: 1,
+        total: 3,
+        durationSec: 180,
+        correctQuestionIds: [questions[0]!.id],
+      }),
+    ]);
     expect(screen.getByText("33%")).toBeOnTheScreen();
   });
 });
