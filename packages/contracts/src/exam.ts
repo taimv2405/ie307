@@ -103,6 +103,10 @@ export const examAttemptRecordSchema = z.object({
 export type ExamAttemptRecord = z.infer<typeof examAttemptRecordSchema>;
 
 export const createExamAttemptRequestSchema = z.object({
+  /** The same every time an attempt is sent again, so it only counts once. */
+  requestId: z.string().min(1).max(64).optional(),
+  /** When it was finished, for one that is sent later. */
+  completedAt: z.iso.datetime().optional(),
   paperId: z.string().min(1).nullable().optional(),
   level: jlptLevelSchema,
   mode: examModeSchema,

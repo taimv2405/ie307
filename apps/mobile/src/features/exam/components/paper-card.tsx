@@ -20,11 +20,7 @@ export function PaperCard({
   onStart,
 }: PaperCardProps) {
   const { t } = useTranslation();
-  const date = paper.month
-    ? `${String(paper.month).padStart(2, "0")}/${paper.year}`
-    : String(paper.year);
   const facts = [
-    date,
     t("exam.questionShort", { count: paper.questionCount }),
     t("exam.mock.duration", { minutes: Math.round(paper.timeLimitSec / 60) }),
   ];

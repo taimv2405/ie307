@@ -1,8 +1,8 @@
+import type { ExamQuestion } from "@ie307/contracts";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { BackHandler } from "react-native";
 
-import { postExamAttempt } from "@/lib/exam/exam-api";
 import {
   useActiveExamSessionStore,
   useExamDraftStore,
@@ -34,12 +34,6 @@ jest.mock("react-native-safe-area-context", () => {
 jest.mock("@/hooks/use-pronunciation", () => ({
   usePronunciation: () => jest.fn(),
 }));
-jest.mock("@/lib/exam/exam-api", () => ({
-  postExamAttempt: jest.fn(() => Promise.resolve()),
-}));
-jest.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
-}));
 
 const questions = getQuestionsBySection("N5", "vocab").slice(0, 3);
 const START = new Date(2026, 11, 27, 9, 0, 0);
@@ -57,6 +51,10 @@ function getDrafts() {
   return useExamDraftStore.getState().drafts;
 }
 
+function getUnsent() {
+  return useExamProgressStore.getState().unsent;
+}
+
 beforeEach(async () => {
   jest.useFakeTimers({ now: START });
   jest.clearAllMocks();
@@ -66,12 +64,74 @@ beforeEach(async () => {
     attempts: [],
     mistakeIds: [],
     correctIds: [],
+    unsent: [],
   });
   useActiveExamSessionStore.getState().clearSession();
 });
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+describe("the text of a question", () => {
+  function startWithPassage(section: "grammar" | "listening") {
+    const passage = "きのうは 雨（１）、うちに いました。";
+    useActiveExamSessionStore.getState().startSession({
+      level: "N5",
+      mode: "mock",
+      questions: [{ ...questions[0]!, section, prompt: "（１）", passage }],
+      timeLimitSec: 180,
+    });
+    return passage;
+  }
+
+  it("is there for a grammar question about a blank in it", async () => {
+    const passage = startWithPassage("grammar");
+    await render(<ExamSessionScreen />);
+    expect(screen.getByText(passage)).toBeOnTheScreen();
+  });
+
+  it("stays hidden for listening, where it is the transcript", async () => {
+    const passage = startWithPassage("listening");
+    await render(<ExamSessionScreen />);
+    expect(screen.queryByText(passage)).toBeNull();
+  });
+});
+
+describe("listening to a question", () => {
+  function startWithType(
+    mode: "mock" | "vocab",
+    questionType: ExamQuestion["questionType"],
+  ) {
+    useActiveExamSessionStore.getState().startSession({
+      level: "N5",
+      mode,
+      questions: [{ ...questions[0]!, questionType }],
+      timeLimitSec: null,
+    });
+  }
+
+  it("is there when hearing it gives nothing away", async () => {
+    startWithType("mock", "PARAPHRASE");
+    await render(<ExamSessionScreen />);
+    expect(screen.getByText("Listen to sentence")).toBeOnTheScreen();
+  });
+
+  it("waits for the answer when the reading is what is asked", async () => {
+    startWithType("vocab", "KANJI_READING");
+    await render(<ExamSessionScreen />);
+    expect(screen.queryByText("Listen to sentence")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+    expect(screen.getByText("Listen to sentence")).toBeOnTheScreen();
+  });
+
+  it("stays away in a mock exam, where answers can still change", async () => {
+    startWithType("mock", "KANJI_READING");
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+    expect(screen.queryByText("Listen to sentence")).toBeNull();
+  });
 });
 
 describe("leaving an exam", () => {
@@ -111,6 +171,15 @@ describe("leaving an exam", () => {
     await render(<ExamSessionScreen />);
     expect(screen.getByText("Question 2 / 3")).toBeOnTheScreen();
     expect(screen.getByTestId("exam-timer")).toHaveTextContent("2:00");
+  });
+
+  it("keeps a draft that can be read when the clock is set back", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    jest.setSystemTime(new Date(START.getTime() - 3_600_000));
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+
+    expect(getDrafts()[0]?.progress.spentSec).toBe(0);
   });
 
   it("forgets an exam that is thrown away", async () => {
@@ -168,11 +237,11 @@ describe("handing in a mock exam", () => {
       screen.getByRole("button", { name: "Question 2, Unanswered" }),
     );
     expect(screen.getByText("Question 2 / 3")).toBeOnTheScreen();
-    expect(postExamAttempt).not.toHaveBeenCalled();
+    expect(getUnsent()).toEqual([]);
 
     await fireEvent.press(screen.getByTestId("exam-open-overview"));
     await fireEvent.press(screen.getByTestId("exam-submit"));
-    expect(postExamAttempt).toHaveBeenCalledTimes(1);
+    expect(getUnsent()).toHaveLength(1);
     expect(getDrafts()).toEqual([]);
   });
 
@@ -187,9 +256,14 @@ describe("handing in a mock exam", () => {
     jest.setSystemTime(new Date(START.getTime() + 600_000));
     await act(() => jest.advanceTimersByTime(1000));
 
-    expect(postExamAttempt).toHaveBeenCalledWith(
-      expect.objectContaining({ correct: 1, total: 3, durationSec: 180 }),
-    );
+    expect(getUnsent()).toEqual([
+      expect.objectContaining({
+        correct: 1,
+        total: 3,
+        durationSec: 180,
+        correctQuestionIds: [questions[0]!.id],
+      }),
+    ]);
     expect(screen.getByText("33%")).toBeOnTheScreen();
   });
 });

@@ -1,0 +1,66 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "00dd627c-9f84-4f94-9d98-88424282ea31",
+  "prevIds": ["26785208-0634-4acb-9ff3-1208dae2f071"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "exam_attempts", "request_id"],
+      "writes": [
+        "s|col|public.exam_attempts.request_id",
+        "n|col|public.exam_attempts.request_id",
+        "e|col|public.exam_attempts.request_id"
+      ],
+      "reads": ["n|tbl|public.exam_attempts", "n|sch|public"]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "exam_attempts"],
+      "writes": [
+        "s|uq|public.exam_attempts.exam_attempt_user_request_unique",
+        "n|uq|public.exam_attempts.exam_attempt_user_request_unique",
+        "e|uq|public.exam_attempts.exam_attempt_user_request_unique",
+        "n|con|public.exam_attempts.exam_attempt_user_request_unique",
+        "n|rel|public.exam_attempt_user_request_unique"
+      ],
+      "reads": [
+        "n|tbl|public.exam_attempts",
+        "n|sch|public",
+        "n|col|public.exam_attempts.user_id",
+        "n|col|public.exam_attempts.request_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "request_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "exam_attempts",
+        "name": "exam_attempt_user_request_unique",
+        "nameExplicit": true,
+        "columns": ["user_id", "request_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

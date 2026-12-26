@@ -1,4 +1,6 @@
 import {
+  type CreateExamAttemptRequest,
+  createExamAttemptRequestSchema,
   examModeSchema,
   type ExamMode,
   jlptLevelSchema,
@@ -32,6 +34,8 @@ const examProgressSchema = z.object({
   /** Questions whose last answer was wrong, and those where it was right. */
   mistakeIds: z.array(z.string()),
   correctIds: z.array(z.string()).default([]),
+  /** Attempts the server does not have yet, oldest first. */
+  unsent: z.array(createExamAttemptRequestSchema).default([]),
 });
 type ExamProgressState = z.infer<typeof examProgressSchema>;
 
@@ -39,6 +43,7 @@ const INITIAL_PROGRESS: ExamProgressState = {
   attempts: [],
   mistakeIds: [],
   correctIds: [],
+  unsent: [],
 };
 
 export const useExamProgressStore = createPersistedStore({
@@ -73,6 +78,19 @@ export const useExamProgressStore = createPersistedStore({
         completedAt: new Date().toISOString(),
       };
 
+      const request: CreateExamAttemptRequest = {
+        requestId: attempt.id,
+        completedAt: attempt.completedAt,
+        paperId: attempt.paperId,
+        level: attempt.level,
+        mode: attempt.mode,
+        correct: attempt.correct,
+        total: attempt.total,
+        durationSec: attempt.durationSec,
+        wrongQuestionIds: params.wrongIds,
+        correctQuestionIds: params.correctIds,
+      };
+
       const mistakes = new Set(get().mistakeIds);
       const known = new Set(get().correctIds);
       for (const id of params.wrongIds) {
@@ -88,9 +106,15 @@ export const useExamProgressStore = createPersistedStore({
         attempts: [attempt, ...get().attempts].slice(0, MAX_ATTEMPTS),
         mistakeIds: [...mistakes],
         correctIds: [...known],
+        unsent: [...get().unsent, request].slice(-MAX_ATTEMPTS),
       });
 
       return attempt;
+    },
+    removeUnsent(requestId: string | undefined) {
+      set({
+        unsent: get().unsent.filter((other) => other.requestId !== requestId),
+      });
     },
     clearHistory() {
       set({ attempts: [] });
