@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View } from "react-native";
 
+import { AiLabel } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -146,7 +147,7 @@ function LearnerRow({
   children,
 }: LearnerRowProps) {
   const { t } = useTranslation();
-  const { id, name, avatarUrl, look, level, isOnline, city } = learner;
+  const { id, name, avatarUrl, look, level, isOnline, city, isAi } = learner;
   const viewLabel = t("social.profile.viewPartner", { name });
 
   return (
@@ -197,7 +198,10 @@ function LearnerRow({
             {note}
           </Text>
         )}
-        {city && <CityLabel city={city} />}
+        <View className="flex-row items-center gap-2.5">
+          {isAi && <AiLabel />}
+          {city && <CityLabel city={city} />}
+        </View>
       </Pressable>
       {children}
     </View>

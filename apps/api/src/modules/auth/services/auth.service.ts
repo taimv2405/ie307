@@ -116,6 +116,10 @@ export class AuthService {
       city: cityIdSchema.safeParse(row.city).data ?? null,
       look: shownLookSchema.parse(row.look),
       interests: shownInterestsSchema.parse(row.interests),
+      hideCity: row.hideCity,
+      hideOnline: row.hideOnline,
+      hasPassword: row.passwordHash !== null,
+      needsSetup: row.setUpAt === null,
     };
   }
 
@@ -619,6 +623,19 @@ export class AuthService {
         ...found.look,
         ...look.data,
       };
+    }
+
+    for (const setting of ["hideCity", "hideOnline"] as const) {
+      const value = input[setting];
+      if (value === undefined) continue;
+      if (typeof value !== "boolean") {
+        throw new BadRequestException(`${setting} must be true or false`);
+      }
+      patch[setting] = value;
+    }
+
+    if (input.finishSetup === true && found.setUpAt === null) {
+      patch.setUpAt = new Date();
     }
 
     if (input.interests !== undefined) {

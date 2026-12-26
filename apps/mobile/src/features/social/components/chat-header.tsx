@@ -1,9 +1,12 @@
 import type { ChatRoomSummary } from "@ie307/contracts";
 import {
   ArrowLeft,
+  Ban,
   CircleUserRound,
   DoorOpen,
   EllipsisVertical,
+  Flag,
+  Flame,
   Gamepad2,
   UserPlus,
 } from "lucide-react-native";
@@ -11,6 +14,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View, type ViewInstance } from "react-native";
 
+import { AiLabel } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
@@ -21,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 import { type Anchor, AnchoredPopover } from "./anchored-popover";
 import { MENU_ROW_HEIGHT, type MenuItem, PopoverMenu } from "./popover-menu";
+import { StreakBadge } from "../streak/streak-badge";
 
 const FOCUS_RING = Platform.select({
   web: "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
@@ -32,7 +37,10 @@ type ChatHeaderProps = {
   onBack: () => void;
   onOpenProfile: () => void;
   onEndChat: () => void;
+  onReport: () => void;
+  onBlock: () => void;
   onOpenGames: () => void;
+  onOpenStreak: () => void;
 };
 
 export function ChatHeader({
@@ -41,7 +49,10 @@ export function ChatHeader({
   onBack,
   onOpenProfile,
   onEndChat,
+  onReport,
+  onBlock,
   onOpenGames,
+  onOpenStreak,
 }: ChatHeaderProps) {
   const { t } = useTranslation();
   const menuButtonRef = useRef<ViewInstance>(null);
@@ -92,13 +103,34 @@ export function ChatHeader({
   }
   if (room?.status === "active") {
     menuItems.push({
+      id: "streak",
+      label: t("social.streak.title"),
+      icon: Flame,
+      onPress: runFromMenu(onOpenStreak),
+    });
+    menuItems.push({
       id: "end",
       label: t("social.chat.end"),
       icon: DoorOpen,
-      destructive: true,
       onPress: runFromMenu(onEndChat),
     });
   }
+  menuItems.push(
+    {
+      id: "report",
+      label: t("safety.report"),
+      icon: Flag,
+      destructive: true,
+      onPress: runFromMenu(onReport),
+    },
+    {
+      id: "block",
+      label: t("safety.block"),
+      icon: Ban,
+      destructive: true,
+      onPress: runFromMenu(onBlock),
+    },
+  );
 
   return (
     <View className="flex-row items-center gap-1 border-b border-border bg-card px-2 py-2.5">
@@ -151,24 +183,29 @@ export function ChatHeader({
                 </Text>
               </View>
             </View>
-            {/* The dot on the avatar already says whether they are online. */}
-            {partner.city && !isTyping ? (
-              <CityLabel city={partner.city} />
-            ) : (
-              <Text
-                numberOfLines={1}
-                className={cn(
-                  "text-xs font-bold",
-                  isTyping ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                {isTyping
-                  ? t("social.chat.typing")
-                  : partner.isOnline
-                    ? t("social.chat.online")
-                    : t("social.chat.offline")}
-              </Text>
-            )}
+            <View className="flex-row items-center gap-2">
+              <StreakBadge streak={room.streak} />
+              {/* The dot on the avatar already says whether they are online. */}
+              {!isTyping && partner.isAi ? (
+                <AiLabel />
+              ) : partner.city && !isTyping ? (
+                <CityLabel city={partner.city} />
+              ) : (
+                <Text
+                  numberOfLines={1}
+                  className={cn(
+                    "shrink text-xs font-bold",
+                    isTyping ? "text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  {isTyping
+                    ? t("social.chat.typing")
+                    : partner.isOnline
+                      ? t("social.chat.online")
+                      : t("social.chat.offline")}
+                </Text>
+              )}
+            </View>
           </View>
         </Pressable>
       ) : (

@@ -1,5 +1,6 @@
+import { getDayKey } from "@ie307/contracts";
 import { describe, expect, it } from "vitest";
-import { getDayKey, getWeekStart } from "./climb-calendar.js";
+import { getWeekStart } from "./climb-calendar.js";
 import { getPointsUpTo, hasPassed } from "./climb-order.js";
 
 const fuji = (points: number) => ({ floor: "fuji" as const, points });

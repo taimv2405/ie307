@@ -33,7 +33,7 @@ function Icon({
   return (
     <IconImpl
       as={IconComponent}
-      className={cn("text-foreground", textClass, className)}
+      className={cn("shrink-0 text-foreground", textClass, className)}
       size={size}
       {...props}
     />

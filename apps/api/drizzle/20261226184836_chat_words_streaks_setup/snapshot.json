@@ -1,0 +1,197 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c1a18f8c-3fd4-42e8-91ef-302e6b0e0213",
+  "prevIds": ["152c1fee-3644-4b6a-9afa-383eaed1ccdf"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "set_up_at"],
+      "writes": [
+        "s|col|public.users.set_up_at",
+        "n|col|public.users.set_up_at",
+        "e|col|public.users.set_up_at"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "chat_rooms", "streak_days"],
+      "writes": [
+        "s|col|public.chat_rooms.streak_days",
+        "n|col|public.chat_rooms.streak_days",
+        "e|col|public.chat_rooms.streak_days"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "chat_rooms", "streak_on"],
+      "writes": [
+        "s|col|public.chat_rooms.streak_on",
+        "n|col|public.chat_rooms.streak_on",
+        "e|col|public.chat_rooms.streak_on"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "chat_rooms", "user_a_wrote_on"],
+      "writes": [
+        "s|col|public.chat_rooms.user_a_wrote_on",
+        "n|col|public.chat_rooms.user_a_wrote_on",
+        "e|col|public.chat_rooms.user_a_wrote_on"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "chat_rooms", "user_b_wrote_on"],
+      "writes": [
+        "s|col|public.chat_rooms.user_b_wrote_on",
+        "n|col|public.chat_rooms.user_b_wrote_on",
+        "e|col|public.chat_rooms.user_b_wrote_on"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_phrases",
+        "is_from_chat"
+      ],
+      "writes": [
+        "s|col|public.activity_phrases.is_from_chat",
+        "n|col|public.activity_phrases.is_from_chat",
+        "e|col|public.activity_phrases.is_from_chat"
+      ],
+      "reads": ["n|tbl|public.activity_phrases", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity_phrases",
+        "example_translation"
+      ],
+      "writes": [
+        "s|colprop|public.activity_phrases.example_translation.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.activity_phrases",
+        "n|sch|public",
+        "n|col|public.activity_phrases.example_translation"
+      ],
+      "sqlHash": "53212b5fc73922a2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "set_up_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "streak_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "streak_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "user_a_wrote_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "user_b_wrote_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity_phrases",
+        "name": "is_from_chat",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"activity_phrases\",\"example_translation\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

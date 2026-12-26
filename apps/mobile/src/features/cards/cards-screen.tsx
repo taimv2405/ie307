@@ -1,12 +1,14 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList } from "react-native";
+import { FlatList, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ScreenContainer } from "@/components/screen-container";
 import { TodayGate } from "@/components/today-gate";
-import { useLearningCards } from "@/lib/learning";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
+import { useDueCards, useLearningCards } from "@/lib/learning";
 import { CARD_STATUSES } from "@/lib/learning/types";
 
 import { CardListItem } from "./components/card-list-item";
@@ -29,6 +31,7 @@ export function CardsScreen() {
 function CardList() {
   const { t } = useTranslation();
   const cards = useLearningCards();
+  const dueCount = useDueCards().length;
   const [query, setQuery] = useState("");
   const { status } = useLocalSearchParams<{ status?: string }>();
   const [filter, setFilter] = useState<CardFilter>(
@@ -59,6 +62,19 @@ function CardList() {
           />
         }
       />
+      {dueCount > 0 && (
+        <View className="w-full max-w-xl self-center px-4 pb-4 pt-2">
+          <Button
+            size="lg"
+            testID="cards-review"
+            onPress={() => router.push("/review")}
+          >
+            <Text className="text-lg font-extrabold">
+              {t("cards.review", { count: dueCount })}
+            </Text>
+          </Button>
+        </View>
+      )}
     </>
   );
 }

@@ -6,12 +6,16 @@ Các phần khác phục vụ việc này: Exam và Study giúp biết mình đa
 
 ## Luồng chính
 
-1. Người dùng đặt trình độ và thành phố trong hồ sơ.
+1. Sau khi đăng ký, người dùng trả lời bốn câu hỏi nhanh: trình độ, thành phố, sở thích và avatar.
 2. Ở tab Match, họ chọn điều kiện lọc rồi bấm ghép.
 3. App chọn ngẫu nhiên một người hợp điều kiện của **cả hai bên**. Nếu chưa có ai hợp, app đề nghị người gần giống nhất và chờ xác nhận.
 4. Hai người thấy tên, trình độ và thành phố của nhau, rồi vào phòng chat có sẵn câu gợi ý để mở lời.
 5. Trong phòng chat, hai người nhắn tin, gửi ảnh, GIF và tin nhắn thoại, hoặc thách nhau chơi mini game bằng tiếng Nhật.
-6. Cuộc chat được giữ trong Your chats để nói tiếp sau. Ai hợp thì **kết bạn** để lúc nào cũng nhắn được, không phải chờ ghép lại.
+6. Cuộc chat được giữ trong Your chats để nói tiếp sau. **Mỗi cặp chỉ có một cuộc chat:** ghép lại đúng người cũ thì mở lại cuộc chat đó cùng tin nhắn cũ, kể cả khi nó đã kết thúc. Ai hợp thì **kết bạn** để lúc nào cũng nhắn được, không phải chờ ghép lại.
+
+## Câu hỏi cho người mới
+
+Tài khoản mới trả lời bốn câu rồi thấy danh thiếp đầu tiên của mình, từ đó bấm tìm người trò chuyện hoặc xem app trước. Câu nào cũng bỏ qua được, bỏ qua trình độ thì tính là N5. Mọi câu trả lời được lưu một lần ở bước cuối và sửa lại được trong hồ sơ. Tài khoản có từ trước không bị hỏi. Màn hình nằm ở `apps/mobile/src/features/setup/`.
 
 ## Điều kiện lọc
 
@@ -47,7 +51,7 @@ Ba nguyên tắc của bộ lọc:
 ### Khi chưa có ai hợp
 
 1. App tìm người hợp hoàn toàn trong khoảng 2,5 giây.
-2. Nếu không có, app đề nghị một người, ưu tiên người **chỉ khác trình độ**, rồi tới cấp gần nhất với cấp đã chọn (thấp hơn hoặc cao hơn). Người khác cả nơi ở, mục đích hay sở thích chỉ được đề nghị khi không còn ai gần hơn. Người thật được ưu tiên hơn người giả lập.
+2. Nếu không có, app đề nghị một người, ưu tiên người **chỉ khác trình độ**, rồi tới cấp gần nhất với cấp đã chọn (thấp hơn hoặc cao hơn). Người khác cả nơi ở, mục đích hay sở thích chỉ được đề nghị khi không còn ai gần hơn. Người thật được ưu tiên hơn bạn tập AI.
 3. Màn hình hiện cảnh báo, ví dụ "Trình độ N4, cao hơn mức bạn chọn (N5)". Người dùng bấm xác nhận để vào phòng, bấm "Người khác" để xem người tiếp theo, hoặc hủy tìm.
 4. Nếu người kia cũng đang tìm và bộ lọc của họ không nhận mình, họ cũng phải xác nhận thì phòng mới mở.
 
@@ -55,22 +59,30 @@ Trong lúc chờ, nếu có người hợp hoàn toàn thì app ghép với ngư
 
 Phần kiểm tra hợp hay không nằm ở `apps/api/src/social/matching.ts`. Thêm điều kiện mới thì bắt đầu từ `matchFiltersSchema` trong `packages/contracts/src/social.ts`.
 
-Khi không có người thật đang chờ, app ghép với một trong 10 người học giả lập để vẫn thử và demo được: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Người giả lập cũng phải hợp bộ lọc.
+### Bạn tập AI
+
+Khi không có người thật đang chờ, app ghép với một trong 10 bạn tập AI: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Họ cũng phải hợp bộ lọc.
+
+- **Luôn ghi rõ là AI** ở màn ghép đôi, danh sách chat, đầu phòng chat, hồ sơ và bản đồ leo núi. Số người online chỉ đếm người thật.
+- **Trả lời bằng Gemini** theo nội dung cuộc chat và đúng trình độ của người học, có thể sửa câu sai. Mỗi người học được tối đa 12 câu trả lời mỗi phút và 80 câu mỗi ngày.
+- **Cần `GEMINI_API_KEY` trong `apps/api/.env`** và trong cấu hình của API trên Azure. Không có key, hết lượt, hoặc Gemini bận thì họ dùng câu trả lời soạn sẵn.
+
+Code ở `apps/api/src/social/ai-partner.service.ts`.
 
 ## Kết bạn
 
 - **Gửi lời mời** ở hồ sơ của người khác, hoặc trong phòng chat (nút ở đầu cuộc chat và trong menu ⋮). Hai người cùng gửi cho nhau thì thành bạn luôn.
 - **Trả lời lời mời** ở đầu danh sách Your chats, hoặc ngay trên hồ sơ của người gửi. Bạn bè chưa có cuộc chat nào nằm ở cuối danh sách đó. Nút Your chats ở tab Match đếm cả lời mời đang chờ.
 - **Từ chối thì người gửi không được báo.** Họ vẫn thấy "Đã gửi lời mời", gửi lại cũng không làm phiền người kia nữa. Người đã từ chối đổi ý thì bấm Kết bạn là xong.
-- **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại cuộc chat đang có, hoặc mở cuộc mới nếu cuộc cũ đã kết thúc), thấy nhau trên quả địa cầu và trên bản đồ Hành trình, và xếp hạng cùng nhau ở bảng Bạn bè.
+- **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại đúng cuộc chat cũ, kể cả khi đã kết thúc), thấy nhau trên quả địa cầu và trên bản đồ Hành trình, và xếp hạng cùng nhau ở bảng Bạn bè.
 - **Hủy kết bạn** bằng nút "Bạn bè" trên hồ sơ. Cuộc chat vẫn còn.
-- Người giả lập tự chấp nhận sau 1,5 giây để thử được một mình.
+- Bạn tập AI tự chấp nhận sau 1,5 giây để thử được một mình.
 
 Code ở `apps/api/src/social/friends.service.ts` và `apps/mobile/src/lib/social/use-friends.ts`.
 
 ## Mini game trong phòng chat
 
-Bấm nút tay cầm ở đầu phòng chat để thách người kia. Lời mời có hiệu lực 60 giây. Rời ván hoặc đóng cuộc chat giữa chừng là thua ván đó. Người học giả lập cũng chơi được.
+Bấm nút tay cầm ở đầu phòng chat để thách người kia. Lời mời có hiệu lực 60 giây. Rời ván hoặc đóng cuộc chat giữa chừng là thua ván đó. Bạn tập AI cũng chơi được.
 
 Nguyên tắc chung: **phải dùng tiếng Nhật mới thắng được.**
 
@@ -117,7 +129,7 @@ Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng c
 | Trò chuyện với người mới   | 5          | 5 người mỗi ngày, cả hai đều phải nhắn         |
 | Đậu một đề thi thử         | 15         | Mỗi đề một lần mỗi tuần                        |
 
-- **Bảng tuần** có hai phạm vi, Bạn bè và Thế giới, kèm ba người đứng đầu tuần trước. Người học giả lập không có trong bảng.
+- **Bảng tuần** có hai phạm vi, Bạn bè và Thế giới, kèm ba người đứng đầu tuần trước. Bạn tập AI không có trong bảng.
 - Bấm match liên tục hay nhắn thật nhiều tin thì không được điểm.
 - Trận, cuộc chat và đề thi có từ trước cũng được tính một lần khi server chạy bản mới.
 
@@ -144,9 +156,26 @@ Giữ nút micro để nói rồi thả ra để gửi, trượt sang trái đ�
 - **Key GIPHY trong APK do GitHub build:** thêm secret `EXPO_PUBLIC_GIPHY_API_KEY` trong Settings, Secrets and variables, Actions của repo, rồi chạy "Android dev APK" với bản `release`. Bản `debug` lấy code từ máy đang chạy Expo nên dùng key trong `apps/mobile/.env` của máy đó.
 - **GIF có sẵn trong máy** thì gửi bằng nút ảnh, vẫn chuyển động.
 
+## Chạm để tra từ
+
+Chạm vào chữ tiếng Nhật trong tin nhắn để mở bảng tra: cả câu có furigana, từ được chọn có cách đọc, nghĩa, cấp JLPT và dạng của từ (ví dụ 食べました là thể lịch sự, quá khứ của 食べる). Chạm từ khác trong câu để đổi từ.
+
+- **Lưu để ôn:** từ vào "Sổ từ" cùng câu chat làm ví dụ, và được nhắc ôn như các thẻ khác. Mở Sổ từ bằng nút cạnh ô tìm kiếm trong Your chats, số trên nút là số từ cần ôn.
+- **Từ điển nằm trên server,** không gọi dịch vụ ngoài nên không tốn lượt AI. Khoảng 206.000 từ, trong đó khoảng 3.800 từ có nghĩa tiếng Việt, gồm toàn bộ N5 đến N3. Các từ còn lại hiện nghĩa tiếng Anh.
+- **Sửa hoặc thêm nghĩa tiếng Việt** trong `apps/api/src/dictionary/data/meanings-vi.tsv`, rồi chạy lại lệnh trong `README.md` cùng thư mục.
+
+## Chuỗi ngày
+
+Mỗi cuộc chat có một chuỗi ngày: ngày nào **cả hai** đều nhắn thì tính thêm một ngày, bỏ một ngày thì về 0. Ngày đổi lúc 0 giờ theo giờ Việt Nam, dù hai người ở đâu.
+
+- **Ngọn lửa kèm số ngày** hiện ở danh sách chat và đầu phòng chat, màu xám khi hôm nay chưa đủ hai người nhắn. Trong phòng có thanh ghi rõ đang chờ ai.
+- **Chỉ tính tin nhắn thật** (chữ, ảnh, GIF, giọng nói), không tính cảm xúc hay ván game.
+- **Bạn tập AI cũng có chuỗi ngày,** nên một người vẫn thử được.
+- Chuỗi ngày không cộng điểm leo núi. Cách tính nằm ở `packages/contracts/src/streak.ts`.
+
 ## Thông báo
 
-Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời thách đấu, lời mời kết bạn, khi bị bạn vượt và khi có người rủ xây cầu, thay cho phần nhắc học trước đây.
+Settings có một công tắc chung "Thông báo app", thay cho phần nhắc học trước đây. Bật lên thì chọn được từng loại: tin nhắn, lời thách đấu, kết bạn, bảng xếp hạng (bị bạn vượt, có người rủ xây cầu), chuỗi ngày. Riêng chuỗi ngày do điện thoại tự nhắc lúc 20 giờ nếu có chuỗi sắp mất, không cần server và không có trên web. Lựa chọn thuộc về máy, và được gửi kèm mã push để server không gửi loại đã tắt.
 
 | Lúc nhận        | App làm gì                                                         |
 | --------------- | ------------------------------------------------------------------ |
@@ -155,6 +184,15 @@ Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời th�
 | App đã đóng hẳn | Server gửi push qua Expo. **Chưa chạy được vì thiếu cấu hình**     |
 
 Để push chạy, nhóm cần tạo project trên EAS rồi thêm `extra.eas.projectId` vào `apps/mobile/app.json`, và nối với Firebase (FCM) cho Android. Phần code đã có sẵn ở `apps/api/src/notifications/`.
+
+## Chặn, báo cáo và quyền riêng tư
+
+- **Chặn** ở cuối hồ sơ người khác hoặc trong menu phòng chat. Hai bên không còn thấy nhau ở đâu trong app: ghép đôi, chat, bạn bè, hồ sơ, bản đồ leo núi, bảng tuần và điều ước. Phòng chat đóng lại, tình bạn bị gỡ. Người bị chặn không được báo. Bỏ chặn trong Settings, "Người đã chặn"; tình bạn và phòng chat cũ không tự quay lại.
+- **Báo cáo** ở cùng chỗ với chặn, có 6 lý do và phần kể thêm.
+- **Ẩn thành phố, ẩn trạng thái online** trong Settings, "Quyền riêng tư". Áp dụng với mọi người, kể cả bạn bè. Ai ẩn thành phố thì người khác không nhận được con dấu của họ.
+- **Xoá tài khoản** ở cuối trang Settings: nhập mật khẩu rồi giữ nút 1,2 giây. Hồ sơ, tin nhắn, ảnh và điểm bị xoá khỏi server, ở cả phía người từng trò chuyện. Tài khoản chỉ dùng Google thì không hỏi mật khẩu.
+- **Chưa có màn quản trị.** Tài khoản có vai trò `admin` đọc báo cáo ở `GET /social/reports` và góp ý ở `GET /feedback`.
+- **Điều khoản và chính sách bảo mật** nằm ở `apps/mobile/src/features/legal/content/`, có tiếng Việt và tiếng Anh. Khi app lưu thêm dữ liệu hoặc gọi thêm dịch vụ bên ngoài thì phải sửa cả hai file và ngày cập nhật.
 
 ## Tài khoản trên một máy
 
@@ -208,7 +246,7 @@ Hồ sơ hiện hạng tuần, tổng điểm, **lượt thích** và trạm đa
 
 ### Giấy phép hình vẽ
 
-Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https://www.dicebear.com/licenses/). Một số kiểu bắt buộc ghi tên tác giả, nên màn chỉnh sửa có mục "Nguồn hình". Khi thêm hình của người khác, phải thêm vào `apps/mobile/src/features/look/credits.ts`.
+Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https://www.dicebear.com/licenses/). Một số kiểu bắt buộc ghi tên tác giả, nên màn Diện mạo có mục "Nguồn hình", đừng xoá nó. Khi thêm hình, font hoặc dữ liệu của người khác, phải thêm vào `apps/mobile/src/components/credits.ts`.
 
 Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font trên danh thiếp dùng giấy phép OFL, ghi trong `apps/mobile/assets/fonts/OFL.txt`.
 
@@ -230,3 +268,4 @@ Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font t
 2. Lọc vị trí theo thành phố và theo nước như hiện tại, hay thêm lọc theo khoảng cách?
 3. Tất cả khung đều dùng tự do như hiện tại, hay một số khung phải mở khóa bằng thành tích?
 4. Số điểm và số đèn của từng tầng có vừa sức không? Với khoảng 100 điểm mỗi tuần thì qua Phú Sĩ mất hơn một tuần.
+5. Tuổi tối thiểu đang ghi là 13, dưới 16 thì cần phụ huynh đồng ý. Nhóm có muốn đổi không?

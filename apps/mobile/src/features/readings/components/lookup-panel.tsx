@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { HighlightedText } from "@/components/highlighted-text";
+import { ListenButton } from "@/components/listen-button";
+import { SaveBar } from "@/components/save-bar";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -13,8 +15,6 @@ import { usePronunciation } from "@/hooks/use-pronunciation";
 
 import type { useSavedWord } from "../use-saved-word";
 import type { LookupErrorReason } from "../use-word-lookup";
-import { ListenButton } from "./listen-button";
-import { SaveBar } from "./save-bar";
 
 type LookupPanelProps = {
   word: string;

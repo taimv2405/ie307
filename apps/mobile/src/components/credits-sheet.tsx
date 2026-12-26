@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 
-import { CREDITS } from "../credits";
+import { CREDITS } from "./credits";
 
 type CreditsSheetProps = { visible: boolean; onClose: () => void };
 

@@ -11,6 +11,7 @@ import {
 import { shownLookSchema } from "./look.js";
 import { chatPartnerSchema } from "./partner.js";
 import { cityStampSchema, shownStampsSchema } from "./stamps.js";
+import { chatStreakSchema } from "./streak.js";
 
 /** How the learner who asks stands with someone else. */
 export const FRIENDSHIPS = ["none", "sent", "received", "friends"] as const;
@@ -40,6 +41,7 @@ export const learnerProfileResponseSchema = z.object({
   level: jlptLevelSchema,
   isOnline: z.boolean(),
   city: shownCitySchema,
+  isAi: z.boolean(),
   bio: z.string(),
   interests: shownInterestsSchema,
   /** Every point of the climb so far. */
@@ -152,6 +154,7 @@ export const chatRoomSummarySchema = z.object({
   unreadCount: z.number().int().nonnegative(),
   /** The newest message the partner has seen. */
   partnerReadMessageId: z.number().int().positive().nullable(),
+  streak: chatStreakSchema,
   status: z.enum(["active", "closed"]),
   updatedAt: z.string(),
 });
@@ -248,8 +251,10 @@ export type MatchOfferAnswer = z.infer<typeof matchOfferAnswerSchema>;
 export const MAX_MATCH_COUNTRIES = 6;
 
 export const matchPreviewResponseSchema = z.object({
-  /** Everyone online who fits. */
+  /** Everyone online who fits, AI practice partners included. */
   fitCount: z.number().int().nonnegative(),
+  /** How many of them are AI practice partners. */
+  aiFitCount: z.number().int().nonnegative(),
   /** The friends among them, as only friends are on the map. */
   friendIds: z.array(z.number().int().positive()),
   /** Where learners are online, the busiest country first. */
@@ -285,10 +290,12 @@ const MEDIA_ID_PATTERNS: Record<
   gif: /^([A-Za-z0-9]{1,64}|otaku:[a-z]{2,20}:[A-Za-z0-9_-]{4,40})$/,
 };
 
+export const CHAT_MESSAGE_MAX_LENGTH = 1000;
+
 export const sendChatMessageRequestSchema = z
   .object({
     kind: z.enum(SENDABLE_KINDS).optional(),
-    content: z.string().trim().min(1).max(1000),
+    content: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
     mediaId: z.string().nullable().optional(),
     correction: z.string().trim().max(500).nullable().optional(),
     replyToMessageId: z.number().int().positive().nullable().optional(),
@@ -319,13 +326,6 @@ export const sendVoiceMessageFieldsSchema = z.object({
 export const sendImageMessageFieldsSchema = sendVoiceMessageFieldsSchema.pick({
   replyToMessageId: true,
 });
-
-export const pushTokenRequestSchema = z.object({
-  token: z.string().regex(/^Expo(nent)?PushToken\[[^\]]+\]$/),
-  /** Notifications are written on the server. */
-  language: z.enum(["en", "vi"]),
-});
-export type PushTokenRequest = z.infer<typeof pushTokenRequestSchema>;
 
 export const reactToMessageRequestSchema = z.object({
   /** Null takes the learner's reaction back. */

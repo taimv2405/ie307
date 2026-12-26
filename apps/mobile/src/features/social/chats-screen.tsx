@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, Pressable, View } from "react-native";
 
+import { AiLabel } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -29,7 +30,9 @@ import { cn } from "@/lib/utils";
 import { ChatPeek } from "./components/chat-peek";
 import { EndChatDialog } from "./components/end-chat-dialog";
 import { FriendRequests, FriendRow } from "./components/friend-rows";
+import { NotebookButton } from "./components/notebook-button";
 import { NotificationPrompt } from "./components/notification-prompt";
+import { StreakBadge } from "./streak/streak-badge";
 import { useChatRooms } from "./use-chat-rooms";
 
 /** The time for today's messages, the date for older ones. */
@@ -140,14 +143,17 @@ export function ChatsScreen() {
         </View>
       ) : (
         <View className="w-full max-w-xl flex-1 self-center">
-          <View className="px-4 pb-2 pt-1">
-            <SearchField
-              testID="chats-search"
-              value={search}
-              onChangeText={setSearch}
-              placeholder={t("social.rooms.search")}
-              clearLabel={t("social.chat.tray.clearSearch")}
-            />
+          <View className="flex-row items-center gap-3 px-4 pb-2 pt-2">
+            <View className="min-w-0 flex-1">
+              <SearchField
+                testID="chats-search"
+                value={search}
+                onChangeText={setSearch}
+                placeholder={t("social.rooms.search")}
+                clearLabel={t("social.chat.tray.clearSearch")}
+              />
+            </View>
+            <NotebookButton />
           </View>
           <NotificationPrompt />
           <FlatList
@@ -344,7 +350,15 @@ function ChatRow({
           )}
         </View>
 
-        {partner.city && <CityLabel city={partner.city} />}
+        <View className="flex-row items-center gap-2.5">
+          <StreakBadge streak={room.streak} />
+          {partner.isAi && (
+            <View className="shrink-0">
+              <AiLabel />
+            </View>
+          )}
+          {partner.city && <CityLabel city={partner.city} />}
+        </View>
       </Pressable>
     </View>
   );

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ThrottlerGuard } from "@nestjs/throttler";
-import type { AccessTokenPayload } from "../common/types/auth.types.js";
+import type { AccessTokenPayload } from "../types/auth.types.js";
 
 /** Counts per learner, a whole class may share one address. Needs AuthGuard. */
 @Injectable()

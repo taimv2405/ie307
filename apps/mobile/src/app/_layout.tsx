@@ -24,10 +24,11 @@ import { ClimbNews } from "@/features/climb/climb-news";
 import { ExamSyncBridge } from "@/features/exam/exam-sync-bridge";
 import { NotificationBridge } from "@/features/notifications/notification-bridge";
 import { NewStampBridge } from "@/features/stamps/new-stamp-bridge";
-import { useCanEnterApp } from "@/lib/auth";
+import { useAuthUser, useCanEnterApp } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
 import { SocialRealtimeBridge } from "@/lib/social/social-ws";
-import { NAV_THEME } from "@/lib/theme";
+import { getNavTheme } from "@/lib/theme";
+import { AppThemeProvider, useAppColors } from "@/lib/theme/app-theme";
 import { initColorScheme } from "@/lib/theme/color-scheme";
 import { APP_FONT_FAMILY, APP_FONTS } from "@/lib/theme/fonts";
 
@@ -52,8 +53,9 @@ const STACK_SCREEN_OPTIONS = {
 export default function RootLayout() {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
-  const navTheme = NAV_THEME[colorScheme ?? "light"];
+  const navTheme = getNavTheme(useAppColors(), colorScheme ?? "light");
   const canEnterApp = useCanEnterApp();
+  const needsSetup = useAuthUser()?.needsSetup === true;
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   // A failed font load falls back to the system font instead of blocking.
   const isReady = fontsLoaded || fontError !== null;
@@ -77,76 +79,86 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <SocialRealtimeBridge />
       <GestureHandlerRootView>
-        <ThemeProvider value={navTheme}>
-          <StatusBar style={systemBarStyle} />
-          <NavigationBar style={systemBarStyle} />
-          <Stack
-            screenOptions={{
-              ...STACK_SCREEN_OPTIONS,
-              headerStyle: { backgroundColor: navTheme.colors.background },
-            }}
-          >
-            <Stack.Screen name="auth/google" options={{ headerShown: false }} />
-            <Stack.Protected guard={canEnterApp}>
+        <AppThemeProvider>
+          <ThemeProvider value={navTheme}>
+            <StatusBar style={systemBarStyle} />
+            <NavigationBar style={systemBarStyle} />
+            <Stack
+              screenOptions={{
+                ...STACK_SCREEN_OPTIONS,
+                headerStyle: { backgroundColor: navTheme.colors.background },
+              }}
+            >
               <Stack.Screen
-                name="(tabs)"
-                // The title labels the back button of the screens above the tabs.
-                options={({ route }) => ({
-                  headerShown: false,
-                  title:
-                    getFocusedRouteNameFromRoute(route) === "match"
-                      ? t("nav.match")
-                      : t("nav.today"),
-                })}
-              />
-              <Stack.Screen name="cards" />
-              <Stack.Screen name="chats" />
-              <Stack.Screen name="stamps" />
-              <Stack.Screen
-                name="climb/[floor]"
+                name="auth/google"
                 options={{ headerShown: false }}
               />
-              <Stack.Screen name="climb/week" />
-              <Stack.Screen
-                name="look"
-                // Swiping back would skip the question about unsaved changes.
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen name="pack/[activity]" />
-              <Stack.Screen name="readings/index" />
-              <Stack.Screen name="readings/[id]" />
-              <Stack.Screen name="review" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="exam-session"
-                // Swiping back would skip the question about the answers.
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen name="exam-history" />
-              <Stack.Screen
-                name="study-quiz"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen
-                name="chat/[roomId]"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen
-                name="game/[roomId]"
-                // Swiping back would give up the game without asking.
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-            </Stack.Protected>
-            <Stack.Protected guard={!canEnterApp}>
-              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-            </Stack.Protected>
-          </Stack>
-          <PortalHost />
-          <NotificationBridge />
-          <ExamSyncBridge />
-          <NewStampBridge />
-          <ClimbNews />
-          <ToastOutlet />
-        </ThemeProvider>
+              <Stack.Protected guard={canEnterApp && !needsSetup}>
+                <Stack.Screen
+                  name="(tabs)"
+                  // The title labels the back button of the screens above the tabs.
+                  options={({ route }) => ({
+                    headerShown: false,
+                    title:
+                      getFocusedRouteNameFromRoute(route) === "match"
+                        ? t("nav.match")
+                        : t("nav.ranking"),
+                  })}
+                />
+                <Stack.Screen name="cards" />
+                <Stack.Screen name="chats" />
+                <Stack.Screen name="stamps" />
+                <Stack.Screen
+                  name="climb/[floor]"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen name="climb/week" />
+                <Stack.Screen
+                  name="look"
+                  // Swiping back would skip the question about unsaved changes.
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
+                <Stack.Screen name="pack/[activity]" />
+                <Stack.Screen name="readings/index" />
+                <Stack.Screen name="readings/[id]" />
+                <Stack.Screen name="review" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="exam-session"
+                  // Swiping back would skip the question about the answers.
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
+                <Stack.Screen name="exam-history" />
+                <Stack.Screen
+                  name="study-quiz"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name="chat/[roomId]"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name="game/[roomId]"
+                  // Swiping back would give up the game without asking.
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
+              </Stack.Protected>
+              <Stack.Protected guard={canEnterApp && needsSetup}>
+                <Stack.Screen name="setup" options={{ headerShown: false }} />
+              </Stack.Protected>
+              <Stack.Protected guard={!canEnterApp}>
+                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+              </Stack.Protected>
+              {/* Last, or signing in and out could land on it. */}
+              <Stack.Screen name="legal/[document]" />
+            </Stack>
+            <PortalHost />
+            <NotificationBridge />
+            <ExamSyncBridge />
+            <NewStampBridge />
+            <ClimbNews />
+            <ToastOutlet />
+          </ThemeProvider>
+        </AppThemeProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>
   );

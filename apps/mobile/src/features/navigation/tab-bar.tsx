@@ -12,7 +12,10 @@ import Svg, { Path } from "react-native-svg";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
+import { useAppColors } from "@/lib/theme/app-theme";
 import { cn } from "@/lib/utils";
+
+import { RankingIcon } from "./ranking-icon";
 
 export const TAB_BAR_MIN_HEIGHT = 80;
 
@@ -108,8 +111,10 @@ export function TabBarNotch({ index, count }: TabBarNotchProps) {
 
 type TabBarButton = NonNullable<TabsScreenOptions["tabBarButton"]>;
 
+type TabIcon = LucideIcon | "ranking";
+
 type TabButtonProps = Omit<Parameters<TabBarButton>[0], "children"> & {
-  icon: LucideIcon;
+  icon: TabIcon;
   label: string;
 };
 
@@ -133,16 +138,8 @@ export function TabButton({ icon, label, style, ...props }: TabButtonProps) {
           transitionTimingFunction: LUCIAN_SPRING,
         }}
       >
-        <FadingIcon
-          icon={icon}
-          shown={!focused}
-          className="text-muted-foreground"
-        />
-        <FadingIcon
-          icon={icon}
-          shown={focused}
-          className="text-primary-foreground"
-        />
+        <FadingIcon icon={icon} shown={!focused} color="mutedForeground" />
+        <FadingIcon icon={icon} shown={focused} color="primaryForeground" />
       </Animated.View>
       <Text
         numberOfLines={1}
@@ -159,13 +156,14 @@ export function TabButton({ icon, label, style, ...props }: TabButtonProps) {
 }
 
 type FadingIconProps = {
-  icon: LucideIcon;
+  icon: TabIcon;
   shown: boolean;
-  className: string;
+  color: "mutedForeground" | "primaryForeground";
 };
 
-function FadingIcon({ icon, shown, className }: FadingIconProps) {
+function FadingIcon({ icon, shown, color }: FadingIconProps) {
   const ms = useMotionMs();
+  const colors = useAppColors();
 
   return (
     <Animated.View
@@ -178,7 +176,14 @@ function FadingIcon({ icon, shown, className }: FadingIconProps) {
         },
       ]}
     >
-      <Icon as={icon} size={ICON_SIZE} className={className} />
+      {icon === "ranking" ? (
+        <RankingIcon
+          color={colors[color]}
+          isLow={color === "primaryForeground" && !shown}
+        />
+      ) : (
+        <Icon as={icon} size={ICON_SIZE} color={colors[color]} />
+      )}
     </Animated.View>
   );
 }

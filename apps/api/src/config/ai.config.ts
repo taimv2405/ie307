@@ -32,12 +32,20 @@ export function createAiOptions(config: ConfigService): AiModuleOptions {
     retry: false,
     providerOptions: thinking("minimal"),
   };
+  // Someone is waiting for an answer, but mistakes are worse than a moment.
+  const chat: Omit<AiModelDefinition, "model"> = {
+    timeout: "8s",
+    retry: false,
+    providerOptions: thinking("low"),
+  };
   return {
     models: {
       default: { model: google(flash35), fallback: "backup" },
       backup: google(flash31),
       lookup: { ...lookup, model: google(flash31) },
       lookupBackup: { ...lookup, model: google(flash35) },
+      chat: { ...chat, model: google(flash35) },
+      chatBackup: { ...chat, model: google(flash31) },
     },
     defaults: {
       timeout: "15s",
