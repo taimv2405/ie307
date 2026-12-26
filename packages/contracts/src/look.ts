@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { nameCardSchema, profileSeasonSchema } from "./name-card.js";
+
 /** Every DiceBear style, in the order the look studio offers them. */
 export const DRAWING_STYLE_GROUPS = {
   people: [
@@ -185,14 +187,22 @@ export const drawingSchema = z.object({
 });
 export type Drawing = z.infer<typeof drawingSchema>;
 
-export const profileLookSchema = z.object({
+const wholeLookSchema = z.object({
   /** Which picture to show; the other one is kept for later. */
   picture: z.enum(["photo", "drawing"]),
   drawing: drawingSchema.nullable(),
   frame: avatarFrameSchema.nullable(),
   cover: drawingSchema.nullable(),
+  card: nameCardSchema.nullable(),
+  season: profileSeasonSchema.nullable(),
 });
-export type ProfileLook = z.infer<typeof profileLookSchema>;
+export type ProfileLook = z.infer<typeof wholeLookSchema>;
+
+/** Apps from before the name card leave it out, which must not clear it. */
+export const profileLookSchema = wholeLookSchema.partial({
+  card: true,
+  season: true,
+});
 
 /** In responses, an app older than the server skips what it cannot draw. */
 export const shownLookSchema = z
@@ -201,6 +211,8 @@ export const shownLookSchema = z
     drawing: drawingSchema.nullable().catch(null),
     frame: avatarFrameSchema.nullable().catch(null),
     cover: drawingSchema.nullable().catch(null),
+    card: nameCardSchema.nullable().catch(null),
+    season: profileSeasonSchema.nullable().catch(null),
   })
   .nullable()
   .catch(null);

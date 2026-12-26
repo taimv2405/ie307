@@ -612,6 +612,7 @@ export function SignUpCard({
         onPress={() => {
           void handleSubmit();
         }}
+        cssInterop={false}
         style={({ pressed }) => [
           styles.submitWrap,
           pressed && !isDone && styles.pressedScale,

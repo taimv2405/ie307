@@ -114,6 +114,7 @@ export function PasswordEyeButton({
       accessibilityLabel={accessibilityLabel}
       onPress={onToggle}
       hitSlop={6}
+      cssInterop={false}
       style={({ pressed }) => [
         styles.button,
         pressed && styles.buttonPressed,

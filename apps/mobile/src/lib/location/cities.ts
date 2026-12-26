@@ -19,8 +19,12 @@ export type Coordinates = { lat: number; lon: number };
 
 const CITY_BY_ID = new Map(CITIES.map((city) => [city.id, city]));
 
+export function getCity(id: CityId): City {
+  return CITY_BY_ID.get(id)!;
+}
+
 export function getCityName(id: CityId, language: AppLanguage) {
-  const city = CITY_BY_ID.get(id)!;
+  const city = getCity(id);
   const country = COUNTRIES[city.country][language];
   const name = city.name[language];
   return {
@@ -44,7 +48,7 @@ function getDistanceKm(a: Coordinates, b: Coordinates) {
 
 /** Rounded, because it is measured between city centres. */
 export function getCityDistanceKm(a: CityId, b: CityId) {
-  const km = getDistanceKm(CITY_BY_ID.get(a)!, CITY_BY_ID.get(b)!);
+  const km = getDistanceKm(getCity(a), getCity(b));
   return km < 100 ? Math.round(km) : Math.round(km / 10) * 10;
 }
 

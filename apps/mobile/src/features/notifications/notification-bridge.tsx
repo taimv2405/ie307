@@ -1,4 +1,8 @@
-import type { SocialWsEvent } from "@ie307/contracts";
+import {
+  type ChatPartner,
+  getStation,
+  type SocialWsEvent,
+} from "@ie307/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +16,10 @@ import {
   useNotificationPermission,
   useNotificationSettings,
 } from "@/lib/notifications/notification-store";
+import {
+  type NotificationTarget,
+  toTargetKey,
+} from "@/lib/notifications/notification-target";
 import { getOpenRoomId, useOpenRoomId } from "@/lib/notifications/open-room";
 import {
   forgetPushToken,
@@ -29,11 +37,25 @@ import { subscribeSocialEvents } from "@/lib/social/social-ws";
 import { findPartner } from "./find-partner";
 import { NotificationBanner } from "./notification-banner";
 
-function openChat(roomId: string) {
-  router.push({ pathname: "/chat/[roomId]", params: { roomId } });
+function open(target: NotificationTarget) {
+  if ("roomId" in target) {
+    const { roomId } = target;
+    router.push({ pathname: "/chat/[roomId]", params: { roomId } });
+  } else if (target.screen === "climb") {
+    router.navigate("/");
+  } else {
+    router.push("/chats");
+  }
 }
 
-/** Tells the learner about messages and invitations from other chats. */
+/** Whether it is about the chat that is on screen. */
+function isAbout(target: NotificationTarget, roomId: string | null) {
+  return "roomId" in target && target.roomId === roomId;
+}
+
+type News = AppNotification & { partner?: ChatPartner };
+
+/** Tells the learner about other chats, invitations and friend requests. */
 export function NotificationBridge() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -45,10 +67,10 @@ export function NotificationBridge() {
   const language = toAppLanguage(i18n.resolvedLanguage);
   const openRoomId = useOpenRoomId();
 
-  const [banner, setBanner] = useState<
-    (AppNotification & { key: string }) | null
-  >(null);
-  const [tapped, setTapped] = useState<{ roomId: string } | null>(null);
+  const [banner, setBanner] = useState<(News & { key: string }) | null>(null);
+  const [tapped, setTapped] = useState<{ target: NotificationTarget } | null>(
+    null,
+  );
   const openedRef = useRef<typeof tapped>(null);
 
   useEffect(() => {
@@ -60,13 +82,13 @@ export function NotificationBridge() {
     return () => subscription.remove();
   }, []);
 
-  useEffect(() => onNotificationOpened((roomId) => setTapped({ roomId })), []);
+  useEffect(() => onNotificationOpened((target) => setTapped({ target })), []);
 
   // The app may still have to ask who is using it.
   useEffect(() => {
     if (!canEnterApp || !tapped || openedRef.current === tapped) return;
     openedRef.current = tapped;
-    if (getOpenRoomId() !== tapped.roomId) openChat(tapped.roomId);
+    if (!isAbout(tapped.target, getOpenRoomId())) open(tapped.target);
   }, [canEnterApp, tapped]);
 
   const wantsPush =
@@ -85,12 +107,13 @@ export function NotificationBridge() {
   useEffect(() => {
     if (!canEnterApp || !isEnabled) return;
 
-    function describe(event: SocialWsEvent): AppNotification | null {
+    function describe(event: SocialWsEvent): News | null {
       if (event.type === "message" && event.message.senderId !== myUserId) {
         return {
           title: event.message.senderName,
           body: previewMessage(event.message, t),
-          roomId: event.roomId,
+          target: { roomId: event.roomId },
+          partner: findPartner(queryClient, event.roomId),
         };
       }
       if (
@@ -102,7 +125,42 @@ export function NotificationBridge() {
         return {
           title: partner?.name ?? t("games.title"),
           body: t(`notifications.invite.${event.game.kind}`),
-          roomId: event.roomId,
+          target: { roomId: event.roomId },
+          partner,
+        };
+      }
+      if (
+        event.type === "friend" &&
+        (event.friendship === "received" || event.friendship === "friends")
+      ) {
+        return {
+          title: event.partner.name,
+          body: t(`notifications.friend.${event.friendship}`),
+          target: { screen: "friends" },
+          partner: event.partner,
+        };
+      }
+      if (event.type === "overtaken") {
+        const { partner, spot, isNextFloor } = event;
+        return {
+          title: partner.name,
+          body: isNextFloor
+            ? t("climb.news.nextFloor", {
+                floor: t(`climb.floors.${spot.floor}`),
+              })
+            : t("climb.news.overtaken", {
+                station: getStation(spot.floor, spot.points),
+              }),
+          target: { screen: "climb" },
+          partner,
+        };
+      }
+      if (event.type === "bridge") {
+        return {
+          title: event.partner.name,
+          body: t("climb.news.bridge"),
+          target: { screen: "climb" },
+          partner: event.partner,
         };
       }
       return null;
@@ -110,20 +168,21 @@ export function NotificationBridge() {
 
     let count = 0;
     return subscribeSocialEvents((event) => {
-      const notification = describe(event);
-      if (!notification) return;
+      const news = describe(event);
+      if (!news) return;
       if (AppState.currentState === "active") {
-        if (getOpenRoomId() === notification.roomId) return;
+        if (isAbout(news.target, getOpenRoomId())) return;
         count += 1;
-        setBanner({ ...notification, key: `${notification.roomId}-${count}` });
+        setBanner({ ...news, key: `${toTargetKey(news.target)}-${count}` });
       } else if (!hasPushToken()) {
         // Otherwise the server has already sent one.
-        void showSystemNotification(notification);
+        const { title, body, target } = news;
+        void showSystemNotification({ title, body, target });
       }
     });
   }, [canEnterApp, isEnabled, myUserId, queryClient, t]);
 
-  if (!banner || !canEnterApp || banner.roomId === openRoomId) {
+  if (!banner || !canEnterApp || isAbout(banner.target, openRoomId)) {
     return null;
   }
   return (
@@ -131,10 +190,10 @@ export function NotificationBridge() {
       key={banner.key}
       title={banner.title}
       body={banner.body}
-      partner={findPartner(queryClient, banner.roomId)}
+      partner={banner.partner}
       onPress={() => {
         setBanner(null);
-        openChat(banner.roomId);
+        open(banner.target);
       }}
       onClose={() => setBanner(null)}
     />

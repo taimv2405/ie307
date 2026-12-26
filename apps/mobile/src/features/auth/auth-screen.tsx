@@ -387,6 +387,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   role="button"
                   accessibilityLabel="Switch language"
                   onPress={handleToggleLanguage}
+                  cssInterop={false}
                   style={({ pressed }) => [
                     styles.langBtn,
                     pressed && styles.langBtnPressed,
@@ -455,6 +456,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                     onPress={() => {
                       void handleGooglePress();
                     }}
+                    cssInterop={false}
                     style={({ pressed }) => [
                       styles.googleBtn,
                       pressed && styles.googleBtnPressed,

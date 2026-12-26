@@ -1,6 +1,6 @@
 // Lucian UX/UI Prompt #078 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#078
 
-import type { ChatMessage, ChatPartner } from "@ie307/contracts";
+import type { ChatImage, ChatMessage, ChatPartner } from "@ie307/contracts";
 import { CheckCheck, Reply } from "lucide-react-native";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +28,7 @@ import type { Anchor } from "./anchored-popover";
 import { GifPicture, Sticker } from "./message-media";
 import type { TimelineItem, TimelineMessage } from "../chat/build-timeline";
 import { isJumboEmoji } from "../emoji/emoji";
+import { fitPhoto, PhotoPicture } from "../photos/photo-picture";
 import { VoiceBubble } from "../voice/voice-bubble";
 
 const REPLY_AT = 52;
@@ -54,6 +55,7 @@ type MessageRowProps = {
   canReply: boolean;
   onReply: () => void;
   onOpenActions: (anchor: Anchor) => void;
+  onOpenPhoto: (anchor: Anchor) => void;
   onToggleReaction: (emoji: string) => void;
   onRetry: () => void;
   onOpenProfile: () => void;
@@ -68,6 +70,7 @@ export function MessageRow({
   canReply,
   onReply,
   onOpenActions,
+  onOpenPhoto,
   onToggleReaction,
   onRetry,
   onOpenProfile,
@@ -121,15 +124,31 @@ export function MessageRow({
     );
   }
 
+  function openPhoto(image: ChatImage) {
+    const size = fitPhoto(image);
+    // A quote can be above the photo, and wider.
+    bubbleRef.current?.measureInWindow((x, y, width, height) =>
+      onOpenPhoto({
+        x: isMine ? x + width - size.width : x,
+        y: y + height - size.height,
+        ...size,
+      }),
+    );
+  }
+
   function press() {
-    if (message.kind !== "voice" || message.status === "failed") {
+    const { image, voice, localUri } = message;
+    if (message.status === "failed" || (!image && !voice)) {
       openActions();
       return;
     }
-    const { localVoiceUri } = message;
+    if (image) {
+      openPhoto(image);
+      return;
+    }
     void toggleVoice(message.key, () =>
-      localVoiceUri
-        ? Promise.resolve(localVoiceUri)
+      localUri
+        ? Promise.resolve(localUri)
         : loadVoice(message.roomId, message.id),
     );
   }
@@ -206,7 +225,9 @@ export function MessageRow({
                       ? t("social.chat.voice.play", {
                           seconds: Math.round(message.voice.durationMs / 1000),
                         })
-                      : `${previewMessage(message, t)}. ${t("social.chat.actions")}`
+                      : message.image
+                        ? t("social.chat.photo.open")
+                        : `${previewMessage(message, t)}. ${t("social.chat.actions")}`
                   }
                   delayLongPress={280}
                   onPress={press}
@@ -295,7 +316,7 @@ function MessageBody({
   quoteName,
 }: MessageBodyProps) {
   const { t } = useTranslation();
-  const { kind, content, mediaId, voice, correction } = message;
+  const { kind, content, mediaId, voice, image, correction } = message;
 
   const quote = repliedTo && (
     <Quote
@@ -305,14 +326,16 @@ function MessageBody({
     />
   );
 
-  if ((kind === "sticker" || kind === "gif") && mediaId) {
+  if (image || ((kind === "sticker" || kind === "gif") && mediaId)) {
     return (
       <View className={cn("gap-1.5", isMine ? "items-end" : "items-start")}>
         {quote}
-        {kind === "sticker" ? (
-          <Sticker stickerId={mediaId} emoji={content} />
+        {image ? (
+          <PhotoPicture message={message} image={image} />
+        ) : kind === "sticker" ? (
+          <Sticker stickerId={mediaId ?? ""} emoji={content} />
         ) : (
-          <GifPicture gifId={mediaId} />
+          <GifPicture gifId={mediaId ?? ""} />
         )}
       </View>
     );

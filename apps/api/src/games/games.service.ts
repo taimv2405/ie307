@@ -145,6 +145,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GamesService.name);
   /** The current or last game of each chat. */
   private readonly games = new Map<string, Game>();
+  private readonly resultListeners = new Set<(playerIds: number[]) => void>();
 
   constructor(
     @InjectDrizzle() private readonly db: Database,
@@ -165,6 +166,11 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() {
     for (const game of this.games.values()) this.clearTimers(game);
     this.games.clear();
+  }
+
+  /** Tells who played once a result is saved. */
+  onResult(listener: (playerIds: number[]) => void) {
+    this.resultListeners.add(listener);
   }
 
   async getRoomGames(
@@ -259,7 +265,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       void this.push.send(partner.id, {
         title: player.name,
         body: INVITE_TEXTS[kind],
-        roomId,
+        data: { roomId },
       });
     }
     ready.catch((error: unknown) => {
@@ -544,6 +550,11 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
         endReason: game.endReason,
         playerAScore: playerA.score,
         playerBScore: playerB.score,
+      })
+      .then(() => {
+        for (const listener of this.resultListeners) {
+          listener(game.players.map(({ id }) => id));
+        }
       })
       .catch((error: unknown) => {
         this.logger.error("Could not save the result of a game", error);

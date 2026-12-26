@@ -14,7 +14,7 @@ let bobId: number;
 const content = {
   title: "Bob",
   body: { en: "Sent a sticker", vi: "Đã gửi một nhãn dán" },
-  roomId: "room-1",
+  data: { roomId: "room-1" },
 };
 
 beforeAll(async () => {

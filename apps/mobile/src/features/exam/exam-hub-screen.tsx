@@ -332,7 +332,9 @@ export function ExamHubScreen() {
                 onPress={() => setPicked({ base: targetLevel, level: lvl })}
                 className={cn(
                   "min-h-11 flex-1 items-center justify-center rounded-xl py-2",
-                  active ? "bg-card shadow-sm" : "active:opacity-75",
+                  active
+                    ? "bg-card shadow-sm"
+                    : "shadow-none active:opacity-75",
                 )}
               >
                 <Text

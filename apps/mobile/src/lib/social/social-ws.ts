@@ -12,6 +12,8 @@ import { API_URL } from "@/lib/api";
 import { useAuthSessionMeta, useIsAuthenticated } from "@/lib/auth";
 import { putGame } from "@/lib/games/room-games";
 
+import { refreshFriends } from "./use-friends";
+
 type EventListener = (event: SocialWsEvent) => void;
 
 type SocialPresenceStore = {
@@ -198,6 +200,10 @@ export function SocialRealtimeBridge() {
         putGame(queryClient, event.game);
         return;
       }
+      if (event.type === "friend") {
+        void refreshFriends(queryClient);
+        return;
+      }
       if (event.type === "connected") {
         // Moves made while the connection was down did not arrive.
         void queryClient.invalidateQueries({ queryKey: ["roomGames"] });
@@ -259,7 +265,6 @@ export function SocialRealtimeBridge() {
         return;
       }
       if (event.type === "presence") {
-        void queryClient.invalidateQueries({ queryKey: ["socialLeaderboard"] });
         void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
       }
     });

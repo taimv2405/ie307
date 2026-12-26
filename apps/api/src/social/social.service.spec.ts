@@ -1,10 +1,8 @@
 import {
   chatRoomDetailResponseSchema,
   type Drawing,
-  leaderboardResponseSchema,
   learnerProfileResponseSchema,
   type MatchFilters,
-  matchPeopleResponseSchema,
   matchPreviewResponseSchema,
   matchStatusResponseSchema,
   NO_MATCH_FILTERS,
@@ -18,6 +16,7 @@ import {
 } from "@nestjs/common";
 import { eq } from "drizzle-orm";
 import type { ConfigService } from "@nestjs/config";
+import sharp from "sharp";
 import {
   afterAll,
   afterEach,
@@ -30,7 +29,7 @@ import {
 } from "vitest";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
-import { examAttempts, users } from "../db/schema.js";
+import { users } from "../db/schema.js";
 import { PushService } from "../notifications/push.service.js";
 import { SocialService } from "./social.service.js";
 import { VIRTUAL_PARTNERS } from "./virtual-partners.js";
@@ -126,41 +125,6 @@ describe("1-on-1 matchmaking & chat", () => {
     await expect(service.getRoomDetail(charlieId, roomId)).rejects.toThrow(
       ForbiddenException,
     );
-
-    // Friends leaderboard includes Alice and Bob, but excludes Charlie
-    const friendsBoard = leaderboardResponseSchema.parse(
-      await service.getLeaderboard(aliceId, "friends"),
-    );
-    expect(friendsBoard.scope).toBe("friends");
-    expect(friendsBoard.entries.map((e) => e.userId)).toContain(aliceId);
-    expect(friendsBoard.entries.map((e) => e.userId)).toContain(bobId);
-    expect(friendsBoard.entries.map((e) => e.userId)).not.toContain(charlieId);
-  });
-
-  it("ranks learners on the world leaderboard from exam performance and chat activity", async () => {
-    await db.insert(examAttempts).values({
-      userId: bobId,
-      paperId: null,
-      level: "N4",
-      mode: "mock",
-      correct: 18,
-      total: 20,
-      percentage: 90,
-      passed: true,
-      durationSec: 420,
-      wrongQuestionIds: [],
-      correctQuestionIds: [],
-    });
-
-    const board = leaderboardResponseSchema.parse(
-      await service.getLeaderboard(aliceId, "world"),
-    );
-    expect(board.scope).toBe("world");
-    expect(board.myRank?.userId).toBe(aliceId);
-    const bobEntry = board.entries.find((e) => e.userId === bobId);
-    const aliceEntry = board.entries.find((e) => e.userId === aliceId);
-    expect(bobEntry?.totalPoints).toBeGreaterThan(aliceEntry?.totalPoints ?? 0);
-    expect(bobEntry?.examsPassed).toBe(1);
   });
 
   it("auto-matches randomly with an online partner and replies in Japanese", async () => {
@@ -412,6 +376,8 @@ describe("stickers, GIFs, reactions, read state and places", () => {
       drawing,
       frame: "sakura",
       cover: { ...drawing, style: "waves" },
+      card: null,
+      season: null,
     };
     const photo = "https://example.com/bob.jpg";
 
@@ -427,8 +393,8 @@ describe("stickers, GIFs, reactions, read state and places", () => {
 
       const profile = await service.getLearnerProfile(aliceId, bobId);
       expect(profile).toMatchObject({ avatarUrl: null, look });
-      const { myRank } = await service.getLeaderboard(bobId, "world");
-      expect(myRank).toMatchObject({ avatarUrl: null, look });
+      const [partner] = await service.getChatPartners([bobId]);
+      expect(partner).toMatchObject({ avatarUrl: null, look });
     });
 
     it("shows a photo without the unused drawing", async () => {
@@ -444,9 +410,8 @@ describe("stickers, GIFs, reactions, read state and places", () => {
     });
 
     it("gives every simulated learner a look", async () => {
-      const { entries } = await service.getLeaderboard(aliceId, "world");
-      const names = new Set(VIRTUAL_PARTNERS.map(({ name }) => name));
-      const simulated = entries.filter(({ name }) => names.has(name));
+      const ids = [...(await service.getVirtualPartners()).keys()];
+      const simulated = await service.getChatPartners(ids);
       expect(simulated).toHaveLength(VIRTUAL_PARTNERS.length);
       for (const entry of simulated) {
         expect(entry.look?.drawing).toBeTruthy();
@@ -493,46 +458,23 @@ describe("match filters", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows learners who are online, but never oneself", async () => {
-    goOnline(aliceId, bobId);
-    const { people } = matchPeopleResponseSchema.parse(
-      await service.getMatchPeople(bobId),
-    );
-    const ids = people.map(({ id }) => id);
-    expect(ids).toContain(aliceId);
-    expect(ids).not.toContain(bobId);
-    expect(ids).not.toContain(charlieId);
-  });
-
-  it("does not give away a photo that is hidden behind a drawing", async () => {
-    goOnline(aliceId);
-    await db
-      .update(users)
-      .set({
-        look: {
-          picture: "drawing",
-          drawing: { style: "bears", seed: "a", parts: {}, colors: {} },
-          frame: null,
-          cover: null,
-        },
-      })
-      .where(eq(users.id, aliceId));
-
-    const { people } = await service.getMatchPeople(bobId);
-    const alice = people.find(({ id }) => id === aliceId);
-    expect(alice?.look?.drawing).toBeTruthy();
-    expect(alice?.avatarUrl).toBeNull();
-  });
-
   it("previews who fits and which condition to drop when nobody does", async () => {
     goOnline(aliceId);
-    expect((await preview({ place: "city" })).fitIds).toEqual([aliceId]);
+    expect((await preview({ place: "city" })).fitCount).toBe(1);
 
     const nobody = await preview({ place: "city", levels: ["N5"] });
-    expect(nobody.fitIds).toEqual([]);
+    expect(nobody.fitCount).toBe(0);
     expect(nobody.fitCountWithout.levels).toBe(1);
     expect(nobody.fitCountWithout.place).toBeGreaterThan(0);
     expect(nobody.fitCountWithout).not.toHaveProperty("goal");
+  });
+
+  it("lists the countries where learners are online, the busiest first", async () => {
+    await db.update(users).set({ city: "seoul" }).where(eq(users.id, aliceId));
+    goOnline(aliceId, bobId);
+    const { countries } = await preview({});
+    expect(countries.slice(0, 2)).toEqual(["JP", "VN"]);
+    expect(countries).toContain("KR");
   });
 
   it("leaves out someone who is waiting for other people", async () => {
@@ -540,7 +482,7 @@ describe("match filters", () => {
     await service.joinMatch(aliceId, {
       filters: { ...NO_MATCH_FILTERS, levels: ["N1"], place: "city" },
     });
-    expect((await preview({ place: "city" })).fitIds).toEqual([]);
+    expect((await preview({ place: "city" })).fitCount).toBe(0);
   });
 
   it("only matches when both sides accept each other", async () => {
@@ -767,6 +709,37 @@ describe("voice messages and notifications", () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  it("keeps a photo that only the two learners can see", async () => {
+    const roomId = await openRoom();
+    const upload = await sharp({
+      create: { width: 40, height: 20, channels: 3, background: "#3366cc" },
+    })
+      .jpeg()
+      .toBuffer();
+    const sent = await service.sendImageMessage(aliceId, roomId, upload);
+    expect(sent).toMatchObject({
+      kind: "image",
+      image: { width: 40, height: 20 },
+      voice: null,
+    });
+
+    const { messages } = chatRoomDetailResponseSchema.parse(
+      await service.getRoomDetail(bobId, roomId),
+    );
+    expect(messages.at(-1)).toMatchObject({ id: sent.id, image: sent.image });
+
+    const picture = await service.getPhoto(bobId, roomId, sent.id);
+    expect((await sharp(picture).metadata()).format).toBe("webp");
+    await expect(service.getPhoto(charlieId, roomId, sent.id)).rejects.toThrow(
+      ForbiddenException,
+    );
+
+    await service.closeRoom(bobId, roomId);
+    await expect(
+      service.sendImageMessage(aliceId, roomId, upload),
+    ).rejects.toThrow(BadRequestException);
+  });
+
   it("notifies a partner who is not looking at the app", async () => {
     const roomId = await openRoom();
     const sendPush = vi.spyOn(push, "send").mockResolvedValue();
@@ -780,7 +753,7 @@ describe("voice messages and notifications", () => {
     expect(sendPush).toHaveBeenLastCalledWith(bobId, {
       title: "Alice",
       body: { en: "元気？", vi: "元気？" },
-      roomId,
+      data: { roomId },
     });
     await service.sendVoiceMessage(aliceId, roomId, M4A, voice);
     expect(sendPush).toHaveBeenLastCalledWith(

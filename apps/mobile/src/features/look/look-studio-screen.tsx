@@ -8,12 +8,15 @@ import {
   BackHandler,
   Platform,
   Pressable,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { toast } from "sonner-native";
 
-import { type LookTab, ProfileBanner } from "@/components/look/profile-banner";
+import { LOOK_TABS } from "@/components/look/look-tab";
+import { NameCard } from "@/components/name-card/name-card";
 import { ScreenContainer } from "@/components/screen-container";
+import { SeasonScene } from "@/components/season/season-scene";
 import { SegmentedControl } from "@/components/segmented-control";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -22,17 +25,22 @@ import { Text } from "@/components/ui/text";
 import { type AuthUser, useAuthUser } from "@/lib/auth";
 import { useSaveProfile } from "@/lib/auth/use-save-profile";
 import { logger } from "@/lib/logger";
+import { getShownSeason } from "@/lib/look/season";
 import { makeDrawing } from "@/lib/look/style-parts";
+import { getNameCard, getPaper } from "@/lib/name-card/resolve-card";
+import { useStampBook } from "@/lib/stamps/use-stamp-book";
 
-import { CoverPicker } from "./components/cover-picker";
+import { CardEditor } from "./components/card-editor";
 import { CreditsSheet } from "./components/credits-sheet";
 import { DiscardDialog } from "./components/discard-dialog";
 import { DrawingEditor } from "./components/drawing-editor";
 import { FramePicker } from "./components/frame-picker";
 import { PhotoEditor } from "./components/photo-editor";
+import { SeasonPicker } from "./components/season-picker";
 
-const TABS: readonly LookTab[] = ["avatar", "frame", "cover"];
 const PICTURES = ["drawing", "photo"] as const;
+/** Leaves room for the choices below it on a small phone. */
+const PREVIEW_WIDTH = 280;
 
 export function LookStudioScreen() {
   const user = useAuthUser();
@@ -41,7 +49,14 @@ export function LookStudioScreen() {
 
 function getStartingLook(user: AuthUser): ProfileLook {
   return (
-    user.look ?? { picture: "photo", drawing: null, frame: null, cover: null }
+    user.look ?? {
+      picture: "photo",
+      drawing: null,
+      frame: null,
+      cover: null,
+      card: null,
+      season: null,
+    }
   );
 }
 
@@ -61,11 +76,19 @@ function LookStudio({ user }: { user: AuthUser }) {
   const [look, setLook] = useState(saved.look);
   const [avatarUrl, setAvatarUrl] = useState(saved.avatarUrl);
   const [tab, setTab] = useState(
-    () => TABS.find((value) => value === params.tab) ?? "avatar",
+    () => LOOK_TABS.find((value) => value === params.tab) ?? "avatar",
   );
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [showsCredits, setShowsCredits] = useState(false);
+  const [side, setSide] = useState<"front" | "back">("front");
+  const { width } = useWindowDimensions();
+  const stamps = useStampBook().data?.stamps ?? [];
+  const card = getNameCard(look);
+  const season = getShownSeason(look);
+  const pickedStamps = card.stamps.flatMap(
+    (city) => stamps.find((stamp) => stamp.city === city) ?? [],
+  );
 
   const isPhotoChanged = avatarUrl !== saved.avatarUrl;
   const isChanged =
@@ -146,16 +169,39 @@ function LookStudio({ user }: { user: AuthUser }) {
         </View>
 
         <View className="gap-3 px-4 pb-3">
-          <ProfileBanner name={user.name} avatarUrl={avatarUrl} look={look} />
+          <View className="items-center overflow-hidden rounded-3xl py-2.5">
+            {season && <SeasonScene key={season} season={season} />}
+            <NameCard
+              person={{
+                name: user.name,
+                avatarUrl,
+                look,
+                level: user.jlptLevel,
+                city: user.city,
+                stamps: {
+                  count: stamps.length,
+                  shown:
+                    pickedStamps.length > 0 ? pickedStamps : stamps.slice(0, 3),
+                },
+              }}
+              width={Math.min(width - 32, PREVIEW_WIDTH)}
+              isLive
+              side={side}
+              onFlip={() => setSide(side === "front" ? "back" : "front")}
+            />
+          </View>
           <SegmentedControl
             label={t("look.title")}
             value={tab}
-            options={TABS.map((value) => ({
+            options={LOOK_TABS.map((value) => ({
               value,
               label: t(`look.tabs.${value}`),
               name: t(`look.tabs.${value}`),
             }))}
-            onValueChange={setTab}
+            onValueChange={(next) => {
+              setTab(next);
+              setSide("front");
+            }}
             style={{ height: 44 }}
           />
           {tab === "avatar" && (
@@ -214,10 +260,21 @@ function LookStudio({ user }: { user: AuthUser }) {
               look={look}
               onChange={(frame) => change({ frame })}
             />
-          ) : tab === "cover" ? (
-            <CoverPicker
+          ) : tab === "card" ? (
+            <CardEditor
+              name={user.name}
+              card={card}
+              paper={getPaper(look)}
               cover={look.cover}
-              onChange={(cover) => change({ cover })}
+              onChange={(next, cover) =>
+                change({ card: next, ...(cover && { cover }) })
+              }
+              onShowSide={setSide}
+            />
+          ) : tab === "season" ? (
+            <SeasonPicker
+              season={look.season}
+              onChange={(next) => change({ season: next })}
             />
           ) : look.picture === "drawing" && look.drawing ? (
             <DrawingEditor
