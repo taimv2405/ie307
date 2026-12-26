@@ -21,6 +21,7 @@ import { createDrizzleConfig } from "../../config/database.config.js";
 import type { Database } from "../../db/relations.js";
 import { gameResults, users } from "../../db/schema.js";
 import { PushService } from "../../notifications/push.service.js";
+import { SILENT_AI } from "../../../test/silent-ai.js";
 import { SocialService } from "../../social/social.service.js";
 import { SocialRealtimeHub } from "../../social/ws-hub.js";
 import { GamesService } from "../games.service.js";
@@ -61,7 +62,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   const push = new PushService(db);
-  social = new SocialService(db, hub, push);
+  social = new SocialService(db, hub, push, SILENT_AI);
   social.onModuleInit();
   const library = new StonesLibrary();
   data = await library.load();
