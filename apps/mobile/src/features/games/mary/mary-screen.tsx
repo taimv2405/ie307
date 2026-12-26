@@ -187,7 +187,9 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
         isEnd,
       ),
     onSuccess: putMary,
-    onError: () => showErrorToast(t("games.errors.action")),
+    onError: (_error, isEnd) => {
+      if (!isEnd) showErrorToast(t("games.errors.action"));
+    },
   });
   const { mutate: markSeen } = seen;
   const canMarkEnd = stage === "over" && !game.me.hasSeenEnd && !needsScare;
