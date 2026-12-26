@@ -133,7 +133,7 @@ function World({
 
   // Whoever fits stands in front of the others at the same place.
   const fits = (id: number) => fitIds?.includes(id) ?? true;
-  const shown = friends.toSorted(
+  const shown = [...friends].sort(
     (a, b) =>
       Number(fits(b.id)) - Number(fits(a.id)) ||
       Number(b.isOnline) - Number(a.isOnline),

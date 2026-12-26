@@ -12,7 +12,6 @@ import {
   KeyboardAvoidingView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Platform,
   Pressable,
   ScrollView,
   type ScrollViewInstance,
@@ -225,7 +224,7 @@ function ChatRoom({ roomId }: { roomId: string }) {
   return (
     <ScreenContainer edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         className="w-full max-w-xl flex-1 self-center"
       >
         <ChatHeader
