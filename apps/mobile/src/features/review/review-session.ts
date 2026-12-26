@@ -11,10 +11,21 @@ export type ReviewSession = {
 };
 
 export type ReviewAction =
-  { type: "reveal" } | { type: "rate"; rating: ReviewRating };
+  | { type: "reveal" }
+  | { type: "rate"; rating: ReviewRating }
+  | { type: "open"; card: LearningCard }
+  | { type: "dropReviewed"; dueCards: LearningCard[] };
 
 export function createReviewSession(cards: LearningCard[]): ReviewSession {
   return { queue: cards, total: cards.length, revealed: false, outcomes: {} };
+}
+
+export function hasReviewedElsewhere(
+  { queue }: ReviewSession,
+  dueCards: LearningCard[],
+) {
+  const dueIds = new Set(dueCards.map(({ id }) => id));
+  return queue.some(({ id }) => !dueIds.has(id));
 }
 
 /** A forgotten card goes to the back of the queue until it is remembered. */
@@ -27,6 +38,29 @@ export function reviewReducer(
   }
 
   const [current, ...rest] = session.queue;
+  if (action.type === "open") {
+    if (current?.id === action.card.id) {
+      return session;
+    }
+    const others = session.queue.filter(({ id }) => id !== action.card.id);
+    const queue = [action.card, ...others];
+    return {
+      ...session,
+      queue,
+      total: session.total + queue.length - session.queue.length,
+      revealed: false,
+    };
+  }
+  if (action.type === "dropReviewed") {
+    const dueIds = new Set(action.dueCards.map(({ id }) => id));
+    const queue = session.queue.filter(({ id }) => dueIds.has(id));
+    return {
+      ...session,
+      queue,
+      total: session.total + queue.length - session.queue.length,
+      revealed: session.revealed && queue.at(0)?.id === current?.id,
+    };
+  }
   if (!current) {
     return session;
   }

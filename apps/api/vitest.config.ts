@@ -8,5 +8,8 @@ export default defineConfig({
     globals: true,
     root: "./",
     include: ["**/*.spec.ts"],
+    // Each file starts its own database, which is slow while everything runs.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
   },
 });

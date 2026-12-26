@@ -40,3 +40,7 @@ export function showErrorToast(title: string, description?: string) {
     );
   }
 }
+
+export function showInfoToast(title: string, description?: string) {
+  toast(title, { description, duration: 3500 });
+}

@@ -1,0 +1,302 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "44f81c88-c1c3-498b-9c1a-93768d3173c9",
+  "prevIds": ["8b710226-ca1d-44c1-9bc6-9714f9b9434b"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "chat_message_reactions"],
+      "writes": [
+        "s|tbl|public.chat_message_reactions",
+        "n|tbl|public.chat_message_reactions",
+        "e|tbl|public.chat_message_reactions",
+        "n|rel|public.chat_message_reactions",
+        "n|type|public.chat_message_reactions",
+        "n|rel|public.chat_message_reactions_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "city"],
+      "writes": [
+        "s|col|public.users.city",
+        "n|col|public.users.city",
+        "e|col|public.users.city"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "chat_messages", "kind"],
+      "writes": [
+        "s|col|public.chat_messages.kind",
+        "n|col|public.chat_messages.kind",
+        "e|col|public.chat_messages.kind"
+      ],
+      "reads": ["n|tbl|public.chat_messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "chat_messages", "media_id"],
+      "writes": [
+        "s|col|public.chat_messages.media_id",
+        "n|col|public.chat_messages.media_id",
+        "e|col|public.chat_messages.media_id"
+      ],
+      "reads": ["n|tbl|public.chat_messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat_rooms",
+        "user_a_last_read_id"
+      ],
+      "writes": [
+        "s|col|public.chat_rooms.user_a_last_read_id",
+        "n|col|public.chat_rooms.user_a_last_read_id",
+        "e|col|public.chat_rooms.user_a_last_read_id"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat_rooms",
+        "user_b_last_read_id"
+      ],
+      "writes": [
+        "s|col|public.chat_rooms.user_b_last_read_id",
+        "n|col|public.chat_rooms.user_b_last_read_id",
+        "e|col|public.chat_rooms.user_b_last_read_id"
+      ],
+      "reads": ["n|tbl|public.chat_rooms", "n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "chat_message_reactions"],
+      "writes": [
+        "s|fk|public.chat_message_reactions.chat_message_reactions_message_id_chat_messages_id_fkey",
+        "n|fk|public.chat_message_reactions.chat_message_reactions_message_id_chat_messages_id_fkey",
+        "e|fk|public.chat_message_reactions.chat_message_reactions_message_id_chat_messages_id_fkey",
+        "n|con|public.chat_message_reactions.chat_message_reactions_message_id_chat_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message_reactions",
+        "n|sch|public",
+        "n|tbl|public.chat_messages",
+        "n|sch|public",
+        "n|col|public.chat_message_reactions.message_id",
+        "n|col|public.chat_messages.id",
+        "e|uniqueness|public.chat_messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "chat_message_reactions"],
+      "writes": [
+        "s|fk|public.chat_message_reactions.chat_message_reactions_user_id_users_id_fkey",
+        "n|fk|public.chat_message_reactions.chat_message_reactions_user_id_users_id_fkey",
+        "e|fk|public.chat_message_reactions.chat_message_reactions_user_id_users_id_fkey",
+        "n|con|public.chat_message_reactions.chat_message_reactions_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message_reactions",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.chat_message_reactions.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chat_message_reactions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "city",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message_reactions",
+        "name": "message_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message_reactions",
+        "name": "user_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message_reactions",
+        "name": "emoji",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_messages",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'text'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_messages",
+        "name": "media_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "user_a_last_read_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_rooms",
+        "name": "user_b_last_read_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message_reactions",
+        "name": "chat_message_reactions_message_id_chat_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": ["message_id"],
+        "schemaTo": "public",
+        "tableTo": "chat_messages",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message_reactions",
+        "name": "chat_message_reactions_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message_reactions",
+        "name": "chat_message_reactions_pkey",
+        "columns": ["message_id", "user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

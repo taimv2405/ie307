@@ -7,14 +7,12 @@ import {
 import type { activityPhrases } from "../../db/schema.js";
 import { parseMarkedText } from "./marked-text.js";
 import type { ActivityPhraseRow } from "./phrase-row.js";
-import { EN_PHRASES } from "./phrases-en.js";
 import { JA_PHRASES } from "./phrases-ja.js";
 
 const ROWS: Record<
   LearningLanguage,
   Record<ActivityId, ActivityPhraseRow[]>
 > = {
-  en: EN_PHRASES,
   ja: JA_PHRASES,
 };
 

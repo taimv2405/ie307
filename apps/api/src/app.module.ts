@@ -2,11 +2,16 @@ import { Module } from "@nestjs/common";
 import { AiModule } from "@nestjs/ai";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { hours, minutes, ThrottlerModule } from "@nestjs/throttler";
+import { ClimbModule } from "./climb/climb.module.js";
 import { createAiOptions } from "./config/ai.config.js";
 import { DatabaseModule } from "./database/database.module.js";
+import { ExamModule } from "./exam/exam.module.js";
+import { GamesModule } from "./games/games.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
+import { NotificationsModule } from "./notifications/notifications.module.js";
 import { ReadingsModule } from "./readings/readings.module.js";
+import { SocialModule } from "./social/social.module.js";
 import { SpeakingModule } from "./speaking/speaking.module.js";
 import { TodayModule } from "./today/today.module.js";
 
@@ -26,7 +31,12 @@ import { TodayModule } from "./today/today.module.js";
     DatabaseModule,
     HealthModule,
     AuthModule,
+    ClimbModule,
+    ExamModule,
+    GamesModule,
+    NotificationsModule,
     ReadingsModule,
+    SocialModule,
     SpeakingModule,
     TodayModule,
   ],

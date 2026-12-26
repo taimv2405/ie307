@@ -1,8 +1,10 @@
 {
   "name": "mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
+    "@dicebear/core": "11.2.1",
+    "@dicebear/styles": "11.2.1",
     "@ie307/contracts": "workspace:*",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/select": "^1.5.2",
@@ -12,17 +14,23 @@
     "clsx": "^2.1.1",
     "expo": "~58.1.0",
     "expo-audio": "~58.0.12",
+    "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",
     "expo-file-system": "58.0.15",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
+    "expo-location": "~58.0.24",
     "expo-navigation-bar": "~58.0.4",
+    "expo-notifications": "~58.1.12",
     "expo-router": "~58.0.33",
     "expo-speech": "~58.0.4",
+    "expo-speech-recognition": "^58.2.0",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
@@ -34,6 +42,7 @@
     "react": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
+    "react-native-android-widget": "^0.26.1",
     "react-native-css-interop": "^0.2.7",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-mmkv": "^4.3.2",
@@ -48,10 +57,12 @@
     "sonner-native": "^0.27.0",
     "tailwind-merge": "^2.6.2",
     "tailwindcss-animate": "^1.0.7",
+    "wanakana": "^5.3.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-react-jsx": "^7.29.7",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
@@ -77,8 +88,9 @@
   "private": true,
   "jest": {
     "preset": "jest-expo/android",
+    "testTimeout": 60000,
     "transformIgnorePatterns": [
-      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|@rn-primitives))",
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|@rn-primitives|@dicebear))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
     ]

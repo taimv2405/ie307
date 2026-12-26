@@ -2,6 +2,7 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!patches
 !apps/api/package.json
 !apps/api/nest-cli.json
 !apps/api/tsconfig.json

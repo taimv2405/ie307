@@ -55,7 +55,8 @@ export default function GoogleOAuthCallbackScreen() {
         toast.success(
           t("auth.toast.googleSuccess", { name: session.user.name }),
         );
-        router.replace("/(tabs)");
+        // The welcome card there is the way into the app.
+        router.replace("/(auth)");
       } catch (error) {
         if (!active) return;
         if (error instanceof GoogleAuthError && error.code === "CANCELLED") {

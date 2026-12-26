@@ -1,0 +1,590 @@
+import { randomUUID } from "node:crypto";
+import {
+  type GameKind,
+  type GamePlayer,
+  type GameState,
+  type HuntObjectId,
+  type HuntPhotoResponse,
+  type HuntState,
+  type RoomGamesResponse,
+  type SayWordResponse,
+  SHIRITORI_HINTS,
+  SHIRITORI_LIVES,
+  type ShiritoriHintResponse,
+  type ShiritoriMiss,
+  type ShiritoriState,
+} from "@ie307/contracts";
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from "@nestjs/common";
+import { InjectDrizzle } from "@nestjs/drizzle";
+import { and, eq, or } from "drizzle-orm";
+import type { Database } from "../db/relations.js";
+import { gameResults } from "../db/schema.js";
+import {
+  type PushContent,
+  PushService,
+} from "../notifications/push.service.js";
+import { SocialService } from "../social/social.service.js";
+import { SocialRealtimeHub } from "../social/ws-hub.js";
+import {
+  drawTargets,
+  endRound,
+  getHuntResult,
+  planBotFind,
+  REVEAL_MS,
+  ROUND_MS,
+  startHunt,
+  startNextRound,
+  voteToSkip,
+} from "./hunt.js";
+import { NounDictionary } from "./noun-dictionary.js";
+import { ObjectDetector } from "./object-detector.js";
+import {
+  getHint,
+  getShiritoriResult,
+  loseLife,
+  sayWord,
+  startShiritori,
+  thinkOfWord,
+  TURN_MS,
+} from "./shiritori.js";
+
+const INVITE_MS = 60_000;
+const BOT_ACCEPT_MS = 1_600;
+const BOT_THINK_MIN_MS = 3_500;
+const BOT_THINK_MAX_MS = 9_000;
+const BOT_GIVES_UP_MS = 12_000;
+/** An answer given in the last second may still be on its way. */
+const GRACE_MS = 1_000;
+/** How long the result stays for someone who reopens the game. */
+const KEEP_FINISHED_MS = 10 * 60_000;
+
+const INVITE_TEXTS: Record<GameKind, PushContent["body"]> = {
+  shiritori: {
+    en: "Challenges you to a game of shiritori",
+    vi: "Thách bạn chơi nối từ shiritori",
+  },
+  hunt: {
+    en: "Challenges you to an object hunt",
+    vi: "Thách bạn chơi săn đồ vật",
+  },
+};
+
+type Game = {
+  id: string;
+  roomId: string;
+  kind: GameKind;
+  revision: number;
+  status: GameState["status"];
+  invitedById: number;
+  players: GamePlayer[];
+  endsAt: number | null;
+  turnMs: number | null;
+  winnerId: number | null;
+  endReason: GameState["endReason"];
+  shiritori: ShiritoriState | null;
+  hunt: HuntState | null;
+  targets: HuntObjectId[];
+  /** Photos that arrived in time and are still being looked at. */
+  photos: Map<number, Promise<unknown>>;
+  timer: NodeJS.Timeout | null;
+  botTimer: NodeJS.Timeout | null;
+};
+
+function toState(game: Game): GameState {
+  return {
+    id: game.id,
+    roomId: game.roomId,
+    kind: game.kind,
+    revision: game.revision,
+    status: game.status,
+    invitedById: game.invitedById,
+    players: game.players,
+    endsInMs:
+      game.endsAt === null ? null : Math.max(0, game.endsAt - Date.now()),
+    turnMs: game.turnMs,
+    winnerId: game.winnerId,
+    endReason: game.endReason,
+    shiritori: game.shiritori,
+    hunt: game.hunt,
+  };
+}
+
+/** Games live in memory, as the API runs as a single instance. */
+@Injectable()
+export class GamesService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(GamesService.name);
+  /** The current or last game of each chat. */
+  private readonly games = new Map<string, Game>();
+  private readonly resultListeners = new Set<(playerIds: number[]) => void>();
+
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly hub: SocialRealtimeHub,
+    private readonly social: SocialService,
+    private readonly push: PushService,
+    private readonly dictionary: NounDictionary,
+    private readonly detector: ObjectDetector,
+  ) {}
+
+  onModuleInit() {
+    this.social.onRoomClosed((roomId, closedById) => {
+      const game = this.games.get(roomId);
+      if (game) this.endByLeaving(game, closedById);
+    });
+  }
+
+  onModuleDestroy() {
+    for (const game of this.games.values()) this.clearTimers(game);
+    this.games.clear();
+  }
+
+  /** Tells who played once a result is saved. */
+  onResult(listener: (playerIds: number[]) => void) {
+    this.resultListeners.add(listener);
+  }
+
+  async getRoomGames(
+    userId: number,
+    roomId: string,
+  ): Promise<RoomGamesResponse> {
+    const room = await this.social.assertRoomMember(userId, roomId);
+    const partnerId = room.userAId === userId ? room.userBId : room.userAId;
+    const results = await this.db
+      .select({ winnerId: gameResults.winnerId })
+      .from(gameResults)
+      .where(
+        or(
+          and(
+            eq(gameResults.playerAId, userId),
+            eq(gameResults.playerBId, partnerId),
+          ),
+          and(
+            eq(gameResults.playerAId, partnerId),
+            eq(gameResults.playerBId, userId),
+          ),
+        ),
+      );
+    const wins = results.filter(({ winnerId }) => winnerId === userId).length;
+    const draws = results.filter(({ winnerId }) => winnerId === null).length;
+    const game = this.games.get(roomId);
+    return {
+      game: game ? toState(game) : null,
+      record: { wins, draws, losses: results.length - wins - draws },
+    };
+  }
+
+  async invite(
+    userId: number,
+    roomId: string,
+    kind: GameKind,
+  ): Promise<GameState> {
+    const [player, partner] = await this.social.getRoomPlayers(userId, roomId);
+    const current = this.games.get(roomId);
+    if (current?.status === "playing") {
+      throw new ConflictException("A game is already being played here");
+    }
+    if (current?.status === "invited") {
+      if (current.invitedById === partner.id && current.kind === kind) {
+        return this.answerInvite(userId, roomId, true);
+      }
+      this.cancel(current);
+    }
+    if (current) this.clearTimers(current);
+
+    const game: Game = {
+      id: randomUUID(),
+      roomId,
+      kind,
+      revision: 0,
+      status: "invited",
+      invitedById: userId,
+      players: [player, partner].map(({ id, level }) => ({
+        id,
+        level,
+        score: 0,
+        lives: kind === "shiritori" ? SHIRITORI_LIVES : 0,
+        hints: kind === "shiritori" ? SHIRITORI_HINTS : 0,
+      })),
+      endsAt: null,
+      turnMs: null,
+      winnerId: null,
+      endReason: null,
+      shiritori: null,
+      hunt: null,
+      targets: [],
+      photos: new Map(),
+      timer: null,
+      botTimer: null,
+    };
+    this.games.set(roomId, game);
+    this.setClock(game, INVITE_MS, () => this.cancel(game));
+
+    // Both take a moment the first time, so they start before the answer.
+    const ready = this.prepare(kind);
+    if (this.social.isVirtualPartner(partner.id)) {
+      this.setBotTimer(game, BOT_ACCEPT_MS, () => {
+        ready.then(
+          () => {
+            if (game.status === "invited") this.start(game);
+          },
+          () => this.cancel(game),
+        );
+      });
+    } else if (!this.hub.isUserLooking(partner.id)) {
+      void this.push.send(partner.id, {
+        title: player.name,
+        body: INVITE_TEXTS[kind],
+        data: { roomId },
+      });
+    }
+    ready.catch((error: unknown) => {
+      this.logger.warn(`The game is not ready: ${String(error)}`);
+    });
+    return this.publish(game);
+  }
+
+  async answerInvite(
+    userId: number,
+    roomId: string,
+    accept: boolean,
+  ): Promise<GameState> {
+    const game = await this.getGame(userId, roomId);
+    if (game.status !== "invited") {
+      throw new ConflictException("The invitation is no longer open");
+    }
+    // Whoever invited can only take it back.
+    if (!accept || game.invitedById === userId) return this.cancel(game);
+
+    await this.prepare(game.kind);
+    if (game.status !== "invited") {
+      throw new ConflictException("The invitation is no longer open");
+    }
+    return this.start(game);
+  }
+
+  async leave(userId: number, roomId: string): Promise<GameState> {
+    const game = await this.getGame(userId, roomId);
+    this.endByLeaving(game, userId);
+    return toState(game);
+  }
+
+  /** Gives up a turn of shiritori, or asks for another object to find. */
+  async skip(userId: number, roomId: string): Promise<GameState> {
+    const game = await this.getPlaying(userId, roomId);
+    if (game.shiritori) {
+      if (game.shiritori.turnId !== userId) {
+        throw new ConflictException("It is not your turn");
+      }
+      this.missTurn(game, "passed");
+    } else if (game.hunt?.phase === "searching") {
+      const { players, hunt: state, targets } = game;
+      const bot = this.getBot(game);
+      if (bot) voteToSkip({ players, state, targets }, bot.id);
+      if (voteToSkip({ players, state, targets }, userId)) {
+        this.finishRound(game, null);
+      } else {
+        this.publish(game);
+      }
+    }
+    return toState(game);
+  }
+
+  async say(
+    userId: number,
+    roomId: string,
+    candidates: string[],
+  ): Promise<SayWordResponse> {
+    await this.getPlaying(userId, roomId);
+    const dictionary = await this.dictionary.load();
+    // The turn may have ended while the dictionary was loading.
+    const game = await this.getPlaying(userId, roomId);
+    const { players, shiritori: state } = game;
+    if (!state) throw new ConflictException("This is not a word game");
+
+    const result = sayWord({ players, state }, userId, candidates, dictionary);
+    if (result.problem === null) this.continueShiritori(game);
+    return { ...result, game: toState(game) };
+  }
+
+  async getHint(
+    userId: number,
+    roomId: string,
+  ): Promise<ShiritoriHintResponse> {
+    const dictionary = await this.dictionary.load();
+    const game = await this.getPlaying(userId, roomId);
+    const player = game.players.find(({ id }) => id === userId)!;
+    if (game.shiritori?.turnId !== userId || player.hints === 0) {
+      throw new ConflictException("There is no hint to give");
+    }
+    const hint = getHint(game.shiritori, dictionary);
+    if (!hint) throw new NotFoundException("No common word starts like this");
+    player.hints -= 1;
+    return { ...hint, game: this.publish(game) };
+  }
+
+  async checkPhoto(
+    userId: number,
+    roomId: string,
+    round: number,
+    photo: Buffer,
+  ): Promise<HuntPhotoResponse> {
+    const game = await this.getPlaying(userId, roomId);
+    const isOpen = () =>
+      game.status === "playing" &&
+      game.hunt?.round === round &&
+      game.hunt.phase === "searching";
+    if (!isOpen()) return { found: false, seenIds: [], game: toState(game) };
+    if (game.photos.has(userId)) {
+      throw new ConflictException("Your last photo is still being checked");
+    }
+
+    const job = this.detector.detect(photo);
+    game.photos.set(userId, job);
+    let seen: HuntObjectId[];
+    try {
+      seen = await job;
+    } finally {
+      game.photos.delete(userId);
+    }
+    const targetId = game.targets[(round - 1) % game.targets.length];
+    const found = seen.includes(targetId);
+    if (found && isOpen()) this.finishRound(game, userId);
+    return {
+      found,
+      seenIds: seen.filter((id) => id !== targetId),
+      game: toState(game),
+    };
+  }
+
+  private async getGame(userId: number, roomId: string): Promise<Game> {
+    await this.social.assertRoomMember(userId, roomId);
+    const game = this.games.get(roomId);
+    if (!game) throw new NotFoundException("There is no game in this chat");
+    return game;
+  }
+
+  private async getPlaying(userId: number, roomId: string): Promise<Game> {
+    const game = await this.getGame(userId, roomId);
+    if (game.status !== "playing") {
+      throw new ConflictException("The game is over");
+    }
+    return game;
+  }
+
+  private async prepare(kind: GameKind): Promise<void> {
+    if (kind === "hunt") await this.detector.prepare();
+    else await this.dictionary.load();
+  }
+
+  private publish(game: Game): GameState {
+    game.revision += 1;
+    const state = toState(game);
+    for (const { id } of game.players) {
+      this.hub.sendToUser(id, {
+        type: "game",
+        roomId: game.roomId,
+        game: state,
+      });
+    }
+    return state;
+  }
+
+  private clearTimers(game: Game) {
+    if (game.timer) clearTimeout(game.timer);
+    if (game.botTimer) clearTimeout(game.botTimer);
+    game.timer = null;
+    game.botTimer = null;
+  }
+
+  private setClock(game: Game, ms: number, onEnd: () => void, graceMs = 0) {
+    this.clearTimers(game);
+    game.turnMs = ms;
+    game.endsAt = Date.now() + ms;
+    game.timer = setTimeout(onEnd, ms + graceMs);
+  }
+
+  private setBotTimer(game: Game, ms: number, act: () => void) {
+    game.botTimer = setTimeout(act, ms);
+  }
+
+  private getBot(game: Game): GamePlayer | undefined {
+    return game.players.find(({ id }) => this.social.isVirtualPartner(id));
+  }
+
+  private cancel(game: Game): GameState {
+    if (game.status !== "invited") return toState(game);
+    this.clearTimers(game);
+    game.status = "cancelled";
+    game.endsAt = null;
+    game.turnMs = null;
+    if (this.games.get(game.roomId) === game) this.games.delete(game.roomId);
+    return this.publish(game);
+  }
+
+  private start(game: Game): GameState {
+    game.status = "playing";
+    if (game.kind === "shiritori") {
+      // The one who was invited begins, unless that is a simulated learner.
+      const invited = game.players.find(({ id }) => id !== game.invitedById)!;
+      game.shiritori = startShiritori(
+        this.getBot(game) ? game.invitedById : invited.id,
+      );
+      return this.startTurn(game);
+    }
+    game.targets = drawTargets();
+    game.hunt = startHunt(game.targets);
+    return this.startSearch(game);
+  }
+
+  private finish(game: Game, result: number | "draw", left = false) {
+    this.clearTimers(game);
+    game.status = "finished";
+    game.winnerId = result === "draw" ? null : result;
+    game.endReason = left ? "left" : result === "draw" ? "draw" : "won";
+    game.endsAt = null;
+    game.turnMs = null;
+    this.publish(game);
+
+    const [playerA, playerB] = game.players;
+    this.db
+      .insert(gameResults)
+      .values({
+        id: game.id,
+        roomId: game.roomId,
+        kind: game.kind,
+        playerAId: playerA.id,
+        playerBId: playerB.id,
+        winnerId: game.winnerId,
+        endReason: game.endReason,
+        playerAScore: playerA.score,
+        playerBScore: playerB.score,
+      })
+      .then(() => {
+        for (const listener of this.resultListeners) {
+          listener(game.players.map(({ id }) => id));
+        }
+      })
+      .catch((error: unknown) => {
+        this.logger.error("Could not save the result of a game", error);
+      });
+
+    game.timer = setTimeout(() => {
+      if (this.games.get(game.roomId) === game) this.games.delete(game.roomId);
+    }, KEEP_FINISHED_MS);
+  }
+
+  private endByLeaving(game: Game, userId: number) {
+    if (game.status === "invited") {
+      this.cancel(game);
+    } else if (game.status === "playing") {
+      this.finish(game, game.players.find(({ id }) => id !== userId)!.id, true);
+    }
+  }
+
+  private startTurn(game: Game): GameState {
+    const { players, shiritori: state } = game;
+    const player = players.find(({ id }) => id === state!.turnId)!;
+    this.setClock(
+      game,
+      TURN_MS[player.level],
+      () => this.missTurn(game, "timeout"),
+      GRACE_MS,
+    );
+    if (this.social.isVirtualPartner(player.id)) {
+      void this.playBotTurn(game, player);
+    }
+    return this.publish(game);
+  }
+
+  private missTurn(game: Game, reason: ShiritoriMiss) {
+    if (game.status !== "playing" || !game.shiritori) return;
+    loseLife({ players: game.players, state: game.shiritori }, reason);
+    this.continueShiritori(game);
+  }
+
+  private continueShiritori(game: Game) {
+    const result = getShiritoriResult({
+      players: game.players,
+      state: game.shiritori!,
+    });
+    if (result === null) this.startTurn(game);
+    else this.finish(game, result);
+  }
+
+  private async playBotTurn(game: Game, bot: GamePlayer) {
+    const { revision } = game;
+    const dictionary = await this.dictionary.load().catch(() => null);
+    // Publishing the turn counts as one change, anything more ended it.
+    if (game.status !== "playing" || game.revision > revision + 1) return;
+    const state = game.shiritori!;
+    const noun = dictionary && thinkOfWord(state, bot.level, dictionary);
+    const thinkMs =
+      BOT_THINK_MIN_MS + Math.random() * (BOT_THINK_MAX_MS - BOT_THINK_MIN_MS);
+    this.setBotTimer(game, noun ? thinkMs : BOT_GIVES_UP_MS, () => {
+      if (!noun) {
+        this.missTurn(game, "passed");
+        return;
+      }
+      sayWord({ players: game.players, state }, bot.id, [noun.reading], {
+        find: () => [noun],
+      });
+      this.continueShiritori(game);
+    });
+  }
+
+  private startSearch(game: Game): GameState {
+    this.setClock(
+      game,
+      ROUND_MS,
+      () => void this.endSearch(game, game.hunt!.round),
+      GRACE_MS,
+    );
+    const bot = this.getBot(game);
+    const findMs = bot ? planBotFind() : null;
+    if (bot && findMs !== null) {
+      this.setBotTimer(game, findMs, () => this.finishRound(game, bot.id));
+    } else if (bot) {
+      // Someone who cannot find it is glad to try another one.
+      voteToSkip(
+        { players: game.players, state: game.hunt!, targets: game.targets },
+        bot.id,
+      );
+    }
+    return this.publish(game);
+  }
+
+  /** Time is up, but a photo that came in before still counts. */
+  private async endSearch(game: Game, round: number) {
+    await Promise.allSettled(game.photos.values());
+    if (
+      game.status === "playing" &&
+      game.hunt?.round === round &&
+      game.hunt.phase === "searching"
+    ) {
+      this.finishRound(game, null);
+    }
+  }
+
+  private finishRound(game: Game, foundById: number | null) {
+    const { players, targets } = game;
+    const match = { players, targets, state: game.hunt! };
+    endRound(match, foundById);
+    this.setClock(game, REVEAL_MS, () => {
+      const result = getHuntResult(match);
+      if (result !== null) {
+        this.finish(game, result);
+        return;
+      }
+      startNextRound(match);
+      this.startSearch(game);
+    });
+    this.publish(game);
+  }
+}

@@ -1,0 +1,232 @@
+# Ý tưởng chính của app
+
+App ghép ngẫu nhiên hai người đang học tiếng Nhật để họ trò chuyện và học cùng nhau. Người dùng tự chỉnh điều kiện lọc (trình độ, vị trí, ...), app chọn ngẫu nhiên một người trong số những người hợp điều kiện.
+
+Các phần khác phục vụ việc này: Exam và Study giúp biết mình đang ở trình độ nào, hồ sơ cá nhân giúp người kia biết mình là ai.
+
+## Luồng chính
+
+1. Người dùng đặt trình độ và thành phố trong hồ sơ.
+2. Ở tab Match, họ chọn điều kiện lọc rồi bấm ghép.
+3. App chọn ngẫu nhiên một người hợp điều kiện của **cả hai bên**. Nếu chưa có ai hợp, app đề nghị người gần giống nhất và chờ xác nhận.
+4. Hai người thấy tên, trình độ và thành phố của nhau, rồi vào phòng chat có sẵn câu gợi ý để mở lời.
+5. Trong phòng chat, hai người nhắn tin, gửi ảnh, GIF và tin nhắn thoại, hoặc thách nhau chơi mini game bằng tiếng Nhật.
+6. Cuộc chat được giữ trong Your chats để nói tiếp sau. Ai hợp thì **kết bạn** để lúc nào cũng nhắn được, không phải chờ ghép lại.
+
+## Điều kiện lọc
+
+| Điều kiện     | Người dùng chọn được                                                      | Hợp khi                                                 |
+| ------------- | ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Trình độ JLPT | Nhiều cấp cùng lúc từ N5 đến N1, bỏ trống là cấp nào cũng được            | Người kia ở một trong các cấp đã chọn                   |
+| Nơi ở         | Mọi nơi, cùng quốc gia, cùng thành phố, đang ở Nhật, hoặc một nước bất kỳ | Thành phố trong hồ sơ của người kia khớp                |
+| Mục đích      | Gì cũng được, trò chuyện, luyện thi, hoặc nhờ sửa bài                     | Hai bên chọn giống nhau, hoặc một bên chọn gì cũng được |
+| Sở thích      | Bao nhiêu mục cũng được trong 16 mục, bỏ trống là sở thích nào cũng được  | Hồ sơ người kia có **ít nhất một** mục trong số đã chọn |
+
+Trình độ của mỗi người lấy từ hồ sơ trên server, không lấy từ "Target level" trong Settings. Mục đó chỉ là cấp đang học trên máy.
+
+Bộ lọc được lưu trên máy, riêng cho từng tài khoản.
+
+Trình độ và vị trí là hai điều kiện nhóm đã chốt. Mục đích, sở thích và cách lọc vị trí là đề xuất đã làm để dùng thử, nhóm chưa chốt.
+
+Ba nguyên tắc của bộ lọc:
+
+- **Lọc hai chiều.** A chỉ gặp B khi B cũng chấp nhận A.
+- **Không tự ý bỏ qua lựa chọn của người dùng.** Khi chưa có ai hợp, app chỉ đề nghị và nói rõ người đó khác điều gì. Phòng chat chỉ mở sau khi người dùng xác nhận.
+- **Chỉ dùng thành phố, không dùng tọa độ.** Máy tự đổi tọa độ thành tên thành phố, server chỉ lưu tên đó. Ai ẩn thành phố thì không xuất hiện khi người khác lọc theo nơi ở.
+
+### Quả địa cầu và bản đồ
+
+- **Chỉ có bạn bè trên quả địa cầu và bản đồ**, tối đa 40 người, ai đang online được ưu tiên. Số người online tăng bao nhiêu cũng không làm màn này nặng thêm. Chưa có bạn thì chỉ thấy mình.
+- **Chưa chọn nơi ở:** quả địa cầu xoay được, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
+- **Chọn nơi ở**, bằng ô lọc hoặc chạm vào một nước bất kỳ trên quả địa cầu: camera tự bay tới bản đồ nước đó hoặc thành phố đó. Ô lọc gợi ý 6 nước có nhiều người online nhất. Chạm ra ngoài bảng chọn nơi thì bảng đóng lại.
+- **Đang tìm:** quả địa cầu quay nhanh, hoặc trên bản đồ có đường nối nhảy qua các thành phố của nước đó.
+- **Ghép được:** bản đồ hiện hai thành phố, đường nối và khoảng cách, kể cả khi hai người chưa kết bạn.
+- **Riêng tư:** bạn bè thấy thành phố của nhau trên bản đồ. Người chưa kết bạn chỉ thấy trong hồ sơ, danh sách chat và lúc ghép đôi. Ai không muốn thì ẩn vị trí, vẫn ghép được. Màn chọn thành phố có ghi rõ điều này.
+- **Dữ liệu bản đồ** lấy từ Natural Earth (dùng tự do), có thêm Hoàng Sa và Trường Sa thuộc Việt Nam. File `land-mask.ts` do `apps/mobile/scripts/build-land-mask.mjs` tạo ra, đừng sửa tay.
+
+### Khi chưa có ai hợp
+
+1. App tìm người hợp hoàn toàn trong khoảng 2,5 giây.
+2. Nếu không có, app đề nghị một người, ưu tiên người **chỉ khác trình độ**, rồi tới cấp gần nhất với cấp đã chọn (thấp hơn hoặc cao hơn). Người khác cả nơi ở, mục đích hay sở thích chỉ được đề nghị khi không còn ai gần hơn. Người thật được ưu tiên hơn người giả lập.
+3. Màn hình hiện cảnh báo, ví dụ "Trình độ N4, cao hơn mức bạn chọn (N5)". Người dùng bấm xác nhận để vào phòng, bấm "Người khác" để xem người tiếp theo, hoặc hủy tìm.
+4. Nếu người kia cũng đang tìm và bộ lọc của họ không nhận mình, họ cũng phải xác nhận thì phòng mới mở.
+
+Trong lúc chờ, nếu có người hợp hoàn toàn thì app ghép với người đó luôn.
+
+Phần kiểm tra hợp hay không nằm ở `apps/api/src/social/matching.ts`. Thêm điều kiện mới thì bắt đầu từ `matchFiltersSchema` trong `packages/contracts/src/social.ts`.
+
+Khi không có người thật đang chờ, app ghép với một trong 10 người học giả lập để vẫn thử và demo được: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Người giả lập cũng phải hợp bộ lọc.
+
+## Kết bạn
+
+- **Gửi lời mời** ở hồ sơ của người khác, hoặc trong phòng chat (nút ở đầu cuộc chat và trong menu ⋮). Hai người cùng gửi cho nhau thì thành bạn luôn.
+- **Trả lời lời mời** ở đầu danh sách Your chats, hoặc ngay trên hồ sơ của người gửi. Bạn bè chưa có cuộc chat nào nằm ở cuối danh sách đó. Nút Your chats ở tab Match đếm cả lời mời đang chờ.
+- **Từ chối thì người gửi không được báo.** Họ vẫn thấy "Đã gửi lời mời", gửi lại cũng không làm phiền người kia nữa. Người đã từ chối đổi ý thì bấm Kết bạn là xong.
+- **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại cuộc chat đang có, hoặc mở cuộc mới nếu cuộc cũ đã kết thúc), thấy nhau trên quả địa cầu và trên bản đồ Hành trình, và xếp hạng cùng nhau ở bảng Bạn bè.
+- **Hủy kết bạn** bằng nút "Bạn bè" trên hồ sơ. Cuộc chat vẫn còn.
+- Người giả lập tự chấp nhận sau 1,5 giây để thử được một mình.
+
+Code ở `apps/api/src/social/friends.service.ts` và `apps/mobile/src/lib/social/use-friends.ts`.
+
+## Mini game trong phòng chat
+
+Bấm nút tay cầm ở đầu phòng chat để thách người kia. Lời mời có hiệu lực 60 giây. Rời ván hoặc đóng cuộc chat giữa chừng là thua ván đó. Người học giả lập cũng chơi được.
+
+Nguyên tắc chung: **phải dùng tiếng Nhật mới thắng được.**
+
+| Game               | Cách chơi                                                                                                                                            | Phần cứng dùng tới |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Nối từ (shiritori) | Lần lượt nói hoặc gõ một danh từ bắt đầu bằng âm cuối của từ trước. Hết giờ, bỏ lượt, hoặc từ kết thúc bằng ん thì mất 1 mạng. Ai hết 3 mạng là thua | Micro              |
+| Săn đồ vật         | Hai người nhận cùng một từ, ai tìm và chụp được món đồ trước thì ghi điểm. Có 5 vòng, mỗi vòng 60 giây. Nghĩa của từ chỉ hiện sau 20 giây            | Camera             |
+
+- **Server chấm, không phải máy người chơi.** Luật nằm ở `apps/api/src/games/`.
+- **Từ điển nối từ** có khoảng 202.000 danh từ từ [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html), giấy phép CC BY-SA 4.0. Dòng ghi nguồn trong bảng chọn game là bắt buộc, đừng xoá. Nghĩa của từ hiện chỉ có tiếng Anh.
+- **Thời gian mỗi lượt nối từ** tùy trình độ: 45 giây cho N5, 25 giây cho N1.
+- **Nhận diện đồ vật** chạy ngay trên server bằng [D-FINE](https://huggingface.co/onnx-community/dfine_s_obj365-ONNX) (Apache 2.0), không gọi dịch vụ bên ngoài. Server tải model 42 MB ở lần chơi đầu tiên và cần thêm khoảng 360 MB RAM. Ảnh chỉ được xem trong bộ nhớ, không lưu và không gửi cho người kia.
+- **47 món đồ** nằm ở `packages/contracts/src/hunt-objects.ts`. Thêm món mới thì phải nối nó với lớp tương ứng của model trong `apps/api/src/games/hunt-classes.ts`.
+- **Kết quả từng ván được lưu** và cộng điểm vào Hành trình (xem bên dưới). Game mới chỉ cần ghi kết quả vào bảng `game_results` là được tính. Ván đang chơi chỉ nằm trong bộ nhớ nên sẽ mất nếu server khởi động lại.
+
+## Hành trình và bảng xếp hạng
+
+Tab Today là một bản đồ. Người dùng kiếm điểm để leo, độ cao **giữ mãi**. Song song có bảng xếp hạng tuần tính lại từ đầu mỗi thứ Hai, nên người mới vẫn có thể đứng đầu.
+
+### Các tầng
+
+Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổi đường lúc nào cũng được, chỗ đã leo vẫn giữ nguyên.
+
+| Tầng                  | Đường      | Điểm | Đèn Đấu (ván thắng) | Đèn Học (đề đậu) | Đèn Kết nối (người mới) | Có gì ở đây                            | Quà cho danh thiếp |
+| --------------------- | ---------- | ---- | ------------------- | ---------------- | ----------------------- | -------------------------------------- | ------------------ |
+| Núi Phú Sĩ (富士山)   | Chung      | 120  | 3                   | 1                | 2                       | Chỗ bắt đầu của mọi người              | Giấy Biển mây      |
+| Biển mây (雲海)       | Lên trời   | 240  | 5                   | 2                | 3                       | 10 từ về thời tiết, mỗi trạm một từ    | Hoa văn Sao trời   |
+| Sông Ngân (天の川)    | Lên trời   | 400  | 7                   | 3                | Cầu 7 nhịp              | Cầu hai người xây và điều ước          | Giấy Sông Ngân     |
+| Rạn san hô (珊瑚の海) | Xuống biển | 240  | 5                   | 2                | 3                       | 10 từ về biển, mỗi trạm một từ         | Hoa văn Bong bóng  |
+| Long Cung (竜宮城)    | Xuống biển | 400  | 7                   | 3                | 4                       | Chuyện Urashima Tarō, mỗi trạm một câu | Giấy Long Cung     |
+
+Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng chưa mở.
+
+- **Muốn qua tầng phải đủ điểm và thắp đủ ba đèn.** Chỉ chơi game mà không học thì không lên được. Đèn chỉ tính những gì làm từ lúc vào tầng đó.
+- **Từ tìm được ở trạm** tự vào bộ thẻ ôn.
+- **Trên bản đồ chỉ hiện** bạn bè và vài người gần nhất ở cùng tầng, để đông người cũng không nặng.
+- **Quà** chỉ là món thêm. Những giấy và hoa văn có từ trước vẫn dùng tự do.
+
+### Cách tính điểm
+
+| Việc làm                   | Điểm       | Giới hạn                                       |
+| -------------------------- | ---------- | ---------------------------------------------- |
+| Thắng / hoà / thua một ván | 10 / 5 / 3 | 3 ván mỗi ngày với cùng một người, bỏ ngang: 0 |
+| Trò chuyện với người mới   | 5          | 5 người mỗi ngày, cả hai đều phải nhắn         |
+| Đậu một đề thi thử         | 15         | Mỗi đề một lần mỗi tuần                        |
+
+- **Bảng tuần** có hai phạm vi, Bạn bè và Thế giới, kèm ba người đứng đầu tuần trước. Người học giả lập không có trong bảng.
+- Bấm match liên tục hay nhắn thật nhiều tin thì không được điểm.
+- Trận, cuộc chat và đề thi có từ trước cũng được tính một lần khi server chạy bản mới.
+
+### Cầu và điều ước ở Sông Ngân
+
+- **Cầu Ô Thước:** chọn một người bạn, hai bên cùng xây 7 nhịp. Ngày nào có đấu hoặc đậu đề thì phía của người đó dài thêm một nhịp. Đổi người thì nhịp của mình vẫn giữ, phía bên kia tính lại.
+- **Điều ước (短冊):** mỗi người treo một câu tiếng Nhật tối đa 24 chữ cho người đi sau đọc. Chỉ nhận chữ Nhật và phải có hiragana, nên không gửi được link hay số điện thoại. Người đọc nghe được, xem hồ sơ người viết, và báo cáo được.
+
+### Báo khi bị vượt
+
+Khi một người bạn vượt lên, app báo "Minh Anh: Vừa vượt bạn ở trạm 7". Cùng một người thì không báo lại liên tục.
+
+Số điểm và số đèn của từng tầng nằm ở `packages/contracts/src/climb.ts`. Server ở `apps/api/src/climb/`, bản đồ ở `apps/mobile/src/features/climb/`.
+
+## Tin nhắn thoại
+
+Giữ nút micro để nói rồi thả ra để gửi, trượt sang trái để hủy. Hoặc bấm một lần để ghi rảnh tay. Mỗi tin dài tối đa 1 phút. File âm thanh nằm trong database và chỉ hai người trong phòng nghe được.
+
+## Ảnh và GIF
+
+- **Ảnh:** mỗi lần chọn tối đa 6 ảnh, xem trước rồi mới gửi. Có thể chụp ngay: điện thoại mở app camera của máy, web mở camera ngay trong trang (chỉ trên localhost hoặc HTTPS). Chữ gõ kèm được gửi thành tin riêng để người kia sửa câu được.
+- **Riêng tư:** server vẽ lại ảnh trước khi lưu, nên vị trí và thông tin máy ghi trong ảnh bị bỏ. Chỉ hai người trong phòng xem được.
+- **GIF:** khi có `EXPO_PUBLIC_GIPHY_API_KEY` thì tìm trên GIPHY. Không có key thì dùng GIF anime của OtakuGIFs theo 10 nhóm cảm xúc. Nguồn này chỉ cho tải khoảng 1 GIF mỗi giây, nên app tải lần lượt.
+- **Key GIPHY trong APK do GitHub build:** thêm secret `EXPO_PUBLIC_GIPHY_API_KEY` trong Settings, Secrets and variables, Actions của repo, rồi chạy "Android dev APK" với bản `release`. Bản `debug` lấy code từ máy đang chạy Expo nên dùng key trong `apps/mobile/.env` của máy đó.
+- **GIF có sẵn trong máy** thì gửi bằng nút ảnh, vẫn chuyển động.
+
+## Thông báo
+
+Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời thách đấu, lời mời kết bạn, khi bị bạn vượt và khi có người rủ xây cầu, thay cho phần nhắc học trước đây.
+
+| Lúc nhận        | App làm gì                                                         |
+| --------------- | ------------------------------------------------------------------ |
+| Đang mở app     | Hiện thanh báo ở đầu màn hình, trừ khi đang ở đúng phòng chat đó   |
+| App chạy nền    | Hiện thông báo của điện thoại, hoặc của trình duyệt khi ở tab khác |
+| App đã đóng hẳn | Server gửi push qua Expo. **Chưa chạy được vì thiếu cấu hình**     |
+
+Để push chạy, nhóm cần tạo project trên EAS rồi thêm `extra.eas.projectId` vào `apps/mobile/app.json`, và nối với Firebase (FCM) cho Android. Phần code đã có sẵn ở `apps/api/src/notifications/`.
+
+## Tài khoản trên một máy
+
+- Một máy lưu được nhiều tài khoản. Đổi tài khoản ở màn chào ("Dùng tài khoản khác") hoặc trong Settings ("Chuyển tài khoản").
+- Tài khoản mới dùng gần đây mở được ngay. Quá **7 ngày** không dùng, hoặc đã đăng xuất, thì phải nhập lại mật khẩu (tài khoản Google thì đăng nhập Google lại). Số ngày nằm ở `STAY_SIGNED_IN_DAYS` trong `apps/mobile/src/lib/auth/index.ts`.
+- App không lưu mật khẩu, chỉ lưu phiên đăng nhập.
+- Kết quả thi, tiến độ Study và bộ lọc Match tách riêng cho từng tài khoản. Mục tiêu mỗi ngày, cấp đang học và tốc độ đọc vẫn dùng chung cho cả máy.
+
+## Tùy chỉnh hồ sơ cá nhân
+
+Mỗi người tự tạo hồ sơ có nét riêng, và người khác thấy đúng như vậy khi bấm vào avatar của họ.
+
+| Phần       | Người dùng chọn được                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Avatar     | **Ảnh thật** hoặc **avatar vẽ**. Avatar vẽ có 69 kiểu của DiceBear, đổi được từng bộ phận và màu sắc nếu kiểu đó có hỗ trợ |
+| Khung      | 46 khung, dùng tự do, chưa có khung nào phải mở khóa                                                                       |
+| Danh thiếp | Giấy, hoa văn, kiểu chữ, tên bằng Kana, con dấu tên, tranh in, 3 con dấu thành phố ở mặt sau                               |
+| Mùa        | Hoa anh đào, đom đóm, lá đỏ, tuyết, hoặc tự đổi theo mùa ở Nhật                                                            |
+| Thông tin  | Tên, giới thiệu, trình độ, thành phố, tối đa 5 sở thích                                                                    |
+
+Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Danh thiếp và mùa hiện khi mở hồ sơ.
+
+Hồ sơ hiện hạng tuần, tổng điểm, **lượt thích** và trạm đang leo tới ngay dưới thành phố. Ở hồ sơ người khác, bấm vào ô trái tim để thích, bấm lần nữa để bỏ. Mỗi người thích một hồ sơ được một lần, không tự thích mình được. Lượt thích không cộng vào điểm xếp hạng.
+
+### Danh thiếp (名刺)
+
+- **Hai mặt, chạm để lật.** Mặt trước có avatar, tên, trình độ, thành phố và con dấu tên. Mặt sau có con dấu thành phố và tháng tham gia.
+- **Nghiêng theo điện thoại.** App đọc cảm biến trọng lực, thẻ nghiêng và ánh sáng chạy theo. Trên web thì theo con trỏ chuột. Máy bật "giảm chuyển động" thì thẻ đứng yên.
+- **Tên Kana tự có sẵn:** app đọc tên tiếng Việt theo cách người Nhật viết, ví dụ Trần Thiên Phú thành チャン・ティエン・フー. Người dùng sửa được.
+- **Con dấu tên:** app gợi ý chữ Hán hợp với tên Việt, ví dụ Phú là 富. Người dùng tự gõ được tối đa 3 chữ Kana hoặc Kanji.
+- **Ai đã chọn ảnh bìa từ trước** thì ảnh đó thành tranh in trên thẻ.
+
+### Sổ con dấu thành phố
+
+- **Cách nhận:** hai người trong phòng chat đều đã nhắn thì mỗi người nhận con dấu thành phố của người kia. Gửi một chiều thì chưa có.
+- **Mỗi người chỉ cho một con dấu,** kể cả khi sau này họ đổi thành phố. Mỗi thành phố chỉ có một con dấu trong sổ.
+- **Ai ẩn vị trí** thì người kia không nhận được con dấu.
+- **Các cuộc chat cũ cũng được tính** khi mở sổ lần đầu.
+- Có 162 thành phố, xếp theo nước. Bấm vào con dấu còn thiếu thì có nút tìm người ở nước đó, mở màn Match với bộ lọc đã đặt sẵn.
+
+### Cách làm
+
+- **Chỉ lưu lựa chọn, không lưu hình vẽ.** Server giữ kiểu vẽ, bộ phận và màu; mỗi máy tự vẽ lại bằng [DiceBear](https://www.dicebear.com). Không gọi server của họ.
+- **Mỗi kiểu vẽ chỉ được đọc khi cần.** Cả 69 kiểu nặng khoảng 3,4 MB nên không nạp cùng lúc.
+- **Người khác chỉ nhận thứ đang hiện.** Ai đang dùng avatar vẽ thì server không gửi ảnh thật của họ cho người khác.
+- **Khung do nhóm tự làm:** viền vẽ bằng `react-native-svg`, hình trang trí lấy từ [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) của Microsoft (giấy phép MIT).
+- **Thêm khung mới:** thêm tên vào `AVATAR_FRAMES` trong `packages/contracts/src/look.ts`, hình vào `apps/mobile/src/components/look/frames.ts`, và tên hiển thị vào hai file dịch. Test sẽ báo nếu thiếu.
+
+- **Font chữ Nhật đã cắt bớt:** 5 font trong `apps/mobile/assets/fonts/Card*.ttf` nặng tổng cộng khoảng 0,8 MB, chỉ giữ Kana và những Kanji hay gặp. Chữ nào không có thì máy dùng font hệ thống.
+- **Thêm thành phố mới:** thêm vào `packages/contracts/src/cities.ts`, rồi thêm tên tiếng Nhật và hình con dấu vào `apps/mobile/src/lib/stamps/city-names.ts`. Thiếu thì typecheck báo lỗi.
+
+### Giấy phép hình vẽ
+
+Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https://www.dicebear.com/licenses/). Một số kiểu bắt buộc ghi tên tác giả, nên màn chỉnh sửa có mục "Nguồn hình". Khi thêm hình của người khác, phải thêm vào `apps/mobile/src/features/look/credits.ts`.
+
+Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font trên danh thiếp dùng giấy phép OFL, ghi trong `apps/mobile/assets/fonts/OFL.txt`.
+
+### Đã xem và không chọn
+
+- **Các bộ khung "Discord decoration" trên GitHub và npm (gồm decoprofile):** hình là của Discord. Người đăng ghi MIT hoặc CC0 không có nghĩa là họ có quyền cho dùng.
+- **rn-customize-avatar:** không có bản mới từ tháng 4/2024 và phụ thuộc bản Skia rất cũ (0.1).
+- **react-native-bigheads, react-native-peeps:** không có bản mới từ 2022.
+
+### Có thể làm tiếp
+
+- Mở Cung trăng và tầng bí mật: thêm tầng vào `CLIMB_RULES`, vẽ cảnh và đặt quà mới.
+- Khung avatar mở bằng thành tích, ví dụ chuỗi ngày học hoặc số con dấu.
+- Lời chào bằng giọng, câu mở lời, kệ trưng bày kết quả game, đổi danh thiếp bằng QR.
+
+## Cần nhóm quyết định
+
+1. Giữ cả bốn điều kiện lọc hiện có, hay bỏ bớt hoặc thêm điều kiện khác?
+2. Lọc vị trí theo thành phố và theo nước như hiện tại, hay thêm lọc theo khoảng cách?
+3. Tất cả khung đều dùng tự do như hiện tại, hay một số khung phải mở khóa bằng thành tích?
+4. Số điểm và số đèn của từng tầng có vừa sức không? Với khoảng 100 điểm mỗi tuần thì qua Phú Sĩ mất hơn một tuần.

@@ -2,6 +2,20 @@ name: Android dev APK
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: Build variant
+        type: choice
+        options: [debug, release]
+        default: debug
+      architecture:
+        description: Phones need arm64-v8a, emulators on a PC need x86_64
+        type: choice
+        options: [arm64-v8a, x86_64]
+        default: arm64-v8a
+      api_url:
+        description: API address built into a release APK
+        type: string
   push:
     branches: [main]
     paths: [apps/mobile/package.json, apps/mobile/app.json]
@@ -23,6 +37,12 @@ jobs:
     env:
       HUSKY: 0
       EXPO_NO_TELEMETRY: 1
+      VARIANT: ${{ inputs.variant || 'debug' }}
+      ARCHITECTURE: ${{ inputs.architecture || 'arm64-v8a' }}
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+      # Both only end up in a release APK: a debug one loads its code from the
+      # computer that runs Expo, with the .env file there.
+      EXPO_PUBLIC_GIPHY_API_KEY: ${{ secrets.EXPO_PUBLIC_GIPHY_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
@@ -33,16 +53,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Build the shared package
+        run: pnpm -F @ie307/contracts build
       - name: Generate the Android project
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
       - name: Build the APK
         working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+        run: ./gradlew ":app:assemble${VARIANT^}" "-PreactNativeArchitectures=$ARCHITECTURE"
       - name: Name the APK after the commit
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: mv apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk "ie307-dev-${SHA::7}.apk"
+        run: |
+          suffix=
+          [ "$VARIANT" = debug ] || suffix="-$VARIANT"
+          [ "$ARCHITECTURE" = arm64-v8a ] || suffix="$suffix-$ARCHITECTURE"
+          mv "apps/mobile/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "ie307-dev-${SHA::7}$suffix.apk"
       - uses: actions/upload-artifact@v7
         with:
           path: ie307-dev-*.apk

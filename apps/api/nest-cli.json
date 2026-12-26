@@ -3,6 +3,10 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "deleteOutDir": true
+    "deleteOutDir": true,
+    "assets": [
+      { "include": "exam/data/*.json", "watchAssets": true },
+      { "include": "games/data/*.br", "watchAssets": true }
+    ]
   }
 }

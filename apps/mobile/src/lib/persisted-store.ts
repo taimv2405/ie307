@@ -83,6 +83,14 @@ const mmkvStorage: StateStorage = {
   },
 };
 
+/** Moves saved data to a new name, unless there is something there already. */
+export function moveSavedData(from: string, to: string) {
+  const value = mmkv.getString(from);
+  if (value === undefined || mmkv.contains(to)) return;
+  mmkvStorage.setItem(to, value);
+  mmkvStorage.removeItem(from);
+}
+
 type PersistedStoreOptions<TState extends object, TActions extends object> = {
   name: string;
   version: number;
@@ -130,7 +138,8 @@ export function createPersistedStore<
               logger.error(`persisted-store: discarding unreadable "${name}"`);
               mmkvStorage.removeItem(name);
             }
-            return current;
+            // The store can have held the data of another account before.
+            return { ...current, ...initialState };
           }
           const result = schema.safeParse(persisted);
           if (!result.success) {
@@ -139,7 +148,7 @@ export function createPersistedStore<
               result.error,
             );
             mmkvStorage.removeItem(name);
-            return current;
+            return { ...current, ...initialState };
           }
           return { ...current, ...result.data };
         },

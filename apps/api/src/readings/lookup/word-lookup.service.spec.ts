@@ -131,11 +131,11 @@ describe("saving a word", () => {
   let userCount = 0;
 
   function sync(actions: TodayAction[], userId = learner) {
-    return today.sync(userId, { language: "en", actions });
+    return today.sync(userId, { language: "ja", actions });
   }
 
   async function getSaved(userId = learner) {
-    const phrases = await today.getPhrases(userId, "en");
+    const phrases = await today.getPhrases(userId, "ja");
     return activityPhrasesSchema.parse(
       phrases.filter(({ id }) => id === phraseId),
     );

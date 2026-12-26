@@ -23,19 +23,12 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import Svg, {
-  Circle,
-  Defs,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Stop,
-} from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { toast } from "sonner-native";
 import { z } from "zod";
 
-import type { AuthSessionInput } from "@/lib/auth";
+import { UserAvatar } from "@/components/user-avatar";
+import type { AuthSessionInput, AuthUser } from "@/lib/auth";
 import { loginAccount } from "@/lib/auth/auth-api";
 
 import {
@@ -59,27 +52,23 @@ type SubmitState = "idle" | "busy" | "ok";
 type SignInCardProps = {
   disabled?: boolean;
   initialEmail?: string;
+  /** Someone who has used this device before; only their password is asked. */
+  account?: AuthUser;
   onForgotPassword?: (email: string) => void;
   onCompleteSession: (session: AuthSessionInput) => void;
 };
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "IE";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
 export function SignInCard({
   disabled = false,
   initialEmail = "",
+  account,
   onForgotPassword,
   onCompleteSession,
 }: SignInCardProps) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
 
-  const [email, setEmail] = useState(initialEmail);
+  const [email, setEmail] = useState(account?.email ?? initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
@@ -91,10 +80,6 @@ export function SignInCard({
   const [errorText, setErrorText] = useState("");
   const [triesLeft, setTriesLeft] = useState(MAX_ATTEMPTS);
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
-  const [pendingSession, setPendingSession] = useState<AuthSessionInput | null>(
-    null,
-  );
-  const [isSignedInPane, setIsSignedInPane] = useState(false);
   const [buttonTrackWidth, setButtonTrackWidth] = useState(288);
   const [btnPressed, setBtnPressed] = useState(false);
 
@@ -121,9 +106,6 @@ export function SignInCard({
   const spinnerOpacity = useSharedValue(0);
   const spinnerRot = useSharedValue(0);
   const checkOffset = useSharedValue(26);
-
-  // Login <-> Welcome pane transition (#062 is-in)
-  const paneProgress = useSharedValue(0);
 
   const clearTimers = () => {
     for (const id of timersRef.current) {
@@ -224,13 +206,6 @@ export function SignInCard({
     checkOffset,
   ]);
 
-  useEffect(() => {
-    paneProgress.value = withTiming(isSignedInPane ? 1 : 0, {
-      duration: reducedMotion ? 0 : 600,
-      easing: UX_EASE,
-    });
-  }, [isSignedInPane, reducedMotion, paneProgress]);
-
   function triggerShake() {
     if (reducedMotion) return;
     shakeX.value = withSequence(
@@ -284,7 +259,7 @@ export function SignInCard({
   }
 
   async function handleSubmit() {
-    if (submitState !== "idle" || disabled || isSignedInPane) return;
+    if (submitState !== "idle" || disabled) return;
 
     const trimmedEmail = email.trim();
     if (!emailSchema.safeParse(trimmedEmail).success) {
@@ -328,16 +303,16 @@ export function SignInCard({
         });
       }
 
-      setPendingSession(session);
       setSubmitState("ok");
 
-      const slideTimer = setTimeout(
+      // Let the check mark draw before the welcome card takes over.
+      const doneTimer = setTimeout(
         () => {
-          setIsSignedInPane(true);
+          onCompleteSession(session);
         },
         reducedMotion ? 0 : 650,
       );
-      timersRef.current.push(slideTimer);
+      timersRef.current.push(doneTimer);
     } catch (error) {
       const waitMs = Math.max(0, minBusyMs - (Date.now() - startedAt));
       if (waitMs > 0) {
@@ -356,30 +331,6 @@ export function SignInCard({
         error instanceof Error && error.message ? error.message : fallbackMsg;
       failWithShake(msg, { badPassword: true });
     }
-  }
-
-  function handleUseAnotherAccount() {
-    clearTimers();
-    setIsSignedInPane(false);
-    setPendingSession(null);
-    setSubmitState("idle");
-    setTriesLeft(MAX_ATTEMPTS);
-    setPassword("");
-    setEmailBad(false);
-    setPasswordBad(false);
-    setErrorText("");
-    const focusTimer = setTimeout(
-      () => {
-        passwordRef.current?.focus();
-      },
-      reducedMotion ? 0 : 250,
-    );
-    timersRef.current.push(focusTimer);
-  }
-
-  function handleContinueToApp() {
-    if (!pendingSession) return;
-    onCompleteSession(pendingSession);
   }
 
   // Animated styles
@@ -423,87 +374,99 @@ export function SignInCard({
     strokeDashoffset: checkOffset.value,
   }));
 
-  const loginPaneStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -paneProgress.value * 108 }],
-    opacity: Math.max(0, 1 - paneProgress.value * 1.45),
-  }));
-
-  const welcomePaneStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: (1 - paneProgress.value) * 340 }],
-    opacity: paneProgress.value,
-  }));
-
   return (
     <Animated.View style={[styles.card, LUCIAN_CARD_SHADOW, cardShakeStyle]}>
       {/* Login pane (u062-login) */}
-      <Animated.View
-        pointerEvents={isSignedInPane ? "none" : "auto"}
-        style={[styles.pane, loginPaneStyle]}
-      >
-        {/* Gradient logo mark (u062-logo) */}
-        <View style={[styles.logoWrap, LUCIAN_LOGO_SHADOW]}>
-          <Svg width={44} height={44} viewBox="0 0 44 44">
-            <Defs>
-              <LinearGradient
-                id="u062LogoGrad"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="85%"
-              >
-                <Stop offset="0%" stopColor={LUCIAN_LIGHT.gradStart} />
-                <Stop offset="55%" stopColor={LUCIAN_LIGHT.gradMid} />
-                <Stop offset="100%" stopColor={LUCIAN_LIGHT.gradEnd} />
-              </LinearGradient>
-            </Defs>
-            <Rect width={44} height={44} rx={14} fill="url(#u062LogoGrad)" />
-          </Svg>
-        </View>
-
-        <Text style={styles.title}>{t("auth.loginTitle")}</Text>
-        <Text style={styles.subtitle}>{t("auth.loginSubtitle")}</Text>
-
-        {/* Email field (u062-f) */}
-        <View style={styles.field}>
-          <Text style={styles.label}>{t("auth.fields.email")}</Text>
-          <View
-            style={[
-              styles.inputBox,
-              focusedField === "email" && styles.inputBoxFocused,
-              focusedField === "email" && LUCIAN_FOCUS_HALO,
-              emailBad && styles.inputBoxBad,
-            ]}
-          >
-            <TextInput
-              ref={emailRef}
-              testID="signin-email"
-              value={email}
-              onChangeText={(value) => {
-                setEmail(value);
-                if (emailBad) {
-                  setEmailBad(false);
-                  setErrorText("");
-                }
-              }}
-              onFocus={() => setFocusedField("email")}
-              onBlur={() =>
-                setFocusedField((prev) => (prev === "email" ? null : prev))
-              }
-              placeholder={t("auth.placeholders.email")}
-              placeholderTextColor={LUCIAN_LIGHT.ink3}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              textContentType="username"
-              autoComplete="email"
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-              editable={!isSignedInPane && submitState === "idle"}
-              accessibilityLabel={t("auth.fields.email")}
-              style={[styles.input, WEB_NO_OUTLINE]}
+      <View style={styles.pane}>
+        {account ? (
+          <View style={styles.accountHead}>
+            <UserAvatar
+              name={account.name}
+              avatarUrl={account.avatarUrl}
+              look={account.look}
+              size={72}
             />
+            <Text role="heading" style={[styles.title, styles.centered]}>
+              {account.name}
+            </Text>
+            <Text style={styles.accountEmail}>{account.email}</Text>
+            <Text style={[styles.subtitle, styles.centered]}>
+              {t("auth.accounts.passwordPrompt")}
+            </Text>
           </View>
-        </View>
+        ) : (
+          <>
+            {/* Gradient logo mark (u062-logo) */}
+            <View style={[styles.logoWrap, LUCIAN_LOGO_SHADOW]}>
+              <Svg width={44} height={44} viewBox="0 0 44 44">
+                <Defs>
+                  <LinearGradient
+                    id="u062LogoGrad"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="85%"
+                  >
+                    <Stop offset="0%" stopColor={LUCIAN_LIGHT.gradStart} />
+                    <Stop offset="55%" stopColor={LUCIAN_LIGHT.gradMid} />
+                    <Stop offset="100%" stopColor={LUCIAN_LIGHT.gradEnd} />
+                  </LinearGradient>
+                </Defs>
+                <Rect
+                  width={44}
+                  height={44}
+                  rx={14}
+                  fill="url(#u062LogoGrad)"
+                />
+              </Svg>
+            </View>
+
+            <Text style={styles.title}>{t("auth.loginTitle")}</Text>
+            <Text style={styles.subtitle}>{t("auth.loginSubtitle")}</Text>
+
+            {/* Email field (u062-f) */}
+            <View style={styles.field}>
+              <Text style={styles.label}>{t("auth.fields.email")}</Text>
+              <View
+                style={[
+                  styles.inputBox,
+                  focusedField === "email" && styles.inputBoxFocused,
+                  focusedField === "email" && LUCIAN_FOCUS_HALO,
+                  emailBad && styles.inputBoxBad,
+                ]}
+              >
+                <TextInput
+                  ref={emailRef}
+                  testID="signin-email"
+                  value={email}
+                  onChangeText={(value) => {
+                    setEmail(value);
+                    if (emailBad) {
+                      setEmailBad(false);
+                      setErrorText("");
+                    }
+                  }}
+                  onFocus={() => setFocusedField("email")}
+                  onBlur={() =>
+                    setFocusedField((prev) => (prev === "email" ? null : prev))
+                  }
+                  placeholder={t("auth.placeholders.email")}
+                  placeholderTextColor={LUCIAN_LIGHT.ink3}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  textContentType="username"
+                  autoComplete="email"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  editable={submitState === "idle"}
+                  accessibilityLabel={t("auth.fields.email")}
+                  style={[styles.input, WEB_NO_OUTLINE]}
+                />
+              </View>
+            </View>
+          </>
+        )}
 
         {/* Password field (u062-f u062-pw) */}
         <View style={styles.field}>
@@ -528,6 +491,7 @@ export function SignInCard({
             <TextInput
               ref={passwordRef}
               testID="signin-password"
+              autoFocus={account !== undefined}
               value={password}
               onChangeText={(value) => {
                 setPassword(value);
@@ -552,7 +516,7 @@ export function SignInCard({
               onSubmitEditing={() => {
                 void handleSubmit();
               }}
-              editable={!isSignedInPane && submitState === "idle"}
+              editable={submitState === "idle"}
               accessibilityLabel={t("auth.fields.password")}
               style={[styles.input, WEB_NO_OUTLINE]}
             />
@@ -644,70 +608,7 @@ export function SignInCard({
             </Animated.View>
           </Pressable>
         </View>
-      </Animated.View>
-
-      {/* Welcome pane (u062-hi) */}
-      <Animated.View
-        pointerEvents={isSignedInPane ? "auto" : "none"}
-        style={[styles.welcomePane, welcomePaneStyle]}
-      >
-        <View style={styles.avatarOuterRing}>
-          <View style={styles.avatarInnerRing}>
-            <Svg width={88} height={88} viewBox="0 0 88 88">
-              <Defs>
-                <RadialGradient id="u062AvatarGrad" cx="38%" cy="32%" r="68%">
-                  <Stop offset="0%" stopColor={LUCIAN_LIGHT.avatarStart} />
-                  <Stop offset="45%" stopColor={LUCIAN_LIGHT.avatarMid} />
-                  <Stop offset="100%" stopColor={LUCIAN_LIGHT.avatarEnd} />
-                </RadialGradient>
-              </Defs>
-              <Circle cx={44} cy={44} r={44} fill="url(#u062AvatarGrad)" />
-            </Svg>
-            <View style={styles.avatarInitialsWrap} pointerEvents="none">
-              <Text style={styles.avatarInitials}>
-                {getInitials(pendingSession?.user.name ?? "")}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <Text style={styles.welcomeTitle}>
-          {t("auth.welcomeIn", {
-            name: pendingSession?.user.name ?? "",
-          })}
-        </Text>
-        <Text style={styles.welcomeSubtitle}>
-          {pendingSession?.user.email ?? ""}
-        </Text>
-
-        <Pressable
-          testID="signin-continue"
-          role="button"
-          onPress={handleContinueToApp}
-          style={({ pressed }) => [
-            styles.continueBtn,
-            pressed && styles.pressedScale,
-          ]}
-        >
-          <Text style={styles.continueBtnText}>
-            {t("auth.actions.continueToApp")}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          testID="signin-use-another"
-          role="button"
-          onPress={handleUseAnotherAccount}
-          style={({ pressed }) => [
-            styles.anotherBtn,
-            pressed && styles.anotherBtnPressed,
-          ]}
-        >
-          <Text style={styles.anotherBtnText}>
-            {t("auth.actions.useAnotherAccount")}
-          </Text>
-        </Pressable>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }
@@ -749,6 +650,19 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "500",
     color: LUCIAN_LIGHT.ink3,
+  },
+  centered: { textAlign: "center" },
+  accountHead: {
+    alignItems: "center",
+    // Leaves room for the ornaments of a frame.
+    paddingTop: 14,
+  },
+  accountEmail: {
+    marginBottom: 14,
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: LUCIAN_LIGHT.ink2,
+    textAlign: "center",
   },
   field: {
     marginBottom: 12,
@@ -852,99 +766,5 @@ const styles = StyleSheet.create({
     position: "absolute",
     alignItems: "center",
     justifyContent: "center",
-  },
-  welcomePane: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    paddingTop: 30,
-    paddingHorizontal: 26,
-    paddingBottom: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: LUCIAN_LIGHT.surface,
-  },
-  avatarOuterRing: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    borderWidth: 2,
-    borderColor: LUCIAN_LIGHT.mint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInnerRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitialsWrap: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitials: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    letterSpacing: -0.5,
-  },
-  welcomeTitle: {
-    marginTop: 22,
-    fontSize: 24,
-    fontWeight: "800",
-    letterSpacing: -0.9,
-    color: LUCIAN_LIGHT.ink,
-    textAlign: "center",
-  },
-  welcomeSubtitle: {
-    marginTop: 6,
-    fontSize: 13.5,
-    fontWeight: "500",
-    color: LUCIAN_LIGHT.ink3,
-    textAlign: "center",
-  },
-  continueBtn: {
-    marginTop: 26,
-    height: 48,
-    paddingHorizontal: 26,
-    borderRadius: 999,
-    backgroundColor: LUCIAN_LIGHT.ink,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  continueBtnText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: LUCIAN_LIGHT.page,
-  },
-  anotherBtn: {
-    marginTop: 12,
-    height: 44,
-    paddingHorizontal: 18,
-    borderRadius: 999,
-    backgroundColor: LUCIAN_LIGHT.surface2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  anotherBtnPressed: {
-    backgroundColor: LUCIAN_LIGHT.surface3,
-  },
-  anotherBtnText: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: LUCIAN_LIGHT.ink,
-  },
-  pressedScale: {
-    transform: [{ scale: 0.97 }],
   },
 });

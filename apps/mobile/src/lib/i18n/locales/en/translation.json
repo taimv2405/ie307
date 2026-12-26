@@ -107,8 +107,20 @@
       "registerSuccess": "Account created for {{name}}!",
       "signOutSuccess": "Signed out & revoked refresh token"
     },
-    "welcomeIn": "Welcome in, {{name}}",
-    "welcomeStatus": "Signed in · {{role}}"
+    "welcome": "Welcome, {{name}}",
+    "welcomeStatus": "Signed in · {{role}}",
+    "accounts": {
+      "title": "Choose an account",
+      "add": "Add an account",
+      "passwordAgain": "Password needed",
+      "googleAgain": "Sign in with Google again",
+      "passwordPrompt": "Enter your password to open this account.",
+      "removeLabel": "Remove {{name}} from this device",
+      "removeTitle": "Remove {{name}} from this device?",
+      "remove": "Remove",
+      "keep": "Cancel",
+      "back": "Back"
+    }
   },
   "cards": {
     "all": "All",
@@ -126,7 +138,7 @@
     "title": "My cards",
     "none": {
       "title": "No cards yet",
-      "body": "Pick something to do on the Today tab, or save words while you read, to get cards."
+      "body": "Pick something to do in the Today tab and its phrases become cards to review."
     }
   },
   "collect": {
@@ -148,6 +160,111 @@
   "common": {
     "comingSoon": "This is coming soon!"
   },
+  "exam": {
+    "audio": {
+      "hideTranscript": "Hide transcript",
+      "play": "Play audio",
+      "playedCount": "Played {{count}}×",
+      "showTranscript": "Show transcript",
+      "stop": "Stop audio",
+      "transcriptLocked": "Transcript unlocks after submitting the test."
+    },
+    "bankStatus": {
+      "questionOnly": "{{questions}} questions",
+      "withPapers": "{{papers}} papers · {{questions}} questions"
+    },
+    "errors": {
+      "emptyPaper": "This exam paper has no questions yet.",
+      "loadFailed": "Could not load exam paper from the server. Please try again."
+    },
+    "history": {
+      "empty": "No attempts yet. Pick a skill or try a mock test above!",
+      "title": "Recent results"
+    },
+    "levelPickerLabel": "Choose JLPT level",
+    "mistakes": {
+      "subtitle": "Answer them right to clear from your mistakes list",
+      "title": "Review {{count}} missed questions ({{level}})"
+    },
+    "mock": {
+      "badge": "Official-style JLPT {{level}}",
+      "description": "Covers Vocab/Kanji, Grammar, Reading, and Listening with a live countdown timer.",
+      "duration": "{{minutes}} min",
+      "passRule": "Pass ≥ {{percent}}%",
+      "questionCount": "{{count}} Qs",
+      "start": "Start mock test",
+      "title": "JLPT {{level}} Mock Test"
+    },
+    "modes": {
+      "grammar": "Grammar",
+      "listening": "Listening",
+      "mistakes": "Mistakes review",
+      "mock": "Full mock test",
+      "paper": "Past exam practice",
+      "reading": "Reading",
+      "vocab": "Vocab & Kanji"
+    },
+    "paperActions": {
+      "practice": "Practice mode",
+      "timed": "Timed exam"
+    },
+    "papersCount": "{{count}} papers",
+    "papersHeading": "JLPT {{level}} papers by year",
+    "questionShort": "{{count}} Qs",
+    "result": {
+      "backHub": "Back to Exam",
+      "correctAnswer": "Correct answer",
+      "elapsed": "Time: {{time}}",
+      "failedBadge": "JLPT {{level}} · Keep practicing",
+      "filterAll": "All ({{count}})",
+      "filterWrong": "Wrong ({{count}})",
+      "noWrong": "Perfect score! No wrong answers.",
+      "passedBadge": "JLPT {{level}} · Passed",
+      "retryAll": "Try again",
+      "retryMistakes": "Review {{count}} mistakes",
+      "reviewTitle": "Answers & explanations",
+      "scoreDetail": "{{correct}} / {{total}} correct",
+      "unanswered": "Unanswered",
+      "yourAnswer": "Your answer"
+    },
+    "sections": {
+      "grammar": {
+        "short": "Grammar",
+        "title": "Grammar"
+      },
+      "listening": {
+        "short": "Listening",
+        "title": "Listening"
+      },
+      "reading": {
+        "short": "Reading",
+        "title": "Reading"
+      },
+      "vocab": {
+        "short": "Vocab",
+        "title": "Vocab & Kanji"
+      }
+    },
+    "session": {
+      "close": "Close exam",
+      "explanation": "Explanation",
+      "listenPrompt": "Listen to sentence",
+      "next": "Next",
+      "noSession": "No active exam session.",
+      "passageLabel": "Reading passage",
+      "prev": "Back",
+      "questionProgress": "Question {{current}} / {{total}}",
+      "submitCount": "Submit ({{answered}}/{{total}})",
+      "viewResult": "View result"
+    },
+    "skillsHeading": "Practice by skill",
+    "stats": {
+      "attempts": "Attempts",
+      "best": "Best"
+    },
+    "subtitle": "JLPT N5 → N1 past-paper bank across all 4 skills",
+    "title": "JLPT Exam Prep"
+  },
   "followUp": {
     "done": "Done",
     "hint": "Tap the ones you used. None is fine too.",
@@ -156,14 +273,14 @@
     "yesterday": "Yesterday"
   },
   "learningLanguage": {
-    "en": "English",
     "ja": "Japanese",
     "title": "Language you are learning"
   },
   "nav": {
-    "collect": "Collect",
+    "exam": "Exam",
+    "match": "Match",
     "settings": "Settings",
-    "situations": "Situations",
+    "study": "Study",
     "today": "Today"
   },
   "pack": {
@@ -227,11 +344,10 @@
   "review": {
     "close": "Close review",
     "empty": {
-      "body": "Pick something to do on the Today tab, or save words while you read, to get more cards.",
+      "body": "Pick something to do in the Today tab to get more cards.",
       "title": "No cards to review"
     },
     "from": "From the pack: {{title}}",
-    "fromReading": "From reading: {{title}}",
     "play": "Play pronunciation",
     "progress": "{{done}} of {{total}} cards done",
     "ratings": {
@@ -246,11 +362,13 @@
       "title_one": "{{count}} card reviewed!",
       "title_other": "{{count}} cards reviewed!"
     },
-    "tapHint": "Tap the card to see the meaning"
+    "tapHint": "Tap the card to see the meaning",
+    "fromReading": "From reading: {{title}}"
   },
   "settings": {
     "account": {
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "switch": "Switch account"
     },
     "appLanguage": {
       "title": "Display language"
@@ -273,18 +391,13 @@
       "dailyGoalTitle": "Daily goal",
       "dailyGoalValue": "{{count}} cards / day",
       "levels": {
-        "A1": "A1 · Beginner",
-        "A2": "A2 · Elementary",
-        "B1": "B1 · Intermediate",
-        "B2": "B2 · Upper intermediate",
-        "C1": "C1 · Advanced",
-        "C2": "C2 · Mastery"
+        "N5": "JLPT N5 · Beginner",
+        "N4": "JLPT N4 · Elementary",
+        "N3": "JLPT N3 · Intermediate",
+        "N2": "JLPT N2 · Upper intermediate",
+        "N1": "JLPT N1 · Advanced"
       },
       "levelTitle": "Target level",
-      "reminderOff": "Off",
-      "reminderOn": "Daily at {{time}}",
-      "reminderTimeLabel": "Reminder time",
-      "reminderTitle": "Study reminder",
       "sectionTitle": "Learning",
       "speeds": {
         "fast": "Fast · Sharper listening",
@@ -306,16 +419,17 @@
       "useGmailOtp": "Forgot password? Send Gmail code"
     },
     "profile": {
-      "apply": "Apply",
+      "bioEmptyPrompt": "Add a short bio so study partners can get to know you…",
+      "bioLabel": "About me",
+      "bioPlaceholder": "e.g. Studying for JLPT N4, love anime and evening Japanese chat…",
       "cancel": "Cancel",
-      "choosePhoto": "Choose photo",
+      "editShort": "Edit profile",
       "editTitle": "Edit profile",
       "invalidUrl": "Image URL must start with http:// or https://",
-      "pasteUrl": "Image URL",
-      "removePhoto": "Remove",
+      "jlptLevelLabel": "Current Japanese level",
       "save": "Save changes",
-      "saved": "Profile updated!",
-      "saveFailed": "Could not update profile. Please try again."
+      "saveFailed": "Could not update profile. Please try again.",
+      "saved": "Profile updated!"
     },
     "theme": {
       "comingSoon": "More app color themes are coming soon!",
@@ -333,6 +447,319 @@
     "empty": {
       "body": "This screen is still being built.",
       "title": "Coming soon"
+    }
+  },
+  "social": {
+    "chat": {
+      "closedNotice": "This conversation has ended.",
+      "correct": "Correct",
+      "correctingLabel": "Suggest a more natural phrasing",
+      "correctionPlaceholder": "Type the corrected Japanese sentence…",
+      "correctionTag": "Correction",
+      "empty": "Matched! Send your first Japanese greeting.",
+      "end": "End chat",
+      "inputPlaceholder": "Write a message…",
+      "loading": "Opening chat…",
+      "offline": "Offline",
+      "online": "Online",
+      "react": "Add reaction",
+      "typing": "Typing…",
+      "actions": "Message options",
+      "cancelReply": "Cancel reply",
+      "listen": "Listen",
+      "reply": "Reply",
+      "replyingTo": "Replying to {{name}}",
+      "you": "You",
+      "moreReactions": "More reactions",
+      "options": "Chat options",
+      "send": "Send",
+      "scrollDown": "Go to the newest message",
+      "sticker": "Sticker {{emoji}}",
+      "gif": "GIF",
+      "gifMissing": "This GIF is not available",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "status": {
+        "sending": "Sending…",
+        "sent": "Sent",
+        "seen": "Seen",
+        "failed": "Not sent. Tap to try again"
+      },
+      "intro": "Say hi to {{name}} in Japanese!",
+      "endDialog": {
+        "title": "End this chat?",
+        "body": "Neither of you will be able to send more messages here.",
+        "cancel": "Keep chatting"
+      },
+      "tray": {
+        "toggle": "Emoji, stickers and GIFs",
+        "label": "What to add",
+        "emoji": "Emoji",
+        "sticker": "Stickers",
+        "gif": "GIF",
+        "kaomoji": "Kaomoji",
+        "searchEmoji": "Search emoji: cat, food…",
+        "searchSticker": "Search stickers: party…",
+        "searchGif": "Search GIPHY",
+        "clearSearch": "Clear search",
+        "noResults": "Nothing found for “{{query}}”",
+        "noRecent": "What you use often will show up here",
+        "stickerCredit": "Noto Emoji by Google, CC BY 4.0",
+        "gifCredit": "Powered By GIPHY",
+        "gifFailed": "Could not load GIFs. Try again.",
+        "gifLimit": "Too many GIF searches. Try again in a while.",
+        "categories": {
+          "recent": "Recent",
+          "smileys": "Smileys",
+          "people": "People and gestures",
+          "nature": "Animals and nature",
+          "food": "Food and drink",
+          "travel": "Travel and places",
+          "activities": "Activities",
+          "objects": "Objects",
+          "symbols": "Symbols",
+          "flags": "Flags"
+        },
+        "moods": {
+          "hello": "Hello",
+          "happy": "Happy",
+          "laugh": "Laughing",
+          "praise": "Well done",
+          "care": "Friendly",
+          "sad": "Sad",
+          "sorry": "Sorry",
+          "wow": "Wow",
+          "confused": "Confused",
+          "tired": "Tired"
+        },
+        "moodCredit": "Anime GIFs from OtakuGIFs"
+      },
+      "voice": {
+        "preview": "Voice message",
+        "play": "Play the voice message, {{seconds}} seconds",
+        "record": "Record a voice message",
+        "discard": "Delete the recording",
+        "slide": "← slide to cancel",
+        "full": "1 min max",
+        "playFailed": "Could not play it. Tap to try again.",
+        "problems": {
+          "denied": "Allow the microphone to send voice messages.",
+          "blocked": "The microphone is blocked. Allow it in the settings of your device.",
+          "failed": "The recording did not work. Try again.",
+          "tooShort": "That was too short. Hold the button while you speak."
+        }
+      },
+      "photo": {
+        "preview": "Photo",
+        "add": "Send photos",
+        "camera": "Take a photo",
+        "library": "Choose from library",
+        "remove": "Remove photo {{number}}",
+        "open": "Open the photo",
+        "viewer": "Photos of this chat",
+        "close": "Close the photo",
+        "previous": "Previous photo",
+        "next": "Next photo",
+        "zoomed": "Zoomed in",
+        "loadFailed": "Could not load. Tap to try again.",
+        "unavailable": "This photo could not be loaded.",
+        "shot": "The photo you took",
+        "retake": "Retake",
+        "use": "Use this photo",
+        "flip": "Switch camera",
+        "closeCamera": "Close the camera",
+        "tryAgain": "Try again",
+        "problems": {
+          "denied": "Allow the camera to take a photo.",
+          "unreadable": "Some photos were skipped: the format is not supported, or the file is over 8 MB.",
+          "tooMany": "You can send 6 photos at a time.",
+          "failed": "Could not open the photos. Try again.",
+          "cameraBlocked": "The browser is blocking the camera. Allow it from the icon next to the page address, then try again.",
+          "noCamera": "No camera was found on this device.",
+          "cameraBusy": "Could not open the camera. Close other apps that use it, then try again."
+        }
+      }
+    },
+    "profile": {
+      "close": "Close profile",
+      "interests": "Interests",
+      "joined": "Joined {{date}}",
+      "like": "Like",
+      "likeFailed": "That did not save. Try again.",
+      "liked": "Liked",
+      "likes": "Likes",
+      "mine": {
+        "editAvatar": "Change avatar",
+        "editBio": "Edit bio",
+        "editName": "Edit name",
+        "hint": "Tap anything to change it",
+        "title": "Your profile",
+        "addInterests": "Add your interests",
+        "editInterests": "Edit interests",
+        "interestsCount": "{{count}}/{{max}} picked"
+      },
+      "points": "Points",
+      "rank": "Week rank",
+      "viewPartner": "View {{name}}'s profile",
+      "title": "Learner profile"
+    },
+    "errors": {
+      "closeFailed": "Could not end this chat.",
+      "matchFailed": "Could not start matching right now. Try again.",
+      "sendFailed": "Failed to send message. Try again.",
+      "topicFailed": "Could not switch topic. Try again."
+    },
+    "leaderboard": {
+      "friendsCtaTitle": "Add friends to rank together",
+      "friendsEmptyHint": "Tap Add friend in a chat or on a learner’s profile.",
+      "pointsUnit": "pts",
+      "tabs": {
+        "friends": "Friends",
+        "world": "World"
+      },
+      "you": "You",
+      "title": "Leaderboard"
+    },
+    "match": {
+      "title": "Match",
+      "start": "Random match",
+      "cancel": "Cancel",
+      "opening": "Opening the chat…",
+      "statusIdle": "Match with a learner who is online",
+      "statusFit_one": "{{count}} learner fits you",
+      "statusFit_other": "{{count}} learners fit you",
+      "statusSearching": "Finding someone who fits you…",
+      "statusNobody": "Nobody online meets every filter. Match to see who comes closest, or drop one:",
+      "statusWaiting": "Waiting for someone who fits. Or drop a filter:",
+      "statusEmpty": "Nobody is online right now. Match anyway to wait for the next learner.",
+      "statusMatched": "It’s a match",
+      "filters": {
+        "title": "Who to meet?",
+        "reset": "Reset",
+        "close": "Close filters",
+        "clearAll": "Clear all filters",
+        "show_one": "See {{count}} learner",
+        "show_other": "See {{count}} learners",
+        "showNobody": "Nobody fits yet",
+        "done": "Done",
+        "fit_one": "{{count}} fits",
+        "fit_other": "{{count}} fit",
+        "drop_one": "Drop “{{name}}”: {{count}} learner fits",
+        "drop_other": "Drop “{{name}}”: {{count}} learners fit",
+        "myCity": "You are in {{place}}",
+        "changeCity": "Change",
+        "levels": {
+          "name": "Level",
+          "any": "Any level",
+          "hint": "Pick several, or none for any level"
+        },
+        "place": {
+          "name": "Location",
+          "anywhere": "Anywhere",
+          "country": "Same country",
+          "city": "Same city",
+          "japan": "In Japan",
+          "title": "Where to look?"
+        },
+        "goal": {
+          "name": "Goal",
+          "any": "Anything",
+          "chat": "Just chat",
+          "exam": "Exam prep",
+          "correction": "Corrections"
+        },
+        "interests": {
+          "name": "Interests",
+          "any": "Any interest",
+          "hint": "Sharing one of them is enough"
+        }
+      },
+      "statusOffer": "Chat with {{name}} anyway?",
+      "statusOfferSent": "Waiting for {{name}} to say yes…",
+      "offer": {
+        "title": "Nobody meets every filter right now",
+        "hint": "The chat only opens once you confirm.",
+        "sentHint": "The chat opens when both of you say yes.",
+        "accept": "Confirm",
+        "decline": "Someone else",
+        "gone": "{{name}} just found someone else. Still looking.",
+        "missed": {
+          "levelLower": "Level {{level}}, lower than you chose ({{wanted}})",
+          "levelHigher": "Level {{level}}, higher than you chose ({{wanted}})",
+          "levelOther": "Level {{level}}, not one you chose ({{wanted}})",
+          "place": "Not where you chose ({{wanted}})",
+          "goal": "Not here for {{wanted}}",
+          "interests": "Doesn’t share the interests you chose ({{wanted}})"
+        }
+      },
+      "map": {
+        "me": "You",
+        "country": "{{country}} {{count}}",
+        "km": "{{km}} km",
+        "globe": "Back to the whole globe",
+        "hintGlobe": "Tap a country to look only there",
+        "hintPlace": "Tap the globe above to look everywhere",
+        "hintSearch": "The chat opens as soon as someone is found",
+        "hintNoFriends": "Add friends to see them on the globe"
+      }
+    },
+    "onlineCount": "{{count}} online",
+    "rooms": {
+      "activeCount": "{{count}} active chats",
+      "empty": "No chats yet. Tap Match to start a 1-on-1 conversation!",
+      "emptyShort": "No chats yet",
+      "subtitle": "Tap to reopen your chat",
+      "title": "Your chats",
+      "search": "Search by name or place",
+      "noResults": "No chat matches “{{query}}”",
+      "unread": "{{count}} unread",
+      "mine": "You: {{text}}",
+      "open": "Open chat",
+      "peek": "Quick look"
+    },
+    "place": {
+      "title": "Where are you?",
+      "body": "Friends see your city on the match map, others on your profile. Nobody sees your exact position.",
+      "detect": "Use my current location",
+      "detecting": "Finding your city…",
+      "search": "Search for a city or country",
+      "noResults": "No city matches “{{query}}”. Try the nearest big city.",
+      "tip": "Choose your city",
+      "save": "Show this",
+      "remove": "Hide my location",
+      "close": "Close",
+      "add": "Add your location",
+      "mine": "Your location: {{place}}. Change it",
+      "away": "{{km}} km from you",
+      "sameCity": "same city as you",
+      "failed": {
+        "denied": "Location access is off. Choose your city from the list.",
+        "unavailable": "Could not find your location. Choose your city from the list.",
+        "unknownPlace": "No listed city is near you. Choose one from the list.",
+        "save": "Could not save your location. Try again."
+      }
+    },
+    "friends": {
+      "add": "Add friend",
+      "sent": "Request sent",
+      "cancel": "Cancel request",
+      "asks": "{{name}} wants to be your friend",
+      "accept": "Accept",
+      "acceptName": "Accept {{name}}’s request",
+      "acceptRequest": "Accept friend request",
+      "decline": "Decline",
+      "declineName": "Decline {{name}}’s request",
+      "isFriend": "Friends",
+      "chat": "Message",
+      "chatName": "Message {{name}}",
+      "remove": "Unfriend",
+      "removeTitle": "Unfriend {{name}}?",
+      "keep": "Keep",
+      "failed": "That did not save. Try again.",
+      "requests": "Friend requests ({{count}})",
+      "requestCount_one": "{{count}} friend request",
+      "requestCount_other": "{{count}} friend requests",
+      "noChat": "No messages yet. Tap to chat."
     }
   },
   "speaking": {
@@ -408,6 +835,21 @@
     "stopping": "Finishing recording…",
     "title": "Speaking practice"
   },
+  "study": {
+    "categories": {
+      "grammar": "Grammar",
+      "kanji": "Kanji",
+      "vocab": "Vocab"
+    },
+    "emptySearch": "No matching items found.",
+    "kunyomi": "Kun",
+    "learned": "Mastered",
+    "markLearned": "Mark learned",
+    "onyomi": "On",
+    "progress": "Learned {{done}}/{{total}}",
+    "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
+    "title": "JLPT Study"
+  },
   "today": {
     "addAnother": "Add something else",
     "create": {
@@ -423,7 +865,7 @@
     },
     "inputLabel": "Type what you will do today",
     "inputPlaceholder": "Drinks with friends tonight…",
-    "openAccount": "Open account",
+    "openProfile": "Open your profile",
     "planProgress": "{{used}}/{{total}} phrases used",
     "review": {
       "done": "Nothing left to review today. Take a break or pick another activity.",
@@ -467,6 +909,698 @@
     "noVoice": {
       "title": "This device can't read {{language}} aloud",
       "body": "You can add a voice in the device settings."
+    }
+  },
+  "look": {
+    "close": "Close",
+    "colors": {
+      "accent": "Accent",
+      "accessories": "Accessories",
+      "background": "Background",
+      "base": "Skin",
+      "blob": "Pattern",
+      "blush": "Blush",
+      "body": "Body",
+      "clothes": "Clothes",
+      "clothing": "Clothes",
+      "collar": "Collar",
+      "earring": "Earring",
+      "earrings": "Earrings",
+      "eyebrows": "Eyebrows",
+      "eyepatch": "Eyepatch",
+      "eyes": "Eyes",
+      "facialHair": "Facial hair",
+      "freckles": "Freckles",
+      "fur": "Fur",
+      "glasses": "Glasses",
+      "hair": "Hair",
+      "hairAccessories": "Hair accessories",
+      "hat": "Hat",
+      "headwear": "Headwear",
+      "icon": "Icon",
+      "jacket": "Jacket",
+      "lips": "Lips",
+      "mouth": "Mouth",
+      "nose": "Nose",
+      "pants": "Pants",
+      "planet": "Planet",
+      "plant": "Plant",
+      "pot": "Pot",
+      "ring": "Ring",
+      "row": "Pattern",
+      "shape": "Pattern",
+      "shirt": "Shirt",
+      "shoes": "Shoes",
+      "skin": "Skin",
+      "stripe": "Pattern",
+      "text": "Text",
+      "top": "Top",
+      "wave": "Pattern"
+    },
+    "colorsLabel": "Colors",
+    "credits": {
+      "body": "The art in this app comes from the open sources below. DiceBear adapted the original drawings so their parts can be combined.",
+      "open": "Art credits",
+      "title": "Art credits"
+    },
+    "customize": "Edit look",
+    "discard": {
+      "body": "Your unsaved changes will be lost.",
+      "confirm": "Discard",
+      "keep": "Keep editing",
+      "title": "Leave without saving?"
+    },
+    "frames": {
+      "aurora": "Aurora",
+      "bookworm": "Bookworm",
+      "bunny": "Bunny ears",
+      "butterflies": "Butterflies",
+      "cafe": "Bubble tea",
+      "cat": "Cat ears",
+      "champion": "Champion",
+      "christmas": "Christmas",
+      "clover": "Lucky clover",
+      "crown": "Crown",
+      "dragon": "Dragon",
+      "flame": "On fire",
+      "fuji": "Mount Fuji",
+      "furin": "Wind chime",
+      "galaxy": "Galaxy",
+      "gamer": "Gamer",
+      "gems": "Diamonds",
+      "ghost": "Ghost night",
+      "hanamaru": "Well done stamp",
+      "hearts": "Hearts",
+      "hibiscus": "Hibiscus",
+      "kadomatsu": "Japanese New Year",
+      "kitsune": "Fox fire",
+      "koinobori": "Carp streamers",
+      "laurel": "Golden laurel",
+      "lotus": "Lotus",
+      "matsuri": "Festival lanterns",
+      "momiji": "Autumn maple",
+      "music": "Headphones",
+      "neon": "Neon",
+      "onsen": "Hot spring",
+      "panda": "Panda",
+      "rainbow": "Rainbow",
+      "sakura": "Cherry blossom",
+      "seigaiha": "Blue waves",
+      "sensu": "Folding fan",
+      "shimenawa": "Sacred rope",
+      "snow": "Snowfall",
+      "stars": "Orbiting stars",
+      "storm": "Thunderstorm",
+      "sunflowers": "Sunflowers",
+      "sunset": "Sunset",
+      "sushi": "Sushi",
+      "tanabata": "Tanabata",
+      "torii": "Torii gate",
+      "tsukimi": "Moon viewing"
+    },
+    "groups": {
+      "creatures": "Creatures",
+      "faces": "Faces",
+      "patterns": "Patterns",
+      "people": "People"
+    },
+    "none": "None",
+    "parts": {
+      "accessories": "Accessories",
+      "beard": "Beard",
+      "blaze": "Blaze",
+      "blush": "Blush",
+      "body": "Body",
+      "brows": "Eyebrows",
+      "bust": "Build",
+      "cheeks": "Cheeks",
+      "chest": "Chest panel",
+      "clothes": "Clothes",
+      "clothesGraphic": "Shirt print",
+      "clothing": "Clothes",
+      "collar": "Collar",
+      "confetti": "Confetti",
+      "details": "Details",
+      "earrings": "Earrings",
+      "ears": "Ears",
+      "expression": "Expression",
+      "eyebrows": "Eyebrows",
+      "eyes": "Eyes",
+      "face": "Face",
+      "facialHair": "Facial hair",
+      "freckles": "Freckles",
+      "frontHair": "Front hair",
+      "gesture": "Gesture",
+      "glasses": "Glasses",
+      "hair": "Hair",
+      "hairAccessories": "Hair accessories",
+      "hat": "Hat",
+      "head": "Head",
+      "headwear": "Headwear",
+      "hearingAid": "Hearing aid",
+      "icon": "Icon",
+      "mask": "Mask",
+      "mood": "Mood",
+      "mouth": "Mouth",
+      "mustache": "Mustache",
+      "muzzle": "Muzzle",
+      "nose": "Nose",
+      "outfit": "Outfit",
+      "pattern": "Pattern",
+      "plant": "Plant",
+      "pot": "Pot",
+      "rearHair": "Back hair",
+      "scene": "Scene",
+      "sideburns": "Sideburns",
+      "sides": "Sides",
+      "tail": "Tail",
+      "texture": "Texture",
+      "top": "Top",
+      "tops": "Hairstyle",
+      "toy": "Toy",
+      "tuft": "Tuft"
+    },
+    "partsLabel": "Parts",
+    "photo": {
+      "failed": "Could not open the photo. Try again.",
+      "link": "Paste an image link",
+      "pick": "Choose a photo",
+      "remove": "Remove photo",
+      "useLink": "Use"
+    },
+    "pictureLabel": "Avatar type",
+    "pictures": {
+      "drawing": "Drawn avatar",
+      "photo": "Photo"
+    },
+    "save": "Save",
+    "saveFailed": "Could not save your look. Try again.",
+    "saved": "Your new look is saved!",
+    "shuffle": "Shuffle",
+    "styles": "Styles",
+    "tabs": {
+      "avatar": "Avatar",
+      "frame": "Frame",
+      "card": "Card",
+      "season": "Season"
+    },
+    "title": "Your look"
+  },
+  "interests": {
+    "anime": "Anime",
+    "manga": "Manga",
+    "music": "Music",
+    "movies": "Movies",
+    "games": "Games",
+    "books": "Books",
+    "food": "Food",
+    "cooking": "Cooking",
+    "travel": "Travel",
+    "culture": "Culture",
+    "sports": "Sports",
+    "technology": "Tech",
+    "photography": "Photography",
+    "fashion": "Fashion",
+    "pets": "Pets",
+    "nature": "Nature"
+  },
+  "widget": {
+    "due_one": "{{count}} card to review",
+    "due_other": "{{count}} cards to review",
+    "streak_one": "{{count}} day",
+    "streak_other": "{{count}} days",
+    "openApp": "Open the app to review your cards"
+  },
+  "games": {
+    "title": "Games",
+    "pick": "Play a game",
+    "close": "Close",
+    "invite": "Challenge",
+    "invited": "{{name}} challenges you",
+    "waiting": "Waiting for {{name}} to accept…",
+    "accept": "Play",
+    "decline": "Not now",
+    "takeBack": "Take it back",
+    "listen": "Hear {{word}}",
+    "record": "You and {{name}}: {{wins}} won, {{losses}} lost, {{draws}} drawn",
+    "firstTime": "Your first game with {{name}}",
+    "credit": "Words: JMdict by EDRDG, CC BY-SA 4.0. Photos are checked by D-FINE and never saved.",
+    "leave": {
+      "title": "Leave the game?",
+      "body": "If you leave now, you lose this game.",
+      "stay": "Keep playing",
+      "confirm": "Leave"
+    },
+    "errors": {
+      "invite": "The game could not be started. Try again.",
+      "answer": "This invitation is no longer open.",
+      "camera": "Photos cannot be checked right now. Try again later, or play shiritori.",
+      "action": "That did not arrive. Try again.",
+      "photo": "The photo could not be checked. Take another one."
+    },
+    "result": {
+      "won": "You won!",
+      "lost": "Good game!",
+      "draw": "It's a draw!",
+      "partnerLeft": "{{name}} left the game.",
+      "youLeft": "You left the game.",
+      "again": "Play again",
+      "back": "Back to the chat",
+      "words_one": "{{count}} word from this game",
+      "words_other": "{{count}} words from this game"
+    },
+    "shiritori": {
+      "name": "Shiritori",
+      "rules": "Take turns saying a Japanese noun that starts with the last kana. A word that ends in ん costs a life.",
+      "start": "Say a noun, or write it in Japanese or latin letters. Each of you has 3 lives.",
+      "lives_one": "{{count}} life left",
+      "lives_other": "{{count}} lives left",
+      "yourTurn": "Your turn: a word with {{kana}}",
+      "theirTurn": "{{name}} is thinking…",
+      "reminder": "Nouns only, and don't end in ん",
+      "hint": "Hint ({{count}})",
+      "pass": "Pass (−1 life)",
+      "type": "Type: ねこ or neko",
+      "send": "Send the word",
+      "speak": "Say the word",
+      "listening": "Listening…",
+      "stopListening": "Stop listening",
+      "miss": {
+        "timeout": "{{name}}: out of time, −1 life",
+        "endsWithN": "{{name}}: {{word}} ends in ん, −1 life",
+        "passed": "{{name}}: passed, −1 life"
+      },
+      "problems": {
+        "unknown": "“{{word}}” is not a noun in the dictionary",
+        "wrongStart": "“{{word}}” does not start with {{kana}}",
+        "used": "“{{word}}” was already said",
+        "tooShort": "“{{word}}” is too short, it needs 2 kana",
+        "notYourTurn": "It is not your turn yet"
+      },
+      "speech": {
+        "denied": "Allow the microphone to say words, or type them instead.",
+        "unavailable": "This device cannot recognize Japanese speech. Type the word instead.",
+        "notHeard": "Nothing was heard. Try again or type the word."
+      },
+      "resultHint": {
+        "won": "{{name}} has no lives left.",
+        "lost": "{{name}} knew one more word this time.",
+        "draw": "60 words, and nobody gave in."
+      },
+      "score_one": "word said",
+      "score_other": "words said"
+    },
+    "hunt": {
+      "name": "Object hunt",
+      "rules": "You both get the same Japanese word. Be the first to find the thing and take its photo. 5 rounds.",
+      "round": "Round {{round}} of {{total}}",
+      "find": "Find and photograph",
+      "meaningIn": "Meaning in {{seconds}}s",
+      "takePhoto": "Take the photo",
+      "flip": "Switch camera",
+      "saw": "Not it yet. In the photo:",
+      "sawNothing": "Nothing recognized. Get closer and add light.",
+      "youFound": "You found it!",
+      "theyFound": "{{name}} found it!",
+      "nobody": "Nobody found it",
+      "skip": "Ask for another object",
+      "skipToo": "{{name}} wants another object. Agree?",
+      "skipWaiting": "Waiting for {{name}} to agree…",
+      "noCamera": "No camera was found on this device.",
+      "cameraDenied": "The game needs the camera. Photos are only used to check the object.",
+      "allowCamera": "Allow the camera",
+      "openSettings": "Open settings",
+      "resultHint": {
+        "won": "You found more than {{name}}.",
+        "lost": "{{name}} found more this time.",
+        "draw": "You both found the same number."
+      },
+      "score_one": "object found",
+      "score_other": "objects found",
+      "updateApp": "Install the newest version of the app to use the camera here."
+    }
+  },
+  "notifications": {
+    "channel": "Messages and games",
+    "close": "Dismiss",
+    "invite": {
+      "shiritori": "Challenges you to a game of shiritori",
+      "hunt": "Challenges you to an object hunt"
+    },
+    "settings": {
+      "title": "App notifications",
+      "on": "New messages and game challenges",
+      "off": "Off",
+      "ask": {
+        "web": "Only while you look at this tab. Tap to also hear about them from other tabs.",
+        "phone": "Only while the app is open. Tap to also hear about them when it is closed."
+      },
+      "blocked": {
+        "web": "Your browser blocks notifications for this site. Allow them next to the address.",
+        "phone": "Blocked in the settings of your phone. Tap to open them."
+      }
+    },
+    "prompt": {
+      "title": "Don't miss a reply",
+      "web": "Hear about new messages and game challenges while you are in another tab.",
+      "phone": "Hear about new messages and game challenges while the app is closed.",
+      "allow": "Turn on",
+      "later": "Later"
+    },
+    "friend": {
+      "received": "Wants to be your friend",
+      "friends": "Accepted your friend request"
+    }
+  },
+  "nameCard": {
+    "of": "{{name}}'s name card",
+    "flipToBack": "Turn to the back",
+    "flipToFront": "Turn to the front",
+    "customize": "Edit card",
+    "cities_one": "Has talked with someone in {{count}} city",
+    "cities_other": "Has talked with people in {{count}} cities",
+    "noStamps": "No city stamps yet",
+    "filled": "filled",
+    "outlined": "outlined",
+    "papers": {
+      "washi": "Washi",
+      "sakura": "Blossom",
+      "matcha": "Matcha",
+      "asagiri": "Mist",
+      "fuji": "Wisteria",
+      "ai": "Indigo",
+      "sumi": "Ink",
+      "kinpaku": "Gold leaf",
+      "ginpaku": "Silver leaf",
+      "holo": "Hologram",
+      "unkai": "Clouds",
+      "amanogawa": "Milky Way",
+      "ryugu": "Dragon Palace"
+    },
+    "patterns": {
+      "seigaiha": "Waves",
+      "asanoha": "Hemp leaf",
+      "shippo": "Seven jewels",
+      "ichimatsu": "Checks",
+      "yagasuri": "Arrows",
+      "kikko": "Tortoise",
+      "uroko": "Scales",
+      "hoshi": "Stars",
+      "awa": "Bubbles"
+    },
+    "fonts": {
+      "mincho": "Mincho",
+      "brush": "Brush",
+      "marker": "Marker",
+      "poster": "Poster",
+      "pixel": "Pixel"
+    },
+    "shapes": {
+      "square": "Square",
+      "round": "Round",
+      "oval": "Oval"
+    },
+    "edit": {
+      "paper": "Paper",
+      "pattern": "Pattern",
+      "name": "Name in kana",
+      "nameHint": "Type kana, or type it in Latin letters and the app turns it into kana",
+      "suggest": "Reset",
+      "font": "Lettering",
+      "seal": "Name seal",
+      "sealHint": "Pick a character or type up to 3 kana or kanji",
+      "sealText": "Yours",
+      "sealShape": "Seal shape",
+      "stamps": "Stamps on the back",
+      "stampsHint": "Pick up to {{max}}; with none picked, the newest are shown",
+      "art": "Printed art",
+      "artHint": "Prints a picture over the whole card"
+    }
+  },
+  "stamps": {
+    "title": "Stamp book",
+    "of": "of {{total}} cities",
+    "how": "Chat with someone in a new city, and once you have both written, you get that city's stamp.",
+    "progress": "{{owned}} of {{total}} cities",
+    "owned": "collected",
+    "missing": "not collected yet",
+    "missingBody": "Chat with someone in {{city}} to get this stamp.",
+    "from": "From your chat with {{name}}",
+    "fromGone": "From a chat with someone who has left the app",
+    "find": "Find someone in {{country}}",
+    "new": "New stamp",
+    "close": "Close"
+  },
+  "season": {
+    "hint": "Falls over your whole profile, and everyone who opens it sees it.",
+    "auto": "By season ({{season}})",
+    "names": {
+      "sakura": "Cherry blossoms",
+      "hotaru": "Fireflies",
+      "momiji": "Autumn leaves",
+      "yuki": "Snow"
+    }
+  },
+  "climb": {
+    "title": "The climb",
+    "total_one": "{{count}} pt",
+    "total_other": "{{count}} pts",
+    "failed": {
+      "title": "The map did not load",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "floors": {
+      "fuji": "Mt. Fuji",
+      "clouds": "Sea of Clouds",
+      "river": "The Milky Way",
+      "reef": "Coral Sea",
+      "palace": "Dragon Palace"
+    },
+    "about": {
+      "fuji": "Everyone starts here. From the summit you go on into the sky or down to the sea.",
+      "clouds": "Each station hides a word about the weather. Reach it and the word joins your review cards.",
+      "river": "This one takes two: you and a friend build a bridge from both sides, like the two lovers of the old tale.",
+      "reef": "Each station hides a word about the sea. Reach it and the word joins your review cards.",
+      "palace": "The palace tells the tale of Urashima Tarō, who rode a turtle into the sea: a sentence at each station."
+    },
+    "state": {
+      "current": "You are at station {{station}}",
+      "cleared": "Cleared",
+      "visited": "Paused at station {{station}}",
+      "next": "Next floor",
+      "locked": "Locked"
+    },
+    "moon": {
+      "name": "Moon Palace",
+      "status": "Opens later"
+    },
+    "secret": {
+      "name": "Secret floor",
+      "status": "Nobody has been here"
+    },
+    "map": {
+      "you": "You",
+      "me": "You are at {{floor}}, station {{station}}. Open your profile",
+      "climber_one": "{{name}}, {{count}} point on this floor. View profile",
+      "climber_other": "{{name}}, {{count}} points on this floor. View profile",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "goHome": "Back to where you are"
+    },
+    "panel": {
+      "place": "{{floor}}, station {{station}}",
+      "station": "Station {{station}}",
+      "gate": "Gate",
+      "progress": "{{points}}/{{max}} pts",
+      "open": "Open {{floor}}",
+      "week": "This week",
+      "weekRank": "Rank {{rank}}",
+      "weekLabel": "Leaderboard of this week",
+      "end": "End",
+      "hide": "Hide this panel",
+      "show": "Show the panel"
+    },
+    "lanterns": {
+      "duel": "Games",
+      "study": "Study",
+      "bond": "People",
+      "bridge": "Bridge"
+    },
+    "needs": {
+      "duel_one": "Win {{count}} game",
+      "duel_other": "Win {{count}} games",
+      "study_one": "Pass {{count}} mock exam",
+      "study_other": "Pass {{count}} mock exams",
+      "bond_one": "Chat with {{count}} new person",
+      "bond_other": "Chat with {{count}} new people",
+      "bridge_one": "Finish {{count}} span",
+      "bridge_other": "Finish {{count}} spans"
+    },
+    "hint": {
+      "duel_one": "Win {{count}} more game to light the first lantern",
+      "duel_other": "Win {{count}} more games to light the first lantern",
+      "study_one": "Pass {{count}} more exam to light the study lantern",
+      "study_other": "Pass {{count}} more exams to light the study lantern",
+      "bond_one": "Chat with {{count}} more new person to light the last lantern",
+      "bond_other": "Chat with {{count}} more new people to light the last lantern",
+      "bridge_one": "{{count}} more span and the bridge is done",
+      "bridge_other": "{{count}} more spans and the bridge is done",
+      "points_one": "All lanterns are lit, {{count}} more point to clear this floor",
+      "points_other": "All lanterns are lit, {{count}} more points to clear this floor",
+      "gate": "The gate is open, go on",
+      "end": "You have finished this way"
+    },
+    "action": {
+      "duel": "Find a rival",
+      "study": "Take an exam",
+      "bond": "Meet someone",
+      "bridge": "Build the bridge",
+      "points": "Find a rival",
+      "gate": "Go to the gate",
+      "end": "See the way on"
+    },
+    "floor": {
+      "back": "Back",
+      "lanternsTitle": "Three lanterns at the gate",
+      "lanternsEnd": "The three lanterns here",
+      "lit": "lit",
+      "count": "{{have}}/{{need}}",
+      "reward": {
+        "paper": "Clear this floor for the {{name}} card paper",
+        "pattern": "Clear this floor for the {{name}} card pattern",
+        "hasPaper": "The {{name}} card paper is yours",
+        "hasPattern": "The {{name}} card pattern is yours",
+        "use": "Try it"
+      },
+      "locked": "The gate at {{floor}} leads here",
+      "resume": "Climb on from here",
+      "paused": "You paused at station {{station}}. New points count for {{floor}}.",
+      "ways": {
+        "title": "Choose your way",
+        "hint": "You can switch at any time and keep what you climbed.",
+        "sky": "Up to the sky",
+        "sea": "Down to the sea",
+        "on": "Go on",
+        "here": "You are here",
+        "cleared": "Cleared"
+      },
+      "moveFailed": "That did not work. Try again.",
+      "end": {
+        "river": "You crossed the Milky Way. The Moon Palace opens later, so try the way down to the sea.",
+        "palace": "You reached the bottom of the sea. The way up to the sky is still waiting.",
+        "both": "You have finished both the way to the sky and the way to the sea. The Moon Palace opens later."
+      }
+    },
+    "words": {
+      "title": "Words at the stations",
+      "found": "{{found}} of {{all}} found, all in your review cards",
+      "hidden": "Station {{station}}, not found yet",
+      "listen": "Listen to {{text}}",
+      "review": "Review them"
+    },
+    "tale": {
+      "title": "The tale of Urashima Tarō",
+      "hidden": "Reach station {{station}} to read on"
+    },
+    "bridge": {
+      "title": "The bridge",
+      "how": "Every day with a game or a passed exam adds a span on that person's side.",
+      "left_one": "{{count}} span until you meet",
+      "left_other": "{{count}} spans until you meet",
+      "done": "You met in the middle of the river",
+      "me_one": "You, {{count}} span",
+      "me_other": "You, {{count}} spans",
+      "them_one": "{{name}}, {{count}} span",
+      "them_other": "{{name}}, {{count}} spans",
+      "pick": "Pick someone to build with",
+      "pickHint": "They will hear about it.",
+      "play": "Play with {{name}}",
+      "change": "Change",
+      "changeHint": "Your own spans stay; the other side starts again.",
+      "noFriends": "You have no friends here yet. Match with someone and add them to build together.",
+      "find": "Find someone",
+      "failed": "That did not work. Try again.",
+      "close": "Close"
+    },
+    "wishes": {
+      "title": "Wishes",
+      "hint": "Hang a line of Japanese for whoever comes next.",
+      "write": "Hang a wish",
+      "rewrite": "Write another",
+      "mine": "Your wish",
+      "by": "A wish by {{name}}",
+      "placeholder": "日本へ行けますように",
+      "inputLabel": "Your wish in Japanese",
+      "rule": "In Japanese, with some hiragana, up to {{max}} characters.",
+      "ideas": "Ideas, tap to use one",
+      "color": "Paper color",
+      "colors": {
+        "pink": "Pink",
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue",
+        "white": "White"
+      },
+      "hang": "Hang it",
+      "takeDown": "Take it down",
+      "listen": "Listen",
+      "report": "Report",
+      "reported": "This wish is hidden now. Thank you.",
+      "failed": "That did not save. Try again.",
+      "close": "Close",
+      "profile": "View profile"
+    },
+    "week": {
+      "title": "This week",
+      "left": "{{time}} left",
+      "days": "{{days}}d {{hours}}h",
+      "hours": "{{hours}}h {{minutes}}m",
+      "empty": "Nobody has points this week. Be the first!",
+      "climbers_one": "{{count}} climber",
+      "climbers_other": "{{count}} climbers",
+      "me": "You are number {{rank}}",
+      "meNone": "You have no points this week",
+      "next_one": "{{count}} more point to number {{rank}}",
+      "next_other": "{{count}} more points to number {{rank}}",
+      "first": "You are in the lead",
+      "start": "Win a game to get on the board",
+      "last": "Last week",
+      "lastMe": "You were number {{rank}} of {{count}}",
+      "rules": "How points work",
+      "reset": "The board starts over every Monday. Your height on the map stays.",
+      "rule": {
+        "win": "Win a game",
+        "draw": "Draw",
+        "loss": "Lose, but finish the game",
+        "talk": "First chat with someone",
+        "exam": "Pass a mock exam"
+      },
+      "limits": {
+        "game": "{{max}} games a day with the same person",
+        "talk": "{{max}} people a day, and both have to write",
+        "exam": "Each paper once a week"
+      }
+    },
+    "news": {
+      "earned_one": "+{{count}} point",
+      "earned_other": "+{{count}} points",
+      "source": {
+        "win": "Won a game",
+        "draw": "Drew a game",
+        "loss": "Finished a game",
+        "talk": "First chat with someone",
+        "exam": "Passed a mock exam"
+      },
+      "station": "You reached station {{station}} of {{floor}}",
+      "word": "Found {{text}} ({{reading}}): {{meaning}}",
+      "overtaken": "Passed you at station {{station}}",
+      "nextFloor": "Passed you and reached {{floor}}",
+      "bridge": "Is building a bridge over the Milky Way with you"
+    },
+    "card": {
+      "locked": "{{name}}, clear {{floor}} to get it",
+      "lockedToast": "Clear {{floor}} on the map to get {{name}}"
     }
   }
 }

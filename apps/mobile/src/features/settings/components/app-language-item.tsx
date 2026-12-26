@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 
+import { SegmentedControl } from "@/components/segmented-control";
 import { APP_LANGUAGES, setAppLanguage, toAppLanguage } from "@/lib/i18n";
 
-import { SegmentedControl } from "./segmented-control";
+import { CONTROL_SIZE } from "./control-size";
 import { SettingsRow } from "./settings-row";
 
 const APP_LANGUAGE_OPTIONS = [
@@ -18,6 +19,7 @@ export function AppLanguageItem() {
   return (
     <SettingsRow title={title} value={APP_LANGUAGES[appLanguage].name}>
       <SegmentedControl
+        style={CONTROL_SIZE}
         label={title}
         value={appLanguage}
         options={APP_LANGUAGE_OPTIONS}
