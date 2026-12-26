@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, KeyboardAvoidingView, Platform } from "react-native";
+import { BackHandler, KeyboardAvoidingView } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
@@ -106,7 +106,7 @@ function Game({ roomId }: { roomId: string }) {
   return (
     <ScreenContainer edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         className="w-full max-w-xl flex-1 self-center"
       >
         {game && isPlaying ? (
