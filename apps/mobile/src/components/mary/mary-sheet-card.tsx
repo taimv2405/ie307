@@ -50,7 +50,7 @@ export function MarySheetCard({ roomId, onClose }: MarySheetCardProps) {
       haunting={haunting}
       className="overflow-hidden rounded-3xl bg-background"
     >
-      <NightSky haunting={haunting} hasMoon={false} />
+      <NightSky haunting={haunting} hasMoon={false} hasStars={false} />
       <View className="gap-3 p-4">
         <View className="flex-row items-center gap-3">
           <CallerBadge haunting={haunting} size={84} />

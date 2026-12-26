@@ -17,8 +17,8 @@ import Svg, {
 import { NIGHT_COLORS } from "./night-theme";
 
 const STARS = [
-  { left: 12, top: 5, size: 10, delay: 0 },
-  { left: 31, top: 13, size: 7, delay: -900 },
+  { left: 4, top: 19, size: 10, delay: 0 },
+  { left: 22, top: 3.4, size: 7, delay: -900 },
   { left: 47, top: 4, size: 6, delay: -1_700 },
   { left: 60, top: 17, size: 9, delay: -400 },
   { left: 7, top: 24, size: 6, delay: -2_100 },
@@ -32,9 +32,17 @@ const twinkle = {
   "100%": { opacity: 0.85, transform: [{ scale: 1 }] },
 };
 
-type NightSkyProps = { haunting: MaryHaunting; hasMoon?: boolean };
+type NightSkyProps = {
+  haunting: MaryHaunting;
+  hasMoon?: boolean;
+  hasStars?: boolean;
+};
 
-export function NightSky({ haunting, hasMoon = true }: NightSkyProps) {
+export function NightSky({
+  haunting,
+  hasMoon = true,
+  hasStars = true,
+}: NightSkyProps) {
   const isStill = useReducedMotion();
   const colors = NIGHT_COLORS[haunting];
   const id = `sky-${haunting}`;
@@ -66,7 +74,7 @@ export function NightSky({ haunting, hasMoon = true }: NightSkyProps) {
           <Rect width="100%" height="100%" fill={`url(#${id}-halo)`} />
         )}
       </Svg>
-      {STARS.map(({ left, top, size, delay }) => (
+      {(hasStars ? STARS : []).map(({ left, top, size, delay }) => (
         <Animated.View
           key={left}
           style={{
