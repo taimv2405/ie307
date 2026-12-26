@@ -169,14 +169,34 @@
       "stop": "Stop audio",
       "transcriptLocked": "Transcript unlocks after submitting the test."
     },
+    "draft": {
+      "answered": "{{done}}/{{total}} answered",
+      "timeLeft": "{{time}} left",
+      "title": "Continue where you left off"
+    },
     "errors": {
       "emptyPaper": "This exam paper has no questions yet.",
       "loadFailed": "Could not load exam paper from the server. Please try again."
     },
     "history": {
+      "all": "All",
       "chart": "Your last {{count}} scores, oldest first",
       "empty": "No attempts yet. Pick a skill or try a mock test below!",
+      "filter": "Filter by result",
+      "none": "Nothing here yet",
+      "noneBody": "Finish an exam at this level and it shows up here.",
+      "noneMatch": "No attempts with this result.",
+      "screenTitle": "Exam history",
+      "showAll": "See all {{count}} attempts",
       "title": "Recent results"
+    },
+    "leave": {
+      "body": "Your answers are kept, so you can go on later from Exam.",
+      "bodyTimed": "Your answers are kept and the clock stops until you come back.",
+      "discard": "Throw this one away",
+      "save": "Save and leave",
+      "stay": "Keep going",
+      "title": "Leave this exam?"
     },
     "levelPickerLabel": "Choose JLPT level",
     "mistakes": {
@@ -204,6 +224,16 @@
     "outcome": {
       "failed": "Not passed",
       "passed": "Passed"
+    },
+    "overview": {
+      "allAnswered": "Every question is answered.",
+      "answered": "Answered",
+      "back": "Keep going",
+      "left_one": "{{count}} question has no answer yet",
+      "left_other": "{{count}} questions have no answer yet",
+      "question": "Question {{number}}",
+      "submit": "Submit",
+      "title": "Check your answers"
     },
     "paperActions": {
       "practice": "Practice mode",
@@ -248,6 +278,8 @@
     "session": {
       "close": "Close exam",
       "explanation": "Explanation",
+      "flag": "Mark for later",
+      "flagged": "Marked",
       "listenPrompt": "Listen to sentence",
       "next": "Next",
       "noSession": "No active exam session.",
@@ -256,6 +288,10 @@
       "questionProgress": "Question {{current}} / {{total}}",
       "submitCount": "Submit ({{answered}}/{{total}})",
       "viewResult": "View result"
+    },
+    "skills": {
+      "score": "{{percent}}% right",
+      "weakest": "Weakest"
     },
     "skillsHeading": "Practice by skill",
     "stats": {

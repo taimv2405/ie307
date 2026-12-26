@@ -7,15 +7,7 @@ import {
 } from "@ie307/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router, useScrollToTop } from "expo-router";
-import {
-  BookA,
-  BookOpenText,
-  ChevronRight,
-  Headphones,
-  Layers,
-  type LucideIcon,
-  Play,
-} from "lucide-react-native";
+import { ChevronRight, Play } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -33,22 +25,25 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
-  fetchExamAttempts,
   fetchExamPaperQuestions,
   fetchExamPapers,
   fetchExamQuestions,
 } from "@/lib/exam/exam-api";
 import {
-  PASS_THRESHOLD_PERCENT,
   useActiveExamSessionStore,
+  useExamDraftStore,
+} from "@/lib/exam/exam-session";
+import {
+  PASS_THRESHOLD_PERCENT,
   useExamProgressStore,
 } from "@/lib/exam/exam-store";
 import { useLearningPreferences } from "@/lib/learning/preferences";
-import { cn } from "@/lib/utils";
 
+import { DraftCard } from "./components/draft-card";
 import { PaperCard } from "./components/paper-card";
 import { ResultsCard } from "./components/results-card";
 import { ScorePanel } from "./components/score-panel";
+import { SkillTile } from "./components/skill-tile";
 import {
   buildMockExamQuestions,
   getMockTimeLimitSeconds,
@@ -57,14 +52,8 @@ import {
   getQuestionsBySection,
   getSectionCounts,
 } from "./data/question-bank";
-
-const SECTION_META: Record<JlptSection, { icon: LucideIcon; jpLabel: string }> =
-  {
-    vocab: { icon: BookA, jpLabel: "文字・語彙" },
-    grammar: { icon: Layers, jpLabel: "文法" },
-    reading: { icon: BookOpenText, jpLabel: "読解" },
-    listening: { icon: Headphones, jpLabel: "聴解" },
-  };
+import { findWeakestSkill, scoreSkills } from "./score-skills";
+import { useExamResults } from "./use-exam-results";
 
 const SKILL_PRACTICE_LIMIT = 15;
 const QUICK_MOCK_QUOTA: Record<JlptSection, number> = {
@@ -108,16 +97,16 @@ export function ExamHubScreen() {
     retry: 1,
   });
 
-  const attemptsQuery = useQuery({
-    queryKey: ["examAttempts", selectedLevel],
-    queryFn: () => fetchExamAttempts(selectedLevel),
-    staleTime: 30 * 1000,
-    retry: 1,
-  });
-
-  const localAttempts = useExamProgressStore((s) => s.attempts);
+  const results = useExamResults(selectedLevel);
+  const { attempts } = results;
   const localMistakeIds = useExamProgressStore((s) => s.mistakeIds);
+  const localCorrectIds = useExamProgressStore((s) => s.correctIds);
   const startSession = useActiveExamSessionStore((s) => s.startSession);
+  const resumeDraft = useActiveExamSessionStore((s) => s.resumeDraft);
+  const allDrafts = useExamDraftStore((s) => s.drafts);
+  const drafts = allDrafts.filter(
+    ({ session }) => session.level === selectedLevel,
+  );
 
   const dbPapers = papersQuery.data?.papers ?? [];
   const hasDbBank = dbPapers.length > 0;
@@ -137,11 +126,6 @@ export function ExamHubScreen() {
     ? quickMockCount
     : Math.round(getMockTimeLimitSeconds(selectedLevel) / 60);
 
-  const attempts =
-    attemptsQuery.data && attemptsQuery.data.attempts.length > 0
-      ? attemptsQuery.data.attempts
-      : localAttempts.filter((a) => a.level === selectedLevel);
-
   const best =
     attempts.length > 0
       ? Math.max(...attempts.map(({ percentage }) => percentage))
@@ -154,12 +138,19 @@ export function ExamHubScreen() {
     { label: t("exam.stats.questions"), value: totalQuestionCount },
   ];
 
-  const dbMistakeIds = attemptsQuery.data?.mistakeIds ?? [];
+  // Without papers on the server the questions come with the app.
   const levelMistakeIds = hasDbBank
-    ? dbMistakeIds
+    ? results.mistakeIds
     : localMistakeIds.filter(
         (id) => getQuestionById(id)?.level === selectedLevel,
       );
+  const skills = hasDbBank
+    ? results.skills
+    : scoreSkills(localCorrectIds, localMistakeIds, (id) => {
+        const question = getQuestionById(id);
+        return question?.level === selectedLevel ? question.section : undefined;
+      });
+  const weakestSkill = findWeakestSkill(skills);
 
   async function launchPaper(paper: ExamPaperSummary, timed: boolean) {
     if (loadingKey) return;
@@ -326,6 +317,18 @@ export function ExamHubScreen() {
           onValueChange={(level) => setPicked({ base: targetLevel, level })}
         />
 
+        {drafts.map((draft) => (
+          <DraftCard
+            key={draft.session.id}
+            draft={draft}
+            disabled={loadingKey !== null}
+            onPress={() => {
+              resumeDraft(draft);
+              router.push("/exam-session");
+            }}
+          />
+        ))}
+
         <ScorePanel best={best} stats={stats} />
 
         <ResultsCard attempts={attempts} />
@@ -401,47 +404,18 @@ export function ExamHubScreen() {
             {t("exam.skillsHeading")}
           </Text>
           <View className="flex-row flex-wrap gap-3">
-            {JLPT_SECTIONS.map((section) => {
-              const meta = SECTION_META[section];
-              const count = sectionCounts[section];
-              return (
-                <Pressable
-                  key={section}
-                  role="button"
-                  testID={`exam-section-${section}`}
-                  disabled={loadingKey !== null || count === 0}
-                  onPress={() => void launchSection(section)}
-                  style={{ width: "48%" }}
-                  className={cn(
-                    "grow gap-3 rounded-3xl border-2 border-b-4 border-outline bg-card p-4 active:opacity-80",
-                    count === 0 && "opacity-50",
-                  )}
-                >
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary-container">
-                    {loadingKey === `section:${section}` ? (
-                      <ActivityIndicator size="small" />
-                    ) : (
-                      <Icon
-                        as={meta.icon}
-                        size={22}
-                        className="text-primary-container-foreground"
-                      />
-                    )}
-                  </View>
-                  <View>
-                    <Text className="font-extrabold">
-                      {t(`exam.sections.${section}.title`)}
-                    </Text>
-                    <Text className="text-sm text-muted-foreground">
-                      {meta.jpLabel}
-                    </Text>
-                    <Text className="text-sm font-extrabold text-primary">
-                      {t("exam.questionShort", { count })}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {JLPT_SECTIONS.map((section) => (
+              <SkillTile
+                key={section}
+                section={section}
+                questionCount={sectionCounts[section]}
+                score={skills.find((skill) => skill.section === section)}
+                weakest={section === weakestSkill}
+                loading={loadingKey === `section:${section}`}
+                disabled={loadingKey !== null}
+                onPress={() => void launchSection(section)}
+              />
+            ))}
           </View>
         </View>
 

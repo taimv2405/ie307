@@ -1,4 +1,5 @@
 import {
+  examAttemptsResponseSchema,
   examPaperQuestionsResponseSchema,
   examPapersResponseSchema,
 } from "@ie307/contracts";
@@ -108,5 +109,38 @@ describe("JLPT N5 real exam bank in DB", () => {
     const history = await service.getUserAttempts(userId, "N5");
     expect(history.attempts).toHaveLength(2);
     expect(history.mistakeIds).toEqual(["n5-2012-12:q002"]);
+  });
+
+  it("scores each skill by the last answer to its questions", async () => {
+    const { questions } = await service.getPaperQuestions("n5-2012-12");
+    const pick = (section: string) =>
+      questions.filter((q) => q.section === section).map(({ id }) => id);
+    const [firstWord, secondWord] = pick("vocab");
+    const [firstRule] = pick("grammar");
+    const attempt = { correct: 1, total: 2, durationSec: 60 };
+
+    await service.recordAttempt(userId, {
+      ...attempt,
+      level: "N5",
+      mode: "mock",
+      wrongQuestionIds: [firstWord, secondWord, "not-in-the-bank"],
+      correctQuestionIds: [firstRule],
+    });
+    await service.recordAttempt(userId, {
+      ...attempt,
+      level: "N5",
+      mode: "mistakes",
+      wrongQuestionIds: [],
+      correctQuestionIds: [firstWord],
+    });
+
+    const { skills } = examAttemptsResponseSchema.parse(
+      await service.getUserAttempts(userId, "N5"),
+    );
+    expect(skills).toEqual([
+      { section: "vocab", correct: 1, total: 2 },
+      { section: "grammar", correct: 1, total: 1 },
+    ]);
+    expect((await service.getUserAttempts(userId, "N4")).skills).toEqual([]);
   });
 });

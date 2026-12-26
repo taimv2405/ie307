@@ -1,11 +1,21 @@
 import type { ExamAttemptRecord } from "@ie307/contracts";
-import { render, screen, within } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 
 import i18n from "@/lib/i18n";
 
 import { ResultsCard } from "./results-card";
 import { ScorePanel } from "./score-panel";
 
+const mockPush = jest.fn();
+
+jest.mock("expo-router", () => ({
+  router: { push: (target: unknown) => mockPush(target) },
+}));
 jest.mock(
   "lucide-react-native",
   () => new Proxy({}, { get: () => () => null }),
@@ -51,6 +61,12 @@ describe("ResultsCard", () => {
     ).toEqual(["Paper 20", "Paper 19", "Paper 18", "Paper 17"]);
     expect(screen.getAllByText("Passed")).toHaveLength(2);
     expect(screen.getAllByText("Not passed")).toHaveLength(2);
+
+    await fireEvent.press(screen.getByText("See all 5 attempts"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/exam-history",
+      params: { level: "N5" },
+    });
   });
 
   it("says what to do before the first attempt", async () => {

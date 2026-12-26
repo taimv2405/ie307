@@ -1,0 +1,217 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
+import { BackHandler } from "react-native";
+
+import { postExamAttempt } from "@/lib/exam/exam-api";
+import {
+  useActiveExamSessionStore,
+  useExamDraftStore,
+} from "@/lib/exam/exam-session";
+import { useExamProgressStore } from "@/lib/exam/exam-store";
+import i18n from "@/lib/i18n";
+
+import { getQuestionsBySection } from "./data/question-bank";
+import { ExamSessionScreen } from "./exam-session-screen";
+
+const mockBack = jest.fn();
+
+jest.mock("expo-router", () => ({
+  router: { canGoBack: () => true, back: () => mockBack() },
+}));
+jest.mock("expo-speech", () => ({ stop: jest.fn(), speak: jest.fn() }));
+jest.mock(
+  "lucide-react-native",
+  () => new Proxy({}, { get: () => () => null }),
+);
+jest.mock("react-native-safe-area-context", () => {
+  const { View } = jest.requireActual("react-native");
+  return {
+    SafeAreaView: ({ children }: { children: ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
+});
+jest.mock("@/hooks/use-pronunciation", () => ({
+  usePronunciation: () => jest.fn(),
+}));
+jest.mock("@/lib/exam/exam-api", () => ({
+  postExamAttempt: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
+}));
+
+const questions = getQuestionsBySection("N5", "vocab").slice(0, 3);
+const START = new Date(2026, 11, 27, 9, 0, 0);
+
+function start(mode: "mock" | "vocab" = "mock") {
+  useActiveExamSessionStore.getState().startSession({
+    level: "N5",
+    mode,
+    questions,
+    timeLimitSec: mode === "mock" ? 180 : null,
+  });
+}
+
+function getDrafts() {
+  return useExamDraftStore.getState().drafts;
+}
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: START });
+  jest.clearAllMocks();
+  await i18n.changeLanguage("en");
+  useExamDraftStore.setState({ drafts: [] });
+  useExamProgressStore.setState({
+    attempts: [],
+    mistakeIds: [],
+    correctIds: [],
+  });
+  useActiveExamSessionStore.getState().clearSession();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe("leaving an exam", () => {
+  it("does not ask while there is nothing to lose", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-close"));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(getDrafts()).toEqual([]);
+  });
+
+  it("keeps the answers and the time, and goes on from there", async () => {
+    start();
+    const view = await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-1"));
+    await fireEvent.press(screen.getByTestId("exam-next"));
+    await act(() => jest.advanceTimersByTime(60_000));
+
+    await fireEvent.press(screen.getByTestId("exam-close"));
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("exam-leave-save"));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    await view.unmount();
+
+    const [draft] = getDrafts();
+    expect(draft?.progress).toEqual({
+      index: 1,
+      answers: { [questions[0]!.id]: 1 },
+      flaggedIds: [],
+      spentSec: 60,
+    });
+
+    // An hour away from the exam costs no time.
+    jest.setSystemTime(new Date(START.getTime() + 3_600_000));
+    useActiveExamSessionStore.getState().resumeDraft(draft!);
+    await render(<ExamSessionScreen />);
+    expect(screen.getByText("Question 2 / 3")).toBeOnTheScreen();
+    expect(screen.getByTestId("exam-timer")).toHaveTextContent("2:00");
+  });
+
+  it("forgets an exam that is thrown away", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+    expect(getDrafts()).toHaveLength(1);
+
+    await fireEvent.press(screen.getByTestId("exam-close"));
+    await fireEvent.press(screen.getByTestId("exam-leave-discard"));
+    expect(getDrafts()).toEqual([]);
+    expect(useExamProgressStore.getState().attempts).toEqual([]);
+  });
+
+  it("asks on the back button of the phone too", async () => {
+    let goBack = (): unknown => false;
+    jest
+      .spyOn(BackHandler, "addEventListener")
+      .mockImplementation((_name, handler) => {
+        goBack = () => handler({} as Parameters<typeof handler>[0]);
+        return { remove: jest.fn() };
+      });
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+
+    let handled: unknown;
+    await act(() => {
+      handled = goBack();
+    });
+    expect(handled).toBe(true);
+    expect(screen.getByText("Leave this exam?")).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe("handing in a mock exam", () => {
+  it("shows what is unanswered or marked first", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+    await fireEvent.press(screen.getByTestId("exam-flag"));
+    await fireEvent.press(screen.getByTestId("exam-next"));
+    await fireEvent.press(screen.getByTestId("exam-next"));
+    await fireEvent.press(screen.getByTestId("exam-finish-questions"));
+
+    expect(
+      screen.getByText("2 questions have no answer yet"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Question 1, Answered, Marked" }),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Question 2, Unanswered" }),
+    );
+    expect(screen.getByText("Question 2 / 3")).toBeOnTheScreen();
+    expect(postExamAttempt).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("exam-open-overview"));
+    await fireEvent.press(screen.getByTestId("exam-submit"));
+    expect(postExamAttempt).toHaveBeenCalledTimes(1);
+    expect(getDrafts()).toEqual([]);
+  });
+
+  it("hands in when the time is up, also after time in the background", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(
+      screen.getByTestId(`exam-option-${questions[0]!.correctIndex}`),
+    );
+
+    // Timers stand still in the background while the clock goes on.
+    jest.setSystemTime(new Date(START.getTime() + 600_000));
+    await act(() => jest.advanceTimersByTime(1000));
+
+    expect(postExamAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: 1, total: 3, durationSec: 180 }),
+    );
+    expect(screen.getByText("33%")).toBeOnTheScreen();
+  });
+});
+
+describe("practice", () => {
+  it("shows the answer at once and needs no overview", async () => {
+    start("vocab");
+    await render(<ExamSessionScreen />);
+    expect(screen.queryByTestId("exam-flag")).toBeNull();
+
+    for (const [index, { correctIndex }] of questions.entries()) {
+      await fireEvent.press(screen.getByTestId(`exam-option-${correctIndex}`));
+      expect(screen.getByTestId("exam-explanation")).toBeOnTheScreen();
+      await fireEvent.press(
+        screen.getByTestId(
+          index === questions.length - 1
+            ? "exam-finish-questions"
+            : "exam-next",
+        ),
+      );
+    }
+    expect(screen.getByText("100%")).toBeOnTheScreen();
+    expect(useExamProgressStore.getState().correctIds).toHaveLength(3);
+  });
+});
