@@ -1,7 +1,7 @@
 import type { Climber, ClimbFloor, ClimbResponse } from "@ie307/contracts";
 import { useScrollToTop } from "expo-router";
 import { LocateFixed } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -12,17 +12,12 @@ import {
 } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { getKnownFloors } from "@/lib/climb/climb-steps";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 
-import {
-  BANDS,
-  FLOOR_BANDS,
-  getBandTop,
-  getSpotPoint,
-  MAP_HEIGHT,
-  MAP_WIDTH,
-} from "./bands";
+import { FLOOR_BANDS, getBands, getBandTop, getSpotPoint } from "./bands";
 import { FloorBand } from "./floor-band";
+import { MAP_WIDTH } from "./trails";
 
 const MAX_WIDTH = 560;
 /** Where the learner is on screen at first, from the top. */
@@ -48,9 +43,20 @@ export function ClimbMap(props: ClimbMapProps) {
   const [isAway, setIsAway] = useState(false);
   const hasMovedRef = useRef(false);
   const [hasScrolled, setHasScrolled] = useState(false);
+  const known = useMemo(() => getKnownFloors(climb), [climb]);
+  const { bands, tops, mapHeight } = useMemo(() => {
+    const bands = getBands(known);
+    const tops: number[] = [];
+    let mapHeight = 0;
+    for (const { height } of bands) {
+      tops.push(mapHeight);
+      mapHeight += height;
+    }
+    return { bands, tops, mapHeight };
+  }, [known]);
 
   const myY = (getBandTop(climb.floor) + getSpotPoint(climb).y) * scale;
-  const furthest = Math.max(0, MAP_HEIGHT * scale - viewHeight);
+  const furthest = Math.max(0, mapHeight * scale - viewHeight);
   const wanted = Math.min(furthest, Math.max(0, myY - viewHeight * MY_PLACE));
   // The name of the floor is shown as a whole, not cut by the edge.
   const labelY =
@@ -79,22 +85,28 @@ export function ClimbMap(props: ClimbMapProps) {
         <FlatList
           ref={listRef}
           testID="climb-map"
-          data={BANDS}
+          data={bands}
           keyExtractor={({ id }) => id}
           renderItem={({ item }) => (
-            <FloorBand band={item} scale={scale} hasFont={hasFont} {...props} />
+            <FloorBand
+              band={item}
+              scale={scale}
+              known={known}
+              hasFont={hasFont}
+              {...props}
+            />
           )}
           getItemLayout={(_, index) => ({
             index,
-            length: BANDS[index].height * scale,
-            offset: getBandTop(BANDS[index].id) * scale,
+            length: bands[index].height * scale,
+            offset: tops[index] * scale,
           })}
           // Only for the start: with an index set, the list draws nothing new
           // at the very top, which left the highest floors blank.
           initialScrollIndex={
             hasScrolled
               ? undefined
-              : BANDS.findIndex(({ id }) => id === climb.floor)
+              : bands.findIndex(({ id }) => id === climb.floor)
           }
           initialNumToRender={3}
           windowSize={5}

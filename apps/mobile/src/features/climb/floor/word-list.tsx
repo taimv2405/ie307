@@ -1,4 +1,9 @@
-import { CLIMB_STATIONS, CLIMB_WORDS, type ClimbWord } from "@ie307/contracts";
+import {
+  CLIMB_STATIONS,
+  CLIMB_WORDS,
+  type ClimbFloor,
+  type ClimbWord,
+} from "@ie307/contracts";
 import { router } from "expo-router";
 import { Volume2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -10,26 +15,27 @@ import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
 import { toAppLanguage } from "@/lib/i18n";
 
+import { FindsTitle } from "./finds/finds-title";
+
 type WordListProps = {
-  floor: "clouds" | "reef";
+  floor: ClimbFloor;
   /** The last station the learner has reached. */
   station: number;
 };
 
+/** The words of a floor, as far as the learner has come; not all have some. */
 export function WordList({ floor, station }: WordListProps) {
   const { t } = useTranslation();
+  const words = CLIMB_WORDS[floor];
+  if (!words) return null;
   return (
     <View className="gap-3">
-      <View>
-        <Text role="heading" className="text-lg font-extrabold">
-          {t("climb.words.title")}
-        </Text>
-        <Text className="text-sm font-semibold text-muted-foreground">
-          {t("climb.words.found", { found: station, all: CLIMB_STATIONS })}
-        </Text>
-      </View>
+      <FindsTitle
+        title={t("climb.words.title")}
+        hint={t("climb.words.found", { found: station, all: CLIMB_STATIONS })}
+      />
       <View className="overflow-hidden rounded-3xl border-2 border-outline">
-        {CLIMB_WORDS[floor]?.map((word, index) => (
+        {words.map((word, index) => (
           <View
             key={word.text}
             className={index > 0 ? "border-t border-border" : ""}
@@ -42,22 +48,28 @@ export function WordList({ floor, station }: WordListProps) {
           </View>
         ))}
       </View>
-      {station > 0 && (
-        <Button
-          variant="outline"
-          className="self-start"
-          onPress={() => router.push("/review")}
-        >
-          <Text>{t("climb.words.review")}</Text>
-        </Button>
-      )}
+      {station > 0 && <ReviewButton />}
     </View>
+  );
+}
+
+/** The words that were found are cards by now. */
+export function ReviewButton() {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="outline"
+      className="self-start"
+      onPress={() => router.push("/review")}
+    >
+      <Text>{t("climb.words.review")}</Text>
+    </Button>
   );
 }
 
 type WordRowProps = { word: ClimbWord; station: number; isFound: boolean };
 
-function WordRow({ word, station, isFound }: WordRowProps) {
+export function WordRow({ word, station, isFound }: WordRowProps) {
   const { t, i18n } = useTranslation();
   const pronounce = usePronunciation();
   const isVi = toAppLanguage(i18n.resolvedLanguage) === "vi";

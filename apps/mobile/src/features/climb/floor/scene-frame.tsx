@@ -9,7 +9,7 @@ import { CARD_FONT_FAMILY } from "@/components/name-card/papers";
 import { Text } from "@/components/ui/text";
 import { FLOOR_SIGNS } from "@/lib/climb/floor-names";
 
-import { MAP_WIDTH } from "../map/bands";
+import { MAP_WIDTH } from "../map/trails";
 
 const MAX_WIDTH = 576;
 /** The back button floats over the picture. */

@@ -63,6 +63,7 @@ import {
   getSpots,
   getTotal,
   getWeekPlaces,
+  getWhoKnows,
   type WeekPlace,
 } from "./climb-week.js";
 import {
@@ -415,18 +416,28 @@ export class ClimbService implements OnModuleInit {
       );
       if (passed.length === 0) return;
 
-      const [me] = await this.social.getChatPartners([userId]);
+      const [[me], whoKnows] = await Promise.all([
+        this.social.getChatPartners([userId]),
+        getWhoKnows(
+          this.db,
+          passed.map(([friendId]) => friendId),
+          after.floor,
+        ),
+      ]);
       for (const [friendId, spot] of passed) {
-        const isNextFloor = spot.floor !== after.floor;
+        const passing = {
+          isNextFloor: spot.floor !== after.floor,
+          knowsFloor: whoKnows.has(friendId),
+        };
         this.hub.sendToUser(friendId, {
           type: "overtaken",
           partner: me,
           spot: after,
-          isNextFloor,
+          ...passing,
         });
         this.pushUnlessLooking(
           friendId,
-          toOvertakenNotification(me.name, after, isNextFloor),
+          toOvertakenNotification(me.name, after, passing),
         );
       }
     } catch (error) {

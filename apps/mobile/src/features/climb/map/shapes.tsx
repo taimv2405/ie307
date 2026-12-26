@@ -1,15 +1,23 @@
 import { Circle, Ellipse, G, Path, Rect, type GProps } from "react-native-svg";
 
-type Placed = { x: number; y: number; scale?: number };
+import { makeRandom } from "@/lib/make-random";
 
-function place({ x, y, scale = 1 }: Placed): GProps {
-  return { transform: `translate(${x} ${y}) scale(${scale})` };
-}
+import { MAP_WIDTH } from "./trails";
 
-/** The same dots on every device and at every start. */
-function makeRandom(seed: number) {
-  let state = seed;
-  return () => (state = (state * 16807) % 2147483647) / 2147483647;
+export type Placed = { x: number; y: number; scale?: number };
+
+type Turned = Placed & { turn?: number; isFacingLeft?: boolean };
+
+/** For what is drawn around 0 0, or around the middle of its foot. */
+export function place({
+  x,
+  y,
+  scale = 1,
+  turn = 0,
+  isFacingLeft = false,
+}: Turned): GProps {
+  const size = isFacingLeft ? `${-scale} ${scale}` : scale;
+  return { transform: `translate(${x} ${y}) rotate(${turn}) scale(${size})` };
 }
 
 /** One path for many dots: far fewer views than a circle for each. */
@@ -28,6 +36,49 @@ export function makeDots(
     const d = (r * 2).toFixed(2);
     return `M${x.toFixed(1)} ${y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${d} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 -${d} 0`;
   }).join("");
+}
+
+type Dots = {
+  seed: number;
+  count: number;
+  /** Heights between which they are. */
+  from?: number;
+  to: number;
+  sizes?: readonly [number, number];
+  opacity?: number;
+};
+
+/** None of them is cut by the edge of the picture. */
+function placeDots(
+  { seed, count, from = 0, to }: Dots,
+  sizes: readonly [number, number],
+) {
+  const margin = sizes[1] + 1;
+  return {
+    d: makeDots(seed, count, MAP_WIDTH, to - from - 2 * margin, sizes),
+    transform: `translate(0 ${from + margin})`,
+  };
+}
+
+export function Bubbles({ sizes = [1.2, 4.4], opacity = 0.34, ...dots }: Dots) {
+  return (
+    <Path
+      {...placeDots(dots, sizes)}
+      fill="none"
+      stroke="#ffffff"
+      strokeWidth={1.2}
+      opacity={opacity}
+    />
+  );
+}
+
+/** Bits that sink from above all the time; the deep sea lives on them. */
+export function MarineSnow({
+  sizes = [0.6, 1.9],
+  opacity = 0.4,
+  ...dots
+}: Dots) {
+  return <Path {...placeDots(dots, sizes)} fill="#dbe8ff" opacity={opacity} />;
 }
 
 export function Cloud({
@@ -143,15 +194,10 @@ export function Magpie(at: Placed) {
 
 export function Fish({
   color,
-  isFacingLeft = false,
-  x,
-  y,
-  scale = 1,
+  ...at
 }: Placed & { color: string; isFacingLeft?: boolean }) {
   return (
-    <G
-      transform={`translate(${x} ${y}) scale(${isFacingLeft ? -scale : scale} ${scale})`}
-    >
+    <G {...place(at)}>
       <Path
         d="M-9 0L-19 -8C-17 -3 -17 3 -19 8ZM-12 0C-7 -10 9 -11 17 0C9 11 -7 10 -12 0Z"
         fill={color}
@@ -217,9 +263,13 @@ export function Turtle(at: Placed) {
   );
 }
 
-export function Jellyfish({ color, ...at }: Placed & { color: string }) {
+export function Jellyfish({
+  color,
+  opacity = 0.8,
+  ...at
+}: Placed & { color: string; opacity?: number }) {
   return (
-    <G {...place(at)} opacity={0.8}>
+    <G {...place(at)} opacity={opacity}>
       <Path
         d="M-11 2C-9 12 -14 18 -10 28M-4 2C-2 14 -7 20 -3 34M4 2C2 14 8 20 4 32M11 2C9 12 14 18 11 26"
         stroke={color}
@@ -282,13 +332,23 @@ const UNLIT = {
   ribs: "#77829a",
 };
 
+type LanternShapeProps = Placed & {
+  isLit: boolean;
+  /** Null when the picture already shows what it hangs on. */
+  cord?: string | null;
+};
+
 /** A paper lantern without its sign; the font of that needs a real text. */
-export function LanternShape({ isLit, ...at }: Placed & { isLit: boolean }) {
+export function LanternShape({
+  isLit,
+  cord = "#5a1f14",
+  ...at
+}: LanternShapeProps) {
   const { paper, ribs } = isLit ? LIT : UNLIT;
   return (
     <G {...place(at)}>
       {isLit && <Circle cy={34} r={46} fill="#ffd27a" opacity={0.28} />}
-      <Path d="M0 -14V6" stroke="#5a1f14" strokeWidth={3} />
+      {cord && <Path d="M0 -14V6" stroke={cord} strokeWidth={3} />}
       <Path d="M-13 4H13V10H-13ZM-13 58H13V64H-13Z" fill="#2b2520" />
       <Rect x={-22} y={9} width={44} height={50} rx={19} fill={paper} />
       <Path

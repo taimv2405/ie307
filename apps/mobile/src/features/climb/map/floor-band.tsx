@@ -1,15 +1,21 @@
 // Lucian UX/UI Prompt #318 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#318
 
 import {
-  CLIMB_STATIONS,
   type Climber,
   type ClimbFloor,
   type ClimbResponse,
   getStation,
 } from "@ie307/contracts";
 import { ChevronRight, Lock } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text as RNText, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  Text as RNText,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Hanko } from "@/components/name-card/hanko";
@@ -26,60 +32,84 @@ import {
 } from "@/lib/climb/floor-names";
 import { THEMES } from "@/lib/theme";
 import { useAppThemeStore } from "@/lib/theme/app-theme";
+import { cn } from "@/lib/utils";
 
 import {
   type Band,
-  type BandId,
   FLOOR_BANDS,
+  getDarkWay,
+  getFloorBelow,
   getSpotPoint,
-  getStationPoint,
-  getTrailPath,
-  MAP_WIDTH,
 } from "./bands";
 import { getChipName } from "./chip-name";
 import { type Placed, placeClimbers } from "./place-climbers";
-import { Scene, SKIES } from "./scenes";
+import { DepthsScene, Scene, SceneFront } from "./scenes";
+import { DottedTrail, LockedTrail, Stations, Trail } from "./trail";
+import { MAP_WIDTH } from "./trails";
 
 const DARK_INK = "#172840";
 const CHIP_HEIGHT = 38;
 const CHIP_WIDTH = 112;
 const CHIP_INSET = 8;
 const MY_SIZE = 42;
+const UNKNOWN_SIGNS = "？？？";
 
 /** The names stand on the sky, which does not follow the theme. */
-const LABEL_INK: Record<BandId, string> = {
-  secret: "#ffffff",
-  moon: "#ffffff",
-  river: "#ffffff",
-  clouds: DARK_INK,
-  fuji: DARK_INK,
-  reef: DARK_INK,
-  palace: "#ffffff",
-};
+const LIGHT_FLOORS: readonly ClimbFloor[] = ["clouds", "fuji", "reef"];
 
 type FloorBandProps = {
   band: Band;
   /** Pixels for each unit of the drawing. */
   scale: number;
   climb: ClimbResponse;
+  /** Floors that are on the map; the others are still a secret. */
+  known: readonly ClimbFloor[];
   hasFont: boolean;
   onOpenFloor: (floor: ClimbFloor) => void;
   onOpenClimber: (climber: Climber) => void;
   onOpenMe: () => void;
 };
 
+type BandProps = {
+  band: Band;
+  scale: number;
+  art: ReactNode;
+  children: ReactNode;
+};
+
+/**
+ * A browser can cut a drawing in the middle of a pixel, and what lies below its
+ * top layer then shows as a thin line. Not quite solid, the drawing is finished
+ * first and cut as one picture.
+ */
+const AS_ONE_PICTURE: ViewStyle | undefined = Platform.select({
+  web: { overflow: "visible", opacity: 0.999 },
+});
+
 /** Goes a pixel under the next band, so that no line shows between the two. */
-function getBandStyle({ id, height }: Band, scale: number) {
-  return {
-    height: height * scale + 1,
-    marginBottom: -1,
-    // Fuji ends in the sea, all others in the last color of their sky.
-    backgroundColor: id === "fuji" ? SKIES.reef[0] : SKIES[id].at(-1),
-  };
+function BandFrame({ band, scale, art, children }: BandProps) {
+  const width = MAP_WIDTH * scale;
+  const height = band.height * scale + 1;
+  return (
+    <View style={{ height, marginBottom: -1 }}>
+      <View style={{ height, overflow: "hidden" }}>
+        <Svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${MAP_WIDTH} ${height / scale}`}
+          style={AS_ONE_PICTURE}
+        >
+          {art}
+        </Svg>
+      </View>
+      {children}
+    </View>
+  );
 }
 
 export function FloorBand(props: FloorBandProps) {
   const { band } = props;
+  if (band.id === "depths") return <DarkBand {...props} under={band.under} />;
   return band.id === "secret" || band.id === "moon" ? (
     <LockedBand {...props} id={band.id} />
   ) : (
@@ -96,37 +126,92 @@ function LockedBand({
   const { t } = useTranslation();
   const isMoon = id === "moon";
   return (
-    <View style={getBandStyle(band, scale)}>
-      <Svg
-        width={MAP_WIDTH * scale}
-        height={band.height * scale}
-        viewBox={`0 0 ${MAP_WIDTH} ${band.height}`}
-      >
-        <Scene id={id} />
-        <DottedTrail
-          d={getTrailPath(id, isMoon ? 0 : 96, band.height)}
-          opacity={0.7}
-        />
-      </Svg>
+    <BandFrame
+      band={band}
+      scale={scale}
+      art={
+        <>
+          <Scene id={id} />
+          <LockedTrail id={id} />
+        </>
+      }
+    >
       <View style={{ position: "absolute", left: 20 * scale, top: 44 * scale }}>
         <FloorName
-          signs={isMoon ? MOON_SIGNS : "？？？"}
+          signs={isMoon ? MOON_SIGNS : UNKNOWN_SIGNS}
           name={isMoon ? t("climb.moon.name") : t("climb.secret.name")}
           status={isMoon ? t("climb.moon.status") : t("climb.secret.status")}
-          ink={LABEL_INK[id]}
+          ink="#ffffff"
           hasFont={hasFont && isMoon}
         />
       </View>
+      <LockCircle
+        x={isMoon ? 318 * scale + 18 : (MAP_WIDTH / 2) * scale}
+        y={(isMoon ? 172 : 62) * scale + 18}
+      />
+    </BandFrame>
+  );
+}
+
+/** Nobody learns from the map what comes after a gate that is still shut. */
+function DarkBand({
+  under,
+  band,
+  scale,
+  climb,
+  known,
+}: FloorBandProps & { under: ClimbFloor }) {
+  const { t } = useTranslation();
+  const { path, lock } = getDarkWay(under);
+  const deeper = climb.climbers.filter(({ floor }) => !known.includes(floor));
+  return (
+    <BandFrame
+      band={band}
+      scale={scale}
+      art={
+        <>
+          <DepthsScene under={under} />
+          <DottedTrail d={path} opacity={0.7} />
+        </>
+      }
+    >
+      <LockCircle x={lock.x * scale} y={lock.y * scale} />
       <View
-        className="absolute h-9 w-9 items-center justify-center rounded-full bg-white"
-        style={
-          isMoon
-            ? { left: 318 * scale, top: 172 * scale }
-            : { left: (MAP_WIDTH / 2) * scale - 18, top: 62 * scale }
-        }
+        testID="climb-depths"
+        style={{
+          position: "absolute",
+          left: 20 * scale,
+          right: 20 * scale,
+          top: 126 * scale,
+        }}
       >
-        <Icon as={Lock} size={17} color={DARK_INK} />
+        <FloorName
+          signs={UNKNOWN_SIGNS}
+          name={t("climb.depths.name")}
+          status={t("climb.depths.status", {
+            floor: t(`climb.floors.${under}`),
+          })}
+          ink="#ffffff"
+          hasFont={false}
+          isWide
+        />
+        {deeper.length > 0 && (
+          <Text className="mt-1 text-[12.5px] font-bold leading-[17px] text-white">
+            {t("climb.depths.deeper", { count: deeper.length })}
+          </Text>
+        )}
       </View>
+    </BandFrame>
+  );
+}
+
+function LockCircle({ x, y }: { x: number; y: number }) {
+  return (
+    <View
+      className="absolute h-9 w-9 items-center justify-center rounded-full bg-white"
+      style={{ left: x - 18, top: y - 18 }}
+    >
+      <Icon as={Lock} size={17} color={DARK_INK} />
     </View>
   );
 }
@@ -136,6 +221,7 @@ function OpenBand({
   band,
   scale,
   climb,
+  known,
   hasFont,
   onOpenFloor,
   onOpenClimber,
@@ -145,7 +231,9 @@ function OpenBand({
   // It is always day on the map, so it takes the color for light mode.
   const myColor = useAppThemeStore(({ theme }) => THEMES[theme].light.primary);
   const user = useAuthUser();
-  const { labelTop, stations } = FLOOR_BANDS[floor];
+  const { labelTop } = FLOOR_BANDS[floor];
+  const ink = LIGHT_FLOORS.includes(floor) ? DARK_INK : "#ffffff";
+  const below = getFloorBelow(floor);
   const state = getFloorState(climb, floor);
   const mine = climb.floors.find((visited) => visited.floor === floor);
   const isHere = state === "current" || climb.floor === floor;
@@ -155,80 +243,32 @@ function OpenBand({
     isHere ? climb.points : null,
   );
 
-  // Fuji is left at its top for the sky and at its foot for the sea, so its
-  // way in is the way up from the beach.
-  const goesDown = stations[0] < stations[1];
-  const start = goesDown ? 0 : band.height;
-  // At the palace there is nowhere to go on to.
-  const end = floor === "palace" ? stations[1] : goesDown ? band.height : 0;
   const mySpot = mine && getSpotPoint(mine);
-  const isBehind = state === "cleared" && !isHere;
   const status = t(`climb.state.${state}`, {
     station: mine ? getStation(floor, mine.points) : 0,
   });
 
   return (
-    <View style={getBandStyle(band, scale)}>
-      <Svg
-        width={MAP_WIDTH * scale}
-        height={band.height * scale}
-        viewBox={`0 0 ${MAP_WIDTH} ${band.height}`}
-      >
-        <Scene id={floor} />
-        <Path
-          d={getTrailPath(floor, start, end)}
-          stroke={DARK_INK}
-          strokeWidth={9}
-          strokeLinecap="round"
-          fill="none"
-          opacity={0.16}
-        />
-        <DottedTrail d={getTrailPath(floor, start, end)} opacity={0.95} />
-        {mySpot && (
-          <>
-            <Path
-              d={getTrailPath(
-                floor,
-                floor === "fuji" ? stations[0] : start,
-                isBehind && floor !== "fuji" ? end : mySpot.y,
-              )}
-              stroke="#ffffff"
-              strokeWidth={9}
-              strokeLinecap="round"
-              fill="none"
-            />
-            <Path
-              d={getTrailPath(
-                floor,
-                floor === "fuji" ? stations[0] : start,
-                isBehind && floor !== "fuji" ? end : mySpot.y,
-              )}
-              stroke={myColor}
-              strokeWidth={5.5}
-              strokeLinecap="round"
-              fill="none"
-            />
-          </>
-        )}
-        {Array.from({ length: CLIMB_STATIONS }, (_, index) => {
-          const { x, y } = getStationPoint(floor, index + 1);
-          return (
-            <Circle
-              key={index}
-              cx={x}
-              cy={y}
-              r={index + 1 === CLIMB_STATIONS ? 6.5 : 4.5}
-              fill="#ffd36b"
-              stroke="#ffffff"
-              strokeWidth={1.8}
-            />
-          );
-        })}
-        {placed.map((entry) => (
-          <Connector key={entry.climber.partner.id} {...entry} />
-        ))}
-      </Svg>
-
+    <BandFrame
+      band={band}
+      scale={scale}
+      art={
+        <>
+          <Scene id={floor} hasNext={below !== null && known.includes(below)} />
+          <Trail
+            floor={floor}
+            spot={mine}
+            isThrough={state === "cleared" && !isHere}
+            color={myColor}
+          />
+          <SceneFront floor={floor} />
+          <Stations floor={floor} />
+          {placed.map((entry) => (
+            <Connector key={entry.climber.partner.id} {...entry} />
+          ))}
+        </>
+      }
+    >
       <Pressable
         role="button"
         testID={`climb-floor-${floor}`}
@@ -241,15 +281,12 @@ function OpenBand({
           signs={FLOOR_SIGNS[floor]}
           name={t(`climb.floors.${floor}`)}
           status={status}
-          ink={LABEL_INK[floor]}
+          ink={ink}
           hasFont={hasFont}
           isLink
         />
         {hiddenCount > 0 && (
-          <Text
-            className="text-[12.5px] font-bold"
-            style={{ color: LABEL_INK[floor] }}
-          >
+          <Text className="text-[12.5px] font-bold" style={{ color: ink }}>
             {t("climb.map.more", { count: hiddenCount })}
           </Text>
         )}
@@ -319,21 +356,7 @@ function OpenBand({
           </View>
         </Pressable>
       )}
-    </View>
-  );
-}
-
-function DottedTrail({ d, opacity }: { d: string; opacity: number }) {
-  return (
-    <Path
-      d={d}
-      stroke="#ffffff"
-      strokeWidth={4.5}
-      strokeLinecap="round"
-      strokeDasharray="0.5 11"
-      fill="none"
-      opacity={opacity}
-    />
+    </BandFrame>
   );
 }
 
@@ -344,6 +367,8 @@ type FloorNameProps = {
   ink: string;
   hasFont: boolean;
   isLink?: boolean;
+  /** Nothing is beside it, so its second line need not break early. */
+  isWide?: boolean;
 };
 
 function FloorName({
@@ -353,6 +378,7 @@ function FloorName({
   ink,
   hasFont,
   isLink = false,
+  isWide = false,
 }: FloorNameProps) {
   return (
     <>
@@ -378,7 +404,10 @@ function FloorName({
         {isLink && <Icon as={ChevronRight} size={16} color={ink} />}
       </View>
       <Text
-        className="max-w-[136px] text-[12.5px] font-bold leading-[17px]"
+        className={cn(
+          "text-[12.5px] font-bold leading-[17px]",
+          !isWide && "max-w-[136px]",
+        )}
         style={{ color: ink }}
       >
         {status}

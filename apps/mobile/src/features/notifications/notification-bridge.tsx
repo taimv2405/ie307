@@ -151,17 +151,19 @@ export function NotificationBridge() {
         };
       }
       if (event.type === "overtaken") {
-        const { partner, spot, isNextFloor } = event;
+        const { partner, spot, isNextFloor, knowsFloor } = event;
         return {
           kind: "climb",
           title: partner.name,
-          body: isNextFloor
-            ? t("climb.news.nextFloor", {
-                floor: t(`climb.floors.${spot.floor}`),
-              })
-            : t("climb.news.overtaken", {
+          body: !isNextFloor
+            ? t("climb.news.overtaken", {
                 station: getStation(spot.floor, spot.points),
-              }),
+              })
+            : knowsFloor
+              ? t("climb.news.nextFloor", {
+                  floor: t(`climb.floors.${spot.floor}`),
+                })
+              : t("climb.news.deeper"),
           target: { screen: "climb" },
           partner,
         };
