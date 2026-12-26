@@ -268,6 +268,15 @@ describe("answering", () => {
     expect(screen.getByText("Hold the phone to your ear")).toBeTruthy();
   });
 
+  it("does not use up another listen when the screen is opened again", async () => {
+    pickUp("game:1:call");
+    await show(answering({ call: { ...CALL, listensLeft: 2 } }));
+    await act(() => jest.advanceTimersByTimeAsync(2_000));
+    expect(takeListen).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("mary-play"));
+    expect(takeListen).toHaveBeenCalledTimes(1);
+  });
+
   it("shows pictures without any name and sends the marked place", async () => {
     pickUp("game:1:call");
     await show(answering());

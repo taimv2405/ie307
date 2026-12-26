@@ -1,6 +1,10 @@
 // Lucian UX/UI Prompt #007 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#007
 
-import type { MaryPlaceId, MaryState } from "@ie307/contracts";
+import {
+  MARY_LISTENS,
+  type MaryPlaceId,
+  type MaryState,
+} from "@ie307/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Ear, Play, Square, Volume2 } from "lucide-react-native";
@@ -93,7 +97,7 @@ export function ListeningPanel({
   });
 
   const start = useEffectEvent(() => {
-    if (hasStartedRef.current || call.listensLeft === 0) return;
+    if (hasStartedRef.current || call.listensLeft < MARY_LISTENS) return;
     hasStartedRef.current = true;
     listen.mutate();
   });

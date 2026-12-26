@@ -114,9 +114,13 @@ export function WhisperStage({
 
   const isListening = state.phase === "listening";
   const isActive = isListening || state.phase === "starting";
-  const needsHelp =
-    isSupported === false || whisper.failures >= FAILURES_BEFORE_HELP;
   const problem = state.phase === "idle" ? state.problem : null;
+  const isRefused =
+    problem === "denied" || problem === "blocked" || problem === "unavailable";
+  const needsHelp =
+    isSupported === false ||
+    isRefused ||
+    whisper.failures >= FAILURES_BEFORE_HELP;
 
   return (
     <View testID="mary-whisper" className="flex-1">
