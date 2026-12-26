@@ -3,6 +3,7 @@ import { Circle, Defs, Path } from "react-native-svg";
 import { fadeOut, Glow, Ramp, Stroke } from "@/components/svg-paint";
 
 import { MarineSnow, Torii } from "../shapes";
+import { TRENCH_ROCK } from "../sky";
 import { getTrenchHalfWidth, MAP_WIDTH, TRENCH_TIP } from "../trails";
 import { Snailfish, Submarine } from "./creatures";
 import { DepthMarks } from "./depth-marks";
@@ -10,8 +11,6 @@ import type { FloorArt } from "./floor-art";
 
 const CENTER = MAP_WIDTH / 2;
 const HEIGHT = 676;
-/** At the bottom there is nothing else to see. */
-export const TRENCH_ROCK = "#0d1436";
 
 /** Both walls, or a strip along them that some light still falls on. */
 function makeWalls(strip = 0): string {

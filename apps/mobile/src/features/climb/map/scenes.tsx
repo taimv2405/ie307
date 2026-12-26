@@ -16,7 +16,6 @@ import {
 import { fadeOut, Ramp } from "@/components/svg-paint";
 
 import {
-  type BandId,
   FUJI_SUMMIT,
   getBandHeight,
   getFloorAbove,
@@ -26,12 +25,12 @@ import {
 import { CATFISH } from "./hidden/catfish";
 import { DEEP } from "./hidden/deep";
 import { DRAGON } from "./hidden/dragon";
-import type { FloorArt } from "./hidden/floor-art";
+import type { ArtProps, FloorArt } from "./hidden/floor-art";
 import { ROOTS } from "./hidden/roots";
 import { RUINS } from "./hidden/ruins";
 import { SHIP } from "./hidden/ship";
 import { TERMINUS } from "./hidden/terminus";
-import { TRENCH, TRENCH_ROCK } from "./hidden/trench";
+import { TRENCH } from "./hidden/trench";
 import { VOLCANO } from "./hidden/volcano";
 import {
   Cloud,
@@ -47,108 +46,11 @@ import {
   Torii,
   Turtle,
 } from "./shapes";
+import { DARK, getLastColor, SKIES } from "./sky";
 import { ease, getShipX, MAP_WIDTH } from "./trails";
 
 const W = MAP_WIDTH;
 const C = MAP_WIDTH / 2;
-
-/** Each one starts in the color that the one above it ends in. */
-export const SKIES: Record<Exclude<BandId, "depths">, readonly string[]> = {
-  secret: ["#eeb04a", "#a9676a", "#2a2a5e"],
-  moon: ["#2a2a5e", "#151d4a", "#1a2560"],
-  river: ["#1a2560", "#2c3a86", "#5a4f9f"],
-  clouds: ["#5a4f9f", "#c98aa8", "#f6bd9f", "#ffe5c8", "#cfe8fa"],
-  fuji: ["#cfe8fa", "#a9d8f6", "#d9effb", "#fdf0dc"],
-  reef: ["#8fe3dc", "#3fb9cf", "#1a78ab"],
-  palace: ["#1a78ab", "#165c9e", "#0e2f66"],
-  ship: [
-    "#0e2f66",
-    "#0f3568",
-    "#0f4170",
-    "#124c76",
-    "#165a7c",
-    "#19607f",
-    "#185c7f",
-  ],
-  ruins: [
-    "#185c7f",
-    "#15557c",
-    "#134c76",
-    "#12436d",
-    "#103a64",
-    "#0e325c",
-    "#0c2b57",
-  ],
-  deep: ["#0c2b57", "#0b2653", "#0a2351", "#0a1f4c", "#0b1b46", "#111a45"],
-  volcano: [
-    "#111a45",
-    "#171a47",
-    "#1e1b4b",
-    "#2c1f4c",
-    "#3e2349",
-    "#472546",
-    "#402348",
-    "#33204a",
-    "#231f4c",
-  ],
-  trench: [
-    "#231f4c",
-    "#192355",
-    "#1d3168",
-    "#23427a",
-    "#305991",
-    "#517fb4",
-    "#6e9ecf",
-    "#6f9fd0",
-  ],
-  dragon: [
-    "#0f2f63",
-    "#0c396b",
-    "#0c4370",
-    "#0b426f",
-    "#0a3a6a",
-    "#0e3464",
-    "#132f60",
-  ],
-  catfish: [
-    "#132f60",
-    "#192f5f",
-    "#20305d",
-    "#2b2e58",
-    "#362a52",
-    "#36274b",
-    "#2f2244",
-    "#261f3e",
-  ],
-  roots: [
-    "#261f3e",
-    "#212642",
-    "#1c324a",
-    "#164051",
-    "#0f4955",
-    "#0e4853",
-    "#0b414d",
-    "#0c3a46",
-    "#0c3148",
-  ],
-  terminus: [
-    "#0c3148",
-    "#0c294f",
-    "#0d264d",
-    "#0b2146",
-    "#0b1e40",
-    "#0a1b3b",
-    "#0a1836",
-  ],
-};
-
-const DARK = "#040919";
-
-/** What a floor looks like at its lower edge. */
-function getLastColor(floor: ClimbFloor): string {
-  // The walls of the trench have met there.
-  return floor === "trench" ? TRENCH_ROCK : SKIES[floor].at(-1)!;
-}
 
 function getSkyId(id: keyof typeof SKIES) {
   return `climb-sky-${id}`;
@@ -194,18 +96,36 @@ function Fade({ id, color, from, to }: FadeProps) {
   );
 }
 
-function Secret() {
+const SECRET_HEIGHT = getBandHeight("secret");
+
+/** The light comes from the top edge of the screen, whatever its height. */
+function Secret({ above }: ArtProps) {
+  const reach = SECRET_HEIGHT + above;
   const rays = Array.from({ length: 11 }, (_, index) => {
     const angle = Math.PI * (0.1 + index * 0.08);
     const at = (turn: number) =>
-      `${(C + 460 * Math.cos(angle + turn)).toFixed(0)} ${(20 + 300 * Math.sin(angle + turn)).toFixed(0)}`;
-    return `M${C} 20L${at(-0.055)}L${at(0.055)}Z`;
+      `${(C + 460 * Math.cos(angle + turn)).toFixed(0)} ${(reach * 1.5 * Math.sin(angle + turn) - above).toFixed(0)}`;
+    return `M${C} ${-above}L${at(-0.055)}L${at(0.055)}Z`;
   }).join("");
   return (
     <>
-      <Path d={rays} fill="#ffe9b0" opacity={0.13} />
+      <Defs>
+        <Fade
+          id="climb-secret-rays"
+          color="#ffe9b0"
+          from={SECRET_HEIGHT * 0.3}
+          to={SECRET_HEIGHT}
+        />
+      </Defs>
+      <Path d={rays} fill="url(#climb-secret-rays)" opacity={0.16} />
       <Path
-        d={makeDots(3, 26, W, 190, [0.6, 1.5])}
+        d={makeDots(3, 26, W, SECRET_HEIGHT, [0.6, 1.5])}
+        fill="#ffffff"
+        opacity={0.6}
+      />
+      <Path
+        d={makeDots(5, 12, W, 120, [0.6, 1.4])}
+        transform="translate(0 -120)"
         fill="#ffffff"
         opacity={0.6}
       />
@@ -533,10 +453,14 @@ type SceneProps = {
   id: keyof typeof SKIES;
   /** The floor below is on the map too, so what reaches up from it shows. */
   hasNext?: boolean;
-};
+} & Partial<ArtProps>;
 
 /** The landscape of one band, `MAP_WIDTH` wide. */
-export const Scene = memo(function Scene({ id, hasNext = false }: SceneProps) {
+export const Scene = memo(function Scene({
+  id,
+  hasNext = false,
+  above = 0,
+}: SceneProps) {
   const { Back } = ART[id];
   const height = getBandHeight(id);
   const floor = id === "secret" || id === "moon" ? null : id;
@@ -546,13 +470,13 @@ export const Scene = memo(function Scene({ id, hasNext = false }: SceneProps) {
         <SkyGradient id={id} />
       </Defs>
       <Rect
-        y={-OVERLAP}
+        y={-above - OVERLAP}
         width={W}
-        height={height + 2 * OVERLAP}
+        height={above + height + 2 * OVERLAP}
         fill={`url(#${getSkyId(id)})`}
       />
       <FootOf floor={floor && getFloorAbove(floor)} />
-      <Back />
+      <Back above={above} />
       {hasNext && <HeadOf floor={floor && getFloorBelow(floor)} y={height} />}
     </G>
   );

@@ -20,6 +20,7 @@ import { LeaveGameDialog } from "./components/leave-game-dialog";
 import { HuntBoard } from "./hunt/hunt-board";
 import { RallyBoard } from "./rally/rally-board";
 import { ShiritoriBoard } from "./shiritori/shiritori-board";
+import { StonesBoard } from "./stones/stones-board";
 
 export function GameScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
@@ -133,6 +134,14 @@ function Game({ roomId }: { roomId: string }) {
                 game={game}
                 state={game.hunt}
                 endsAt={games.data.endsAt}
+                myUserId={myUserId}
+                partnerName={partner.name}
+              />
+            ) : game.stones ? (
+              <StonesBoard
+                key={game.id}
+                game={game}
+                state={game.stones}
                 myUserId={myUserId}
                 partnerName={partner.name}
               />

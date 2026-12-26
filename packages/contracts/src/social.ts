@@ -250,12 +250,15 @@ export type MatchOfferAnswer = z.infer<typeof matchOfferAnswerSchema>;
 /** The countries that the filters offer, so the list stays short. */
 export const MAX_MATCH_COUNTRIES = 6;
 
+/** How long a search only takes someone who meets every condition. */
+export const STRICT_MATCH_MS = 10_000;
+
 export const matchPreviewResponseSchema = z.object({
-  /** Everyone online who fits, AI practice partners included. */
+  /** The people online who fit, whether or not they are searching. */
   fitCount: z.number().int().nonnegative(),
-  /** How many of them are AI practice partners. */
-  aiFitCount: z.number().int().nonnegative(),
-  /** The friends among them, as only friends are on the map. */
+  /** How many of them are searching, as only they can be matched. */
+  searchingCount: z.number().int().nonnegative(),
+  /** The friends online who fit, as only friends are on the map. */
   friendIds: z.array(z.number().int().positive()),
   /** Where learners are online, the busiest country first. */
   countries: z.array(z.enum(COUNTRY_CODES)).max(MAX_MATCH_COUNTRIES),
@@ -269,7 +272,10 @@ export type MatchPreviewResponse = z.infer<typeof matchPreviewResponseSchema>;
 
 export const matchStatusResponseSchema = z.object({
   status: z.enum(["idle", "waiting", "matched"]),
+  /** Everyone who is searching, the learner included. */
   waitingCount: z.number().int().nonnegative(),
+  /** Only while waiting: how long the learner has been searching. */
+  waitedMs: z.number().int().nonnegative().optional(),
   onlineCount: z.number().int().nonnegative(),
   room: chatRoomSummarySchema.optional(),
   /** Only while waiting, when nobody meets every condition. */

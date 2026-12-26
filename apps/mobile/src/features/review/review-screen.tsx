@@ -1,4 +1,8 @@
-import type { ReviewRating } from "@ie307/contracts";
+import {
+  REVIEW_INTERVAL_DAYS,
+  type ReviewRating,
+  scheduleReview,
+} from "@ie307/contracts";
 import { router, useLocalSearchParams } from "expo-router";
 import { useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +13,14 @@ import { TodayGate } from "@/components/today-gate";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
-import { useDueCards, useReviewCard } from "@/lib/learning";
+import {
+  useDueCards,
+  useLearningCards,
+  useReviewCard,
+  useTodayCards,
+} from "@/lib/learning";
+import { getSpokenText, NEW_WORDS_PER_DAY } from "@/lib/learning/cards";
+import { useTodayKey } from "@/lib/today/dates";
 
 import { RatingButtons } from "./components/rating-buttons";
 import { ReviewCard } from "./components/review-card";
@@ -35,14 +46,21 @@ function ReviewSession() {
   const { t } = useTranslation();
   const reviewCard = useReviewCard();
   const pronounce = usePronunciation();
+  const today = useTodayKey();
+  const hasWords = useLearningCards().length > 0;
   const dueCards = useDueCards();
+  const todayCards = useTodayCards();
+  const withMoreWords = useTodayCards(NEW_WORDS_PER_DAY);
+  const { card: linkedId, more } = useLocalSearchParams<{
+    card?: string;
+    more?: string;
+  }>();
   // The session keeps the cards that were due when it started.
   const [session, dispatch] = useReducer(
     reviewReducer,
-    dueCards,
+    more ? withMoreWords : todayCards,
     createReviewSession,
   );
-  const { card: linkedId } = useLocalSearchParams<{ card?: string }>();
   const [openedId, setOpenedId] = useState<string>();
   const card = session.queue.at(0);
 
@@ -64,6 +82,16 @@ function ReviewSession() {
     }
   }
 
+  function getWait(rating: ReviewRating) {
+    if (!card || rating === "forgot") return t("review.waits.again");
+    const { stage } = scheduleReview(
+      card.stage,
+      session.outcomes[card.id] ?? rating,
+      today,
+    );
+    return t("review.waits.days", { count: REVIEW_INTERVAL_DAYS[stage - 1] });
+  }
+
   return card ? (
     <View className="w-full max-w-xl flex-1 self-center">
       <ReviewTopBar
@@ -79,12 +107,19 @@ function ReviewSession() {
           card={card}
           revealed={session.revealed}
           onReveal={() => dispatch({ type: "reveal" })}
-          onPlay={() => void pronounce(card.headword)}
+          onPlay={() => void pronounce(getSpokenText(card))}
         />
       </ScrollView>
       <View className="px-4 pb-4">
         {session.revealed ? (
-          <RatingButtons onRate={handleRate} />
+          <RatingButtons
+            waits={{
+              forgot: getWait("forgot"),
+              hard: getWait("hard"),
+              good: getWait("good"),
+            }}
+            onRate={handleRate}
+          />
         ) : (
           <Button
             size="lg"
@@ -97,6 +132,12 @@ function ReviewSession() {
       </View>
     </View>
   ) : (
-    <ReviewSummary session={session} onFinish={() => router.back()} />
+    <ReviewSummary
+      session={session}
+      hasWords={hasWords}
+      moreCount={withMoreWords.length}
+      onLearnMore={() => dispatch({ type: "start", cards: withMoreWords })}
+      onFinish={() => router.back()}
+    />
   );
 }

@@ -123,25 +123,80 @@
     }
   },
   "cards": {
-    "all": "Tất cả",
-    "clearSearch": "Xoá tìm kiếm",
-    "empty": {
-      "body": "Thử từ khoá hoặc bộ lọc khác nhé.",
-      "title": "Không tìm thấy từ nào"
-    },
-    "search": "Tìm từ, cách đọc hoặc nghĩa",
-    "status": {
-      "known": "Đã thuộc",
-      "learning": "Đang học",
-      "new": "Mới"
-    },
     "title": "Sổ từ",
+    "search": "Tìm từ, cách đọc hoặc nghĩa",
+    "clearSearch": "Xoá tìm kiếm",
+    "review_one": "Ôn {{count}} từ",
+    "review_other": "Ôn {{count}} từ",
+    "status": {
+      "new": "Mới",
+      "learning": "Đang học",
+      "known": "Đã thuộc"
+    },
+    "level": {
+      "new": "Chưa học",
+      "learning": "Đang học, mức {{level}} trên 4",
+      "known": "Đã thuộc"
+    },
     "none": {
       "title": "Chưa có từ nào",
       "body": "Chạm vào từ trong tin nhắn rồi bấm Lưu để ôn, từ đó sẽ nằm ở đây."
     },
-    "review_one": "Ôn {{count}} từ",
-    "review_other": "Ôn {{count}} từ"
+    "empty": {
+      "title": "Không tìm thấy từ nào",
+      "body": "Bạn gõ được chữ Nhật, romaji hoặc nghĩa của từ."
+    },
+    "today": {
+      "title_one": "từ cho hôm nay",
+      "title_other": "từ cho hôm nay",
+      "reviews_one": "{{count}} từ cần ôn",
+      "reviews_other": "{{count}} từ cần ôn",
+      "newWords_one": "{{count}} từ mới",
+      "newWords_other": "{{count}} từ mới",
+      "start": "Bắt đầu ôn",
+      "waiting_one": "Còn {{count}} từ mới để dành, mỗi ngày học {{limit}} từ.",
+      "waiting_other": "Còn {{count}} từ mới để dành, mỗi ngày học {{limit}} từ.",
+      "done": "Xong phần hôm nay",
+      "next_one": "Lần ôn tới: {{when}}, {{count}} từ",
+      "next_other": "Lần ôn tới: {{when}}, {{count}} từ",
+      "more_one": "Học thêm {{count}} từ mới",
+      "more_other": "Học thêm {{count}} từ mới"
+    },
+    "meter": {
+      "title": "Bạn nhớ được bao nhiêu",
+      "total_one": "{{count}} từ",
+      "total_other": "{{count}} từ",
+      "part_one": "{{count}} từ, {{percent}}%",
+      "part_other": "{{count}} từ, {{percent}}%",
+      "filter": "{{status}}: {{count}} từ"
+    },
+    "groups": {
+      "due": "Cần ôn hôm nay",
+      "new": "Từ mới",
+      "tomorrow": "Ngày mai",
+      "week": "Trong 7 ngày tới",
+      "later": "Lâu hơn"
+    },
+    "when": {
+      "today": "hôm nay",
+      "tomorrow": "ngày mai",
+      "days_one": "{{count}} ngày nữa",
+      "days_other": "{{count}} ngày nữa"
+    },
+    "detail": {
+      "close": "Đóng",
+      "listen": "Nghe {{word}}",
+      "listenExample": "Nghe cả câu",
+      "waiting": "Đang chờ bạn học lần đầu",
+      "next": "Lần ôn tới: {{when}}",
+      "known": "Mình thuộc từ này rồi",
+      "knownHint_one": "Từ này sẽ được hỏi lại sau {{count}} ngày.",
+      "knownHint_other": "Từ này sẽ được hỏi lại sau {{count}} ngày.",
+      "relearn": "Học lại từ đầu",
+      "remove": "Xoá khỏi sổ"
+    },
+    "removed": "Đã xoá {{word}}",
+    "undo": "Hoàn tác"
   },
   "collect": {
     "import": "Nhập",
@@ -385,12 +440,12 @@
   "review": {
     "close": "Đóng phiên ôn",
     "empty": {
-      "body": "Chạm vào từ trong tin nhắn rồi bấm Lưu để ôn, từ đó sẽ thành thẻ.",
-      "title": "Chưa có thẻ nào cần ôn"
+      "body": "Chạm vào từ trong tin nhắn rồi bấm Lưu để ôn, từ đó sẽ vào đây.",
+      "title": "Chưa có từ nào cần ôn"
     },
     "from": "Từ gói: {{title}}",
     "play": "Nghe phát âm",
-    "progress": "Đã xong {{done}} trên {{total}} thẻ",
+    "progress": "Đã xong {{done}} trên {{total}} từ",
     "ratings": {
       "forgot": "Chưa nhớ",
       "good": "Nhớ rồi",
@@ -399,13 +454,25 @@
     "reveal": "Xem nghĩa",
     "summary": {
       "body": "Mai quay lại để giữ chuỗi nhé.",
-      "finish": "Về trang chủ",
-      "title_one": "Ôn xong {{count}} thẻ!",
-      "title_other": "Ôn xong {{count}} thẻ!"
+      "finish": "Xong",
+      "title_one": "Ôn xong {{count}} từ!",
+      "title_other": "Ôn xong {{count}} từ!",
+      "more_one": "Học thêm {{count}} từ mới",
+      "more_other": "Học thêm {{count}} từ mới"
     },
     "tapHint": "Chạm vào thẻ để xem nghĩa",
     "fromReading": "Từ bài đọc: {{title}}",
-    "fromChat": "Từ một tin nhắn"
+    "fromChat": "Từ một tin nhắn",
+    "rest": {
+      "title": "Hôm nay hết từ cần ôn",
+      "body": "Các từ trong sổ sẽ quay lại khi tới ngày ôn."
+    },
+    "waits": {
+      "again": "Hỏi lại ngay",
+      "days_one": "Sau {{count}} ngày",
+      "days_other": "Sau {{count}} ngày"
+    },
+    "fromClimb": "Nhặt được khi leo: {{floor}}"
   },
   "settings": {
     "account": {
@@ -703,14 +770,51 @@
       "start": "Ghép đôi ngẫu nhiên",
       "cancel": "Hủy tìm",
       "opening": "Đang mở phòng chat…",
-      "statusIdle": "Ghép với một người đang online",
-      "statusFit_one": "{{count}} người hợp với bạn",
-      "statusFit_other": "{{count}} người hợp với bạn",
+      "statusIdle": "Ghép với người cũng đang tìm",
+      "statusFit_one": "{{count}} người hợp đang tìm",
+      "statusFit_other": "{{count}} người hợp đang tìm",
       "statusSearching": "Đang tìm người hợp với bạn…",
-      "statusNobody": "Chưa ai online đúng hết bộ lọc. Cứ ghép để xem người gần nhất, hoặc bỏ bớt:",
+      "statusNobody": "Chưa ai online đúng hết bộ lọc. Cứ bấm ghép để chờ, hoặc bỏ bớt:",
       "statusWaiting": "Đang chờ người phù hợp. Hoặc bỏ bớt:",
-      "statusEmpty": "Chưa có ai online. Cứ bấm ghép đôi để chờ người tiếp theo.",
+      "statusEmpty": "Chưa có ai khác online",
       "statusMatched": "Đã ghép đôi",
+      "statusOffer": "Vẫn trò chuyện với {{name}} nhé?",
+      "statusOfferSent": "Đang chờ {{name}} đồng ý…",
+      "statusOnline_one": "{{count}} người hợp đang online",
+      "statusOnline_other": "{{count}} người hợp đang online",
+      "statusWidened": "Đang tìm cả người gần đúng…",
+      "statusOffline": "Mất kết nối. App đang thử lại…",
+      "hintEmpty": "Cứ bấm ghép để chờ. Ai cùng tìm lúc đó sẽ gặp bạn.",
+      "hintOnline": "Chỉ ghép được khi cả hai cùng bấm tìm",
+      "hintSearch": "Cứ xem tab khác, có người là app báo",
+      "hintOthers_one": "{{count}} người khác đang tìm nhưng chưa hợp bộ lọc",
+      "hintOthers_other": "{{count}} người khác đang tìm nhưng chưa hợp bộ lọc",
+      "waited": "Đã tìm {{time}}",
+      "offer": {
+        "title": "Chưa có ai đúng hết bộ lọc",
+        "hint": "Bạn xác nhận thì phòng chat mới mở.",
+        "sentHint": "Cả hai cùng đồng ý thì phòng chat mới mở.",
+        "accept": "Xác nhận",
+        "decline": "Người khác",
+        "gone": "{{name}} vừa ghép với người khác. App đang tìm tiếp.",
+        "missed": {
+          "levelLower": "Trình độ {{level}}, thấp hơn mức bạn chọn ({{wanted}})",
+          "levelHigher": "Trình độ {{level}}, cao hơn mức bạn chọn ({{wanted}})",
+          "levelOther": "Trình độ {{level}}, khác mức bạn chọn ({{wanted}})",
+          "place": "Không ở nơi bạn chọn ({{wanted}})",
+          "goal": "Khác mục đích bạn chọn ({{wanted}})",
+          "interests": "Không có sở thích bạn chọn ({{wanted}})"
+        }
+      },
+      "map": {
+        "me": "Bạn",
+        "country": "{{country}} {{count}}",
+        "km": "{{km}} km",
+        "globe": "Về lại cả quả địa cầu",
+        "hintGlobe": "Chạm vào một nước để chỉ tìm ở đó",
+        "hintPlace": "Chạm nút quả địa cầu để xem khắp nơi",
+        "hintNoFriends": "Kết bạn để thấy họ trên quả địa cầu"
+      },
       "filters": {
         "title": "Bạn muốn gặp ai?",
         "reset": "Đặt lại",
@@ -751,39 +855,7 @@
           "any": "Mọi sở thích",
           "hint": "Chỉ cần chung một sở thích"
         }
-      },
-      "statusOffer": "Vẫn trò chuyện với {{name}} nhé?",
-      "statusOfferSent": "Đang chờ {{name}} đồng ý…",
-      "offer": {
-        "title": "Chưa có ai đúng hết bộ lọc",
-        "hint": "Bạn xác nhận thì phòng chat mới mở.",
-        "sentHint": "Cả hai cùng đồng ý thì phòng chat mới mở.",
-        "accept": "Xác nhận",
-        "decline": "Người khác",
-        "gone": "{{name}} vừa ghép với người khác. App đang tìm tiếp.",
-        "missed": {
-          "levelLower": "Trình độ {{level}}, thấp hơn mức bạn chọn ({{wanted}})",
-          "levelHigher": "Trình độ {{level}}, cao hơn mức bạn chọn ({{wanted}})",
-          "levelOther": "Trình độ {{level}}, khác mức bạn chọn ({{wanted}})",
-          "place": "Không ở nơi bạn chọn ({{wanted}})",
-          "goal": "Khác mục đích bạn chọn ({{wanted}})",
-          "interests": "Không có sở thích bạn chọn ({{wanted}})"
-        }
-      },
-      "map": {
-        "me": "Bạn",
-        "country": "{{country}} {{count}}",
-        "km": "{{km}} km",
-        "globe": "Về lại cả quả địa cầu",
-        "hintGlobe": "Chạm vào một nước để chỉ tìm ở đó",
-        "hintPlace": "Chạm nút quả địa cầu để xem khắp nơi",
-        "hintSearch": "Tìm được người là phòng chat tự mở",
-        "hintNoFriends": "Kết bạn để thấy họ trên quả địa cầu"
-      },
-      "statusOnlyAi_one": "Chưa có người hợp, nhưng có {{count}} bạn tập AI",
-      "statusOnlyAi_other": "Chưa có người hợp, nhưng có {{count}} bạn tập AI",
-      "statusMoreAi_one": "thêm {{count}} bạn tập AI",
-      "statusMoreAi_other": "thêm {{count}} bạn tập AI"
+      }
     },
     "onlineCount": "{{count}} online",
     "rooms": {
@@ -1092,9 +1164,9 @@
     "openProfile": "Mở hồ sơ của bạn",
     "planProgress": "Đã dùng {{used}}/{{total}} câu",
     "review": {
-      "done": "Hết thẻ cần ôn hôm nay. Nghỉ ngơi hoặc chọn thêm một việc nhé.",
-      "start_one": "Ôn {{count}} thẻ",
-      "start_other": "Ôn {{count}} thẻ",
+      "done": "Hết từ cần ôn hôm nay. Nghỉ ngơi chút nhé.",
+      "start_one": "Ôn {{count}} từ",
+      "start_other": "Ôn {{count}} từ",
       "none": "Chọn một việc ở trên, các câu trong gói sẽ thành thẻ để ôn."
     },
     "streak": {
@@ -1375,7 +1447,7 @@
     "listen": "Nghe {{word}}",
     "record": "Bạn và {{name}}: {{wins}} thắng, {{losses}} thua, {{draws}} hoà",
     "firstTime": "Ván đầu tiên của bạn với {{name}}",
-    "credit": "Từ vựng: JMdict của EDRDG, CC BY-SA 4.0. Ảnh được D-FINE kiểm tra và không lưu lại.",
+    "credit": "Từ vựng: JMdict, chữ Hán: KANJIDIC2, đều của EDRDG, CC BY-SA 4.0. Ảnh được D-FINE kiểm tra và không lưu lại.",
     "leave": {
       "title": "Rời ván chơi?",
       "body": "Rời bây giờ là bạn thua ván này.",
@@ -1469,6 +1541,120 @@
       "score_one": "đồ vật tìm được",
       "score_other": "đồ vật tìm được",
       "updateApp": "Bạn cần cài bản app mới nhất để dùng camera ở đây."
+    },
+    "stones": {
+      "name": "Phiến đá hai thứ tiếng",
+      "rules": "Lật đá để tìm ra quy luật giữa âm Hán Việt và âm Nhật, rồi đọc những từ bạn chưa từng học.",
+      "needsVietnamese": "Trò này cần đọc được tiếng Việt.",
+      "you": "bạn",
+      "turn": {
+        "dig": "Chọn một phiến đá để lật",
+        "guess": "Đọc một từ khóa, hoặc kết thúc lượt",
+        "last": "Lượt cuối: đọc một từ, hoặc bỏ qua",
+        "theirDig": "{{name}} đang chọn đá…",
+        "theirGuess": "{{name}} đang suy luận…",
+        "theirLast": "Lượt cuối của {{name}}…",
+        "reveal": "Đá lộ hết chữ rồi, cùng xem nhé!",
+        "end": "Kết thúc lượt",
+        "skip": "Bỏ qua lượt cuối"
+      },
+      "move": {
+        "start": "Mỗi cột có một phiến đá giả, đọc sai quy luật.",
+        "turned": "{{name}} lật {{kanji}} → {{reading}}",
+        "timedOut": "{{name}} hết giờ: {{kanji}} → {{reading}}",
+        "timedOutLast": "{{name}} hết giờ ở lượt cuối",
+        "right": "{{name}} đọc đúng {{word}} ({{reading}}), +{{points}}",
+        "wrong": "{{name}} đọc {{word}} là {{reading}}: sai, {{other}} +{{points}}",
+        "passed": "{{name}} bỏ qua lượt cuối"
+      },
+      "stone": {
+        "down": "Đá úp: {{kanji}}, {{syllable}}",
+        "up": "{{kanji}}, {{syllable}}, đọc là {{reading}}"
+      },
+      "lock": {
+        "read": "Đọc từ khóa {{word}}, {{syllables}}, đúng được {{points}} điểm",
+        "explain": "Xem giải thích {{word}}",
+        "blockedYou": "Bạn chờ 1 lượt",
+        "blockedThem": "{{name}} chờ 1 lượt",
+        "openedYou": "Bạn mở",
+        "openedThem": "{{name}} mở",
+        "openedNobody": "Tự mở"
+      },
+      "answer": {
+        "title": "Ghép cách đọc",
+        "risk": "Đúng +{{points}} · Sai thì {{name}} +2",
+        "slot": "Ô {{index}}: {{kana}}",
+        "emptySlot": "Ô {{index}} còn trống",
+        "tile": "Chữ {{kana}}",
+        "speak": "Nói từ này",
+        "stop": "Ngừng nghe",
+        "listening": "Đang nghe, bạn đọc to từ này nhé…",
+        "heard": "Máy nghe được",
+        "alsoHeard": "hoặc {{readings}}",
+        "again": "Nói lại",
+        "send": "Trả lời",
+        "close": "Đóng"
+      },
+      "speech": {
+        "denied": "Hãy cho phép dùng micro để nói, hoặc ghép chữ nhé.",
+        "unavailable": "Máy này chưa nhận dạng được tiếng Nhật. Bạn ghép chữ nhé.",
+        "notHeard": "Chưa nghe rõ từ nào. Nói lại hoặc ghép chữ nhé."
+      },
+      "law": {
+        "openedYou": "Bạn mở được cột, +{{points}}!",
+        "openedThem": "{{name}} mở được cột, +{{points}}",
+        "openedNobody": "Không ai mở, đá tự lật",
+        "why": "Vì sao đọc như vậy",
+        "holds": "đúng {{hits}}/{{total}} chữ",
+        "falseStone": "Phiến đá giả",
+        "broken": "{{viet}} ở đây đọc là {{sound}}, không phải {{expected}}",
+        "noConsonant": "không phụ âm",
+        "vowel": "nguyên âm",
+        "vowelRow": "y, nguyên âm",
+        "falseFriend": "Coi chừng nghĩa",
+        "continue": "Tiếp tục",
+        "waiting": "Đang chờ {{name}}…",
+        "close": "Đóng"
+      },
+      "final": {
+        "title": "Vòng cuối: 3 từ mới của bạn",
+        "word": "Từ {{index}}: {{word}}",
+        "right": "Đúng rồi, +2!",
+        "wrong": "Chưa đúng",
+        "given": "Bạn đọc: {{given}}",
+        "late": "Chưa kịp trả lời",
+        "next": "Từ tiếp theo",
+        "partner": "{{name}}: {{count}}/{{total}} từ",
+        "done": "Bạn xong rồi! Đang chờ {{name}}…",
+        "closing": "Hết vòng cuối, đang cộng điểm…"
+      },
+      "review": {
+        "columns": "Ba từ khóa",
+        "nobody": "Không ai mở",
+        "mine": "Từ của bạn ở vòng cuối",
+        "theirs": "Từ của {{name}} ở vòng cuối",
+        "right": "Đọc đúng",
+        "wrong": "Chưa đọc được"
+      },
+      "help": {
+        "open": "Xem cách chơi",
+        "title": "Cách chơi",
+        "dig": "Mỗi lượt lật đúng một phiến đá để thấy chữ đó đọc thế nào trong tiếng Nhật.",
+        "laws": "Âm Hán Việt và âm Nhật đi theo quy luật. Ví dụ TAM → さん: vần -AM đọc là an.",
+        "falseStone": "Mỗi cột có một phiến đá giả, không theo quy luật. Không ai biết là phiến nào.",
+        "wrong": "Đọc sai thì đối thủ được 2 điểm, và bạn phải chờ 1 lượt mới đọc lại cột đó.",
+        "marks": "Dấu ゛ và ゜ đã ghi sẵn trong ô, bạn chỉ cần ghép chữ.",
+        "final": "Khi ba cột đã mở, mỗi người có 75 giây để đọc 3 từ mới, mỗi từ 2 điểm.",
+        "close": "Đã hiểu",
+        "lock": "Lật xong, bạn có thể đọc từ khóa ở chân cột. Đúng được 1 điểm, cộng 1 điểm cho mỗi phiến còn úp."
+      },
+      "resultHint": {
+        "won": "Bạn tìm ra nhiều quy luật hơn {{name}}.",
+        "lost": "Lần này {{name}} đọc chữ trên đá giỏi hơn.",
+        "draw": "Hai nhà khảo cổ ngang tài."
+      },
+      "score_one": "điểm",
+      "score_other": "điểm"
     },
     "rally": {
       "name": "Quần vợt câu",
@@ -1597,6 +1783,7 @@
     "invite": {
       "shiritori": "Thách bạn chơi nối từ shiritori",
       "hunt": "Thách bạn chơi săn đồ vật",
+      "stones": "Thách bạn giải Phiến đá hai thứ tiếng",
       "rally": "Thách bạn chơi quần vợt câu"
     },
     "settings": {
@@ -1644,7 +1831,8 @@
       "many_one": "🔥 {{count}} chuỗi ngày sắp mất",
       "many_other": "🔥 {{count}} chuỗi ngày sắp mất",
       "manyBody": "Nhắn cho {{names}} trước 0 giờ nhé."
-    }
+    },
+    "matched": "Đã ghép đôi với bạn. Vào chào nhau nhé!"
   },
   "nameCard": {
     "of": "Danh thiếp của {{name}}",
@@ -1929,7 +2117,7 @@
     },
     "words": {
       "title": "Từ giấu ở các trạm",
-      "found": "Đã tìm thấy {{found}}/{{all}}, có trong bộ thẻ ôn của bạn",
+      "found": "Đã tìm thấy {{found}}/{{all}}, có trong Sổ từ của bạn",
       "hidden": "Trạm {{station}}, chưa tìm thấy",
       "listen": "Nghe {{text}}",
       "review": "Ôn các từ này"

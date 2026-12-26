@@ -5,12 +5,12 @@ import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useDueCards } from "@/lib/learning";
+import { useTodayCards } from "@/lib/learning";
 
-/** Opens the saved words. The number is how many wait for a review. */
+/** Opens the saved words. The number is how many are left for today. */
 export function NotebookButton() {
   const { t } = useTranslation();
-  const dueCount = useDueCards().length;
+  const dueCount = useTodayCards().length;
 
   return (
     <Pressable

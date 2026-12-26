@@ -18,10 +18,12 @@ const RATING_CLASSES: Record<ReviewRating, { button: string; text: string }> = {
 };
 
 type RatingButtonsProps = {
+  /** When each answer brings the word back. */
+  waits: Record<ReviewRating, string>;
   onRate: (rating: ReviewRating) => void;
 };
 
-export function RatingButtons({ onRate }: RatingButtonsProps) {
+export function RatingButtons({ waits, onRate }: RatingButtonsProps) {
   const { t } = useTranslation();
 
   return (
@@ -44,6 +46,14 @@ export function RatingButtons({ onRate }: RatingButtonsProps) {
             )}
           >
             {t(`review.ratings.${rating}`)}
+          </Text>
+          <Text
+            className={cn(
+              "text-center text-xs font-semibold",
+              RATING_CLASSES[rating].text,
+            )}
+          >
+            {waits[rating]}
           </Text>
         </Pressable>
       ))}

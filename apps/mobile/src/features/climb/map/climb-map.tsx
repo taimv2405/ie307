@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icon";
 import { getKnownFloors } from "@/lib/climb/climb-steps";
@@ -17,6 +18,8 @@ import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 
 import { FLOOR_BANDS, getBands, getBandTop, getSpotPoint } from "./bands";
 import { FloorBand } from "./floor-band";
+import { getSky, getSkyStops, type Ink } from "./sky";
+import { SkyVeil } from "./sky-veil";
 import { MAP_WIDTH } from "./trails";
 
 const MAX_WIDTH = 560;
@@ -24,16 +27,22 @@ const MAX_WIDTH = 560;
 const MY_PLACE = 0.52;
 /** Height of the name of a floor with the line below it. */
 const LABEL_HEIGHT = 78;
+/** From the middle of the title of the header down to its lower edge. */
+const TITLE_ABOVE_EDGE = 30;
 
 type ClimbMapProps = {
   climb: ClimbResponse;
+  /** Height of the header, which floats over the map. */
+  topInset: number;
+  /** Called when the header needs other letters to be read on the sky. */
+  onInkChange: (ink: Ink) => void;
   onOpenFloor: (floor: ClimbFloor) => void;
   onOpenClimber: (climber: Climber) => void;
   onOpenMe: () => void;
 };
 
-export function ClimbMap(props: ClimbMapProps) {
-  const { climb } = props;
+export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
+  const { climb, topInset } = props;
   const { t } = useTranslation();
   const hasFont = useCardFonts();
   const width = Math.min(useWindowDimensions().width, MAX_WIDTH);
@@ -55,14 +64,31 @@ export function ClimbMap(props: ClimbMapProps) {
     return { bands, tops, mapHeight };
   }, [known]);
 
-  const myY = (getBandTop(climb.floor) + getSpotPoint(climb).y) * scale;
-  const furthest = Math.max(0, mapHeight * scale - viewHeight);
-  const wanted = Math.min(furthest, Math.max(0, myY - viewHeight * MY_PLACE));
-  // The name of the floor is shown as a whole, not cut by the edge.
+  // The highest sky also fills the room behind the header.
+  const floorY = topInset + getBandTop(climb.floor) * scale;
+  const myY = floorY + getSpotPoint(climb).y * scale;
+  const furthest = Math.max(0, topInset + mapHeight * scale - viewHeight);
+  const myPlace = topInset + (viewHeight - topInset) * MY_PLACE;
+  const wanted = Math.min(furthest, Math.max(0, myY - myPlace));
+  // The name of the floor is shown as a whole, not cut by the header.
   const labelY =
-    (getBandTop(climb.floor) + FLOOR_BANDS[climb.floor].labelTop) * scale - 12;
+    floorY + FLOOR_BANDS[climb.floor].labelTop * scale - 12 - topInset;
   const cutsLabel = wanted > labelY && wanted < labelY + LABEL_HEIGHT;
   const home = cutsLabel ? labelY : wanted;
+
+  const skyStops = useMemo(
+    () => getSkyStops(bands, scale, topInset),
+    [bands, scale, topInset],
+  );
+  const scrollY = useSharedValue(0);
+  const skyColor = useSharedValue(getSky(skyStops, 0).color);
+
+  function matchHeader(offset: number) {
+    const sky = getSky(skyStops, offset + topInset - TITLE_ABOVE_EDGE);
+    scrollY.set(offset);
+    skyColor.set(sky.color);
+    onInkChange(sky.ink);
+  }
 
   function goHome(animated: boolean) {
     listRef.current?.scrollToOffset({ offset: home, animated });
@@ -81,7 +107,7 @@ export function ClimbMap(props: ClimbMapProps) {
       style={{ backgroundColor: "#a9676a" }}
       onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
     >
-      {viewHeight > 0 && (
+      {viewHeight > 0 && topInset > 0 && (
         <FlatList
           ref={listRef}
           testID="climb-map"
@@ -98,8 +124,8 @@ export function ClimbMap(props: ClimbMapProps) {
           )}
           getItemLayout={(_, index) => ({
             index,
-            length: bands[index].height * scale,
-            offset: tops[index] * scale,
+            length: bands[index].height * scale + (index === 0 ? topInset : 0),
+            offset: tops[index] * scale + (index === 0 ? 0 : topInset),
           })}
           // Only for the start: with an index set, the list draws nothing new
           // at the very top, which left the highest floors blank.
@@ -118,16 +144,26 @@ export function ClimbMap(props: ClimbMapProps) {
             if (hasMovedRef.current) return;
             hasMovedRef.current = true;
             // The list has just moved to the top of the band by itself.
-            requestAnimationFrame(() => goHome(false));
+            requestAnimationFrame(() => {
+              goHome(false);
+              matchHeader(home);
+            });
           }}
-          scrollEventThrottle={64}
+          scrollEventThrottle={16}
           onScroll={({ nativeEvent }) => {
             setHasScrolled(true);
+            matchHeader(nativeEvent.contentOffset.y);
             const distance = Math.abs(nativeEvent.contentOffset.y - home);
             setIsAway(distance > viewHeight * 0.6);
           }}
         />
       )}
+      <SkyVeil
+        width={width}
+        height={topInset}
+        color={skyColor}
+        scrollY={scrollY}
+      />
       {isAway && (
         <Pressable
           role="button"

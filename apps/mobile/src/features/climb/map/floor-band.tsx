@@ -44,10 +44,10 @@ import {
 import { getChipName } from "./chip-name";
 import { type Placed, placeClimbers } from "./place-climbers";
 import { DepthsScene, Scene, SceneFront } from "./scenes";
+import { DARK_INK } from "./sky";
 import { DottedTrail, LockedTrail, Stations, Trail } from "./trail";
 import { MAP_WIDTH } from "./trails";
 
-const DARK_INK = "#172840";
 const CHIP_HEIGHT = 38;
 const CHIP_WIDTH = 112;
 const CHIP_INSET = 8;
@@ -61,6 +61,8 @@ type FloorBandProps = {
   band: Band;
   /** Pixels for each unit of the drawing. */
   scale: number;
+  /** Pixels of sky behind the header, above the highest floor. */
+  topInset: number;
   climb: ClimbResponse;
   /** Floors that are on the map; the others are still a secret. */
   known: readonly ClimbFloor[];
@@ -73,6 +75,8 @@ type FloorBandProps = {
 type BandProps = {
   band: Band;
   scale: number;
+  /** Pixels of sky above the drawing. */
+  inset?: number;
   art: ReactNode;
   children: ReactNode;
 };
@@ -87,16 +91,16 @@ const AS_ONE_PICTURE: ViewStyle | undefined = Platform.select({
 });
 
 /** Goes a pixel under the next band, so that no line shows between the two. */
-function BandFrame({ band, scale, art, children }: BandProps) {
+function BandFrame({ band, scale, inset = 0, art, children }: BandProps) {
   const width = MAP_WIDTH * scale;
-  const height = band.height * scale + 1;
+  const height = inset + band.height * scale + 1;
   return (
     <View style={{ height, marginBottom: -1 }}>
       <View style={{ height, overflow: "hidden" }}>
         <Svg
           width={width}
           height={height}
-          viewBox={`0 0 ${MAP_WIDTH} ${height / scale}`}
+          viewBox={`0 ${-inset / scale} ${MAP_WIDTH} ${height / scale}`}
           style={AS_ONE_PICTURE}
         >
           {art}
@@ -121,22 +125,31 @@ function LockedBand({
   id,
   band,
   scale,
+  topInset,
   hasFont,
 }: FloorBandProps & { id: "secret" | "moon" }) {
   const { t } = useTranslation();
   const isMoon = id === "moon";
+  const inset = isMoon ? 0 : topInset;
   return (
     <BandFrame
       band={band}
       scale={scale}
+      inset={inset}
       art={
         <>
-          <Scene id={id} />
+          <Scene id={id} above={inset / scale} />
           <LockedTrail id={id} />
         </>
       }
     >
-      <View style={{ position: "absolute", left: 20 * scale, top: 44 * scale }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 20 * scale,
+          top: inset + (isMoon ? 44 : 22) * scale,
+        }}
+      >
         <FloorName
           signs={isMoon ? MOON_SIGNS : UNKNOWN_SIGNS}
           name={isMoon ? t("climb.moon.name") : t("climb.secret.name")}
@@ -147,7 +160,7 @@ function LockedBand({
       </View>
       <LockCircle
         x={isMoon ? 318 * scale + 18 : (MAP_WIDTH / 2) * scale}
-        y={(isMoon ? 172 : 62) * scale + 18}
+        y={inset + (isMoon ? 172 : 62) * scale + 18}
       />
     </BandFrame>
   );

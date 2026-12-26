@@ -21,7 +21,11 @@ import {
   type NotificationTarget,
   toTargetKey,
 } from "@/lib/notifications/notification-target";
-import { getOpenRoomId, useOpenRoomId } from "@/lib/notifications/open-room";
+import {
+  getOpenRoomId,
+  isMatchScreenOpen,
+  useOpenRoomId,
+} from "@/lib/notifications/open-room";
 import {
   forgetPushToken,
   hasPushToken,
@@ -124,6 +128,16 @@ export function NotificationBridge() {
           partner: findPartner(queryClient, event.roomId),
         };
       }
+      if (event.type === "matched") {
+        const { id, partner } = event.room;
+        return {
+          kind: "messages",
+          title: partner.name,
+          body: t("notifications.matched"),
+          target: { roomId: id },
+          partner,
+        };
+      }
       if (
         event.type === "game" &&
         event.game.status === "invited" &&
@@ -186,6 +200,7 @@ export function NotificationBridge() {
       if (!news || muted.includes(news.kind)) return;
       if (AppState.currentState === "active") {
         if (isAbout(news.target, getOpenRoomId())) return;
+        if (event.type === "matched" && isMatchScreenOpen()) return;
         count += 1;
         setBanner({ ...news, key: `${toTargetKey(news.target)}-${count}` });
       } else if (!hasPushToken()) {

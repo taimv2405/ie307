@@ -108,7 +108,8 @@ beforeEach(() => {
       [KEY]: {
         state: {
           ...EMPTY_TODAY,
-          cards: ["a", "b", "c"].map((phraseId) => ({
+          // Newest first, so "a" was saved first.
+          cards: ["c", "b", "a"].map((phraseId) => ({
             phraseId,
             status: "new",
             dueOn: getTodayKey(),

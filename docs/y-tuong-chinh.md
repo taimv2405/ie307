@@ -1,6 +1,6 @@
 # Ý tưởng chính của app
 
-App ghép ngẫu nhiên hai người đang học tiếng Nhật để họ trò chuyện và học cùng nhau. Người dùng tự chỉnh điều kiện lọc (trình độ, vị trí, ...), app chọn ngẫu nhiên một người trong số những người hợp điều kiện.
+App ghép ngẫu nhiên hai người đang học tiếng Nhật để họ trò chuyện và học cùng nhau. Người dùng tự chỉnh điều kiện lọc (trình độ, vị trí, ...), app ghép hai người **cùng đang tìm** và hợp điều kiện của nhau.
 
 Các phần khác phục vụ việc này: Exam và Study giúp biết mình đang ở trình độ nào, hồ sơ cá nhân giúp người kia biết mình là ai.
 
@@ -8,7 +8,7 @@ Các phần khác phục vụ việc này: Exam và Study giúp biết mình đa
 
 1. Sau khi đăng ký, người dùng trả lời bốn câu hỏi nhanh: trình độ, thành phố, sở thích và avatar.
 2. Ở tab Match, họ chọn điều kiện lọc rồi bấm ghép.
-3. App chọn ngẫu nhiên một người hợp điều kiện của **cả hai bên**. Nếu chưa có ai hợp, app đề nghị người gần giống nhất và chờ xác nhận.
+3. Đồng hồ tìm trận bắt đầu chạy. Có người **cũng đang tìm** và hợp điều kiện của cả hai bên thì ghép ngay. Tìm lâu chưa có ai hợp thì app đề nghị người gần giống nhất và chờ xác nhận.
 4. Hai người thấy tên, trình độ và thành phố của nhau, rồi vào phòng chat có sẵn câu gợi ý để mở lời.
 5. Trong phòng chat, hai người nhắn tin, gửi ảnh, GIF và tin nhắn thoại, hoặc thách nhau chơi mini game bằng tiếng Nhật.
 6. Cuộc chat được giữ trong Your chats để nói tiếp sau. **Mỗi cặp chỉ có một cuộc chat:** ghép lại đúng người cũ thì mở lại cuộc chat đó cùng tin nhắn cũ, kể cả khi nó đã kết thúc. Ai hợp thì **kết bạn** để lúc nào cũng nhắn được, không phải chờ ghép lại.
@@ -42,28 +42,41 @@ Ba nguyên tắc của bộ lọc:
 
 - **Chỉ có bạn bè trên quả địa cầu và bản đồ**, tối đa 40 người, ai đang online được ưu tiên. Số người online tăng bao nhiêu cũng không làm màn này nặng thêm. Chưa có bạn thì chỉ thấy mình.
 - **Chưa chọn nơi ở:** quả địa cầu xoay được, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
-- **Chọn nơi ở**, bằng ô lọc hoặc chạm vào một nước bất kỳ trên quả địa cầu: camera tự bay tới bản đồ nước đó hoặc thành phố đó. Ô lọc gợi ý 6 nước có nhiều người online nhất. Chạm ra ngoài bảng chọn nơi thì bảng đóng lại.
+- **Chọn nơi ở**, bằng ô lọc hoặc chạm vào một nước bất kỳ trên quả địa cầu: camera tự bay tới bản đồ nước đó hoặc thành phố đó. Ô lọc gợi ý 6 nước có nhiều người học nhất lúc đó, tính cả bạn tập AI. Chạm ra ngoài bảng chọn nơi thì bảng đóng lại.
 - **Đang tìm:** quả địa cầu quay nhanh, hoặc trên bản đồ có đường nối nhảy qua các thành phố của nước đó.
 - **Ghép được:** bản đồ hiện hai thành phố, đường nối và khoảng cách, kể cả khi hai người chưa kết bạn.
 - **Riêng tư:** bạn bè thấy thành phố của nhau trên bản đồ. Người chưa kết bạn chỉ thấy trong hồ sơ, danh sách chat và lúc ghép đôi. Ai không muốn thì ẩn vị trí, vẫn ghép được. Màn chọn thành phố có ghi rõ điều này.
 - **Dữ liệu bản đồ** lấy từ Natural Earth (dùng tự do), có thêm Hoàng Sa và Trường Sa thuộc Việt Nam. File `land-mask.ts` do `apps/mobile/scripts/build-land-mask.mjs` tạo ra, đừng sửa tay.
 
-### Khi chưa có ai hợp
+### Cách tìm trận
 
-1. App tìm người hợp hoàn toàn trong khoảng 2,5 giây.
-2. Nếu không có, app đề nghị một người, ưu tiên người **chỉ khác trình độ**, rồi tới cấp gần nhất với cấp đã chọn (thấp hơn hoặc cao hơn). Người khác cả nơi ở, mục đích hay sở thích chỉ được đề nghị khi không còn ai gần hơn. Người thật được ưu tiên hơn bạn tập AI.
-3. Màn hình hiện cảnh báo, ví dụ "Trình độ N4, cao hơn mức bạn chọn (N5)". Người dùng bấm xác nhận để vào phòng, bấm "Người khác" để xem người tiếp theo, hoặc hủy tìm.
-4. Nếu người kia cũng đang tìm và bộ lọc của họ không nhận mình, họ cũng phải xác nhận thì phòng mới mở.
+1. Bấm ghép đôi thì đồng hồ chạy từ 0:00. **Chỉ hai người cùng đang tìm mới được ghép.** Người chỉ mở app mà không tìm thì không bị ghép, bạn tập AI cũng không.
+2. Trong 10 giây đầu, app chỉ ghép với người hợp hoàn toàn. Có nhiều người hợp thì ghép với **người đã chờ lâu nhất**.
+3. Sau 10 giây, app đề nghị thêm người gần đúng cũng đang tìm: ưu tiên người **chỉ khác trình độ**, rồi tới cấp gần nhất với cấp đã chọn. Người khác cả nơi ở, mục đích hay sở thích chỉ được đề nghị khi không còn ai gần hơn.
+4. Màn hình hiện cảnh báo, ví dụ "Trình độ N4, cao hơn mức bạn chọn (N5)". Người dùng bấm xác nhận để vào phòng, bấm "Người khác" để tìm tiếp, hoặc hủy tìm. Nếu bộ lọc của người kia không nhận mình, họ cũng phải xác nhận thì phòng mới mở.
 
-Trong lúc chờ, nếu có người hợp hoàn toàn thì app ghép với người đó luôn.
+Trong lúc chờ, có người hợp hoàn toàn thì app ghép với người đó luôn. Đã bấm "Người khác" thì hai người không gặp lại nhau trong lần tìm đó.
+
+- **Đổi bộ lọc giữa chừng** không làm mất chỗ trong hàng, đồng hồ vẫn chạy tiếp.
+- **Sang tab khác vẫn tìm tiếp.** Ghép được thì app hiện thanh báo, chạm vào mới mở phòng chat, nên không cắt ngang bài thi đang làm. App ở nền thì điện thoại nhận thông báo.
+- **Đóng app là thôi tìm**, để không ai bị ghép với người đã đi. Mất mạng thì app tự tìm lại khi có mạng.
+- Trước khi tìm, màn Ghép đôi cho biết có bao nhiêu người hợp đang tìm, hoặc đang online.
+
+**Thử một mình:** chạy API trên máy rồi mở thêm một terminal:
+
+```
+node apps/api/scripts/simulate-learners.mjs
+```
+
+Ba tài khoản thật (tên có chữ "test") lần lượt vào tìm trận 40 giây mỗi người, ghép được thì chào và trả lời vài câu. Tài khoản thứ ba chỉ tìm người N1 nên dùng để thử phần đề nghị người gần đúng. Script chỉ chạy được với API trên máy mình. Thêm `--remove` để xoá ba tài khoản đó.
 
 Phần kiểm tra hợp hay không nằm ở `apps/api/src/social/matching.ts`. Thêm điều kiện mới thì bắt đầu từ `matchFiltersSchema` trong `packages/contracts/src/social.ts`.
 
 ### Bạn tập AI
 
-Khi không có người thật đang chờ, app ghép với một trong 10 bạn tập AI: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Họ cũng phải hợp bộ lọc.
+Có 10 bạn tập AI: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. **Họ không tham gia tìm trận.** Muốn luyện với họ thì bấm avatar của họ trên bản đồ leo núi, kết bạn rồi nhắn tin.
 
-- **Luôn ghi rõ là AI** ở màn ghép đôi, danh sách chat, đầu phòng chat, hồ sơ và bản đồ leo núi. Số người online chỉ đếm người thật.
+- **Luôn ghi rõ là AI** ở danh sách chat, đầu phòng chat, hồ sơ và bản đồ leo núi. Số người online chỉ đếm người thật.
 - **Trả lời bằng Gemini** theo nội dung cuộc chat và đúng trình độ của người học, có thể sửa câu sai. Mỗi người học được tối đa 12 câu trả lời mỗi phút và 80 câu mỗi ngày.
 - **Cần `GEMINI_API_KEY` trong `apps/api/.env`** và trong cấu hình của API trên Azure. Không có key, hết lượt, hoặc Gemini bận thì họ dùng câu trả lời soạn sẵn.
 
@@ -117,7 +130,7 @@ Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổ
 Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng chưa mở.
 
 - **Muốn qua tầng phải đủ điểm và thắp đủ ba đèn.** Chỉ chơi game mà không học thì không lên được. Đèn chỉ tính những gì làm từ lúc vào tầng đó.
-- **Từ tìm được ở trạm** tự vào bộ thẻ ôn.
+- **Từ tìm được ở trạm** tự vào Sổ từ.
 - **Trên bản đồ chỉ hiện** bạn bè và vài người gần nhất ở cùng tầng, để đông người cũng không nặng.
 - **Quà** chỉ là món thêm. Những giấy, hoa văn và khung avatar có từ trước vẫn dùng tự do.
 
@@ -182,9 +195,21 @@ Giữ nút micro để nói rồi thả ra để gửi, trượt sang trái đ�
 
 Chạm vào chữ tiếng Nhật trong tin nhắn để mở bảng tra: cả câu có furigana, từ được chọn có cách đọc, nghĩa, cấp JLPT và dạng của từ (ví dụ 食べました là thể lịch sự, quá khứ của 食べる). Chạm từ khác trong câu để đổi từ.
 
-- **Lưu để ôn:** từ vào "Sổ từ" cùng câu chat làm ví dụ, và được nhắc ôn như các thẻ khác. Mở Sổ từ bằng nút cạnh ô tìm kiếm trong Your chats, số trên nút là số từ cần ôn.
+- **Lưu để ôn:** từ vào "Sổ từ" cùng câu chat làm ví dụ (xem mục Sổ từ).
 - **Từ điển nằm trên server,** không gọi dịch vụ ngoài nên không tốn lượt AI. Khoảng 206.000 từ, trong đó khoảng 3.800 từ có nghĩa tiếng Việt, gồm toàn bộ N5 đến N3. Các từ còn lại hiện nghĩa tiếng Anh.
 - **Sửa hoặc thêm nghĩa tiếng Việt** trong `apps/api/src/dictionary/data/meanings-vi.tsv`, rồi chạy lại lệnh trong `README.md` cùng thư mục.
+
+## Sổ từ
+
+Nơi giữ mọi từ người dùng đã lưu: từ chat, từ bài đọc, từ gói từ vựng và từ tìm được khi leo núi. Mở bằng nút cạnh ô tìm kiếm trong Your chats, số trên nút là số từ của hôm nay.
+
+- **Lịch ôn:** nhớ được thì lần sau cách xa hơn, lần lượt 1, 3, 7, 14, 30 rồi 60 ngày. "Hơi khó" giữ nguyên mức, "Chưa nhớ" đưa về 1 ngày. Từ mới trả lời "Nhớ rồi" thì 3 ngày sau mới hỏi lại. Mỗi nút trả lời ghi sẵn bao lâu nữa từ đó quay lại.
+- **Ba nhóm:** Mới (chưa ôn lần nào), Đang học, Đã thuộc (khoảng cách từ 14 ngày trở lên). Từ đã thuộc vẫn được hỏi lại khi tới hạn.
+- **Từ cho hôm nay:** mọi từ tới hạn, cộng tối đa 10 từ mới mỗi ngày. Học xong mà còn từ mới thì bấm học thêm được.
+- **Trong bảng chi tiết của một từ:** "Mình thuộc từ này rồi" thì 60 ngày sau mới hỏi lại, "Học lại từ đầu" thì đưa về từ mới.
+- **Xoá:** vuốt từ sang trái, hoàn tác được trong 5 giây. Những lần đã ôn vẫn tính cho chuỗi ngày học. Lưu lại từ đã xoá thì học từ đầu.
+- **Tìm:** theo chữ Hán, kana, romaji hoặc nghĩa, gõ tiếng Việt không dấu cũng được.
+- **Đổi lịch ôn** trong `packages/contracts/src/review-schedule.ts` (server và app dùng chung), đổi số từ mới mỗi ngày trong `apps/mobile/src/lib/learning/cards.ts`.
 
 ## Chuỗi ngày
 

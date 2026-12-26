@@ -1,10 +1,6 @@
+import { addDays, getCardStatus, scheduleReview } from "@ie307/contracts";
 import { describe, expect, it } from "vitest";
-import {
-  addDays,
-  getCardStatus,
-  getLatestRun,
-  scheduleReview,
-} from "./review-schedule.js";
+import { getLatestRun } from "./review-schedule.js";
 
 describe("scheduleReview", () => {
   it("waits longer after every good review and stops at 60 days", () => {
@@ -18,7 +14,15 @@ describe("scheduleReview", () => {
     const waits = dates
       .slice(1)
       .map((date, i) => (Date.parse(date) - Date.parse(dates[i])) / 86_400_000);
-    expect(waits).toEqual([1, 3, 7, 14, 30, 60, 60]);
+    expect(waits).toEqual([3, 7, 14, 30, 60, 60, 60]);
+  });
+
+  it("tells the three answers for a new word apart", () => {
+    const dates = (["forgot", "hard", "good"] as const).map(
+      (rating) => scheduleReview(0, rating, "2026-12-23").dueOn,
+    );
+    // The app asks a forgotten word again right away, before it sends this.
+    expect(dates).toEqual(["2026-12-24", "2026-12-24", "2026-12-26"]);
   });
 
   it("repeats the same wait when it was hard and restarts when forgotten", () => {

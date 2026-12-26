@@ -6,6 +6,8 @@ import {
   MATCH_CONDITIONS,
   type MatchCondition,
   type MatchFilters,
+  type MatchStatusResponse,
+  STRICT_MATCH_MS,
 } from "@ie307/contracts";
 import {
   keepPreviousData,
@@ -15,7 +17,13 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
 import { Check, Shuffle, X } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   BackHandler,
@@ -26,13 +34,16 @@ import {
   View,
 } from "react-native";
 
-import { AiBadge } from "@/components/ai-label";
 import { CityLabel } from "@/components/city-label";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
+import {
+  useOpenMatchScreen,
+  useOpenRoomId,
+} from "@/lib/notifications/open-room";
 import {
   useMatchFilters,
   useMatchFiltersActions,
@@ -58,6 +69,7 @@ import { MatchHeader } from "./components/match-header";
 import { MatchOfferCard } from "./components/match-offer-card";
 import { MatchPlacePicker } from "./components/match-place-picker";
 import { MatchSuggestions } from "./components/match-suggestions";
+import { SearchClock } from "./components/search-clock";
 import { useChatRooms } from "./use-chat-rooms";
 import { type MatchState, MatchWorld } from "./world/match-world";
 import { PANEL_OVERLAP, toMatchPlace } from "./world/views";
@@ -67,7 +79,10 @@ const OPEN_CHAT_DELAY_MS = 2800;
 /** Shorter for someone the learner has just looked at and agreed to. */
 const OPEN_AGREED_CHAT_DELAY_MS = 900;
 /** Learners come and go, so who fits is asked again this often. */
-const ONLINE_REFRESH_MS = 20_000;
+const ONLINE_REFRESH_MS = 10_000;
+/** A match arrives on its own, so this is mostly for offers. */
+const SEARCH_REFRESH_MS = 2_000;
+const REJOIN_DELAY_MS = 1_000;
 /** Enough for a lively globe that still turns smoothly. */
 const MAX_SHOWN_FRIENDS = 40;
 
@@ -83,28 +98,33 @@ export function MatchScreen() {
   const queryClient = useQueryClient();
   const user = useAuthUser();
   const wsOnlineCount = useSocialPresenceStore((s) => s.onlineCount);
+  const isConnected = useSocialPresenceStore((s) => s.connected);
 
   const filters = useMatchFilters();
   const { change: changeFilters, reset: resetFilters } =
     useMatchFiltersActions();
   const isFocused = useIsFocused();
+  useOpenMatchScreen();
+  const openRoomId = useOpenRoomId();
 
   const [openFilter, setOpenFilter] = useState<MatchCondition | null>(null);
   const [isPickingPlace, setIsPickingPlace] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [partner, setPartner] = useState<ChatPartner | null>(null);
+  const [matchedRoom, setMatchedRoom] = useState<ChatRoomSummary | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Socket, poll and join can all report the same match; only one opens it.
   const openedRoomRef = useRef<string | null>(null);
   const hasAgreedRef = useRef(false);
+  const partner = matchedRoom?.partner ?? null;
 
   const matchQuery = useQuery({
     queryKey: ["socialMatch"],
     queryFn: fetchMatchStatus,
     refetchInterval: ({ state: { data } }) =>
-      (searching || data?.status === "waiting") && !partner ? 650 : false,
+      (searching || data?.status === "waiting") && !matchedRoom
+        ? SEARCH_REFRESH_MS
+        : false,
     retry: 1,
   });
   const { query: roomsQuery, unreadCount } = useChatRooms();
@@ -130,52 +150,48 @@ export function MatchScreen() {
     isMatchConditionSet(filters, condition),
   );
 
-  const enterMatchedRoom = useCallback(
+  const showMatch = useCallback(
     (room: ChatRoomSummary) => {
       if (openedRoomRef.current === room.id) return;
       openedRoomRef.current = room.id;
       setSearching(false);
-      setBusy(false);
-      setPartner(room.partner);
+      setMatchedRoom(room);
       putRoom(queryClient, room);
-
-      if (navTimerRef.current) clearTimeout(navTimerRef.current);
-      navTimerRef.current = setTimeout(
-        () => {
-          setPartner(null);
-          router.push({
-            pathname: "/chat/[roomId]",
-            params: { roomId: room.id },
-          });
-        },
-        hasAgreedRef.current ? OPEN_AGREED_CHAT_DELAY_MS : OPEN_CHAT_DELAY_MS,
-      );
     },
     [queryClient],
   );
 
+  // The search goes on while they use the rest of the app, which the chat must
+  // not interrupt. Until they are back here, a banner leads to it.
   useEffect(() => {
-    return () => {
-      if (navTimerRef.current) clearTimeout(navTimerRef.current);
-    };
-  }, []);
+    if (!matchedRoom || !isFocused) return;
+    const timer = setTimeout(
+      () => {
+        setMatchedRoom(null);
+        router.push({
+          pathname: "/chat/[roomId]",
+          params: { roomId: matchedRoom.id },
+        });
+      },
+      hasAgreedRef.current ? OPEN_AGREED_CHAT_DELAY_MS : OPEN_CHAT_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [isFocused, matchedRoom]);
+
+  if (matchedRoom && openRoomId === matchedRoom.id) setMatchedRoom(null);
 
   useEffect(() => {
     return subscribeSocialEvents((event) => {
-      if (event.type === "matched") {
-        enterMatchedRoom(event.room);
-      }
+      if (event.type === "matched") showMatch(event.room);
     });
-  }, [enterMatchedRoom]);
+  }, [showMatch]);
 
   // Fallback for when the status poll hears about the match first.
   const polledRoom =
     matchQuery.data?.status === "matched" ? matchQuery.data.room : null;
   useEffect(() => {
-    if (polledRoom) {
-      enterMatchedRoom(polledRoom);
-    }
-  }, [enterMatchedRoom, polledRoom]);
+    if (polledRoom) showMatch(polledRoom);
+  }, [polledRoom, showMatch]);
 
   const isWaiting =
     !partner && (searching || matchQuery.data?.status === "waiting");
@@ -196,17 +212,17 @@ export function MatchScreen() {
     1,
   );
 
-  async function cancelSearch() {
-    setBusy(true);
-    try {
-      await leaveMatchQueue();
-    } catch {
-      // The server drops the learner from the queue on its own.
-    } finally {
-      setSearching(false);
-      setBusy(false);
-      void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
-    }
+  async function saveStatus(status: MatchStatusResponse) {
+    // A poll that was already on its way still has the old one.
+    await queryClient.cancelQueries({ queryKey: ["socialMatch"] });
+    queryClient.setQueryData(["socialMatch"], status);
+  }
+
+  async function join(wanted: MatchFilters) {
+    const status = await joinMatchQueue({ filters: wanted });
+    await saveStatus(status);
+    if (status.status === "matched" && status.room) showMatch(status.room);
+    else setSearching(true);
   }
 
   async function startSearch(wanted: MatchFilters = filters) {
@@ -215,18 +231,41 @@ export function MatchScreen() {
     openedRoomRef.current = null;
     hasAgreedRef.current = false;
     try {
-      const res = await joinMatchQueue({ filters: wanted });
-      void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
-      if (res.status === "matched" && res.room) {
-        enterMatchedRoom(res.room);
-      } else {
-        setSearching(true);
-        setBusy(false);
-      }
+      await join(wanted);
     } catch {
-      setBusy(false);
       showErrorToast(t("social.errors.matchFailed"));
+      void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
     }
+    setBusy(false);
+  }
+
+  // The server ends a search when the connection is lost.
+  const searchAgain = useEffectEvent(async () => {
+    if (busy) return;
+    try {
+      await join(filters);
+    } catch {
+      // Tried again below.
+    }
+  });
+  const wasDropped =
+    searching && !matchedRoom && matchQuery.data?.status === "idle";
+  useEffect(() => {
+    if (!wasDropped) return;
+    const timer = setInterval(() => void searchAgain(), REJOIN_DELAY_MS);
+    return () => clearInterval(timer);
+  }, [wasDropped]);
+
+  async function cancelSearch() {
+    setBusy(true);
+    try {
+      await saveStatus(await leaveMatchQueue());
+    } catch {
+      // The server drops the learner from the queue on its own.
+      void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
+    }
+    setSearching(false);
+    setBusy(false);
   }
 
   async function answerOffer(accept: boolean) {
@@ -234,18 +273,14 @@ export function MatchScreen() {
     setBusy(true);
     hasAgreedRef.current = accept;
     try {
-      const res = await answerMatchOffer({
+      const status = await answerMatchOffer({
         partnerId: offer.partner.id,
         accept,
       });
-      if (res.status === "matched" && res.room) {
-        enterMatchedRoom(res.room);
-        return;
-      }
-      // A poll that was already on its way still has the old offer.
-      await queryClient.cancelQueries({ queryKey: ["socialMatch"] });
-      queryClient.setQueryData(["socialMatch"], res);
-      if (accept && !res.offer) {
+      await saveStatus(status);
+      if (status.status === "matched" && status.room) {
+        showMatch(status.room);
+      } else if (accept && !status.offer) {
         showErrorToast(
           t("social.match.offer.gone", { name: offer.partner.name }),
         );
@@ -261,6 +296,12 @@ export function MatchScreen() {
     // The server still has the old filters of whoever is waiting.
     if (state === "searching") void startSearch(next);
   }
+
+  const waitedMs = matchQuery.data?.waitedMs ?? 0;
+  /** From then on the server also asks about people who nearly fit. */
+  const isWidened = hasFilters && waitedMs >= STRICT_MATCH_MS;
+  const othersSearching = Math.max(0, (matchQuery.data?.waitingCount ?? 1) - 1);
+  const searchingCount = preview?.searchingCount ?? 0;
 
   // Until the filters just picked are checked, the old answer is still shown.
   const nobodyFits = fitCount === 0 && !previewQuery.isPlaceholderData;
@@ -284,21 +325,34 @@ export function MatchScreen() {
         : t("social.match.statusOffer", { name });
     }
     if (state === "searching") {
-      return canLoosen
-        ? t("social.match.statusWaiting")
+      if (!isConnected) return t("social.match.statusOffline");
+      if (canLoosen) return t("social.match.statusWaiting");
+      return isWidened
+        ? t("social.match.statusWidened")
         : t("social.match.statusSearching");
     }
     if (canLoosen) return t("social.match.statusNobody");
     if (nobodyFits) return t("social.match.statusEmpty");
-    if (!fitCount) return t("social.match.statusIdle");
-    const aiCount = preview?.aiFitCount ?? 0;
-    if (aiCount === fitCount) {
-      return t("social.match.statusOnlyAi", { count: aiCount });
+    if (searchingCount > 0) {
+      return t("social.match.statusFit", { count: searchingCount });
     }
-    const people = t("social.match.statusFit", { count: fitCount - aiCount });
-    return aiCount > 0
-      ? `${people} · ${t("social.match.statusMoreAi", { count: aiCount })}`
-      : people;
+    return fitCount
+      ? t("social.match.statusOnline", { count: fitCount })
+      : t("social.match.statusIdle");
+  }
+
+  function getHint() {
+    if (state === "searching") {
+      return othersSearching > 0
+        ? t("social.match.hintOthers", { count: othersSearching })
+        : t("social.match.hintSearch");
+    }
+    if (nobodyFits) return t("social.match.hintEmpty");
+    if (fitCount && searchingCount === 0) return t("social.match.hintOnline");
+    if (filters.place !== "anywhere") return t("social.match.map.hintPlace");
+    return friendLists?.friends.length === 0
+      ? t("social.match.map.hintNoFriends")
+      : t("social.match.map.hintGlobe");
   }
 
   const isChoosing = isPickingPlace && state === "idle";
@@ -323,15 +377,6 @@ export function MatchScreen() {
       changeFilters({ place: toMatchPlace(country, user?.city ?? null) });
     }
   }
-
-  const hint =
-    state === "searching"
-      ? t("social.match.map.hintSearch")
-      : filters.place !== "anywhere"
-        ? t("social.match.map.hintPlace")
-        : friendLists?.friends.length === 0
-          ? t("social.match.map.hintNoFriends")
-          : t("social.match.map.hintGlobe");
 
   return (
     <View className="flex-1 bg-background">
@@ -399,7 +444,7 @@ export function MatchScreen() {
                     "shrink",
                     state === "matched"
                       ? "text-sm font-extrabold text-success"
-                      : canLoosen || (nobodyFits && state === "idle")
+                      : canLoosen
                         ? "text-sm font-bold"
                         : "text-[17px] font-black leading-6",
                   )}
@@ -409,15 +454,18 @@ export function MatchScreen() {
                     : getStatus()}
                 </Text>
               </View>
-              {!shownPartner && !isChoosing && !nobodyFits && (
+              {!shownPartner && !isChoosing && !canLoosen && (
                 <Text
-                  numberOfLines={1}
+                  testID="match-hint"
                   className="text-xs font-semibold text-muted-foreground"
                 >
-                  {hint}
+                  {getHint()}
                 </Text>
               )}
             </View>
+            {isWaiting && (
+              <SearchClock startedAt={matchQuery.dataUpdatedAt - waitedMs} />
+            )}
             {state === "offer" && (
               <Pressable
                 role="button"
@@ -571,7 +619,6 @@ function PartnerSummary({ partner, isMatched }: PartnerSummaryProps) {
         </Text>
       )}
       <View className="max-w-full flex-row flex-wrap items-center gap-2">
-        {partner.isAi && <AiBadge />}
         <View
           testID="match-partner-level"
           className="rounded-full bg-primary-container px-3 py-1.5"

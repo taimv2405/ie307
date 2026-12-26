@@ -222,11 +222,7 @@ describe("blocking", () => {
 
   it("works on simulated learners too", async () => {
     const [virtualId] = [...(await social.getVirtualPartners()).keys()];
-    const before = await preview(aliceId);
     await service.block(aliceId, virtualId);
-    expect((await preview(aliceId)).fitCount).toBeLessThanOrEqual(
-      before.fitCount,
-    );
     await expect(social.getLearnerProfile(aliceId, virtualId)).rejects.toThrow(
       NotFoundException,
     );
