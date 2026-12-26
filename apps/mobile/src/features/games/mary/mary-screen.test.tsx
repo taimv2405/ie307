@@ -1,7 +1,7 @@
 import type { MaryState } from "@ie307/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { useReducedMotion, withTiming } from "react-native-reanimated";
 
 import i18n from "@/lib/i18n";
@@ -65,6 +65,7 @@ jest.mock("expo-navigation-bar", () => ({ NavigationBar: () => null }));
 jest.mock("expo-router", () => ({
   router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: () => ({ roomId: "room" }),
+  useIsFocused: jest.fn(() => true),
 }));
 jest.mock("@/lib/notifications/open-room", () => ({ useOpenRoom: jest.fn() }));
 jest.mock("@/lib/auth", () => ({
@@ -274,6 +275,15 @@ describe("answering", () => {
     );
     expect(screen.getByText("A real voice · 2 listens left")).toBeTruthy();
     expect(screen.getByText("Hold the phone to your ear")).toBeTruthy();
+  });
+
+  it("stays silent below another screen", async () => {
+    jest.mocked(useIsFocused).mockReturnValue(false);
+    pickUp("game:1:call");
+    await show(answering());
+    await act(() => jest.advanceTimersByTimeAsync(2_000));
+    expect(takeListen).not.toHaveBeenCalled();
+    jest.mocked(useIsFocused).mockReturnValue(true);
   });
 
   it("does not use up another listen when the screen is opened again", async () => {

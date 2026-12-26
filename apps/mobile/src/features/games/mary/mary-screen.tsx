@@ -1,7 +1,7 @@
 import type { ChatPartner, MaryPlaceId } from "@ie307/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { NavigationBar } from "expo-navigation-bar";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ArrowLeft, EllipsisVertical } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -55,7 +55,15 @@ import { LeaveGameDialog } from "../components/leave-game-dialog";
 
 export function MaryScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
-  return <MaryRoom key={roomId} roomId={roomId} />;
+  const haunting = useMarySettings((s) => s.haunting);
+  const isFocused = useIsFocused();
+  return isFocused ? (
+    <MaryRoom key={roomId} roomId={roomId} />
+  ) : (
+    <NightTheme haunting={haunting} className="flex-1 bg-background">
+      <NightSky haunting={haunting} />
+    </NightTheme>
+  );
 }
 
 function backToChat(roomId: string) {
