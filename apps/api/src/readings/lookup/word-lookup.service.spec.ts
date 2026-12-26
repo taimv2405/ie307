@@ -173,7 +173,13 @@ describe("saving a word", () => {
     ]);
     const { cards } = await sync([review]);
     expect(cards).toEqual([
-      { phraseId, status: "learning", dueOn: "2026-12-24" },
+      {
+        phraseId,
+        status: "learning",
+        stage: 2,
+        learnedOn: TODAY,
+        dueOn: "2026-12-26",
+      },
     ]);
   });
 
@@ -182,10 +188,10 @@ describe("saving a word", () => {
     expect(cards).toMatchObject([{ phraseId, status: "learning" }]);
   });
 
-  it("can be undone until the first review", async () => {
+  it("can be undone, also after a review", async () => {
     const unsave: TodayAction = { type: "unsaveWord", phraseId };
     expect((await sync([save, unsave])).cards).toEqual([]);
-    expect((await sync([save, review, unsave])).cards).toHaveLength(1);
+    expect((await sync([save, review, unsave])).cards).toEqual([]);
   });
 
   it("keeps the sentence when the reading is deleted", async () => {

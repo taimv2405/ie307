@@ -274,6 +274,6 @@ describe("what friends can do", () => {
       await social.previewMatch(aliceId, { filters: NO_MATCH_FILTERS }),
     );
     expect(preview.friendIds).toEqual([bobId]);
-    expect(preview.fitCount).toBeGreaterThan(2);
+    expect(preview.fitCount).toBe(2);
   });
 });

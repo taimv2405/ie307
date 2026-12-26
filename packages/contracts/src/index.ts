@@ -12,6 +12,7 @@ export * from "./notifications.js";
 export * from "./partner.js";
 export * from "./rally.js";
 export * from "./readings.js";
+export * from "./review-schedule.js";
 export * from "./safety.js";
 export * from "./social.js";
 export * from "./speaking.js";

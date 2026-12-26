@@ -1,4 +1,12 @@
-import type { TodayAction, TodayState } from "@ie307/contracts";
+import {
+  getCardStatus,
+  LAST_REVIEW_STAGE,
+  type PhraseCard,
+  scheduleReview,
+  scheduleStage,
+  type TodayAction,
+  type TodayState,
+} from "@ie307/contracts";
 
 import { getNextDay } from "./dates";
 
@@ -22,9 +30,48 @@ function extendStreak(
   return { days: isNextDay ? days + 1 : 1, lastDate: date };
 }
 
+/** The stage is missing in what an older version of the app saved. */
+export function getStage({ stage, status }: PhraseCard) {
+  return stage ?? { new: 0, learning: 1, known: 4 }[status];
+}
+
+function addCards(
+  cards: PhraseCard[],
+  phraseIds: string[],
+  date: string,
+): PhraseCard[] {
+  const newCards = phraseIds
+    .filter((id) => !cards.some(({ phraseId }) => phraseId === id))
+    .map((phraseId) => ({
+      phraseId,
+      status: "new" as const,
+      stage: 0,
+      dueOn: date,
+      learnedOn: null,
+    }))
+    // The last one added is the newest, and the newest comes first.
+    .reverse();
+  return newCards.length > 0 ? [...newCards, ...cards] : cards;
+}
+
+function changeCard(
+  state: TodayState,
+  phraseId: string,
+  change: (card: PhraseCard) => Partial<PhraseCard> & { stage: number },
+): TodayState {
+  return {
+    ...state,
+    cards: state.cards.map((card) => {
+      if (card.phraseId !== phraseId) return card;
+      const changed = change(card);
+      return { ...card, ...changed, status: getCardStatus(changed.stage) };
+    }),
+  };
+}
+
 /**
- * Shows what the learner just did without waiting for the server. The server
- * decides the real review dates, its answer replaces this one.
+ * Shows what the learner just did without waiting for the server, which
+ * follows the same rules. Its answer replaces this one.
  */
 export function applyAction(
   state: TodayState,
@@ -39,13 +86,10 @@ export function applyAction(
       if (isPlanned) {
         return state;
       }
-      const newCards = phraseIds
-        .filter((id) => !state.cards.some((card) => card.phraseId === id))
-        .map((phraseId) => ({ phraseId, status: "new", dueOn: date }) as const);
       return {
         ...state,
         plans: [...state.plans, { date, activityId, phraseIds }],
-        cards: [...newCards, ...state.cards],
+        cards: addCards(state.cards, phraseIds, date),
       };
     }
     case "removePlan": {
@@ -82,35 +126,32 @@ export function applyAction(
     }
     case "review":
       return {
-        ...state,
-        cards: state.cards.map((card) =>
-          card.phraseId === action.phraseId
-            ? {
-                ...card,
-                status: card.status === "new" ? "learning" : card.status,
-                dueOn: getNextDay(action.date),
-              }
-            : card,
-        ),
+        ...changeCard(state, action.phraseId, (card) => ({
+          ...scheduleReview(getStage(card), action.rating, action.date),
+          learnedOn: card.learnedOn ?? action.date,
+        })),
         streak: extendStreak(state.streak, action.date),
       };
-    case "saveWord": {
-      const { phraseId, date } = action;
-      if (state.cards.some((card) => card.phraseId === phraseId)) {
-        return state;
-      }
+    case "saveWord":
       return {
         ...state,
-        cards: [{ phraseId, status: "new", dueOn: date }, ...state.cards],
+        cards: addCards(state.cards, [action.phraseId], action.date),
       };
-    }
     case "unsaveWord":
       return {
         ...state,
         cards: state.cards.filter(
-          ({ phraseId, status }) =>
-            phraseId !== action.phraseId || status !== "new",
+          ({ phraseId }) => phraseId !== action.phraseId,
         ),
       };
+    case "markKnown":
+      return changeCard(state, action.phraseId, () =>
+        scheduleStage(LAST_REVIEW_STAGE, action.date),
+      );
+    case "relearn":
+      return changeCard(state, action.phraseId, () => ({
+        stage: 0,
+        dueOn: action.date,
+      }));
   }
 }

@@ -12,7 +12,10 @@ import { AppState } from "react-native";
 
 import i18n from "@/lib/i18n";
 import { useNotificationSettings } from "@/lib/notifications/notification-store";
-import { useOpenRoomId } from "@/lib/notifications/open-room";
+import {
+  isMatchScreenOpen,
+  useOpenRoomId,
+} from "@/lib/notifications/open-room";
 import { showSystemNotification } from "@/lib/notifications/system-notifications";
 
 import { NotificationBridge } from "./notification-bridge";
@@ -40,6 +43,7 @@ jest.mock("@/lib/auth", () => ({
 }));
 jest.mock("@/lib/notifications/open-room", () => ({
   getOpenRoomId: jest.fn(() => null),
+  isMatchScreenOpen: jest.fn(() => false),
   useOpenRoomId: jest.fn(() => null),
 }));
 jest.mock("@/lib/notifications/push-token");
@@ -56,6 +60,17 @@ jest.mock("@/lib/social/social-ws", () => ({
     return () => mockListeners.delete(listener);
   },
 }));
+
+const partner: ChatPartner = {
+  id: 2,
+  name: "Yuki",
+  avatarUrl: null,
+  look: null,
+  level: "N3",
+  isOnline: true,
+  city: null,
+  isAi: false,
+};
 
 function toMessage(changes: Partial<ChatMessage>): SocialWsEvent {
   const message: ChatMessage = {
@@ -198,16 +213,6 @@ it("tells about a challenge, but not about the moves that follow", async () => {
 });
 
 it("tells about a friend request and opens the chats, where it waits", async () => {
-  const partner: ChatPartner = {
-    id: 2,
-    name: "Yuki",
-    avatarUrl: null,
-    look: null,
-    level: "N3",
-    isOnline: true,
-    city: null,
-    isAi: false,
-  };
   await receive({ type: "friend", partner, friendship: "none" });
   expect(getBanner()).toBeNull();
 
@@ -215,4 +220,45 @@ it("tells about a friend request and opens the chats, where it waits", async () 
   expect(screen.getByText("Wants to be your friend")).toBeTruthy();
   await fireEvent.press(getBanner()!);
   expect(router.push).toHaveBeenCalledWith("/chats");
+});
+
+describe("a match that was found", () => {
+  const event: SocialWsEvent = {
+    type: "matched",
+    room: {
+      id: "new",
+      level: "N5",
+      topicPromptJp: "何",
+      topicPromptVi: "Gì",
+      topicPromptEn: "What",
+      partner,
+      lastMessage: null,
+      unreadCount: 0,
+      partnerReadMessageId: null,
+      streak: {
+        days: 0,
+        lastDay: null,
+        myDay: null,
+        partnerDay: null,
+      },
+      status: "active",
+      updatedAt: "2026-12-27T09:00:00",
+    },
+  };
+
+  it("is told on other screens, and leads to the chat", async () => {
+    await receive(event);
+    expect(screen.getByText("You’re matched. Say hello!")).toBeTruthy();
+    await fireEvent.press(getBanner()!);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/chat/[roomId]",
+      params: { roomId: "new" },
+    });
+  });
+
+  it("is left to the Match screen while that is open", async () => {
+    jest.mocked(isMatchScreenOpen).mockReturnValueOnce(true);
+    await receive(event);
+    expect(getBanner()).toBeNull();
+  });
 });

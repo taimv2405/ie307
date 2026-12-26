@@ -1,8 +1,11 @@
 import type { ChatPartner, ClimbFloor } from "@ie307/contracts";
 import { router } from "expo-router";
+import { useIsFocused } from "expo-router/react-navigation";
+import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
@@ -15,6 +18,7 @@ import { useClimb } from "@/lib/climb/use-climb";
 
 import { ClimbPanel } from "./components/climb-panel";
 import { ClimbMap } from "./map/climb-map";
+import { DARK_INK, type Ink } from "./map/sky";
 
 function openFloor(floor: ClimbFloor) {
   router.push({ pathname: "/climb/[floor]", params: { floor } });
@@ -25,47 +29,82 @@ export function ClimbScreen() {
   const { t } = useTranslation();
   const user = useAuthUser();
   const climb = useClimb();
+  const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const [profile, setProfile] = useState<ChatPartner | "me" | null>(null);
+  const [rowHeight, setRowHeight] = useState(0);
+  const [ink, setInk] = useState<Ink>("dark");
   const shown = profile === "me" ? null : profile;
   const myId = user ? Number(user.id) : null;
+  const hasMap = climb.data !== undefined;
 
   return (
-    <ScreenContainer edges={["top", "left", "right"]}>
-      <View className="w-full max-w-xl flex-row items-center gap-3 self-center px-4 py-2.5">
-        <Text role="heading" className="flex-1 text-2xl font-extrabold">
-          {t("climb.title")}
-        </Text>
-        {climb.data && (
-          <View className="rounded-full border-2 border-outline bg-card px-3 py-1">
+    <ScreenContainer edges={["left", "right"]}>
+      {/* The other tabs stay mounted, and only one of them can decide this. */}
+      {hasMap && isFocused && <StatusBar style={ink} />}
+      <View
+        style={[
+          { paddingTop: insets.top, pointerEvents: "box-none" },
+          // Over the map, so that the sky goes on behind it.
+          hasMap && {
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 1,
+          },
+        ]}
+      >
+        <View
+          onLayout={(event) => setRowHeight(event.nativeEvent.layout.height)}
+          className="w-full max-w-xl flex-row items-center gap-3 self-center px-4 py-2.5"
+          style={{ pointerEvents: "box-none" }}
+        >
+          <View className="flex-1" style={{ pointerEvents: "none" }}>
             <Text
-              testID="climb-total"
-              className="text-sm font-extrabold"
-              style={{ fontVariant: ["tabular-nums"] }}
+              role="heading"
+              className="text-2xl font-extrabold"
+              style={
+                hasMap && { color: ink === "light" ? "#ffffff" : DARK_INK }
+              }
             >
-              {t("climb.total", { count: climb.data.total })}
+              {t("climb.title")}
             </Text>
           </View>
-        )}
-        <Pressable
-          role="button"
-          testID="today-avatar"
-          aria-label={t("today.openProfile")}
-          className="mx-1 active:opacity-80"
-          onPress={() => setProfile("me")}
-        >
-          <UserAvatar
-            name={user?.name ?? ""}
-            avatarUrl={user?.avatarUrl ?? null}
-            look={user?.look ?? null}
-            size={40}
-          />
-        </Pressable>
+          {climb.data && (
+            <View className="rounded-full border-2 border-outline bg-card px-3 py-1">
+              <Text
+                testID="climb-total"
+                className="text-sm font-extrabold"
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                {t("climb.total", { count: climb.data.total })}
+              </Text>
+            </View>
+          )}
+          <Pressable
+            role="button"
+            testID="today-avatar"
+            aria-label={t("today.openProfile")}
+            className="mx-1 active:opacity-80"
+            onPress={() => setProfile("me")}
+          >
+            <UserAvatar
+              name={user?.name ?? ""}
+              avatarUrl={user?.avatarUrl ?? null}
+              look={user?.look ?? null}
+              size={40}
+            />
+          </Pressable>
+        </View>
       </View>
 
       {climb.data ? (
         <>
           <ClimbMap
             climb={climb.data}
+            topInset={rowHeight && insets.top + rowHeight}
+            onInkChange={setInk}
             onOpenFloor={openFloor}
             onOpenClimber={({ partner }) => setProfile(partner)}
             onOpenMe={() => setProfile("me")}

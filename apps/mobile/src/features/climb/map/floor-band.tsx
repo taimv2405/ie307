@@ -38,9 +38,9 @@ import {
 } from "./bands";
 import { getChipName } from "./chip-name";
 import { type Placed, placeClimbers } from "./place-climbers";
-import { Scene, SKIES } from "./scenes";
+import { Scene } from "./scenes";
+import { DARK_INK, SKIES } from "./sky";
 
-const DARK_INK = "#172840";
 const CHIP_HEIGHT = 38;
 const CHIP_WIDTH = 112;
 const CHIP_INSET = 8;
@@ -61,6 +61,8 @@ type FloorBandProps = {
   band: Band;
   /** Pixels for each unit of the drawing. */
   scale: number;
+  /** Pixels of sky behind the header, above the highest floor. */
+  topInset: number;
   climb: ClimbResponse;
   hasFont: boolean;
   onOpenFloor: (floor: ClimbFloor) => void;
@@ -69,9 +71,9 @@ type FloorBandProps = {
 };
 
 /** Goes a pixel under the next band, so that no line shows between the two. */
-function getBandStyle({ id, height }: Band, scale: number) {
+function getBandStyle({ id, height }: Band, scale: number, above = 0) {
   return {
-    height: height * scale + 1,
+    height: height * scale + above + 1,
     marginBottom: -1,
     // Fuji ends in the sea, all others in the last color of their sky.
     backgroundColor: id === "fuji" ? SKIES.reef[0] : SKIES[id].at(-1),
@@ -91,24 +93,33 @@ function LockedBand({
   id,
   band,
   scale,
+  topInset,
   hasFont,
 }: FloorBandProps & { id: "secret" | "moon" }) {
   const { t } = useTranslation();
   const isMoon = id === "moon";
+  const inset = isMoon ? 0 : topInset;
+  const above = inset / scale;
   return (
-    <View style={getBandStyle(band, scale)}>
+    <View style={getBandStyle(band, scale, inset)}>
       <Svg
         width={MAP_WIDTH * scale}
-        height={band.height * scale}
-        viewBox={`0 0 ${MAP_WIDTH} ${band.height}`}
+        height={band.height * scale + inset}
+        viewBox={`0 ${-above} ${MAP_WIDTH} ${band.height + above}`}
       >
-        <Scene id={id} />
+        <Scene id={id} above={above} />
         <DottedTrail
           d={getTrailPath(id, isMoon ? 0 : 96, band.height)}
           opacity={0.7}
         />
       </Svg>
-      <View style={{ position: "absolute", left: 20 * scale, top: 44 * scale }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 20 * scale,
+          top: inset + (isMoon ? 44 : 22) * scale,
+        }}
+      >
         <FloorName
           signs={isMoon ? MOON_SIGNS : "？？？"}
           name={isMoon ? t("climb.moon.name") : t("climb.secret.name")}
@@ -122,7 +133,7 @@ function LockedBand({
         style={
           isMoon
             ? { left: 318 * scale, top: 172 * scale }
-            : { left: (MAP_WIDTH / 2) * scale - 18, top: 62 * scale }
+            : { left: (MAP_WIDTH / 2) * scale - 18, top: inset + 62 * scale }
         }
       >
         <Icon as={Lock} size={17} color={DARK_INK} />

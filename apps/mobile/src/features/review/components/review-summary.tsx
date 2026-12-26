@@ -17,13 +17,25 @@ const TILE_CLASSES: Record<ReviewRating, { tile: string; text: string }> = {
 
 type ReviewSummaryProps = {
   session: ReviewSession;
+  /** Nothing to review because no word was saved, not because all are done. */
+  hasWords: boolean;
+  /** New words the learner may add to what they did today. */
+  moreCount: number;
+  onLearnMore: () => void;
   onFinish: () => void;
 };
 
-export function ReviewSummary({ session, onFinish }: ReviewSummaryProps) {
+export function ReviewSummary({
+  session,
+  hasWords,
+  moreCount,
+  onLearnMore,
+  onFinish,
+}: ReviewSummaryProps) {
   const { t } = useTranslation();
   const counts = countOutcomes(session);
   const isEmpty = session.total === 0;
+  const empty = hasWords ? "review.rest" : "review.empty";
 
   return (
     <View className="flex-1">
@@ -32,11 +44,11 @@ export function ReviewSummary({ session, onFinish }: ReviewSummaryProps) {
         <View className="gap-2">
           <Text role="heading" className="text-center text-3xl font-extrabold">
             {isEmpty
-              ? t("review.empty.title")
+              ? t(`${empty}.title`)
               : t("review.summary.title", { count: session.total })}
           </Text>
           <Text className="text-center text-muted-foreground">
-            {isEmpty ? t("review.empty.body") : t("review.summary.body")}
+            {isEmpty ? t(`${empty}.body`) : t("review.summary.body")}
           </Text>
         </View>
         {!isEmpty && (
@@ -71,7 +83,12 @@ export function ReviewSummary({ session, onFinish }: ReviewSummaryProps) {
           </View>
         )}
       </ScrollView>
-      <View className="w-full max-w-xl self-center p-4">
+      <View className="w-full max-w-xl gap-2 self-center p-4">
+        {moreCount > 0 && (
+          <Button variant="ghost" testID="review-more" onPress={onLearnMore}>
+            <Text>{t("review.summary.more", { count: moreCount })}</Text>
+          </Button>
+        )}
         <Button size="lg" testID="review-finish" onPress={onFinish}>
           <Text className="text-lg font-extrabold">
             {t("review.summary.finish")}
