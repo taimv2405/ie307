@@ -1,8 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import type { CreateReading } from "@ie307/contracts";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { count, desc, eq, sql } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { readings, sentences } from "../db/schema.js";
+import { splitSentences } from "./split-sentences.js";
 
 @Injectable()
 export class ReadingsService {
@@ -41,6 +43,49 @@ export class ReadingsService {
           orderBy: { sortOrder: "asc" },
         },
       },
+    });
+  }
+
+  async create(userId: number, input: CreateReading) {
+    const parts = splitSentences(input.text);
+    if (parts.length === 0) {
+      throw new BadRequestException(
+        "Reading text must contain at least one sentence",
+      );
+    }
+
+    return this.db.transaction(async (tx) => {
+      const [reading] = await tx
+        .insert(readings)
+        .values({
+          userId,
+          title: input.title,
+        })
+        .returning({
+          id: readings.id,
+          title: readings.title,
+          createdAt: readings.createdAt,
+        });
+
+      const insertedSentences = await tx
+        .insert(sentences)
+        .values(
+          parts.map((text, sortOrder) => ({
+            readingId: reading.id,
+            sortOrder,
+            text,
+          })),
+        )
+        .returning({
+          id: sentences.id,
+          sortOrder: sentences.sortOrder,
+          text: sentences.text,
+        });
+
+      return {
+        ...reading,
+        sentences: insertedSentences,
+      };
     });
   }
 }

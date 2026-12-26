@@ -4,6 +4,7 @@ import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { readings, sentences, users } from "../db/schema.js";
 import { ReadingsService } from "./readings.service.js";
+import { BadRequestException } from "@nestjs/common";
 
 let db: Database;
 let service: ReadingsService;
@@ -51,5 +52,31 @@ describe("readings", () => {
       sentences: [{ text: "Mine." }],
     });
     expect(await service.findOne(learner, other)).toBeUndefined();
+  });
+
+  it("creates a reading with split sentences in order", async () => {
+    const learner = await addUser("writer@example.com");
+
+    const created = await service.create(learner, {
+      title: "Chapter 1",
+      text: "It was a bright day. Dr. Lee smiled!",
+    });
+
+    expect(created.title).toBe("Chapter 1");
+    expect(created.sentences).toMatchObject([
+      { sortOrder: 0, text: "It was a bright day." },
+      { sortOrder: 1, text: "Dr. Lee smiled!" },
+    ]);
+
+    const loaded = await service.findOne(learner, created.id);
+    expect(loaded?.sentences).toHaveLength(2);
+  });
+
+  it("rejects text with no sentences", async () => {
+    const learner = await addUser("empty@example.com");
+
+    await expect(
+      service.create(learner, { title: null, text: "   \n  " }),
+    ).rejects.toThrow(BadRequestException);
   });
 });
