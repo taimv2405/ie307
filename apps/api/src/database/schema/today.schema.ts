@@ -142,6 +142,8 @@ export const phraseCards = pgTable(
     /** 0 until the first review, then the step of the review schedule. */
     stage: integer("stage").notNull().default(0),
     dueOn: date("due_on", { mode: "string" }).notNull(),
+    /** Kept when the learner removes it, or its reviews would leave the streak. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

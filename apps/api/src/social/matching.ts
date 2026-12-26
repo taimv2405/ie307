@@ -85,7 +85,6 @@ export type NearMiss = {
   id: number;
   learner: MatchLearner;
   missed: MatchCondition[];
-  isSimulated: boolean;
   /** They have already said yes to this learner. */
   hasAgreed: boolean;
 };
@@ -98,15 +97,9 @@ export function pickNearMiss(
   filters: MatchFilters,
   candidates: readonly NearMiss[],
 ): NearMiss | undefined {
-  const getCosts = ({
-    learner,
-    missed,
-    isSimulated,
-    hasAgreed,
-  }: NearMiss): number[] => [
+  const getCosts = ({ learner, missed, hasAgreed }: NearMiss): number[] => [
     hasAgreed ? 0 : 1,
     missed.filter((condition) => condition !== "levels").length,
-    isSimulated ? 1 : 0,
     getLevelGap(filters.levels, learner.level),
     Math.random(),
   ];

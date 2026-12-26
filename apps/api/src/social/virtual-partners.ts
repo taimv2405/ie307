@@ -28,7 +28,6 @@ export type VirtualPartnerSeed = {
   interests: readonly InterestId[];
   /** What they are up for in a chat. */
   goals: readonly MatchGoal[];
-  greetingJp: string;
   seedExams: ReadonlyArray<{
     level: JlptLevel;
     correct: number;
@@ -92,8 +91,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Thích đọc tiểu thuyết Nhật, thảo luận tin tức và luyện hội thoại tự nhiên trình độ N1.",
     interests: ["books", "culture", "food"],
     goals: ["chat", "correction"],
-    greetingJp:
-      "こんにちは！アオイです。今日はどんなテーマで日本語を話しましょうか？",
     seedExams: [
       { level: "N1", correct: 54, total: 60, passed: true },
       { level: "N2", correct: 45, total: 50, passed: true },
@@ -124,8 +121,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Đang ôn JLPT N2 và thích giao lưu tiếng Nhật đời thường, phim ảnh và âm nhạc J-Pop.",
     interests: ["music", "movies", "travel"],
     goals: ["chat"],
-    greetingJp:
-      "はじめまして、ソラです！気軽に日本語でフリートークしましょう 😊",
     seedExams: [
       { level: "N2", correct: 46, total: 50, passed: true },
       { level: "N3", correct: 38, total: 40, passed: true },
@@ -156,8 +151,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Yêu thích anime, ẩm thực Nhật Bản và luyện nói tiếng Nhật mỗi ngày cùng bạn mới.",
     interests: ["anime", "food", "photography"],
     goals: ["chat", "exam"],
-    greetingJp:
-      "はじめまして！ユキです。一緒に日本語を練習できてうれしいです！",
     seedExams: [
       { level: "N3", correct: 44, total: 50, passed: true },
       { level: "N4", correct: 28, total: 30, passed: true },
@@ -188,8 +181,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Đang luyện JLPT N4 mỗi tối, thích trao đổi từ vựng và mẫu câu ngắn dễ áp dụng.",
     interests: ["pets", "manga", "nature"],
     goals: ["exam", "correction"],
-    greetingJp:
-      "こんにちは！ハルカです。よろしくお願いします！最近どんな勉強をしていますか？",
     seedExams: [
       { level: "N4", correct: 34, total: 40, passed: true },
       { level: "N5", correct: 25, total: 30, passed: true },
@@ -220,8 +211,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Mới bắt đầu hành trình JLPT N5, thích luyện chào hỏi và đặt câu ngắn cùng mọi người.",
     interests: ["games", "anime", "cooking"],
     goals: ["chat", "exam"],
-    greetingJp:
-      "はじめまして！ケンジです。ゆっくり簡単な日本語で話しましょう！",
     seedExams: [
       { level: "N5", correct: 32, total: 35, passed: true },
       { level: "N5", correct: 22, total: 25, passed: true },
@@ -252,8 +241,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Sinh viên ở Sài Gòn, mới học bảng chữ cái và muốn có bạn luyện chào hỏi mỗi ngày.",
     interests: ["anime", "music", "fashion"],
     goals: ["chat", "exam"],
-    greetingJp:
-      "はじめまして！ミンアンです。ホーチミンに住んでいます。どうぞよろしく！",
     seedExams: [{ level: "N5", correct: 27, total: 35, passed: true }],
   },
   {
@@ -281,8 +268,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Lập trình viên ở Hà Nội, đang ôn N3 để làm việc với khách hàng Nhật.",
     interests: ["technology", "games", "sports"],
     goals: ["exam", "correction"],
-    greetingJp:
-      "こんにちは、バオです！ハノイでエンジニアをしています。一緒にN3を頑張りましょう！",
     seedExams: [{ level: "N3", correct: 36, total: 50, passed: true }],
   },
   {
@@ -310,8 +295,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Thích chụp ảnh biển Đà Nẵng, đang tập viết nhật ký bằng tiếng Nhật và cần người sửa câu.",
     interests: ["photography", "travel", "nature"],
     goals: ["correction", "chat"],
-    greetingJp:
-      "こんにちは！ハーです。ダナンの海が大好きです。私の日本語を直してくださいね！",
     seedExams: [{ level: "N4", correct: 26, total: 40, passed: true }],
   },
   {
@@ -339,7 +322,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Đang ôn N2, thích đọc manga bản gốc và nói chuyện về phim Nhật.",
     interests: ["manga", "movies", "books"],
     goals: ["exam", "chat"],
-    greetingJp: "はじめまして、フイです。最近読んだ漫画について話しませんか？",
     seedExams: [{ level: "N2", correct: 37, total: 50, passed: true }],
   },
   {
@@ -367,8 +349,6 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     bio: "Sống ở Đài Bắc, thích nấu món Nhật và đi du lịch Kyoto mỗi năm.",
     interests: ["cooking", "travel", "culture"],
     goals: ["chat"],
-    greetingJp:
-      "こんにちは、メイです！台北に住んでいます。好きな日本料理は何ですか？",
     seedExams: [{ level: "N3", correct: 40, total: 50, passed: true }],
   },
 ];

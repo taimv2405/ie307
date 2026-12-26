@@ -11,6 +11,7 @@ export type ReviewSession = {
 };
 
 export type ReviewAction =
+  | { type: "start"; cards: LearningCard[] }
   | { type: "reveal" }
   | { type: "rate"; rating: ReviewRating }
   | { type: "open"; card: LearningCard }
@@ -33,6 +34,9 @@ export function reviewReducer(
   session: ReviewSession,
   action: ReviewAction,
 ): ReviewSession {
+  if (action.type === "start") {
+    return createReviewSession(action.cards);
+  }
   if (action.type === "reveal") {
     return { ...session, revealed: true };
   }

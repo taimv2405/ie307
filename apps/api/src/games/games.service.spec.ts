@@ -299,15 +299,9 @@ describe("object hunt", () => {
 describe("simulated learners", () => {
   it("accept, play their turns and never block the game", async () => {
     vi.useRealTimers();
-    // Nobody else is waiting, so a simulated learner turns up.
     const loneId = await addUser("Lone");
-    await social.getRooms(loneId);
-    await social.joinMatch(loneId, { filters: NO_MATCH_FILTERS });
-    await vi.waitFor(
-      async () => expect((await social.getRooms(loneId)).rooms).toHaveLength(1),
-      { timeout: 6_000, interval: 100 },
-    );
-    const [{ id, partner }] = (await social.getRooms(loneId)).rooms;
+    const [simulatedId] = [...(await social.getVirtualPartners()).keys()];
+    const { id, partner } = await social.openRoomWith(loneId, simulatedId);
 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     await service.invite(loneId, id, "shiritori");

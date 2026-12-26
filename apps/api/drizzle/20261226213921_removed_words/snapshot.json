@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "034a4ed8-a06c-4e4d-8c14-0eff7f21294c",
+  "prevIds": ["c1a18f8c-3fd4-42e8-91ef-302e6b0e0213"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "phrase_cards", "removed_at"],
+      "writes": [
+        "s|col|public.phrase_cards.removed_at",
+        "n|col|public.phrase_cards.removed_at",
+        "e|col|public.phrase_cards.removed_at"
+      ],
+      "reads": ["n|tbl|public.phrase_cards", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "phrase_cards",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
