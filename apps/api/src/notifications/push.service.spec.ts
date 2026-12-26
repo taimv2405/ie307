@@ -101,3 +101,34 @@ it("forgets phones that removed the app and survives a failing service", async (
   vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
   await expect(service.send(aliceId, content)).resolves.toBeUndefined();
 });
+
+it("lets a call of the mary game ring in its own channel", async () => {
+  await service.register(aliceId, {
+    token: "ExponentPushToken[a]",
+    language: "vi",
+  });
+  const fetchMock = stubFetch([{ status: "ok" }]);
+  const getSent = () => {
+    const [, init] = fetchMock.mock.lastCall as unknown as [
+      string,
+      RequestInit,
+    ];
+    return (JSON.parse(init.body as string) as unknown[])[0];
+  };
+  await service.send(aliceId, { ...content, mary: "call" });
+  expect(getSent()).toMatchObject({
+    channelId: "mary-phone",
+    sound: "mary_ring.wav",
+    data: { roomId: "room-1", screen: "mary" },
+  });
+  await service.send(aliceId, { ...content, mary: "news" });
+  expect(getSent()).toMatchObject({
+    channelId: "messages",
+    data: { roomId: "room-1", screen: "mary" },
+  });
+  await service.send(aliceId, content);
+  expect(getSent()).toMatchObject({
+    channelId: "messages",
+    data: { roomId: "room-1" },
+  });
+});

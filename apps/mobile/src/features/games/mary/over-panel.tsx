@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
-import { CallerPicture } from "@/components/mary/caller-picture";
+import { CallerBadge } from "@/components/mary/caller-badge";
 import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -83,7 +83,7 @@ export function OverPanel({
     <View testID="mary-over" className="flex-1">
       <ScrollView contentContainerClassName="gap-5 px-4 pb-6 pt-2">
         <View className="items-center gap-1">
-          <CallerPicture haunting={game.me.haunting} height={104} />
+          <CallerBadge haunting={game.me.haunting} size={104} />
           <Text
             role="heading"
             testID="mary-result"

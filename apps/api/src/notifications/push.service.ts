@@ -21,7 +21,7 @@ export type PushContent = {
 };
 
 const MARY_CHANNELS = {
-  call: { channelId: "mary-calls", sound: "mary_ring.wav" },
+  call: { channelId: "mary-phone", sound: "mary_ring.wav" },
   news: { channelId: "messages", sound: "default" },
 } as const;
 

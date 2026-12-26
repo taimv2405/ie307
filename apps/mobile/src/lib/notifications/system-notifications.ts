@@ -26,7 +26,7 @@ export type NotificationTarget = Pick<AppNotification, "roomId"> & {
 };
 
 const CHANNEL_ID = "messages";
-const MARY_CHANNEL_ID = "mary-calls";
+const MARY_CHANNEL_ID = "mary-phone";
 const SILENT_CHANNEL_ID = "mary-quiet";
 const MARY_RING = "mary_ring.wav";
 const MARY_VIBRATION = [0, 700, 1_100, 700, 1_100, 700];
