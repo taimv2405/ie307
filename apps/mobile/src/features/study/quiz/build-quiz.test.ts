@@ -24,4 +24,23 @@ describe("buildQuiz", () => {
       }
     }
   });
+
+  it("leaves out words that share a meaning with the answer", () => {
+    const { kanji } = STUDY_BY_LEVEL.N4;
+    // Both are "plan" in English.
+    const same = kanji.filter(({ character }) => "予案".includes(character));
+    const others = kanji.filter((item) => !same.includes(item)).slice(0, 3);
+    expect(same).toHaveLength(2);
+
+    for (const { item, asks, options } of buildQuiz(
+      [...same, ...others],
+      "en",
+    )) {
+      const other = same.find(({ id }) => id !== item.id);
+      if (!other || !same.some(({ id }) => id === item.id)) continue;
+      expect(options).not.toContain(
+        asks === "meaning" ? other.meaningEn : other.character,
+      );
+    }
+  });
 });

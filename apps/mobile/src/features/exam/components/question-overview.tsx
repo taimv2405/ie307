@@ -111,7 +111,8 @@ function Cell({
   ].join(", ");
 
   return (
-    <View className="w-1/6 p-1">
+    // Just under a sixth: six full sixths can round up to more than the row.
+    <View className="p-1" style={{ width: "16.6%" }}>
       <Pressable
         role="button"
         testID={`exam-overview-${number}`}

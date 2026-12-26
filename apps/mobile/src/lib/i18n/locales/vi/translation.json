@@ -274,7 +274,7 @@
       "listening": "Nghe hiểu",
       "mistakes": "Ôn câu sai",
       "mock": "Thi thử tổng hợp",
-      "paper": "Luyện đề thật",
+      "paper": "Luyện theo đề",
       "reading": "Đọc hiểu",
       "vocab": "Từ vựng & Kanji"
     },
@@ -296,7 +296,7 @@
       "practice": "Luyện từng câu",
       "timed": "Thi thử bấm giờ"
     },
-    "papersHeading": "Đề thi JLPT {{level}} theo năm",
+    "papersHeading": "Đề JLPT {{level}}",
     "questionShort": "{{count}} câu",
     "result": {
       "backHub": "Về Luyện thi",

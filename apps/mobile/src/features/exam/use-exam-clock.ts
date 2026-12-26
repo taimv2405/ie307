@@ -22,7 +22,9 @@ export function useExamClock({
   const [spentSec, setSpentSec] = useState(startSec);
 
   function getSpentSec() {
-    const spent = startSec + Math.floor((Date.now() - openedAt) / 1000);
+    // The clock of the phone can be set back during the exam.
+    const sinceOpened = Math.max(0, Date.now() - openedAt);
+    const spent = startSec + Math.floor(sinceOpened / 1000);
     return limitSec === null ? spent : Math.min(spent, limitSec);
   }
 
