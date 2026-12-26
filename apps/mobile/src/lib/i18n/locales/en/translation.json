@@ -415,6 +415,7 @@
       "currentRequired": "Please enter your current password",
       "subtitle": "Change password or send a Gmail verification code",
       "title": "Reset password",
+      "update": "Update",
       "updated": "Password updated successfully!",
       "useGmailOtp": "Forgot password? Send Gmail code"
     },

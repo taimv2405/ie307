@@ -418,7 +418,7 @@ export function ChangePasswordDialog({ onClose }: ChangePasswordDialogProps) {
                     {busy ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
-                      <Text>{t("auth.reset.savePassword")}</Text>
+                      <Text>{t("settings.password.update")}</Text>
                     )}
                   </Button>
                 </View>
@@ -583,7 +583,7 @@ export function ChangePasswordDialog({ onClose }: ChangePasswordDialogProps) {
                     {busy ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
-                      <Text>{t("auth.reset.savePassword")}</Text>
+                      <Text>{t("settings.password.update")}</Text>
                     )}
                   </Button>
                 </View>

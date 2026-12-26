@@ -415,6 +415,7 @@
       "currentRequired": "Vui lòng nhập mật khẩu hiện tại",
       "subtitle": "Đổi mật khẩu hoặc gửi mã xác nhận qua Gmail",
       "title": "Đặt lại mật khẩu",
+      "update": "Cập nhật",
       "updated": "Đã cập nhật mật khẩu thành công!",
       "useGmailOtp": "Quên mật khẩu? Gửi mã qua Gmail"
     },
