@@ -169,16 +169,13 @@
       "stop": "Dừng phát",
       "transcriptLocked": "Lời thoại sẽ mở sau khi nộp bài thi."
     },
-    "bankStatus": {
-      "questionOnly": "{{questions}} câu hỏi",
-      "withPapers": "{{papers}} bộ đề · {{questions}} câu hỏi"
-    },
     "errors": {
       "emptyPaper": "Đề thi này chưa có câu hỏi nào.",
       "loadFailed": "Không tải được đề thi từ máy chủ. Kiểm tra kết nối rồi thử lại nhé."
     },
     "history": {
-      "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở trên nhé!",
+      "chart": "{{count}} điểm gần nhất, từ cũ đến mới",
+      "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở dưới nhé!",
       "title": "Lịch sử làm bài"
     },
     "levelPickerLabel": "Chọn cấp độ JLPT",
@@ -204,11 +201,14 @@
       "reading": "Đọc hiểu",
       "vocab": "Từ vựng & Kanji"
     },
+    "outcome": {
+      "failed": "Chưa đạt",
+      "passed": "Đạt"
+    },
     "paperActions": {
       "practice": "Luyện từng câu",
       "timed": "Thi thử bấm giờ"
     },
-    "papersCount": "{{count}} bộ đề",
     "papersHeading": "Đề thi JLPT {{level}} theo năm",
     "questionShort": "{{count}} câu",
     "result": {
@@ -260,7 +260,10 @@
     "skillsHeading": "Luyện theo kỹ năng",
     "stats": {
       "attempts": "Lượt thi",
-      "best": "Cao nhất"
+      "best": "Điểm cao nhất",
+      "noScore": "Chưa có điểm",
+      "papers": "Bộ đề",
+      "questions": "Câu hỏi"
     },
     "subtitle": "Ngân hàng đề JLPT N5 → N1 đủ 4 kỹ năng",
     "title": "Luyện thi JLPT"
@@ -837,18 +840,25 @@
     "title": "Luyện nói"
   },
   "study": {
+    "again": "Học lại",
+    "allItems": "Tất cả {{category}}",
     "categories": {
       "grammar": "Ngữ pháp",
       "kanji": "Kanji",
       "vocab": "Từ vựng"
     },
+    "clearSearch": "Xoá tìm kiếm",
     "emptySearch": "Không tìm thấy mục nào phù hợp.",
+    "flipBack": "Lật lại",
     "kunyomi": "Kun",
     "learned": "Đã thuộc",
+    "learnedLabel": "Đã học",
     "markLearned": "Đánh dấu thuộc",
     "onyomi": "On",
+    "play": "Nghe phát âm",
     "progress": "Đã học {{done}}/{{total}}",
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
+    "tapToFlip": "Chạm để lật",
     "title": "Học JLPT"
   },
   "today": {

@@ -1,7 +1,6 @@
 import {
   type ExamPaperSummary,
   type ExamQuestion,
-  JLPT_LEVELS,
   JLPT_SECTIONS,
   type JlptLevel,
   type JlptSection,
@@ -9,16 +8,13 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { router, useScrollToTop } from "expo-router";
 import {
-  AlertCircle,
-  Award,
   BookA,
   BookOpenText,
-  Calendar,
   ChevronRight,
-  Clock,
   Headphones,
   Layers,
   type LucideIcon,
+  Play,
 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,6 +26,7 @@ import {
   View,
 } from "react-native";
 
+import { LevelPicker } from "@/components/level-picker";
 import { ScreenContainer } from "@/components/screen-container";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -49,6 +46,9 @@ import {
 import { useLearningPreferences } from "@/lib/learning/preferences";
 import { cn } from "@/lib/utils";
 
+import { PaperCard } from "./components/paper-card";
+import { ResultsCard } from "./components/results-card";
+import { ScorePanel } from "./components/score-panel";
 import {
   buildMockExamQuestions,
   getMockTimeLimitSeconds,
@@ -73,12 +73,6 @@ const QUICK_MOCK_QUOTA: Record<JlptSection, number> = {
   reading: 4,
   listening: 4,
 };
-
-function formatAttemptDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function sampleQuestions<T>(items: T[], count: number): T[] {
   if (items.length <= count) return [...items];
@@ -148,10 +142,17 @@ export function ExamHubScreen() {
       ? attemptsQuery.data.attempts
       : localAttempts.filter((a) => a.level === selectedLevel);
 
-  const bestPercentage = attempts.reduce(
-    (best, item) => Math.max(best, item.percentage),
-    0,
-  );
+  const best =
+    attempts.length > 0
+      ? Math.max(...attempts.map(({ percentage }) => percentage))
+      : null;
+  const stats = [
+    { label: t("exam.stats.attempts"), value: attempts.length },
+    ...(hasDbBank
+      ? [{ label: t("exam.stats.papers"), value: dbPapers.length }]
+      : []),
+    { label: t("exam.stats.questions"), value: totalQuestionCount },
+  ];
 
   const dbMistakeIds = attemptsQuery.data?.mistakeIds ?? [];
   const levelMistakeIds = hasDbBank
@@ -310,111 +311,38 @@ export function ExamHubScreen() {
         ref={scrollRef}
         contentContainerClassName="w-full max-w-xl gap-4 self-center px-4 pb-16 pt-4"
       >
-        {/* Header */}
-        <Text role="heading" className="text-3xl font-extrabold">
-          {t("exam.title")}
-        </Text>
-
-        {/* JLPT Level Selector N5 -> N1 */}
-        <View
-          role="radiogroup"
-          aria-label={t("exam.levelPickerLabel")}
-          className="flex-row gap-1 rounded-2xl bg-primary-container p-1"
-        >
-          {JLPT_LEVELS.map((lvl) => {
-            const active = lvl === selectedLevel;
-            return (
-              <Pressable
-                key={lvl}
-                role="radio"
-                aria-checked={active}
-                testID={`exam-level-${lvl}`}
-                onPress={() => setPicked({ base: targetLevel, level: lvl })}
-                className={cn(
-                  "min-h-11 flex-1 items-center justify-center rounded-xl py-2",
-                  active
-                    ? "bg-card shadow-sm"
-                    : "shadow-none active:opacity-75",
-                )}
-              >
-                <Text
-                  className={cn(
-                    "text-sm font-extrabold",
-                    active
-                      ? "text-primary"
-                      : "text-primary-container-foreground",
-                  )}
-                >
-                  {lvl}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Level summary bar */}
-        <View className="flex-row items-center justify-between gap-2 rounded-2xl border-2 border-outline bg-card px-4 py-3">
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="text-sm font-extrabold text-foreground">
-              {t(`settings.learning.levels.${selectedLevel}`)}
-            </Text>
-            <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-              {hasDbBank
-                ? t("exam.bankStatus.withPapers", {
-                    papers: dbPapers.length,
-                    questions: totalQuestionCount,
-                  })
-                : t("exam.bankStatus.questionOnly", {
-                    questions: totalQuestionCount,
-                  })}
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-2">
-            <View className="items-center rounded-xl bg-primary-container px-2.5 py-1">
-              <Text className="text-xs font-extrabold text-primary-container-foreground">
-                {attempts.length > 0 ? `${bestPercentage}%` : "—"}
-              </Text>
-              <Text className="text-[10px] font-bold text-muted-foreground">
-                {t("exam.stats.best")}
-              </Text>
-            </View>
-            <View className="items-center rounded-xl bg-muted px-2.5 py-1">
-              <Text className="text-xs font-extrabold text-foreground">
-                {attempts.length}
-              </Text>
-              <Text className="text-[10px] font-bold text-muted-foreground">
-                {t("exam.stats.attempts")}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Hero Timed Mock Test Card */}
-        <View className="gap-3.5 rounded-3xl border-2 border-primary/35 bg-card p-5">
-          <Text className="text-xl font-extrabold text-foreground">
-            {t("exam.mock.title", { level: selectedLevel })}
+        <View className="gap-1">
+          <Text role="heading" className="text-3xl font-extrabold">
+            {t("exam.title")}
           </Text>
+          <Text className="font-bold text-muted-foreground">
+            {t(`settings.learning.levels.${selectedLevel}`)}
+          </Text>
+        </View>
 
-          <View className="flex-row flex-wrap gap-2">
-            <View className="flex-row items-center gap-1 rounded-full bg-muted px-3 py-1">
-              <Icon as={Award} size={13} className="text-primary" />
-              <Text className="text-xs font-bold text-foreground">
-                {t("exam.mock.questionCount", { count: quickMockCount })}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1 rounded-full bg-muted px-3 py-1">
-              <Icon as={Clock} size={13} className="text-primary" />
-              <Text className="text-xs font-bold text-foreground">
-                {t("exam.mock.duration", { minutes: quickMockMinutes })}
-              </Text>
-            </View>
-            <View className="rounded-full bg-success-container px-3 py-1">
-              <Text className="text-xs font-bold text-success">
-                {t("exam.mock.passRule", { percent: PASS_THRESHOLD_PERCENT })}
-              </Text>
-            </View>
+        <LevelPicker
+          value={selectedLevel}
+          testIDPrefix="exam-level"
+          onValueChange={(level) => setPicked({ base: targetLevel, level })}
+        />
+
+        <ScorePanel best={best} stats={stats} />
+
+        <ResultsCard attempts={attempts} />
+
+        <View className="gap-3.5 rounded-3xl border-2 border-b-4 border-outline bg-card p-4">
+          <View className="gap-0.5">
+            <Text className="text-xl font-extrabold">
+              {t("exam.mock.title", { level: selectedLevel })}
+            </Text>
+            <Text className="text-sm font-bold text-muted-foreground">
+              {[
+                t("exam.mock.questionCount", { count: quickMockCount }),
+                t("exam.mock.duration", { minutes: quickMockMinutes }),
+                t("exam.mock.passRule", { percent: PASS_THRESHOLD_PERCENT }),
+              ].join(" · ")}
+            </Text>
           </View>
-
           <Button
             size="lg"
             testID="exam-start-mock"
@@ -424,156 +352,51 @@ export function ExamHubScreen() {
             {loadingKey === "quick-mock" ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text className="text-base font-extrabold">
-                {t("exam.mock.start")}
-              </Text>
+              <>
+                <Icon as={Play} size={20} strokeWidth={2.5} />
+                <Text className="text-lg font-extrabold">
+                  {t("exam.mock.start")}
+                </Text>
+              </>
             )}
           </Button>
         </View>
 
-        {/* Mistakes review banner */}
         {levelMistakeIds.length > 0 && (
           <Pressable
             role="button"
             testID="exam-review-mistakes"
             disabled={loadingKey !== null}
             onPress={() => void launchMistakes()}
-            className="flex-row items-center justify-between gap-3 rounded-2xl border-2 border-destructive/30 bg-destructive-container px-4 py-3.5 active:opacity-80"
+            className="flex-row items-center gap-4 rounded-3xl bg-warm-container p-4 active:opacity-80"
           >
-            <View className="min-w-0 flex-1 flex-row items-center gap-3">
-              <Icon as={AlertCircle} size={22} className="text-destructive" />
-              <View className="min-w-0 flex-1">
-                <Text className="text-sm font-extrabold text-destructive">
-                  {t("exam.mistakes.title", {
-                    count: levelMistakeIds.length,
-                    level: selectedLevel,
-                  })}
-                </Text>
-                <Text className="text-xs text-destructive/80">
-                  {t("exam.mistakes.subtitle")}
-                </Text>
-              </View>
+            <Text
+              aria-hidden
+              maxFontSizeMultiplier={1.2}
+              className="text-5xl font-black leading-[56px] text-warm"
+            >
+              {levelMistakeIds.length}
+            </Text>
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="font-extrabold text-warm">
+                {t("exam.mistakes.title", {
+                  count: levelMistakeIds.length,
+                  level: selectedLevel,
+                })}
+              </Text>
+              <Text className="text-sm text-warm">
+                {t("exam.mistakes.subtitle")}
+              </Text>
             </View>
             {loadingKey === "mistakes" ? (
               <ActivityIndicator />
             ) : (
-              <Icon as={ChevronRight} size={20} className="text-destructive" />
+              <Icon as={ChevronRight} size={22} className="text-warm" />
             )}
           </Pressable>
         )}
 
-        {/* Real Past Exam Papers by Year (from DB) */}
-        {hasDbBank && (
-          <View className="gap-2.5 pt-1">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-extrabold">
-                {t("exam.papersHeading", { level: selectedLevel })}
-              </Text>
-              <Text className="text-xs font-bold text-muted-foreground">
-                {t("exam.papersCount", { count: dbPapers.length })}
-              </Text>
-            </View>
-
-            <View className="gap-3">
-              {dbPapers.map((paper) => {
-                const isMockLoading = loadingKey === `${paper.id}:mock`;
-                const isPracticeLoading = loadingKey === `${paper.id}:practice`;
-                const yearBadge = paper.month
-                  ? `${String(paper.month).padStart(2, "0")}/${paper.year}`
-                  : String(paper.year);
-
-                return (
-                  <View
-                    key={paper.id}
-                    testID={`exam-paper-${paper.id}`}
-                    className="gap-3 rounded-3xl border-2 border-outline bg-card p-4"
-                  >
-                    <View className="flex-row items-start justify-between gap-3">
-                      <View className="min-w-0 flex-1 gap-0.5">
-                        <Text className="text-base font-extrabold text-foreground">
-                          {paper.title}
-                        </Text>
-                        <Text className="text-xs text-muted-foreground">
-                          {paper.source}
-                        </Text>
-                      </View>
-                      <View className="flex-row items-center gap-1 rounded-full bg-primary-container px-2.5 py-1">
-                        <Icon
-                          as={Calendar}
-                          size={11}
-                          className="text-primary-container-foreground"
-                        />
-                        <Text className="text-[11px] font-extrabold text-primary-container-foreground">
-                          {yearBadge}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Section breakdown pills */}
-                    <View className="flex-row flex-wrap gap-1.5">
-                      <View className="rounded-full bg-muted px-2.5 py-0.5">
-                        <Text className="text-[11px] font-extrabold text-foreground">
-                          {t("exam.questionShort", {
-                            count: paper.questionCount,
-                          })}
-                        </Text>
-                      </View>
-                      {JLPT_SECTIONS.filter(
-                        (sec) => paper.sectionCounts[sec] > 0,
-                      ).map((sec) => (
-                        <View
-                          key={sec}
-                          className="rounded-full bg-muted/60 px-2.5 py-0.5"
-                        >
-                          <Text className="text-[11px] font-semibold text-muted-foreground">
-                            {t(`exam.sections.${sec}.short`)}{" "}
-                            {paper.sectionCounts[sec]}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-
-                    <View className="flex-row gap-2">
-                      <Button
-                        variant="default"
-                        size="sm"
-                        className="flex-1"
-                        disabled={loadingKey !== null}
-                        onPress={() => void launchPaper(paper, true)}
-                      >
-                        {isMockLoading ? (
-                          <ActivityIndicator color="#FFFFFF" size="small" />
-                        ) : (
-                          <Text className="text-xs font-extrabold">
-                            {t("exam.paperActions.timed")}
-                          </Text>
-                        )}
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="flex-1"
-                        disabled={loadingKey !== null}
-                        onPress={() => void launchPaper(paper, false)}
-                      >
-                        {isPracticeLoading ? (
-                          <ActivityIndicator size="small" />
-                        ) : (
-                          <Text className="text-xs font-extrabold">
-                            {t("exam.paperActions.practice")}
-                          </Text>
-                        )}
-                      </Button>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* Practice by Skill (2x2 Grid) */}
-        <View className="gap-2.5 pt-1">
+        <View className="gap-2.5 pt-2">
           <Text className="text-lg font-extrabold">
             {t("exam.skillsHeading")}
           </Text>
@@ -581,7 +404,6 @@ export function ExamHubScreen() {
             {JLPT_SECTIONS.map((section) => {
               const meta = SECTION_META[section];
               const count = sectionCounts[section];
-              const isBusy = loadingKey === `section:${section}`;
               return (
                 <Pressable
                   key={section}
@@ -591,35 +413,30 @@ export function ExamHubScreen() {
                   onPress={() => void launchSection(section)}
                   style={{ width: "48%" }}
                   className={cn(
-                    "grow gap-2.5 rounded-3xl border-2 border-outline bg-card p-4",
-                    count > 0 ? "active:opacity-80" : "opacity-50",
+                    "grow gap-3 rounded-3xl border-2 border-b-4 border-outline bg-card p-4 active:opacity-80",
+                    count === 0 && "opacity-50",
                   )}
                 >
-                  <View className="flex-row items-center justify-between">
-                    <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary-container">
-                      {isBusy ? (
-                        <ActivityIndicator size="small" />
-                      ) : (
-                        <Icon
-                          as={meta.icon}
-                          size={20}
-                          className="text-primary-container-foreground"
-                        />
-                      )}
-                    </View>
-                    <View className="rounded-full bg-muted px-2 py-0.5">
-                      <Text className="text-[11px] font-extrabold text-muted-foreground">
-                        {t("exam.questionShort", { count })}
-                      </Text>
-                    </View>
+                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary-container">
+                    {loadingKey === `section:${section}` ? (
+                      <ActivityIndicator size="small" />
+                    ) : (
+                      <Icon
+                        as={meta.icon}
+                        size={22}
+                        className="text-primary-container-foreground"
+                      />
+                    )}
                   </View>
-
-                  <View className="gap-0.5">
-                    <Text className="text-base font-extrabold text-foreground">
+                  <View>
+                    <Text className="font-extrabold">
                       {t(`exam.sections.${section}.title`)}
                     </Text>
-                    <Text className="text-xs font-bold text-primary">
+                    <Text className="text-sm text-muted-foreground">
                       {meta.jpLabel}
+                    </Text>
+                    <Text className="text-sm font-extrabold text-primary">
+                      {t("exam.questionShort", { count })}
                     </Text>
                   </View>
                 </Pressable>
@@ -628,62 +445,28 @@ export function ExamHubScreen() {
           </View>
         </View>
 
-        {/* Recent Exam History */}
-        <View className="gap-2.5 pt-1">
-          <Text className="text-lg font-extrabold">
-            {t("exam.history.title")}
-          </Text>
-          {attempts.length === 0 ? (
-            <View className="rounded-3xl border-2 border-outline bg-card p-5">
-              <Text className="text-sm text-muted-foreground">
-                {t("exam.history.empty")}
-              </Text>
-            </View>
-          ) : (
-            <View className="rounded-3xl border-2 border-outline bg-card px-4">
-              {attempts.slice(0, 6).map((item, index) => (
-                <View key={item.id}>
-                  {index > 0 && <View className="h-px bg-border" />}
-                  <View className="flex-row items-center justify-between gap-3 py-3.5">
-                    <View className="min-w-0 flex-1 flex-row items-center gap-3">
-                      <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary-container">
-                        <Text className="text-xs font-black text-primary-container-foreground">
-                          {item.level}
-                        </Text>
-                      </View>
-                      <View className="min-w-0 flex-1">
-                        <Text className="text-sm font-bold" numberOfLines={1}>
-                          {item.paperTitle || t(`exam.modes.${item.mode}`)}
-                        </Text>
-                        <Text className="text-xs text-muted-foreground">
-                          {item.correct}/{item.total} ·{" "}
-                          {formatAttemptDate(item.completedAt)}
-                        </Text>
-                      </View>
-                    </View>
-                    <View
-                      className={cn(
-                        "rounded-full px-2.5 py-1",
-                        item.passed
-                          ? "bg-success-container"
-                          : "bg-destructive-container",
-                      )}
-                    >
-                      <Text
-                        className={cn(
-                          "text-xs font-extrabold",
-                          item.passed ? "text-success" : "text-destructive",
-                        )}
-                      >
-                        {item.percentage}%
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+        {hasDbBank && (
+          <View className="gap-3 pt-2">
+            <Text className="text-lg font-extrabold">
+              {t("exam.papersHeading", { level: selectedLevel })}
+            </Text>
+            {dbPapers.map((paper) => (
+              <PaperCard
+                key={paper.id}
+                paper={paper}
+                loading={
+                  loadingKey === `${paper.id}:mock`
+                    ? "timed"
+                    : loadingKey === `${paper.id}:practice`
+                      ? "practice"
+                      : null
+                }
+                disabled={loadingKey !== null}
+                onStart={(timed) => void launchPaper(paper, timed)}
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </ScreenContainer>
   );
