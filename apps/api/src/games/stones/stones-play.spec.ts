@@ -319,13 +319,8 @@ it("is lost by whoever leaves in the final round, even when ahead", async () => 
 it("a simulated learner plays a whole game without waiting for the clock", async () => {
   vi.useRealTimers();
   const loneId = await addUser("Lone");
-  await social.getRooms(loneId);
-  await social.joinMatch(loneId, { filters: NO_MATCH_FILTERS });
-  await vi.waitFor(
-    async () => expect((await social.getRooms(loneId)).rooms).toHaveLength(1),
-    { timeout: 6_000, interval: 100 },
-  );
-  const [{ id, partner }] = (await social.getRooms(loneId)).rooms;
+  const [simulatedId] = [...(await social.getVirtualPartners()).keys()];
+  const { id, partner } = await social.openRoomWith(loneId, simulatedId);
   roomId = id;
 
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
