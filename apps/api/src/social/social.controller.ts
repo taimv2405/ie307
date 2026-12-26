@@ -3,9 +3,6 @@ import {
   type ChatReaction,
   type ChatRoomDetailResponse,
   type ChatRoomsResponse,
-  type LeaderboardResponse,
-  type LeaderboardScope,
-  leaderboardScopeSchema,
   type LearnerProfileResponse,
   type LikeProfileRequest,
   likeProfileRequestSchema,
@@ -38,7 +35,6 @@ import {
   ParseIntPipe,
   Post,
   Put,
-  Query,
   StandardSchemaValidationPipe,
   StreamableFile,
   UploadedFile,
@@ -59,16 +55,6 @@ import { toUserId } from "./to-user-id.js";
 @UsePipes(new StandardSchemaValidationPipe())
 export class SocialController {
   constructor(private readonly socialService: SocialService) {}
-
-  @Get("leaderboard")
-  leaderboard(
-    @CurrentUser() user: AccessTokenPayload,
-    @Query("scope") rawScope?: string,
-  ): Promise<LeaderboardResponse> {
-    const parsed = leaderboardScopeSchema.safeParse(rawScope);
-    const scope: LeaderboardScope = parsed.success ? parsed.data : "world";
-    return this.socialService.getLeaderboard(user.sub, scope);
-  }
 
   @Get("stamps")
   stamps(@CurrentUser() user: AccessTokenPayload): Promise<StampBookResponse> {

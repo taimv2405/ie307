@@ -20,6 +20,7 @@ import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
+import { ClimbNews } from "@/features/climb/climb-news";
 import { NotificationBridge } from "@/features/notifications/notification-bridge";
 import { NewStampBridge } from "@/features/stamps/new-stamp-bridge";
 import { useCanEnterApp } from "@/lib/auth";
@@ -101,6 +102,11 @@ export default function RootLayout() {
               <Stack.Screen name="chats" />
               <Stack.Screen name="stamps" />
               <Stack.Screen
+                name="climb/[floor]"
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen name="climb/week" />
+              <Stack.Screen
                 name="look"
                 // Swiping back would skip the question about unsaved changes.
                 options={{ headerShown: false, gestureEnabled: false }}
@@ -130,6 +136,7 @@ export default function RootLayout() {
           <PortalHost />
           <NotificationBridge />
           <NewStampBridge />
+          <ClimbNews />
           <ToastOutlet />
         </ThemeProvider>
       </GestureHandlerRootView>

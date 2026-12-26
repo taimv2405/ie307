@@ -28,6 +28,12 @@ function getInitials(name: string) {
   return `${first}${last}`.toUpperCase();
 }
 
+/** The usual text size only fits a medium circle. */
+function getInitialsSize(size: number) {
+  if (size > 60) return { fontSize: size * 0.24, lineHeight: size * 0.34 };
+  return size < 34 && { fontSize: size * 0.4, lineHeight: size * 0.56 };
+}
+
 /** The picture this person shows, with their frame around it. */
 export function UserAvatar({
   name,
@@ -42,7 +48,7 @@ export function UserAvatar({
     <View className="flex-1 items-center justify-center bg-primary">
       <Text
         className="font-extrabold text-primary-foreground"
-        style={size > 60 && { fontSize: size * 0.24, lineHeight: size * 0.34 }}
+        style={getInitialsSize(size)}
         maxFontSizeMultiplier={1.2}
       >
         {getInitials(name)}

@@ -19,10 +19,10 @@ type Options = {
 };
 
 /** When each learner answered `userId` for the first time, or the reverse. */
-async function getFirstTalks(
+export async function getFirstTalks(
   db: Database,
   userId: number,
-  roomId: string | undefined,
+  roomId?: string,
 ) {
   const myRooms = db
     .select({ id: chatRooms.id })

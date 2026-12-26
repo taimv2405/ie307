@@ -141,6 +141,47 @@ function makeYagasuri(width: number): PatternTile {
   };
 }
 
+/** 星, stars of two sizes with dots between them; won on the climb. */
+function makeHoshi(size: number): PatternTile {
+  const star = (x: number, y: number, r: number) =>
+    `M${at(x, y - r)}Q${at(x, y)} ${at(x + r, y)}Q${at(x, y)} ${at(x, y + r)}Q${at(x, y)} ${at(x - r, y)}Q${at(x, y)} ${at(x, y - r)}Z`;
+  const dot = (x: number, y: number, r: number) =>
+    `M${at(x - r, y)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+  return {
+    width: size,
+    height: size,
+    path: [
+      star(size * 0.28, size * 0.3, size * 0.21),
+      star(size * 0.76, size * 0.74, size * 0.14),
+      dot(size * 0.74, size * 0.2, size * 0.035),
+      dot(size * 0.2, size * 0.78, size * 0.045),
+      dot(size * 0.5, size * 0.56, size * 0.025),
+    ].join(""),
+    kind: "shapes",
+  };
+}
+
+/** 泡, bubbles on their way up; won on the climb. */
+function makeAwa(size: number): PatternTile {
+  const bubble = (x: number, y: number, r: number) =>
+    `M${at(x - r, y)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
+  const shine = (x: number, y: number, r: number) =>
+    `M${at(x - r * 0.55, y - r * 0.1)}A${at(r * 0.56, r * 0.56)} 0 0 1 ${at(x - r * 0.05, y - r * 0.55)}`;
+  const bubbles = [
+    [0.3, 0.34, 0.2],
+    [0.74, 0.7, 0.15],
+    [0.76, 0.2, 0.08],
+    [0.24, 0.8, 0.1],
+    [0.5, 0.58, 0.045],
+  ].map((part) => part.map((value) => value * size));
+  return {
+    width: size,
+    height: size,
+    path: bubbles.map(([x, y, r]) => bubble(x, y, r) + shine(x, y, r)).join(""),
+    kind: "lines",
+  };
+}
+
 export const PATTERN_TILES: Record<CardPattern, PatternTile> = {
   seigaiha: makeSeigaiha(17),
   asanoha: makeAsanoha(32),
@@ -154,4 +195,6 @@ export const PATTERN_TILES: Record<CardPattern, PatternTile> = {
   yagasuri: makeYagasuri(18),
   kikko: makeKikko(16),
   uroko: { width: 26, height: 22, path: "M0 22L13 0L26 22Z", kind: "shapes" },
+  hoshi: makeHoshi(44),
+  awa: makeAwa(46),
 };

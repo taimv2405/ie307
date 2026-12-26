@@ -1,6 +1,8 @@
+import { Lock } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +13,8 @@ type ChoiceTileProps = {
   label: string;
   isLabelHidden?: boolean;
   selected: boolean;
+  /** For something still to be won: read out instead of `label`. */
+  lockedLabel?: string;
   width: number;
   /** Height of the picture area; square when left out. */
   height?: number;
@@ -24,6 +28,7 @@ export function ChoiceTile({
   label,
   isLabelHidden = false,
   selected,
+  lockedLabel,
   width,
   height = width,
   testID,
@@ -34,7 +39,7 @@ export function ChoiceTile({
     <Pressable
       role={role}
       aria-checked={selected}
-      aria-label={label}
+      aria-label={lockedLabel ?? label}
       testID={testID}
       onPress={onPress}
       className={cn(
@@ -53,6 +58,13 @@ export function ChoiceTile({
         style={{ height }}
       >
         {children}
+        {lockedLabel && (
+          <View className="absolute inset-0 items-center justify-center bg-black/35">
+            <View className="h-7 w-7 items-center justify-center rounded-full bg-white">
+              <Icon as={Lock} size={14} strokeWidth={2.8} color="#172840" />
+            </View>
+          </View>
+        )}
       </View>
       {!isLabelHidden && (
         <Text

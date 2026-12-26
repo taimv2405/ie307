@@ -1,4 +1,8 @@
-import type { ChatPartner, SocialWsEvent } from "@ie307/contracts";
+import {
+  type ChatPartner,
+  getStation,
+  type SocialWsEvent,
+} from "@ie307/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -37,6 +41,8 @@ function open(target: NotificationTarget) {
   if ("roomId" in target) {
     const { roomId } = target;
     router.push({ pathname: "/chat/[roomId]", params: { roomId } });
+  } else if (target.screen === "climb") {
+    router.navigate("/");
   } else {
     router.push("/chats");
   }
@@ -131,6 +137,29 @@ export function NotificationBridge() {
           title: event.partner.name,
           body: t(`notifications.friend.${event.friendship}`),
           target: { screen: "friends" },
+          partner: event.partner,
+        };
+      }
+      if (event.type === "overtaken") {
+        const { partner, spot, isNextFloor } = event;
+        return {
+          title: partner.name,
+          body: isNextFloor
+            ? t("climb.news.nextFloor", {
+                floor: t(`climb.floors.${spot.floor}`),
+              })
+            : t("climb.news.overtaken", {
+                station: getStation(spot.floor, spot.points),
+              }),
+          target: { screen: "climb" },
+          partner,
+        };
+      }
+      if (event.type === "bridge") {
+        return {
+          title: event.partner.name,
+          body: t("climb.news.bridge"),
+          target: { screen: "climb" },
           partner: event.partner,
         };
       }

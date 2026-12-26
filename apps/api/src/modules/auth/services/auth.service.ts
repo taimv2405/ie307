@@ -19,6 +19,7 @@ import { ConfigService } from "@nestjs/config";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { canUseCard } from "../../../climb/climb-reward.js";
 import { MailService } from "../../../common/services/mail.service.js";
 import type { AuthUser, UserRole } from "../../../common/types/auth.types.js";
 import {
@@ -607,6 +608,10 @@ export class AuthService {
       const look = profileLookSchema.nullable().safeParse(input.look);
       if (!look.success) {
         throw new BadRequestException("Invalid profile look");
+      }
+      const { card } = look.data ?? {};
+      if (card && !(await canUseCard(this.db, userId, card))) {
+        throw new BadRequestException("Not won on the climb yet");
       }
       patch.look = look.data && {
         card: null,

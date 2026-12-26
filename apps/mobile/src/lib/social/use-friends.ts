@@ -40,7 +40,8 @@ export function useFriendship(userId: number): Friendship | undefined {
 
 /** Everything on screen that depends on who is a friend. */
 export function refreshFriends(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: ["socialLeaderboard"] });
+  void queryClient.invalidateQueries({ queryKey: ["climb"] });
+  void queryClient.invalidateQueries({ queryKey: ["climbWeek"] });
   void queryClient.invalidateQueries({ queryKey: ["socialMatchPreview"] });
   return queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
 }

@@ -1,7 +1,6 @@
 import {
   chatRoomDetailResponseSchema,
   type Drawing,
-  leaderboardResponseSchema,
   learnerProfileResponseSchema,
   type MatchFilters,
   matchPreviewResponseSchema,
@@ -30,7 +29,7 @@ import {
 } from "vitest";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
-import { examAttempts, users } from "../db/schema.js";
+import { users } from "../db/schema.js";
 import { PushService } from "../notifications/push.service.js";
 import { SocialService } from "./social.service.js";
 import { VIRTUAL_PARTNERS } from "./virtual-partners.js";
@@ -126,32 +125,6 @@ describe("1-on-1 matchmaking & chat", () => {
     await expect(service.getRoomDetail(charlieId, roomId)).rejects.toThrow(
       ForbiddenException,
     );
-  });
-
-  it("ranks learners on the world leaderboard from exam performance and chat activity", async () => {
-    await db.insert(examAttempts).values({
-      userId: bobId,
-      paperId: null,
-      level: "N4",
-      mode: "mock",
-      correct: 18,
-      total: 20,
-      percentage: 90,
-      passed: true,
-      durationSec: 420,
-      wrongQuestionIds: [],
-      correctQuestionIds: [],
-    });
-
-    const board = leaderboardResponseSchema.parse(
-      await service.getLeaderboard(aliceId, "world"),
-    );
-    expect(board.scope).toBe("world");
-    expect(board.myRank?.userId).toBe(aliceId);
-    const bobEntry = board.entries.find((e) => e.userId === bobId);
-    const aliceEntry = board.entries.find((e) => e.userId === aliceId);
-    expect(bobEntry?.totalPoints).toBeGreaterThan(aliceEntry?.totalPoints ?? 0);
-    expect(bobEntry?.examsPassed).toBe(1);
   });
 
   it("auto-matches randomly with an online partner and replies in Japanese", async () => {
@@ -420,8 +393,8 @@ describe("stickers, GIFs, reactions, read state and places", () => {
 
       const profile = await service.getLearnerProfile(aliceId, bobId);
       expect(profile).toMatchObject({ avatarUrl: null, look });
-      const { myRank } = await service.getLeaderboard(bobId, "world");
-      expect(myRank).toMatchObject({ avatarUrl: null, look });
+      const [partner] = await service.getChatPartners([bobId]);
+      expect(partner).toMatchObject({ avatarUrl: null, look });
     });
 
     it("shows a photo without the unused drawing", async () => {
@@ -437,9 +410,8 @@ describe("stickers, GIFs, reactions, read state and places", () => {
     });
 
     it("gives every simulated learner a look", async () => {
-      const { entries } = await service.getLeaderboard(aliceId, "world");
-      const names = new Set(VIRTUAL_PARTNERS.map(({ name }) => name));
-      const simulated = entries.filter(({ name }) => names.has(name));
+      const ids = [...(await service.getVirtualPartners()).keys()];
+      const simulated = await service.getChatPartners(ids);
       expect(simulated).toHaveLength(VIRTUAL_PARTNERS.length);
       for (const entry of simulated) {
         expect(entry.look?.drawing).toBeTruthy();

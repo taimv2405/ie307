@@ -1,12 +1,14 @@
 import type {
   ChatMessageKind,
   CityId,
+  ClimbSpot,
   Drawing,
   InterestId,
   JlptLevel,
   MatchGoal,
   NameCard,
   ProfileLook,
+  WishColor,
 } from "@ie307/contracts";
 
 export type VirtualPartnerSeed = {
@@ -17,6 +19,9 @@ export type VirtualPartnerSeed = {
   isOnline: boolean;
   city: CityId;
   look: ProfileLook;
+  /** They stay where they are, and out of the weekly ranking. */
+  climb: ClimbSpot;
+  wish: { text: string; color: WishColor };
   /** Cities they have been stamped for, newest first. */
   stamps: readonly CityId[];
   bio: string;
@@ -66,6 +71,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N1",
     isOnline: true,
     city: "tokyo",
+    climb: { floor: "river", points: 250 },
+    wish: { text: "世界中の人と話したい", color: "pink" },
     look: {
       picture: "drawing",
       drawing: draw("jonna", "mochi", {
@@ -99,6 +106,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N2",
     isOnline: true,
     city: "osaka",
+    climb: { floor: "clouds", points: 190 },
+    wish: { text: "いい歌を作りたいです", color: "blue" },
     look: {
       picture: "drawing",
       drawing: draw("lorelei", "hana", { parts: { beard: null } }),
@@ -129,6 +138,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N3",
     isOnline: true,
     city: "sapporo",
+    climb: { floor: "river", points: 90 },
+    wish: { text: "N2に合格したい", color: "white" },
     look: {
       picture: "drawing",
       drawing: draw("adventurer", "yuki", { parts: { mouth: "variant30" } }),
@@ -159,6 +170,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N4",
     isOnline: true,
     city: "kyoto",
+    climb: { floor: "clouds", points: 80 },
+    wish: { text: "毎日がんばります", color: "yellow" },
     look: {
       picture: "drawing",
       drawing: draw("cats", "mochi"),
@@ -189,6 +202,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N5",
     isOnline: true,
     city: "fukuoka",
+    climb: { floor: "fuji", points: 74 },
+    wish: { text: "新しい友だちがほしい", color: "green" },
     look: {
       picture: "drawing",
       drawing: draw("pixel-art", "kaze", { parts: { beard: null } }),
@@ -219,6 +234,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N5",
     isOnline: true,
     city: "hochiminh",
+    climb: { floor: "fuji", points: 50 },
+    wish: { text: "日本へ行きたい", color: "pink" },
     look: {
       picture: "drawing",
       drawing: draw("jonna-kids", "sora"),
@@ -246,6 +263,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N3",
     isOnline: true,
     city: "hanoi",
+    climb: { floor: "reef", points: 130 },
+    wish: { text: "家族が元気でいますように", color: "yellow" },
     look: {
       picture: "drawing",
       drawing: draw("bears", "kenji"),
@@ -273,6 +292,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N4",
     isOnline: true,
     city: "danang",
+    climb: { floor: "fuji", points: 98 },
+    wish: { text: "桜を見に行きたいです", color: "blue" },
     look: {
       picture: "drawing",
       drawing: draw("dogs", "hana"),
@@ -300,6 +321,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N2",
     isOnline: true,
     city: "hochiminh",
+    climb: { floor: "reef", points: 55 },
+    wish: { text: "漢字を全部おぼえたい", color: "green" },
     look: {
       picture: "drawing",
       drawing: draw("critters", "tora"),
@@ -326,6 +349,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     level: "N3",
     isOnline: true,
     city: "taipei",
+    climb: { floor: "palace", points: 160 },
+    wish: { text: "日本で働けますように", color: "white" },
     look: {
       picture: "drawing",
       drawing: draw("lorelei", "ren", { parts: { beard: null } }),
