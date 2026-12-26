@@ -123,6 +123,12 @@ export default function RootLayout() {
                 <Stack.Screen name="review" options={{ headerShown: false }} />
                 <Stack.Screen
                   name="exam-session"
+                  // Swiping back would skip the question about the answers.
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
+                <Stack.Screen name="exam-history" />
+                <Stack.Screen
+                  name="study-quiz"
                   options={{ headerShown: false }}
                 />
                 <Stack.Screen

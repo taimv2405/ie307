@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { Confetti } from "@/components/confetti";
 import { GameInviteCard } from "@/components/games/game-invite-card";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,6 @@ import { toAppLanguage } from "@/lib/i18n";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { Confetti } from "./confetti";
 import { RallyRecap } from "../rally/rally-recap";
 
 const pop = {

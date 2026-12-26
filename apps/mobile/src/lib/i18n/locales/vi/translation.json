@@ -171,14 +171,34 @@
       "stop": "Dừng phát",
       "transcriptLocked": "Lời thoại sẽ mở sau khi nộp bài thi."
     },
+    "draft": {
+      "answered": "đã làm {{done}}/{{total}}",
+      "timeLeft": "còn {{time}}",
+      "title": "Làm tiếp bài đang dở"
+    },
     "errors": {
       "emptyPaper": "Đề thi này chưa có câu hỏi nào.",
       "loadFailed": "Không tải được đề thi từ máy chủ. Kiểm tra kết nối rồi thử lại nhé."
     },
     "history": {
+      "all": "Tất cả",
       "chart": "{{count}} điểm gần nhất, từ cũ đến mới",
       "empty": "Chưa có lượt làm bài nào. Hãy thử một kỹ năng hoặc đề thi thử ở dưới nhé!",
+      "filter": "Lọc theo kết quả",
+      "none": "Chưa có bài nào",
+      "noneBody": "Làm xong một bài ở cấp độ này là sẽ thấy ở đây.",
+      "noneMatch": "Không có bài nào với kết quả này.",
+      "screenTitle": "Lịch sử làm bài",
+      "showAll": "Xem tất cả {{count}} bài",
       "title": "Lịch sử làm bài"
+    },
+    "leave": {
+      "body": "Bài làm được lưu lại, lần sau vào Luyện thi là làm tiếp được.",
+      "bodyTimed": "Bài làm được lưu lại và đồng hồ dừng đến khi bạn quay lại.",
+      "discard": "Bỏ bài này",
+      "save": "Lưu và thoát",
+      "stay": "Làm tiếp",
+      "title": "Thoát bài thi?"
     },
     "levelPickerLabel": "Chọn cấp độ JLPT",
     "mistakes": {
@@ -206,6 +226,16 @@
     "outcome": {
       "failed": "Chưa đạt",
       "passed": "Đạt"
+    },
+    "overview": {
+      "allAnswered": "Bạn đã trả lời hết các câu.",
+      "answered": "Đã trả lời",
+      "back": "Làm tiếp",
+      "left_one": "Còn {{count}} câu chưa trả lời",
+      "left_other": "Còn {{count}} câu chưa trả lời",
+      "question": "Câu {{number}}",
+      "submit": "Nộp bài",
+      "title": "Xem lại bài làm"
     },
     "paperActions": {
       "practice": "Luyện từng câu",
@@ -250,6 +280,8 @@
     "session": {
       "close": "Đóng bài thi",
       "explanation": "Giải thích chi tiết",
+      "flag": "Đánh dấu",
+      "flagged": "Đã đánh dấu",
       "listenPrompt": "Nghe câu hỏi",
       "next": "Câu tiếp",
       "noSession": "Chưa có đề thi nào được chọn.",
@@ -258,6 +290,10 @@
       "questionProgress": "Câu {{current}} / {{total}}",
       "submitCount": "Nộp bài ({{answered}}/{{total}})",
       "viewResult": "Xem kết quả"
+    },
+    "skills": {
+      "score": "Đúng {{percent}}%",
+      "weakest": "Yếu nhất"
     },
     "skillsHeading": "Luyện theo kỹ năng",
     "stats": {
@@ -982,7 +1018,27 @@
       "vocab": "Từ vựng"
     },
     "clearSearch": "Xoá tìm kiếm",
+    "deck": {
+      "quiz": "Kiểm tra nhanh",
+      "shuffle": "Xáo trộn"
+    },
     "emptySearch": "Không tìm thấy mục nào phù hợp.",
+    "filter": {
+      "all": "Tất cả {{count}}",
+      "label": "Lọc thẻ",
+      "learned": "Đã thuộc {{count}}",
+      "left": "Chưa thuộc {{count}}",
+      "none": "Không có thẻ nào."
+    },
+    "finished": {
+      "allTitle": "Đã thuộc hết {{category}}!",
+      "mastered": "{{category}}: đã thuộc {{done}}/{{total}}",
+      "next": "Học tiếp {{category}}",
+      "reviewAll": "Xem lại cả bộ",
+      "reviewLeft_one": "Ôn lại {{count}} thẻ",
+      "reviewLeft_other": "Ôn lại {{count}} thẻ",
+      "title": "Xong một lượt rồi!"
+    },
     "flipBack": "Lật lại",
     "kunyomi": "Kun",
     "learned": "Đã thuộc",
@@ -998,6 +1054,21 @@
     "onyomi": "On",
     "play": "Nghe phát âm",
     "progress": "Đã học {{done}}/{{total}}",
+    "quiz": {
+      "again": "Làm bài khác",
+      "allRight": "Đúng hết!",
+      "close": "Đóng bài kiểm tra",
+      "demoted_one": "{{count}} thẻ đã thuộc bị trả lời sai được chuyển về chưa thuộc.",
+      "demoted_other": "{{count}} thẻ đã thuộc bị trả lời sai được chuyển về chưa thuộc.",
+      "done": "Xong",
+      "missed": "Thẻ nên xem lại",
+      "next": "Câu tiếp",
+      "pickMeaning": "Nghĩa là gì?",
+      "pickWord": "Cái nào có nghĩa này?",
+      "score": "Đúng {{correct}} / {{total}}",
+      "seeResult": "Xem kết quả",
+      "title": "Kiểm tra {{category}} {{level}}"
+    },
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
     "tapToFlip": "Chạm để lật",
     "title": "Học JLPT",

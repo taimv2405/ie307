@@ -1,15 +1,17 @@
-import type {
-  CreateExamAttemptRequest,
-  ExamAttemptRecord,
-  ExamAttemptsResponse,
-  ExamMode,
-  ExamPaperQuestionsResponse,
-  ExamPapersResponse,
-  ExamPaperSummary,
-  ExamQuestion,
-  ExamSectionCounts,
-  JlptLevel,
-  JlptSection,
+import {
+  type CreateExamAttemptRequest,
+  type ExamAttemptRecord,
+  type ExamAttemptsResponse,
+  type ExamMode,
+  type ExamPaperQuestionsResponse,
+  type ExamPapersResponse,
+  type ExamPaperSummary,
+  type ExamQuestion,
+  type ExamSectionCounts,
+  type ExamSkillScore,
+  JLPT_SECTIONS,
+  type JlptLevel,
+  type JlptSection,
 } from "@ie307/contracts";
 import {
   Injectable,
@@ -24,7 +26,7 @@ import { examAttempts, examPapers, examQuestions } from "../db/schema.js";
 import { loadExamSeedPapers } from "./data/load-papers.js";
 
 const PASS_THRESHOLD_PERCENT = 60;
-const MAX_RETURNED_ATTEMPTS = 30;
+const MAX_RETURNED_ATTEMPTS = 200;
 const UPSERT_CHUNK_SIZE = 100;
 
 function emptyCounts(): ExamSectionCounts {
@@ -422,12 +424,12 @@ export class ExamService implements OnModuleInit {
       .from(examPapers);
     const titleByPaperId = new Map(papers.map((p) => [p.id, p.title]));
 
-    // Replay attempts oldest -> newest to maintain active mistake list
-    const mistakes = new Set<string>();
+    // Replay attempts oldest -> newest, so the last answer to a question counts
+    const lastAnswers = new Map<string, boolean>();
     for (let i = rows.length - 1; i >= 0; i -= 1) {
       const row = rows[i];
-      for (const id of row.wrongQuestionIds) mistakes.add(id);
-      for (const id of row.correctQuestionIds) mistakes.delete(id);
+      for (const id of row.wrongQuestionIds) lastAnswers.set(id, false);
+      for (const id of row.correctQuestionIds) lastAnswers.set(id, true);
     }
 
     const attempts: ExamAttemptRecord[] = rows
@@ -450,7 +452,31 @@ export class ExamService implements OnModuleInit {
 
     return {
       attempts,
-      mistakeIds: [...mistakes],
+      mistakeIds: [...lastAnswers]
+        .filter(([, correct]) => !correct)
+        .map(([id]) => id),
+      skills: await this.scoreSkills(lastAnswers),
     };
+  }
+
+  private async scoreSkills(
+    lastAnswers: ReadonlyMap<string, boolean>,
+  ): Promise<ExamSkillScore[]> {
+    if (lastAnswers.size === 0) {
+      return [];
+    }
+    const questions = await this.db
+      .select({ id: examQuestions.id, section: examQuestions.section })
+      .from(examQuestions)
+      .where(inArray(examQuestions.id, [...lastAnswers.keys()]));
+
+    return JLPT_SECTIONS.map((section) => {
+      const answered = questions.filter((q) => q.section === section);
+      return {
+        section,
+        correct: answered.filter(({ id }) => lastAnswers.get(id)).length,
+        total: answered.length,
+      };
+    }).filter(({ total }) => total > 0);
   }
 }
