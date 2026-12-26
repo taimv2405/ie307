@@ -217,7 +217,7 @@
       "listening": "Listening",
       "mistakes": "Mistakes review",
       "mock": "Full mock test",
-      "paper": "Past exam practice",
+      "paper": "Paper practice",
       "reading": "Reading",
       "vocab": "Vocab & Kanji"
     },
@@ -239,7 +239,7 @@
       "practice": "Practice mode",
       "timed": "Timed exam"
     },
-    "papersHeading": "JLPT {{level}} papers by year",
+    "papersHeading": "JLPT {{level}} papers",
     "questionShort": "{{count}} Qs",
     "result": {
       "backHub": "Back to Exam",
