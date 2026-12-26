@@ -6,6 +6,8 @@ export type Round = {
   answers: Readonly<Record<string, boolean>>;
   /** The card on top. Without one, the first that remains. */
   openId?: string;
+  /** The cards in another order than the deck has them. */
+  order?: readonly string[];
 };
 
 export const NEW_ROUND: Round = { all: false, answers: {} };

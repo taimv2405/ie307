@@ -884,7 +884,18 @@
       "vocab": "Từ vựng"
     },
     "clearSearch": "Xoá tìm kiếm",
+    "deck": {
+      "quiz": "Kiểm tra nhanh",
+      "shuffle": "Xáo trộn"
+    },
     "emptySearch": "Không tìm thấy mục nào phù hợp.",
+    "filter": {
+      "all": "Tất cả {{count}}",
+      "label": "Lọc thẻ",
+      "learned": "Đã thuộc {{count}}",
+      "left": "Chưa thuộc {{count}}",
+      "none": "Không có thẻ nào."
+    },
     "finished": {
       "allTitle": "Đã thuộc hết {{category}}!",
       "mastered": "{{category}}: đã thuộc {{done}}/{{total}}",
@@ -902,6 +913,21 @@
     "onyomi": "On",
     "play": "Nghe phát âm",
     "progress": "Đã học {{done}}/{{total}}",
+    "quiz": {
+      "again": "Làm bài khác",
+      "allRight": "Đúng hết!",
+      "close": "Đóng bài kiểm tra",
+      "demoted_one": "{{count}} thẻ đã thuộc bị trả lời sai được chuyển về chưa thuộc.",
+      "demoted_other": "{{count}} thẻ đã thuộc bị trả lời sai được chuyển về chưa thuộc.",
+      "done": "Xong",
+      "missed": "Thẻ nên xem lại",
+      "next": "Câu tiếp",
+      "pickMeaning": "Nghĩa là gì?",
+      "pickWord": "Cái nào có nghĩa này?",
+      "score": "Đúng {{correct}} / {{total}}",
+      "seeResult": "Xem kết quả",
+      "title": "Kiểm tra {{category}} {{level}}"
+    },
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
     "tapToFlip": "Chạm để lật",
     "title": "Học JLPT",

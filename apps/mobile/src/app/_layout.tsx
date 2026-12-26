@@ -122,6 +122,10 @@ export default function RootLayout() {
               />
               <Stack.Screen name="exam-history" />
               <Stack.Screen
+                name="study-quiz"
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen
                 name="chat/[roomId]"
                 options={{ headerShown: false }}
               />

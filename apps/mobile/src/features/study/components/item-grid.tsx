@@ -7,6 +7,7 @@ import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
 import type { StudyItem } from "../data";
+import { getItemText } from "../item-text";
 
 type ItemGridProps = {
   items: readonly StudyItem[];
@@ -51,8 +52,7 @@ function Tile({
   const { t } = useTranslation();
   const isKanji = "character" in item;
   const isVocab = "word" in item;
-  const title = isKanji ? item.character : isVocab ? item.word : item.pattern;
-  const reading = isKanji ? item.hanViet : isVocab ? item.reading : null;
+  const { title, reading } = getItemText(item);
 
   return (
     <View
