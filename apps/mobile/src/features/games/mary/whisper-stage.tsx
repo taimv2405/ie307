@@ -19,7 +19,13 @@ import {
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import {
+  type GestureResponderEvent,
+  Linking,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
 
 import { NIGHT_COLORS } from "@/components/mary/night-theme";
@@ -280,16 +286,17 @@ export function WhisperStage({
                 if (isActive) whisper.stop();
                 else whisper.start();
               }}
-              onPressIn={() => {
-                pressedAtRef.current = Date.now();
+              onPressIn={(event) => {
+                pressedAtRef.current = event.nativeEvent.timestamp;
                 wasIdleRef.current = !isActive;
                 if (isActive) return;
                 stopSound();
                 whisper.start();
               }}
-              onPressOut={() => {
+              onPressOut={(event) => {
                 releasedAtRef.current = Date.now();
-                const wasHeld = Date.now() - pressedAtRef.current > HOLD_MS;
+                const wasHeld =
+                  event.nativeEvent.timestamp - pressedAtRef.current > HOLD_MS;
                 if (!wasIdleRef.current || wasHeld) whisper.stop();
               }}
             />
@@ -326,8 +333,8 @@ type RecordButtonProps = {
   isDisabled: boolean;
   label: string;
   onPress: () => void;
-  onPressIn: () => void;
-  onPressOut: () => void;
+  onPressIn: (event: GestureResponderEvent) => void;
+  onPressOut: (event: GestureResponderEvent) => void;
 };
 
 function RecordButton({
@@ -355,6 +362,7 @@ function RecordButton({
         className={cn(isDisabled && "opacity-50")}
       >
         <Animated.View
+          pointerEvents="none"
           style={{
             width: isOpen ? 268 : 72,
             height: 72,

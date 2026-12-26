@@ -212,13 +212,21 @@ describe("placing", () => {
     expect(screen.getByText(/Tama da yo/)).toBeTruthy();
   });
 
-  it("records after a tap until the next one", async () => {
+  it.each([
+    ["records on after a tap, even on a slow phone", 80, 0],
+    ["records only while the button is held", 1500, 1],
+  ])("%s", async (_name, heldMs, stops) => {
     await show(placing());
     await fireEvent.press(screen.getByTestId("mary-hand-airport"));
-    await fireEvent(screen.getByTestId("mary-record"), "pressIn");
-    await fireEvent(screen.getByTestId("mary-record"), "pressOut");
+    await fireEvent(screen.getByTestId("mary-record"), "pressIn", {
+      nativeEvent: { timestamp: 5_000 },
+    });
+    await act(() => jest.advanceTimersByTimeAsync(900));
+    await fireEvent(screen.getByTestId("mary-record"), "pressOut", {
+      nativeEvent: { timestamp: 5_000 + heldMs },
+    });
     expect(start).toHaveBeenCalledTimes(1);
-    expect(stop).not.toHaveBeenCalled();
+    expect(stop).toHaveBeenCalledTimes(stops);
   });
 
   it.each([
