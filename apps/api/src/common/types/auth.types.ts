@@ -21,6 +21,13 @@ export interface AuthUser {
   city: CityId | null;
   look: ProfileLook | null;
   interests: InterestId[];
+  /** The learner still sees their own city, others do not. */
+  hideCity: boolean;
+  hideOnline: boolean;
+  /** Accounts that only use Google have none. */
+  hasPassword: boolean;
+  /** New learners are asked a few questions first. */
+  needsSetup: boolean;
 }
 
 export interface AccessTokenPayload {

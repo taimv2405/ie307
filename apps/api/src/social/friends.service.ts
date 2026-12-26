@@ -15,6 +15,7 @@ import {
 import { InjectDrizzle } from "@nestjs/drizzle";
 import type { Database } from "../db/relations.js";
 import { PushService } from "../notifications/push.service.js";
+import { isBlockedBetween } from "./blocks.js";
 import { toFriendNotification } from "./friend-notification.js";
 import {
   getFriendLists,
@@ -74,7 +75,9 @@ export class FriendsService implements OnModuleDestroy {
       throw new BadRequestException("You cannot be your own friend");
     }
     const [other] = await this.socialService.getChatPartners([otherId]);
-    if (!other) throw new NotFoundException("Learner not found");
+    if (!other || (await isBlockedBetween(this.db, userId, otherId))) {
+      throw new NotFoundException("Learner not found");
+    }
 
     const news = await requestFriend(this.db, userId, otherId);
     if (news) await this.tell(otherId, userId, news);

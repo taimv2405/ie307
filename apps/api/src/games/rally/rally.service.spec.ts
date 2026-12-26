@@ -20,6 +20,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { SILENT_AI } from "../../../test/silent-ai.js";
 import { createDrizzleConfig } from "../../config/database.config.js";
 import type { Database } from "../../db/relations.js";
 import { users } from "../../db/schema.js";
@@ -61,7 +62,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   const push = new PushService(db);
-  social = new SocialService(db, hub, push);
+  social = new SocialService(db, hub, push, SILENT_AI);
   social.onModuleInit();
   service = new GamesService(
     db,

@@ -1,8 +1,8 @@
-import { BRIDGE_SPANS } from "@ie307/contracts";
+import { BRIDGE_SPANS, getDayKey } from "@ie307/contracts";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { climbBridges, climbPoints } from "../db/schema.js";
-import { getDayKey, getDayStart } from "./climb-calendar.js";
+import { getDayStart } from "./climb-calendar.js";
 import type { Transaction } from "./climb-ledger.js";
 
 type Db = Database | Transaction;

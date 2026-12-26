@@ -11,7 +11,7 @@ import {
 } from "@ie307/contracts";
 import { ConflictException, ForbiddenException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -22,6 +22,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { SILENT_AI } from "../../test/silent-ai.js";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import {
@@ -37,6 +38,7 @@ import type { ExamService } from "../exam/exam.service.js";
 import type { GamesService } from "../games/games.service.js";
 import { PushService } from "../notifications/push.service.js";
 import { FriendsService } from "../social/friends.service.js";
+import { SafetyService } from "../social/safety.service.js";
 import { SocialService } from "../social/social.service.js";
 import { SocialRealtimeHub } from "../social/ws-hub.js";
 import { addDays, getWeekStart } from "./climb-calendar.js";
@@ -161,7 +163,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   push = new PushService(db);
-  social = new SocialService(db, hub, push);
+  social = new SocialService(db, hub, push, SILENT_AI);
   social.onModuleInit();
   friends = new FriendsService(db, hub, push, social);
   service = new ClimbService(
@@ -449,6 +451,7 @@ describe("friends who pass", () => {
       },
     ]);
     expect(pushed).toHaveBeenCalledWith(bobId, {
+      kind: "climb",
       title: "Alice",
       body: {
         en: "Passed you at station 1",
@@ -599,5 +602,70 @@ describe("wishes", () => {
     ]) {
       expect(wishTextSchema.safeParse(text).success).toBe(false);
     }
+  });
+});
+
+describe("blocked learners", () => {
+  let safety: SafetyService;
+  beforeAll(() => {
+    safety = new SafetyService(db, social);
+  });
+
+  async function seenBy(userId: number) {
+    const { climbers: onMap } = await getClimb(userId);
+    const { entries } = weekBoardResponseSchema.parse(
+      await service.getWeek(userId, "world"),
+    );
+    return {
+      onMap: onMap.map(({ partner }) => partner.id),
+      ranks: new Map(entries.map(({ partner, rank }) => [partner.id, rank])),
+    };
+  }
+
+  it("leave the map and the week of both, who keep their real places", async () => {
+    await play("win");
+    await getClimb();
+    await getClimb(bobId);
+    // Next to each other, so nobody from another test is closer.
+    await db
+      .update(climbFloors)
+      .set({ points: 97 })
+      .where(inArray(climbFloors.userId, [aliceId, bobId]));
+    const before = await seenBy(bobId);
+    expect(before.onMap).toContain(aliceId);
+    expect(before.ranks.has(aliceId)).toBe(true);
+
+    await safety.block(aliceId, bobId);
+    const forBob = await seenBy(bobId);
+    expect(forBob.onMap).not.toContain(aliceId);
+    expect(forBob.ranks.has(aliceId)).toBe(false);
+    expect(forBob.ranks.get(bobId)).toBe(before.ranks.get(bobId));
+    const forAlice = await seenBy(aliceId);
+    expect(forAlice.onMap).not.toContain(bobId);
+    expect(forAlice.ranks.has(bobId)).toBe(false);
+  });
+
+  it("leave no wish at the river, simulated ones neither", async () => {
+    const [virtualId] = [...(await social.getVirtualPartners()).keys()];
+    for (const userId of [aliceId, bobId]) {
+      await getClimb(userId);
+      await db
+        .insert(climbFloors)
+        .values({ userId, floor: "river", points: 0, enteredAt: new Date() });
+    }
+    await service.hangWish(aliceId, { text: "日本へ行きたい", color: "pink" });
+    const getAuthors = async () =>
+      climbWishesResponseSchema
+        .parse(await service.getWishes(bobId))
+        .wishes.map(({ author }) => author.id);
+    expect(await getAuthors()).toEqual(
+      expect.arrayContaining([aliceId, virtualId]),
+    );
+
+    await safety.block(bobId, aliceId);
+    await safety.block(bobId, virtualId);
+    const authors = await getAuthors();
+    expect(authors).not.toContain(aliceId);
+    expect(authors).not.toContain(virtualId);
   });
 });

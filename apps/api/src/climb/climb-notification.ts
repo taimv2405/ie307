@@ -16,6 +16,7 @@ export function toOvertakenNotification(
 ): PushContent {
   const station = getStation(floor, points);
   return {
+    kind: "climb",
     title: name,
     body: isNextFloor
       ? {
@@ -32,6 +33,7 @@ export function toOvertakenNotification(
 
 export function toBridgeNotification(name: string): PushContent {
   return {
+    kind: "climb",
     title: name,
     body: {
       en: "Is building a bridge over the Milky Way with you",
