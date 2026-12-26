@@ -18,6 +18,7 @@ import { GameHeader } from "./components/game-header";
 import { GameResult } from "./components/game-result";
 import { LeaveGameDialog } from "./components/leave-game-dialog";
 import { HuntBoard } from "./hunt/hunt-board";
+import { RallyBoard } from "./rally/rally-board";
 import { ShiritoriBoard } from "./shiritori/shiritori-board";
 
 export function GameScreen() {
@@ -131,6 +132,15 @@ function Game({ roomId }: { roomId: string }) {
                 key={game.id}
                 game={game}
                 state={game.hunt}
+                endsAt={games.data.endsAt}
+                myUserId={myUserId}
+                partnerName={partner.name}
+              />
+            ) : game.rally ? (
+              <RallyBoard
+                key={game.id}
+                game={game}
+                state={game.rally}
                 endsAt={games.data.endsAt}
                 myUserId={myUserId}
                 partnerName={partner.name}

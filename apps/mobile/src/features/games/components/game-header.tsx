@@ -36,7 +36,9 @@ export function GameHeader({
   onLeave,
 }: GameHeaderProps) {
   const { t } = useTranslation();
-  const { shiritori, hunt } = game;
+  const { shiritori, hunt, rally } = game;
+  const turnId = shiritori?.turnId ?? rally?.activeId;
+  const isReveal = (hunt ?? rally)?.phase === "reveal";
 
   return (
     <View className="gap-2 border-b border-border bg-card px-3 pb-3 pt-2">
@@ -78,18 +80,15 @@ export function GameHeader({
             look: me.look,
           }}
           label={t("social.chat.you")}
-          isActive={!shiritori || shiritori.turnId === Number(me.id)}
+          isActive={!turnId || isReveal || turnId === Number(me.id)}
         />
-        <TurnTimer
-          endsAt={hunt?.phase === "reveal" ? null : endsAt}
-          totalMs={game.turnMs}
-        />
+        <TurnTimer endsAt={isReveal ? null : endsAt} totalMs={game.turnMs} />
         <PlayerBadge
           game={game}
           playerId={partner.id}
           person={partner}
           label={partner.name}
-          isActive={!shiritori || shiritori.turnId === partner.id}
+          isActive={!turnId || isReveal || turnId === partner.id}
           isRight
         />
       </View>
@@ -124,6 +123,9 @@ function PlayerBadge({
   const ms = useMotionMs();
   const player = game.players.find(({ id }) => id === playerId);
   if (!player) return null;
+  const goal = game.rally?.sides.find(
+    (side) => side.playerId === playerId,
+  )?.goal;
 
   return (
     <View
@@ -179,6 +181,11 @@ function PlayerBadge({
               className="text-xl font-black leading-7 text-primary"
             >
               {player.score}
+              {goal && (
+                <Text className="text-sm font-extrabold text-muted-foreground">
+                  {`/${goal}`}
+                </Text>
+              )}
             </Text>
           </Animated.View>
         )}

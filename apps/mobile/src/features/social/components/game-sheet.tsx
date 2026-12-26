@@ -2,7 +2,7 @@
 
 import { GAME_KINDS, type GameKind } from "@ie307/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, MessagesSquare, X } from "lucide-react-native";
+import { Camera, Drama, MessagesSquare, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -20,7 +20,11 @@ import { Text } from "@/components/ui/text";
 import { inviteToGame } from "@/lib/games/games-api";
 import { putGame, type RoomGames } from "@/lib/games/room-games";
 
-export const GAME_ICONS = { shiritori: MessagesSquare, hunt: Camera } as const;
+export const GAME_ICONS = {
+  shiritori: MessagesSquare,
+  hunt: Camera,
+  rally: Drama,
+} as const;
 
 type GameSheetProps = {
   roomId: string;

@@ -27,6 +27,7 @@ import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { Confetti } from "./confetti";
+import { RallyRecap } from "../rally/rally-recap";
 
 const pop = {
   "0%": { opacity: 0, transform: [{ scale: 0.3 }, { rotate: "-18deg" }] },
@@ -142,7 +143,11 @@ export function GameResult({
           {t("games.record", { name: partner.name, ...record })}
         </Text>
 
-        <WordList game={game} myUserId={myUserId} />
+        {game.rally ? (
+          <RallyRecap state={game.rally} myUserId={myUserId} />
+        ) : (
+          <WordList game={game} myUserId={myUserId} />
+        )}
       </ScrollView>
 
       <View className="gap-2.5 border-t border-border bg-card px-4 pb-3 pt-3">
