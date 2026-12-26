@@ -143,4 +143,24 @@ describe("JLPT N5 real exam bank in DB", () => {
     ]);
     expect((await service.getUserAttempts(userId, "N4")).skills).toEqual([]);
   });
+
+  it("leaves out mistakes that it cannot open again", async () => {
+    await service.recordAttempt(userId, {
+      level: "N4",
+      mode: "vocab",
+      correct: 0,
+      total: 2,
+      durationSec: 60,
+      // The first question comes with the app and is not on the server
+      wrongQuestionIds: ["n4-v-01", "n4-practice-1:q001"],
+      correctQuestionIds: [],
+    });
+
+    const { attempts, mistakeIds } = await service.getUserAttempts(
+      userId,
+      "N4",
+    );
+    expect(attempts).toHaveLength(1);
+    expect(mistakeIds).toEqual(["n4-practice-1:q001"]);
+  });
 });

@@ -8,7 +8,6 @@ import {
   type ExamPaperSummary,
   type ExamQuestion,
   type ExamSectionCounts,
-  type ExamSkillScore,
   JLPT_SECTIONS,
   type JlptLevel,
   type JlptSection,
@@ -450,27 +449,31 @@ export class ExamService implements OnModuleInit {
         completedAt: row.completedAt.toISOString(),
       }));
 
-    return {
-      attempts,
-      mistakeIds: [...lastAnswers]
-        .filter(([, correct]) => !correct)
-        .map(([id]) => id),
-      skills: await this.scoreSkills(lastAnswers),
-    };
+    return { attempts, ...(await this.reviewAnswers(lastAnswers)) };
   }
 
-  private async scoreSkills(
+  /**
+   * Attempts can hold questions that are not in the bank: the ones that come
+   * with the app, or ones taken out since. Those cannot be opened again.
+   */
+  private async reviewAnswers(
     lastAnswers: ReadonlyMap<string, boolean>,
-  ): Promise<ExamSkillScore[]> {
+  ): Promise<Pick<ExamAttemptsResponse, "mistakeIds" | "skills">> {
     if (lastAnswers.size === 0) {
-      return [];
+      return { mistakeIds: [], skills: [] };
     }
     const questions = await this.db
       .select({ id: examQuestions.id, section: examQuestions.section })
       .from(examQuestions)
-      .where(inArray(examQuestions.id, [...lastAnswers.keys()]));
+      .where(
+        and(
+          inArray(examQuestions.id, [...lastAnswers.keys()]),
+          eq(examQuestions.isActive, true),
+        ),
+      );
+    const known = new Set(questions.map(({ id }) => id));
 
-    return JLPT_SECTIONS.map((section) => {
+    const skills = JLPT_SECTIONS.map((section) => {
       const answered = questions.filter((q) => q.section === section);
       return {
         section,
@@ -478,5 +481,12 @@ export class ExamService implements OnModuleInit {
         total: answered.length,
       };
     }).filter(({ total }) => total > 0);
+
+    return {
+      mistakeIds: [...lastAnswers]
+        .filter(([id, correct]) => !correct && known.has(id))
+        .map(([id]) => id),
+      skills,
+    };
   }
 }

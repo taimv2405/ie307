@@ -74,6 +74,31 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe("the text of a question", () => {
+  function startWithPassage(section: "grammar" | "listening") {
+    const passage = "きのうは 雨（１）、うちに いました。";
+    useActiveExamSessionStore.getState().startSession({
+      level: "N5",
+      mode: "mock",
+      questions: [{ ...questions[0]!, section, prompt: "（１）", passage }],
+      timeLimitSec: 180,
+    });
+    return passage;
+  }
+
+  it("is there for a grammar question about a blank in it", async () => {
+    const passage = startWithPassage("grammar");
+    await render(<ExamSessionScreen />);
+    expect(screen.getByText(passage)).toBeOnTheScreen();
+  });
+
+  it("stays hidden for listening, where it is the transcript", async () => {
+    const passage = startWithPassage("listening");
+    await render(<ExamSessionScreen />);
+    expect(screen.queryByText(passage)).toBeNull();
+  });
+});
+
 describe("leaving an exam", () => {
   it("does not ask while there is nothing to lose", async () => {
     start();

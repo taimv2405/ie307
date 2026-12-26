@@ -447,8 +447,8 @@ function ActiveExamSessionRunner({
                 />
               )}
 
-              {/* Reading passage */}
-              {question.section === "reading" && question.passage && (
+              {/* A listening question keeps its passage as the transcript */}
+              {question.section !== "listening" && question.passage && (
                 <View className="gap-2 rounded-2xl border-2 border-outline bg-muted/40 p-4">
                   <Text className="text-xs font-extrabold uppercase text-muted-foreground">
                     {t("exam.session.passageLabel")}
