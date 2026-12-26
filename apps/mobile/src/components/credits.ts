@@ -1,4 +1,4 @@
-// Art by others that the app shows. CC BY asks for the
+// Work by others that the app uses. CC BY asks for the
 // artist, the license and a note that the work was changed; DiceBear redrew
 // each of these as parts that can be combined.
 
@@ -86,5 +86,35 @@ export const CREDITS: readonly Credit[] = [
     artist: "The DotGothic16 Project Authors",
     license: "SIL Open Font License 1.1",
     url: "https://github.com/fontworks-fonts/DotGothic16",
+  },
+  {
+    work: "JMdict",
+    artist: "Electronic Dictionary Research and Development Group",
+    license: "CC BY-SA 4.0",
+    url: "https://www.edrdg.org/jmdict/j_jmdict.html",
+  },
+  {
+    work: "JLPT word lists",
+    artist: "Jonathan Waller (tanos.co.uk), Jamie Sinclair",
+    license: "MIT",
+    url: "https://github.com/jamsinclair/open-anki-jlpt-decks",
+  },
+  {
+    work: "Natural Earth",
+    artist: "Natural Earth",
+    license: "Public domain",
+    url: "https://www.naturalearthdata.com",
+  },
+  {
+    work: "D-FINE",
+    artist: "The D-FINE Authors",
+    license: "Apache License 2.0",
+    url: "https://huggingface.co/onnx-community/dfine_s_obj365-ONNX",
+  },
+  {
+    work: "Lucian UX/UI Prompt",
+    artist: "Seokwoooo",
+    license: "MIT",
+    url: "https://lucianlabs.dev/uxui-prompt/",
   },
 ];

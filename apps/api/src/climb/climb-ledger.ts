@@ -5,6 +5,7 @@ import {
   type ClimbFloor,
   type ClimbSource,
   type ClimbSpot,
+  getDayKey,
   getFloorBefore,
   getFloorsAfter,
   getStation,
@@ -37,12 +38,7 @@ import {
 } from "../db/schema.js";
 import { getFirstTalks } from "../social/city-stamps.js";
 import { countSpans } from "./climb-bridge.js";
-import {
-  addDays,
-  getDayKey,
-  getDayStart,
-  getWeekStart,
-} from "./climb-calendar.js";
+import { addDays, getDayStart, getWeekStart } from "./climb-calendar.js";
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 

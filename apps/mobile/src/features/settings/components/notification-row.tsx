@@ -1,9 +1,10 @@
+// Lucian UX/UI Prompt #023 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#023
+
 import { Bell, BellOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Linking, Platform, Pressable, View } from "react-native";
 
 import { AppSwitch } from "@/components/app-switch";
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
   askForNotifications,
@@ -11,6 +12,9 @@ import {
   useNotificationSettings,
 } from "@/lib/notifications/notification-store";
 import { cn } from "@/lib/utils";
+
+import { NotificationKinds } from "./notification-kinds";
+import { SettingsIcon } from "./settings-icon";
 
 /** Turns every notification of the app on or off for this device. */
 export function NotificationRow() {
@@ -45,13 +49,7 @@ export function NotificationRow() {
   return (
     <View className="py-4">
       <View className="flex-row items-center justify-between gap-3">
-        <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary-container">
-          <Icon
-            as={isEnabled ? Bell : BellOff}
-            size={18}
-            className="text-primary-container-foreground"
-          />
-        </View>
+        <SettingsIcon icon={isEnabled ? Bell : BellOff} />
         <View className="min-w-0 flex-1">
           <Text className="font-bold">{t("notifications.settings.title")}</Text>
           <Text className="text-xs text-muted-foreground">
@@ -83,6 +81,7 @@ export function NotificationRow() {
           </Text>
         </Pressable>
       )}
+      <NotificationKinds isOpen={isEnabled} />
     </View>
   );
 }

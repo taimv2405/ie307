@@ -4,7 +4,13 @@ import {
   type Theme,
 } from "expo-router/react-navigation";
 
-export const THEME = {
+export const APP_THEMES = ["ocean", "emerald", "violet", "amber"] as const;
+export type AppTheme = (typeof APP_THEMES)[number];
+export type ColorSchemeName = "light" | "dark";
+export type ThemeColors = typeof OCEAN.light;
+
+/** Also in global.css, which has the colors until a theme is set. */
+const OCEAN = {
   light: {
     background: "hsl(206 100% 97%)",
     foreground: "hsl(214 48% 17%)",
@@ -83,27 +89,222 @@ export const THEME = {
   },
 };
 
-export const NAV_THEME: Record<"light" | "dark", Theme> = {
+// The others change what gives the app its color. What has a meaning of its
+// own, such as right, wrong or a word to learn, looks the same in all of them.
+
+const EMERALD = {
   light: {
-    ...DefaultTheme,
-    colors: {
-      background: THEME.light.background,
-      border: THEME.light.border,
-      card: THEME.light.card,
-      notification: THEME.light.destructive,
-      primary: THEME.light.primary,
-      text: THEME.light.foreground,
-    },
+    ...OCEAN.light,
+    background: "hsl(156 60% 96%)",
+    foreground: "hsl(165 45% 14%)",
+    card: "hsl(0 0% 100%)",
+    cardForeground: "hsl(165 45% 14%)",
+    popover: "hsl(0 0% 100%)",
+    popoverForeground: "hsl(165 45% 14%)",
+    primary: "hsl(162 88% 26%)",
+    primaryForeground: "hsl(0 0% 100%)",
+    primaryEdge: "hsl(164 90% 18%)",
+    secondary: "hsl(156 42% 91%)",
+    secondaryForeground: "hsl(165 45% 14%)",
+    muted: "hsl(156 42% 91%)",
+    mutedForeground: "hsl(162 18% 35%)",
+    accent: "hsl(156 42% 91%)",
+    accentForeground: "hsl(165 45% 14%)",
+    border: "hsl(155 36% 85%)",
+    input: "hsl(155 28% 75%)",
+    ring: "hsl(160 68% 42%)",
+    outline: "hsl(156 42% 82%)",
+    primaryContainer: "hsl(155 62% 87%)",
+    primaryContainerForeground: "hsl(165 78% 16%)",
+    chart1: "hsl(154 58% 62%)",
+    chart2: "hsl(157 58% 48%)",
+    chart3: "hsl(160 72% 36%)",
+    chart4: "hsl(162 88% 26%)",
+    chart5: "hsl(164 90% 18%)",
   },
   dark: {
-    ...DarkTheme,
-    colors: {
-      background: THEME.dark.background,
-      border: THEME.dark.border,
-      card: THEME.dark.card,
-      notification: THEME.dark.destructive,
-      primary: THEME.dark.primary,
-      text: THEME.dark.foreground,
-    },
+    ...OCEAN.dark,
+    background: "hsl(165 42% 6%)",
+    foreground: "hsl(150 40% 95%)",
+    card: "hsl(164 32% 11%)",
+    cardForeground: "hsl(150 40% 95%)",
+    popover: "hsl(164 32% 11%)",
+    popoverForeground: "hsl(150 40% 95%)",
+    primary: "hsl(156 62% 58%)",
+    primaryForeground: "hsl(165 70% 9%)",
+    primaryEdge: "hsl(160 55% 36%)",
+    secondary: "hsl(163 26% 16%)",
+    secondaryForeground: "hsl(150 40% 95%)",
+    muted: "hsl(163 26% 16%)",
+    mutedForeground: "hsl(156 14% 68%)",
+    accent: "hsl(163 26% 16%)",
+    accentForeground: "hsl(150 40% 95%)",
+    border: "hsl(162 24% 18%)",
+    input: "hsl(160 20% 28%)",
+    ring: "hsl(158 50% 44%)",
+    outline: "hsl(162 24% 22%)",
+    primaryContainer: "hsl(162 48% 19%)",
+    primaryContainerForeground: "hsl(152 70% 90%)",
+    chart1: "hsl(154 58% 62%)",
+    chart2: "hsl(157 58% 48%)",
+    chart3: "hsl(160 72% 36%)",
+    chart4: "hsl(162 88% 26%)",
+    chart5: "hsl(164 90% 18%)",
   },
 };
+
+const VIOLET = {
+  light: {
+    ...OCEAN.light,
+    background: "hsl(255 100% 98%)",
+    foreground: "hsl(255 38% 18%)",
+    card: "hsl(0 0% 100%)",
+    cardForeground: "hsl(255 38% 18%)",
+    popover: "hsl(0 0% 100%)",
+    popoverForeground: "hsl(255 38% 18%)",
+    primary: "hsl(254 68% 55%)",
+    primaryForeground: "hsl(0 0% 100%)",
+    primaryEdge: "hsl(255 62% 40%)",
+    secondary: "hsl(255 62% 95%)",
+    secondaryForeground: "hsl(255 38% 18%)",
+    muted: "hsl(255 62% 95%)",
+    mutedForeground: "hsl(254 16% 42%)",
+    accent: "hsl(255 62% 95%)",
+    accentForeground: "hsl(255 38% 18%)",
+    border: "hsl(255 48% 91%)",
+    input: "hsl(255 34% 82%)",
+    ring: "hsl(254 80% 70%)",
+    outline: "hsl(255 56% 89%)",
+    primaryContainer: "hsl(255 100% 93%)",
+    primaryContainerForeground: "hsl(256 58% 32%)",
+    chart1: "hsl(250 95% 82%)",
+    chart2: "hsl(252 90% 74%)",
+    chart3: "hsl(253 80% 65%)",
+    chart4: "hsl(254 68% 55%)",
+    chart5: "hsl(255 62% 40%)",
+  },
+  dark: {
+    ...OCEAN.dark,
+    background: "hsl(254 40% 9%)",
+    foreground: "hsl(250 60% 96%)",
+    card: "hsl(253 32% 14%)",
+    cardForeground: "hsl(250 60% 96%)",
+    popover: "hsl(253 32% 14%)",
+    popoverForeground: "hsl(250 60% 96%)",
+    primary: "hsl(252 95% 79%)",
+    primaryForeground: "hsl(255 60% 15%)",
+    primaryEdge: "hsl(253 50% 56%)",
+    secondary: "hsl(253 27% 20%)",
+    secondaryForeground: "hsl(250 60% 96%)",
+    muted: "hsl(253 27% 20%)",
+    mutedForeground: "hsl(250 20% 73%)",
+    accent: "hsl(253 27% 20%)",
+    accentForeground: "hsl(250 60% 96%)",
+    border: "hsl(253 25% 22%)",
+    input: "hsl(252 22% 33%)",
+    ring: "hsl(253 60% 62%)",
+    outline: "hsl(253 26% 27%)",
+    primaryContainer: "hsl(254 42% 29%)",
+    primaryContainerForeground: "hsl(250 100% 94%)",
+    chart1: "hsl(250 95% 82%)",
+    chart2: "hsl(252 90% 74%)",
+    chart3: "hsl(253 80% 65%)",
+    chart4: "hsl(254 68% 55%)",
+    chart5: "hsl(255 62% 40%)",
+  },
+};
+
+const AMBER = {
+  light: {
+    ...OCEAN.light,
+    background: "hsl(34 100% 96%)",
+    foreground: "hsl(22 45% 15%)",
+    card: "hsl(0 0% 100%)",
+    cardForeground: "hsl(22 45% 15%)",
+    popover: "hsl(0 0% 100%)",
+    popoverForeground: "hsl(22 45% 15%)",
+    primary: "hsl(20 90% 40%)",
+    primaryForeground: "hsl(0 0% 100%)",
+    primaryEdge: "hsl(18 92% 28%)",
+    secondary: "hsl(34 72% 91%)",
+    secondaryForeground: "hsl(22 45% 15%)",
+    muted: "hsl(34 72% 91%)",
+    mutedForeground: "hsl(24 22% 36%)",
+    accent: "hsl(34 72% 91%)",
+    accentForeground: "hsl(22 45% 15%)",
+    border: "hsl(32 58% 85%)",
+    input: "hsl(30 42% 76%)",
+    ring: "hsl(24 88% 56%)",
+    outline: "hsl(32 64% 82%)",
+    primaryContainer: "hsl(32 100% 87%)",
+    primaryContainerForeground: "hsl(18 82% 23%)",
+    chart1: "hsl(36 96% 66%)",
+    chart2: "hsl(30 94% 57%)",
+    chart3: "hsl(24 90% 48%)",
+    chart4: "hsl(20 90% 40%)",
+    chart5: "hsl(18 92% 28%)",
+  },
+  dark: {
+    ...OCEAN.dark,
+    background: "hsl(22 36% 7%)",
+    foreground: "hsl(34 60% 95%)",
+    card: "hsl(22 28% 12%)",
+    cardForeground: "hsl(34 60% 95%)",
+    popover: "hsl(22 28% 12%)",
+    popoverForeground: "hsl(34 60% 95%)",
+    primary: "hsl(28 96% 64%)",
+    primaryForeground: "hsl(20 70% 11%)",
+    primaryEdge: "hsl(22 72% 43%)",
+    secondary: "hsl(22 22% 17%)",
+    secondaryForeground: "hsl(34 60% 95%)",
+    muted: "hsl(22 22% 17%)",
+    mutedForeground: "hsl(30 16% 69%)",
+    accent: "hsl(22 22% 17%)",
+    accentForeground: "hsl(34 60% 95%)",
+    border: "hsl(22 22% 19%)",
+    input: "hsl(24 18% 30%)",
+    ring: "hsl(26 70% 50%)",
+    outline: "hsl(22 22% 24%)",
+    primaryContainer: "hsl(22 58% 21%)",
+    primaryContainerForeground: "hsl(34 95% 90%)",
+    chart1: "hsl(36 96% 66%)",
+    chart2: "hsl(30 94% 57%)",
+    chart3: "hsl(24 90% 48%)",
+    chart4: "hsl(20 90% 40%)",
+    chart5: "hsl(18 92% 28%)",
+  },
+};
+
+export const THEMES: Record<AppTheme, Record<ColorSchemeName, ThemeColors>> = {
+  ocean: OCEAN,
+  emerald: EMERALD,
+  violet: VIOLET,
+  amber: AMBER,
+};
+
+/** The variables that the class names read, such as "--primary-edge". */
+export function toCssVariables({ radius: _radius, ...colors }: ThemeColors) {
+  return Object.fromEntries(
+    Object.entries(colors).map(([key, color]) => [
+      `--${key.replace(/[A-Z]|\d/g, (char) => `-${char.toLowerCase()}`)}`,
+      color.slice("hsl(".length, -1),
+    ]),
+  );
+}
+
+export function getNavTheme(
+  colors: ThemeColors,
+  scheme: ColorSchemeName,
+): Theme {
+  return {
+    ...(scheme === "dark" ? DarkTheme : DefaultTheme),
+    colors: {
+      background: colors.background,
+      border: colors.border,
+      card: colors.card,
+      notification: colors.destructive,
+      primary: colors.primary,
+      text: colors.foreground,
+    },
+  };
+}

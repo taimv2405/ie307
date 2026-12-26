@@ -1,5 +1,11 @@
-import type { ChatMessage } from "@ie307/contracts";
-import { PenLine, Plus, Reply, Volume2 } from "lucide-react-native";
+import { type ChatMessage, hasJapanese } from "@ie307/contracts";
+import {
+  BookOpenText,
+  PenLine,
+  Plus,
+  Reply,
+  Volume2,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -26,6 +32,7 @@ type MessageActionsProps = {
   onReply: () => void;
   onCorrect: () => void;
   onListen: () => void;
+  onLookUp: () => void;
   onClose: () => void;
 };
 
@@ -40,6 +47,7 @@ export function MessageActions({
   onReply,
   onCorrect,
   onListen,
+  onLookUp,
   onClose,
 }: MessageActionsProps) {
   const { t } = useTranslation();
@@ -67,6 +75,14 @@ export function MessageActions({
       label: t("social.chat.listen"),
       icon: Volume2,
       onPress: run(onListen),
+    });
+  }
+  if (isText && hasJapanese(message.correction ?? message.content)) {
+    items.push({
+      id: "look-up",
+      label: t("social.lookup.title"),
+      icon: BookOpenText,
+      onPress: run(onLookUp),
     });
   }
   if (canAnswer && isText && !isMine) {

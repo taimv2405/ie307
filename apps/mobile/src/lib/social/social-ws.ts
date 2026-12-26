@@ -12,6 +12,7 @@ import { API_URL } from "@/lib/api";
 import { useAuthSessionMeta, useIsAuthenticated } from "@/lib/auth";
 import { putGame } from "@/lib/games/room-games";
 
+import { putMessage, putRoom } from "./room-cache";
 import { refreshFriends } from "./use-friends";
 
 type EventListener = (event: SocialWsEvent) => void;
@@ -175,25 +176,12 @@ export function SocialRealtimeBridge() {
 
     const unsubscribe = subscribeSocialEvents((event) => {
       if (event.type === "matched") {
-        void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
+        putRoom(queryClient, event.room);
         void queryClient.invalidateQueries({ queryKey: ["socialMatch"] });
         return;
       }
       if (event.type === "message") {
-        queryClient.setQueryData<ChatRoomDetailResponse>(
-          ["socialRoom", event.roomId],
-          (prev) => {
-            if (!prev) return prev;
-            if (prev.messages.some((m) => m.id === event.message.id)) {
-              return prev;
-            }
-            return {
-              ...prev,
-              messages: [...prev.messages, event.message],
-            };
-          },
-        );
-        void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
+        putMessage(queryClient, event.message);
         return;
       }
       if (event.type === "game") {
@@ -258,6 +246,12 @@ export function SocialRealtimeBridge() {
         return;
       }
       if (event.type === "roomClosed") {
+        // Loading it again fails when the partner blocked this learner.
+        queryClient.setQueryData<ChatRoomDetailResponse>(
+          ["socialRoom", event.roomId],
+          (prev) =>
+            prev && { ...prev, room: { ...prev.room, status: "closed" } },
+        );
         void queryClient.invalidateQueries({
           queryKey: ["socialRoom", event.roomId],
         });

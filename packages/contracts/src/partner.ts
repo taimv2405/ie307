@@ -11,5 +11,7 @@ export const chatPartnerSchema = z.object({
   level: jlptLevelSchema,
   isOnline: z.boolean(),
   city: shownCitySchema,
+  /** A practice partner played by the app, not a person. */
+  isAi: z.boolean(),
 });
 export type ChatPartner = z.infer<typeof chatPartnerSchema>;

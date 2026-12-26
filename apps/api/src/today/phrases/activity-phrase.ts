@@ -8,6 +8,7 @@ export function toActivityPhrase(
     id: row.id,
     activityId: row.activityId as AnyActivityId | null,
     readingTitle: row.readingTitle,
+    isFromChat: row.isFromChat,
     text: row.text,
     pronunciation: row.pronunciation,
     meaning: row.meaning,

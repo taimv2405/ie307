@@ -2,6 +2,7 @@ import type {
   ChatMessage,
   ChatPartner,
   GameState,
+  NotificationKind,
   SocialWsEvent,
 } from "@ie307/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ jest.mock("@/lib/notifications/push-token");
 jest.mock("@/lib/notifications/system-notifications", () => ({
   getPermission: () => Promise.resolve("undetermined"),
   onNotificationOpened: () => () => undefined,
+  scheduleReminders: () => Promise.resolve(),
   showSystemNotification: jest.fn(),
 }));
 const mockListeners = new Set<(event: SocialWsEvent) => void>();
@@ -82,16 +84,21 @@ function receive(event: SocialWsEvent) {
   });
 }
 
+// Cached data has a timer that would keep Jest running for minutes.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { gcTime: Infinity } },
+});
+
 const getBanner = () => screen.queryByTestId("notification-banner");
 
 beforeEach(async () => {
   jest.clearAllMocks();
   AppState.currentState = "active";
   jest.mocked(useOpenRoomId).mockReturnValue(null);
-  useNotificationSettings.setState({ isEnabled: true });
+  useNotificationSettings.setState({ isEnabled: true, muted: [] });
   await i18n.changeLanguage("en");
   await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <NotificationBridge />
     </QueryClientProvider>,
   );
@@ -143,6 +150,22 @@ it("stays quiet when notifications are off", async () => {
   expect(getBanner()).toBeNull();
 });
 
+it("stays quiet only about what the learner turned off", async () => {
+  const mute = (kind: NotificationKind, isMuted: boolean) =>
+    act(() =>
+      useNotificationSettings.getState().actions.setMuted(kind, isMuted),
+    );
+  await mute("messages", true);
+  await receive(toMessage({}));
+  expect(getBanner()).toBeNull();
+
+  await mute("games", true);
+  await mute("messages", false);
+  expect(useNotificationSettings.getState().muted).toEqual(["games"]);
+  await receive(toMessage({}));
+  expect(getBanner()).toBeTruthy();
+});
+
 it("tells about a challenge, but not about the moves that follow", async () => {
   const game: GameState = {
     id: "game",
@@ -183,6 +206,7 @@ it("tells about a friend request and opens the chats, where it waits", async () 
     level: "N3",
     isOnline: true,
     city: null,
+    isAi: false,
   };
   await receive({ type: "friend", partner, friendship: "none" });
   expect(getBanner()).toBeNull();

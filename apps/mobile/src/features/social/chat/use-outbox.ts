@@ -1,11 +1,8 @@
-import type {
-  ChatMessage,
-  ChatRoomDetailResponse,
-  SendChatMessageRequest,
-} from "@ie307/contracts";
+import type { ChatMessage, SendChatMessageRequest } from "@ie307/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { putMessage } from "@/lib/social/room-cache";
 import {
   type OutgoingPhoto,
   type OutgoingVoice,
@@ -53,13 +50,7 @@ export function useOutbox(
         // No need to download what this device has just sent.
         queryClient.setQueryData(getPhotoKey(saved.id), photo.uri);
       }
-      queryClient.setQueryData<ChatRoomDetailResponse>(
-        ["socialRoom", roomId],
-        (previous) =>
-          previous && !previous.messages.some(({ id }) => id === saved.id)
-            ? { ...previous, messages: [...previous.messages, saved] }
-            : previous,
-      );
+      putMessage(queryClient, saved);
       setOutgoing((items) =>
         items
           .filter((item) => item.key !== key)
@@ -69,7 +60,6 @@ export function useOutbox(
             afterId: Math.max(item.afterId, saved.id),
           })),
       );
-      void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
     } catch {
       setOutgoing((items) =>
         items.map((item) =>

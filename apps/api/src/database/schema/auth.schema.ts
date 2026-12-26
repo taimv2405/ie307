@@ -1,6 +1,7 @@
 import type { InterestId, ProfileLook } from "@ie307/contracts";
 import {
   bigint,
+  boolean,
   integer,
   jsonb,
   pgEnum,
@@ -24,8 +25,12 @@ export const users = pgTable("users", {
   bio: text("bio"),
   jlptLevel: text("jlpt_level").notNull().default("N5"),
   city: text("city"),
+  hideCity: boolean("hide_city").notNull().default(false),
+  hideOnline: boolean("hide_online").notNull().default(false),
   look: jsonb("look").$type<ProfileLook>(),
   interests: jsonb("interests").$type<InterestId[]>().notNull().default([]),
+  /** When a new learner went through, or skipped, the first few questions. */
+  setUpAt: timestamp("set_up_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

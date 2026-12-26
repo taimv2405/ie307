@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from "expo";
 import { Platform, TurboModuleRegistry } from "react-native";
 import type { MMKV } from "react-native-mmkv";
 import type { ZodType } from "zod";
@@ -46,9 +47,31 @@ function createWebStorageBackend(): KeyValueBackend {
   };
 }
 
+/** Expo Go does not have MMKV. */
+function createExpoGoBackend(): KeyValueBackend {
+  try {
+    const { Storage } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require("expo-sqlite/kv-store") as typeof import("expo-sqlite/kv-store");
+    // Opens the database, which is where it would fail.
+    Storage.getLengthSync();
+    return {
+      getString: (key) => Storage.getItemSync(key) ?? undefined,
+      set: (key, value) => Storage.setItemSync(key, String(value)),
+      remove: (key) => Storage.removeItemSync(key),
+      contains: (key) => Storage.getItemSync(key) !== null,
+    };
+  } catch {
+    return createMemoryBackend();
+  }
+}
+
 function createStorageBackend(): KeyValueBackend {
   if (Platform.OS === "web") {
     return createWebStorageBackend();
+  }
+  if (isRunningInExpoGo()) {
+    return createExpoGoBackend();
   }
   if (TurboModuleRegistry?.get?.("NitroModules") == null) {
     return createMemoryBackend();
@@ -89,6 +112,10 @@ export function moveSavedData(from: string, to: string) {
   if (value === undefined || mmkv.contains(to)) return;
   mmkvStorage.setItem(to, value);
   mmkvStorage.removeItem(from);
+}
+
+export function removeSavedData(name: string) {
+  mmkvStorage.removeItem(name);
 }
 
 type PersistedStoreOptions<TState extends object, TActions extends object> = {

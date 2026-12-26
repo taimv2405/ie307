@@ -3,6 +3,7 @@ import { Flag, PenLine, Trash2, Volume2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
+import { BottomSheet } from "@/components/bottom-sheet";
 import { showInfoToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -13,7 +14,6 @@ import { reportWish, takeWishDown } from "@/lib/climb/climb-api";
 import { useWishMutation } from "@/lib/climb/use-climb";
 
 import { WishStrip } from "./wish-strip";
-import { BottomSheet } from "../components/bottom-sheet";
 
 type WishSheetProps = {
   wish: ClimbWish;

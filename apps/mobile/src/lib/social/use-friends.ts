@@ -8,6 +8,7 @@ import {
 
 import { logger } from "@/lib/logger";
 
+import { putRoom } from "./room-cache";
 import {
   addFriend,
   fetchFriends,
@@ -66,9 +67,7 @@ export function useOpenFriendChat() {
   return useMutation({
     networkMode: "always",
     mutationFn: openFriendChat,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
-    },
+    onSuccess: (room) => putRoom(queryClient, room),
     onError: (error) => logger.error("Could not open a chat", error),
   });
 }

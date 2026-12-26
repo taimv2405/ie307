@@ -7,6 +7,8 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 
 type SaveBarProps = {
+  /** "Save" when left out. */
+  saveLabel?: string;
   isReady: boolean;
   isSaved: boolean;
   canUnsave: boolean;
@@ -15,6 +17,7 @@ type SaveBarProps = {
 };
 
 export function SaveBar({
+  saveLabel,
   isReady,
   isSaved,
   canUnsave,
@@ -26,7 +29,7 @@ export function SaveBar({
   if (!isSaved) {
     return (
       <Button testID="lookup-save" disabled={!isReady} onPress={onSave}>
-        <Text>{t("readings.lookup.save")}</Text>
+        <Text>{saveLabel ?? t("readings.lookup.save")}</Text>
       </Button>
     );
   }
