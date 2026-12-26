@@ -1,10 +1,14 @@
 import {
+  COUNTRIES,
   JLPT_LEVELS,
   type JlptLevel,
   type MatchCondition,
   type MatchFilters,
+  type MatchPlace,
 } from "@ie307/contracts";
 import { useTranslation } from "react-i18next";
+
+import { toAppLanguage } from "@/lib/i18n";
 
 /** Levels in a row become a range: "N5–N3". They are saved in order. */
 export function formatLevels(levels: readonly JlptLevel[]) {
@@ -18,7 +22,19 @@ export function formatLevels(levels: readonly JlptLevel[]) {
 }
 
 export function useFilterLabels() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  function getPlace(place: MatchPlace) {
+    switch (place) {
+      case "anywhere":
+      case "country":
+      case "city":
+      case "japan":
+        return t(`social.match.filters.place.${place}`);
+      default:
+        return COUNTRIES[place][toAppLanguage(i18n.resolvedLanguage)];
+    }
+  }
 
   /** What the learner asked for, in as few words as possible. */
   function getValue(filters: MatchFilters, condition: MatchCondition): string {
@@ -28,7 +44,7 @@ export function useFilterLabels() {
           ? formatLevels(filters.levels)
           : t("social.match.filters.levels.any");
       case "place":
-        return t(`social.match.filters.place.${filters.place}`);
+        return getPlace(filters.place);
       case "goal":
         return t(`social.match.filters.goal.${filters.goal}`);
       case "interests": {
@@ -43,6 +59,7 @@ export function useFilterLabels() {
   return {
     getName: (condition: MatchCondition) =>
       t(`social.match.filters.${condition}.name`),
+    getPlace,
     getValue,
   };
 }

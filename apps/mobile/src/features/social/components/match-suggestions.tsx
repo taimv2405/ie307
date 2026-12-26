@@ -27,7 +27,7 @@ const popIn = {
 const MAX_SUGGESTIONS = 2;
 
 const CHIP = cn(
-  "h-9 flex-row items-center gap-1.5 rounded-full border-2 border-outline bg-background px-3 active:opacity-75",
+  "h-9 flex-row items-center gap-1.5 self-start rounded-full border-2 border-outline bg-background px-3 active:opacity-75",
   Platform.select({
     web: "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
   }),
@@ -77,7 +77,7 @@ export function MatchSuggestions({
   }
 
   return (
-    <View className="flex-row flex-wrap justify-center gap-2">
+    <View className="flex-row flex-wrap gap-2">
       {helpful.map(({ condition, count }, index) => {
         const name = getValue(filters, condition);
         return (

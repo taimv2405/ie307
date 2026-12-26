@@ -1,17 +1,16 @@
 // Lucian UX/UI Prompt #305 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#305
 
 import {
+  type CountryCode,
   isMatchConditionSet,
   JLPT_LEVELS,
   MATCH_CONDITIONS,
   MATCH_GOALS,
-  MATCH_PLACES,
   type MatchCondition,
   type MatchFilters,
-  type MatchPlace,
 } from "@ie307/contracts";
-import { MapPin, X } from "lucide-react-native";
-import { type ReactNode, useRef, useState } from "react";
+import { X } from "lucide-react-native";
+import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Modal,
@@ -24,20 +23,17 @@ import {
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { CitySheet } from "@/components/city-sheet";
 import { InterestChips } from "@/components/interest-chips";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useAuthStore, useAuthUser } from "@/lib/auth";
-import { toAppLanguage } from "@/lib/i18n";
-import { getCityName } from "@/lib/location/cities";
 import { useMotionMs } from "@/lib/motion";
-import { isNearMe, useMatchFiltersActions } from "@/lib/social/match-filters";
+import { useMatchFiltersActions } from "@/lib/social/match-filters";
 import { cn } from "@/lib/utils";
 
 import { useFilterLabels } from "../use-filter-labels";
-import { CONDITION_ICONS } from "./match-filter-tiles";
+import { CONDITION_ICONS } from "./match-filter-chips";
+import { MatchPlacePicker } from "./match-place-picker";
 
 const WEB_FOCUS_RING = Platform.select({
   web: "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
@@ -52,6 +48,8 @@ type MatchFilterSheetProps = {
   /** The condition to start at, or null while the sheet is closed. */
   openAt: MatchCondition | null;
   filters: MatchFilters;
+  /** Where learners are online right now. */
+  countries: readonly CountryCode[];
   /** How many learners fit, or null while that is unknown. */
   fitCount: number | null;
   onClose: () => void;
@@ -91,43 +89,23 @@ export function MatchFilterSheet({
   );
 }
 
-/** Changes apply right away, so the count and the orbit always agree. */
+/** Changes apply right away, so the count and the map always agree. */
 function FilterForm({
   openAt,
   filters,
+  countries,
   fitCount,
   onClose,
 }: MatchFilterSheetProps & { openAt: MatchCondition }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const ms = useMotionMs();
   const { change, reset } = useMatchFiltersActions();
   const { getName } = useFilterLabels();
-  const city = useAuthUser()?.city ?? null;
   const scrollRef = useRef<ScrollViewInstance>(null);
-  /** The place picked before the learner's city is known, or null. */
-  const [wantedPlace, setWantedPlace] = useState<MatchPlace | null>(null);
-  const [choosingCity, setChoosingCity] = useState(false);
 
   const hasFilters = MATCH_CONDITIONS.some((condition) =>
     isMatchConditionSet(filters, condition),
   );
-
-  function pickPlace(place: MatchPlace) {
-    if (isNearMe(place) && city === null) {
-      setWantedPlace(place);
-      setChoosingCity(true);
-    } else {
-      change({ place });
-    }
-  }
-
-  function closeCitySheet() {
-    setChoosingCity(false);
-    setWantedPlace(null);
-    if (wantedPlace && useAuthStore.getState().user?.city) {
-      change({ place: wantedPlace });
-    }
-  }
 
   const showLabel =
     fitCount === null
@@ -240,45 +218,7 @@ function FilterForm({
 
         {renderSection(
           "place",
-          <>
-            <OptionGrid
-              label={getName("place")}
-              prefix="match-place"
-              options={MATCH_PLACES}
-              value={filters.place}
-              getLabel={(place) => t(`social.match.filters.place.${place}`)}
-              onPick={pickPlace}
-            />
-            <Pressable
-              role="button"
-              testID="match-my-city"
-              onPress={() => setChoosingCity(true)}
-              className={cn(
-                "min-h-11 flex-row items-center gap-2 rounded-2xl bg-muted px-3.5 active:opacity-75",
-                WEB_FOCUS_RING,
-              )}
-            >
-              <Icon as={MapPin} size={15} className="text-primary" />
-              <Text
-                numberOfLines={1}
-                className="min-w-0 flex-1 text-[13px] font-semibold"
-              >
-                {city
-                  ? t("social.match.filters.myCity", {
-                      place: getCityName(
-                        city,
-                        toAppLanguage(i18n.resolvedLanguage),
-                      ).full,
-                    })
-                  : t("social.place.add")}
-              </Text>
-              {city && (
-                <Text className="text-[13px] font-extrabold text-primary">
-                  {t("social.match.filters.changeCity")}
-                </Text>
-              )}
-            </Pressable>
-          </>,
+          <MatchPlacePicker value={filters.place} countries={countries} />,
         )}
 
         {renderSection(
@@ -323,8 +263,6 @@ function FilterForm({
           </Animated.View>
         </Button>
       </View>
-
-      <CitySheet visible={choosingCity} onClose={closeCitySheet} />
     </>
   );
 }

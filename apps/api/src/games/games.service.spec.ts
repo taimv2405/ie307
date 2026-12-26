@@ -165,7 +165,7 @@ describe("invitations", () => {
     await service.invite(aliceId, roomId, "hunt");
     expect(send).toHaveBeenCalledWith(
       bobId,
-      expect.objectContaining({ title: "Alice", roomId }),
+      expect.objectContaining({ title: "Alice", data: { roomId } }),
     );
 
     const strangerId = await addUser("Charlie");

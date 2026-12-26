@@ -9,7 +9,7 @@ import { EmojiBrowser } from "./emoji-browser";
 import { GifBrowser } from "./gif-browser";
 import type { Emoji } from "../../emoji/emoji";
 import { KAOMOJI } from "../../emoji/kaomoji";
-import type { Gif } from "../../gif/giphy";
+import type { Gif } from "../../gif/gif";
 
 const PANES = ["emoji", "sticker", "gif", "kaomoji"] as const;
 type Pane = (typeof PANES)[number];
@@ -54,12 +54,7 @@ export function MediaTray({
       {pane === "sticker" && (
         <EmojiBrowser key="sticker" mode="sticker" onPick={onSendSticker} />
       )}
-      {pane === "gif" && (
-        <GifBrowser
-          onPick={onSendGif}
-          onOpenStickers={() => setPane("sticker")}
-        />
-      )}
+      {pane === "gif" && <GifBrowser onPick={onSendGif} />}
       {pane === "kaomoji" && (
         <ScrollView
           showsVerticalScrollIndicator={false}

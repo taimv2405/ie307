@@ -485,7 +485,7 @@
         "seen": "Đã xem",
         "failed": "Chưa gửi được. Chạm để gửi lại"
       },
-      "intro": "Bạn đã ghép đôi với {{name}}. Chào nhau bằng tiếng Nhật nhé!",
+      "intro": "Chào {{name}} bằng tiếng Nhật nhé!",
       "endDialog": {
         "title": "Kết thúc cuộc trò chuyện?",
         "body": "Cả hai bạn sẽ không nhắn thêm được ở đây nữa.",
@@ -508,10 +508,6 @@
         "gifCredit": "Powered By GIPHY",
         "gifFailed": "Chưa tải được GIF. Thử lại nhé.",
         "gifLimit": "Tìm GIF hơi nhiều rồi. Lát nữa thử lại nhé.",
-        "gifOff": "Chưa bật tìm GIF",
-        "gifOffHint": "Nhãn dán động thì dùng được ngay.",
-        "gifOffDev": "Dành cho dev: thêm EXPO_PUBLIC_GIPHY_API_KEY vào apps/mobile/.env rồi chạy lại Expo.",
-        "openStickers": "Xem nhãn dán",
         "categories": {
           "recent": "Gần đây",
           "smileys": "Mặt cười",
@@ -523,7 +519,20 @@
           "objects": "Đồ vật",
           "symbols": "Biểu tượng",
           "flags": "Cờ"
-        }
+        },
+        "moods": {
+          "hello": "Chào hỏi",
+          "happy": "Vui",
+          "laugh": "Cười",
+          "praise": "Khen",
+          "care": "Thân thiện",
+          "sad": "Buồn",
+          "sorry": "Xin lỗi",
+          "wow": "Bất ngờ",
+          "confused": "Bối rối",
+          "tired": "Mệt"
+        },
+        "moodCredit": "GIF anime từ OtakuGIFs"
       },
       "voice": {
         "preview": "Tin nhắn thoại",
@@ -538,6 +547,36 @@
           "blocked": "Micro đang bị chặn. Bạn mở lại trong cài đặt của máy nhé.",
           "failed": "Ghi âm chưa được. Thử lại nhé.",
           "tooShort": "Ngắn quá. Hãy giữ nút trong lúc nói nhé."
+        }
+      },
+      "photo": {
+        "preview": "Ảnh",
+        "add": "Gửi ảnh",
+        "camera": "Chụp ảnh",
+        "library": "Chọn từ thư viện",
+        "remove": "Bỏ ảnh {{number}}",
+        "open": "Mở ảnh",
+        "viewer": "Ảnh trong cuộc trò chuyện",
+        "close": "Đóng ảnh",
+        "previous": "Ảnh trước",
+        "next": "Ảnh sau",
+        "zoomed": "Đang phóng to",
+        "loadFailed": "Chưa tải được. Chạm để thử lại.",
+        "unavailable": "Chưa tải được ảnh này.",
+        "shot": "Ảnh vừa chụp",
+        "retake": "Chụp lại",
+        "use": "Dùng ảnh này",
+        "flip": "Đổi camera",
+        "closeCamera": "Đóng camera",
+        "tryAgain": "Thử lại",
+        "problems": {
+          "denied": "Hãy cho phép dùng camera để chụp ảnh.",
+          "unreadable": "Có ảnh bị bỏ qua vì không đọc được hoặc nặng quá 8 MB.",
+          "tooMany": "Mỗi lần gửi tối đa 6 ảnh.",
+          "failed": "Chưa mở được ảnh. Thử lại nhé.",
+          "cameraBlocked": "Trình duyệt đang chặn camera. Hãy cho phép camera ở biểu tượng cạnh địa chỉ trang, rồi thử lại.",
+          "noCamera": "Không tìm thấy camera trên máy này.",
+          "cameraBusy": "Chưa mở được camera. Hãy tắt ứng dụng khác đang dùng camera, rồi thử lại."
         }
       }
     },
@@ -574,14 +613,14 @@
     "leaderboard": {
       "empty": "Chưa có dữ liệu xếp hạng.",
       "examsPassed": "{{count}} bài đạt",
-      "friendsCtaTitle": "Ghép đôi để thêm bạn bè",
-      "friendsEmptyHint": "Người bạn từng trò chuyện sẽ tự động xuất hiện ở bảng này.",
+      "friendsCtaTitle": "Kết bạn để cùng xếp hạng",
+      "friendsEmptyHint": "Bấm Kết bạn trong phòng chat hoặc hồ sơ của người học khác.",
       "leadingHint": "Bạn đang dẫn đầu bảng xếp hạng!",
       "mySummaryTitle": "Hạng hiện tại của bạn: #{{rank}}",
       "pointsToNext": "Cần thêm {{points}} điểm để lên hạng #{{rank}}",
       "pointsUnit": "điểm",
       "scopeSubtitle": {
-        "friends": "Xếp hạng cùng những bạn đã kết nối",
+        "friends": "Xếp hạng cùng bạn bè của bạn",
         "world": "Xếp hạng tất cả người học tiếng Nhật"
       },
       "tabs": {
@@ -597,14 +636,14 @@
       "start": "Ghép đôi ngẫu nhiên",
       "cancel": "Hủy tìm",
       "opening": "Đang mở phòng chat…",
-      "statusIdle": "Bấm nút bên dưới để ghép với một người đang online",
-      "statusFit_one": "{{count}} người đang online hợp với bạn",
-      "statusFit_other": "{{count}} người đang online hợp với bạn",
+      "statusIdle": "Ghép với một người đang online",
+      "statusFit_one": "{{count}} người hợp với bạn",
+      "statusFit_other": "{{count}} người hợp với bạn",
       "statusSearching": "Đang tìm người hợp với bạn…",
       "statusNobody": "Chưa ai online đúng hết bộ lọc. Cứ ghép để xem người gần nhất, hoặc bỏ bớt:",
       "statusWaiting": "Đang chờ người phù hợp. Hoặc bỏ bớt:",
       "statusEmpty": "Chưa có ai online. Cứ bấm ghép đôi để chờ người tiếp theo.",
-      "statusMatched": "Đã ghép với {{name}}",
+      "statusMatched": "Đã ghép đôi",
       "filters": {
         "title": "Bạn muốn gặp ai?",
         "reset": "Đặt lại",
@@ -630,7 +669,8 @@
           "anywhere": "Mọi nơi",
           "country": "Cùng quốc gia",
           "city": "Cùng thành phố",
-          "japan": "Đang ở Nhật"
+          "japan": "Đang ở Nhật",
+          "title": "Tìm người ở đâu?"
         },
         "goal": {
           "name": "Mục đích",
@@ -662,6 +702,16 @@
           "goal": "Khác mục đích bạn chọn ({{wanted}})",
           "interests": "Không có sở thích bạn chọn ({{wanted}})"
         }
+      },
+      "map": {
+        "me": "Bạn",
+        "country": "{{country}} {{count}}",
+        "km": "{{km}} km",
+        "globe": "Về lại cả quả địa cầu",
+        "hintGlobe": "Chạm vào một nước để chỉ tìm ở đó",
+        "hintPlace": "Chạm nút quả địa cầu để xem khắp nơi",
+        "hintSearch": "Tìm được người là phòng chat tự mở",
+        "hintNoFriends": "Kết bạn để thấy họ trên quả địa cầu"
       }
     },
     "onlineCount": "{{count}} online",
@@ -680,7 +730,7 @@
     },
     "place": {
       "title": "Bạn đang ở đâu?",
-      "body": "Người ghép đôi với bạn chỉ thấy tên thành phố, không thấy vị trí chính xác.",
+      "body": "Bạn bè thấy thành phố của bạn trên bản đồ Ghép đôi, người khác thấy trong hồ sơ. Không ai thấy vị trí chính xác.",
       "detect": "Dùng vị trí hiện tại",
       "detecting": "Đang tìm thành phố của bạn…",
       "search": "Tìm thành phố hoặc quốc gia",
@@ -698,6 +748,34 @@
         "unavailable": "Chưa tìm được vị trí. Bạn chọn thành phố trong danh sách nhé.",
         "unknownPlace": "Không có thành phố nào trong danh sách ở gần bạn. Bạn tự chọn nhé.",
         "save": "Chưa lưu được vị trí. Thử lại nhé."
+      }
+    },
+    "friends": {
+      "add": "Kết bạn",
+      "sent": "Đã gửi lời mời",
+      "cancel": "Hủy lời mời",
+      "asks": "{{name}} muốn kết bạn với bạn",
+      "accept": "Chấp nhận",
+      "acceptName": "Chấp nhận lời mời của {{name}}",
+      "acceptRequest": "Chấp nhận kết bạn",
+      "decline": "Từ chối",
+      "declineName": "Từ chối lời mời của {{name}}",
+      "isFriend": "Bạn bè",
+      "chat": "Nhắn tin",
+      "chatName": "Nhắn tin cho {{name}}",
+      "remove": "Hủy kết bạn",
+      "removeTitle": "Hủy kết bạn với {{name}}?",
+      "keep": "Giữ lại",
+      "failed": "Chưa lưu được. Bạn thử lại nhé.",
+      "requests": "Lời mời kết bạn ({{count}})",
+      "requestCount_one": "{{count}} lời mời kết bạn",
+      "requestCount_other": "{{count}} lời mời kết bạn",
+      "all": "Bạn bè ({{count}})",
+      "emptyTitle": "Chưa có bạn bè",
+      "emptyBody": "Ghép đôi rồi bấm Kết bạn trong phòng chat hoặc hồ sơ. Bạn bè sẽ hiện trên quả địa cầu.",
+      "tabs": {
+        "chats": "Trò chuyện",
+        "friends": "Bạn bè"
       }
     }
   },
@@ -1205,6 +1283,10 @@
       "phone": "Nhận tin nhắn mới và lời thách đấu cả khi app đang đóng.",
       "allow": "Bật",
       "later": "Để sau"
+    },
+    "friend": {
+      "received": "Muốn kết bạn với bạn",
+      "friends": "Đã chấp nhận lời mời kết bạn"
     }
   }
 }

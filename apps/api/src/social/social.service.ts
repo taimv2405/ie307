@@ -9,6 +9,7 @@ import {
   type ChatRoomSummary,
   type CityId,
   cityIdSchema,
+  type CountryCode,
   JLPT_LEVELS,
   type JlptLevel,
   type LeaderboardEntry,
@@ -18,10 +19,10 @@ import {
   clearMatchCondition,
   isMatchConditionSet,
   MATCH_CONDITIONS,
+  MAX_MATCH_COUNTRIES,
   type MatchFilters,
   type MatchOffer,
   type MatchOfferAnswer,
-  type MatchPeopleResponse,
   type MatchPreviewResponse,
   type MatchRequest,
   type MatchStatusResponse,
@@ -58,6 +59,7 @@ import type { Database } from "../db/relations.js";
 import {
   chatMessageReactions,
   chatMessages,
+  chatPhotos,
   chatRooms,
   chatVoiceAudio,
   examAttempts,
@@ -68,9 +70,12 @@ import {
 } from "../db/schema.js";
 import { PushService } from "../notifications/push.service.js";
 import { getLatestRun } from "../today/review-schedule.js";
+import { toChatPhoto } from "./chat-photo.js";
 import { pickConversationStarter } from "./conversation-starters.js";
+import { getFriendIds } from "./friendships.js";
 import {
   accepts,
+  getCountry,
   getEasierLevel,
   getMissed,
   type MatchLearner,
@@ -97,6 +102,7 @@ type QueueEntry = {
   offer: MatchOffer | null;
 };
 
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type RoomRow = typeof chatRooms.$inferSelect;
 type MessageRow = typeof chatMessages.$inferSelect;
 type PartnerRow = Pick<
@@ -117,7 +123,7 @@ export type RoomPlayer = { id: number; name: string; level: JlptLevel };
 
 type NewMessage = Pick<
   typeof chatMessages.$inferInsert,
-  "content" | "mediaId" | "correction" | "replyToMessageId" | "voice"
+  "content" | "mediaId" | "correction" | "replyToMessageId" | "voice" | "image"
 > & { kind: ChatMessageKind };
 
 type RecentMatch = {
@@ -127,7 +133,6 @@ type RecentMatch = {
 
 const MAX_LEADERBOARD_ENTRIES = 20;
 const MAX_ROOM_MESSAGES = 100;
-const MAX_MATCH_PEOPLE = 9;
 const AUTO_MATCH_DELAY_MS = 950;
 /** How long someone who fits has to turn up before anyone else is offered. */
 const OFFER_DELAY_MS = 2_500;
@@ -183,6 +188,7 @@ function toChatMessage(
     content: row.content,
     mediaId: row.mediaId,
     voice: row.voice,
+    image: row.image,
     correction: row.correction,
     replyToMessageId: row.replyToMessageId,
     reactions,
@@ -202,11 +208,12 @@ function hasConfirmed({ offer }: QueueEntry, partnerId: number): boolean {
   return offer?.partner.id === partnerId && offer.confirmed;
 }
 
-function shuffle<T>(items: readonly T[]): T[] {
-  return items
-    .map((item) => ({ item, order: Math.random() }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ item }) => item);
+function getBusiestCountries(learners: MatchLearner[]): CountryCode[] {
+  const countries = learners.flatMap(({ city }) => getCountry(city) ?? []);
+  return [...groupBy(countries, (country) => country).entries()]
+    .sort(([, a], [, b]) => b.length - a.length)
+    .slice(0, MAX_MATCH_COUNTRIES)
+    .map(([country]) => country);
 }
 
 @Injectable()
@@ -365,20 +372,8 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
 
     let allowedUserIds: Set<number> | null = null;
     if (scope === "friends") {
-      const myRooms = await this.db
-        .select({ userAId: chatRooms.userAId, userBId: chatRooms.userBId })
-        .from(chatRooms)
-        .where(
-          or(
-            eq(chatRooms.userAId, currentUserId),
-            eq(chatRooms.userBId, currentUserId),
-          ),
-        );
-      allowedUserIds = new Set<number>([currentUserId]);
-      for (const room of myRooms) {
-        allowedUserIds.add(room.userAId);
-        allowedUserIds.add(room.userBId);
-      }
+      const friendIds = await getFriendIds(this.db, currentUserId);
+      allowedUserIds = new Set([currentUserId, ...friendIds]);
     }
 
     const [allUsers, allExams, allReviews, allChatCounts] = await Promise.all([
@@ -644,46 +639,16 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return this.getWaitingStatus(userId);
   }
 
-  /** A few of the learners who are online, real ones first. */
-  async getMatchPeople(userId: number): Promise<MatchPeopleResponse> {
-    await this.ensureVirtualPartners();
-    const realIds = this.hub
-      .getOnlineUserIds()
-      .filter((id) => id !== userId && !this.virtualPartners.has(id));
-    const virtualIds = [...this.virtualPartners.entries()]
-      .filter(([, { isOnline }]) => isOnline)
-      .map(([id]) => id);
-    const ids = [...shuffle(realIds), ...shuffle(virtualIds)].slice(
-      0,
-      MAX_MATCH_PEOPLE,
-    );
-    if (ids.length === 0) return { people: [] };
-
-    const rows = await this.db
-      .select(PARTNER_COLUMNS)
-      .from(users)
-      .where(inArray(users.id, ids));
-    return {
-      people: rows.map(({ id, name, avatarUrl, look }) => ({
-        id,
-        name,
-        ...toShownPicture(
-          avatarUrl,
-          look ?? this.virtualPartners.get(id)?.look,
-        ),
-      })),
-    };
-  }
-
   /** Who online would fit, so the filters can show it before searching. */
   async previewMatch(
     userId: number,
     { filters }: MatchRequest,
   ): Promise<MatchPreviewResponse> {
     await this.ensureVirtualPartners();
-    const [me, others] = await Promise.all([
+    const [me, others, friendIds] = await Promise.all([
       this.getMatchLearner(userId),
       this.getOnlineLearners(userId),
+      getFriendIds(this.db, userId),
     ]);
 
     const findFits = (wanted: MatchFilters) =>
@@ -697,8 +662,11 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         })
         .map(([id]) => id);
 
+    const fitIds = findFits(filters);
     return {
-      fitIds: findFits(filters),
+      fitCount: fitIds.length,
+      friendIds: fitIds.filter((id) => friendIds.includes(id)),
+      countries: getBusiestCountries([...others.values()]),
       fitCountWithout: Object.fromEntries(
         MATCH_CONDITIONS.filter((condition) =>
           isMatchConditionSet(filters, condition),
@@ -1008,21 +976,59 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async createMatchedRoom(
+  /** The chat that two learners have open, or a new one. */
+  async openRoomWith(
+    userId: number,
+    partnerId: number,
+  ): Promise<ChatRoomSummary> {
+    const [open] = await this.db
+      .select({ id: chatRooms.id })
+      .from(chatRooms)
+      .where(
+        and(
+          eq(chatRooms.status, "active"),
+          or(
+            and(
+              eq(chatRooms.userAId, userId),
+              eq(chatRooms.userBId, partnerId),
+            ),
+            and(
+              eq(chatRooms.userAId, partnerId),
+              eq(chatRooms.userBId, userId),
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(chatRooms.updatedAt))
+      .limit(1);
+    const [me, partner] = await this.getChatPartners([userId, partnerId]);
+    if (!me || !partner) throw new NotFoundException("Learner not found");
+
+    const roomId =
+      open?.id ??
+      (await this.insertRoom(
+        partnerId,
+        userId,
+        getEasierLevel(me.level, partner.level),
+      ));
+    const summary = await this.buildRoomSummary(roomId, userId);
+    if (!summary) throw new NotFoundException("Chat room not found");
+    return summary;
+  }
+
+  private async insertRoom(
     userAId: number,
     userBId: number,
-    roomLevel: JlptLevel,
-    initialPartnerGreeting?: string,
-  ): Promise<ChatRoomSummary | null> {
-    const starter = pickConversationStarter(roomLevel);
-    const roomId = randomUUID();
+    level: JlptLevel,
+  ): Promise<string> {
+    const starter = pickConversationStarter(level);
+    const id = randomUUID();
     const now = new Date();
-
     await this.db.insert(chatRooms).values({
-      id: roomId,
+      id,
       userAId,
       userBId,
-      level: roomLevel,
+      level,
       topicPromptJp: starter.jp,
       topicPromptVi: starter.vi,
       topicPromptEn: starter.en,
@@ -1030,6 +1036,16 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       createdAt: now,
       updatedAt: now,
     });
+    return id;
+  }
+
+  private async createMatchedRoom(
+    userAId: number,
+    userBId: number,
+    roomLevel: JlptLevel,
+    initialPartnerGreeting?: string,
+  ): Promise<ChatRoomSummary | null> {
+    const roomId = await this.insertRoom(userAId, userBId, roomLevel);
 
     if (initialPartnerGreeting) {
       await this.db.insert(chatMessages).values({
@@ -1038,7 +1054,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         content: initialPartnerGreeting,
         correction: null,
         replyToMessageId: null,
-        createdAt: now,
+        createdAt: new Date(),
       });
     }
 
@@ -1191,7 +1207,8 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       room,
       userId,
       { kind: "voice", content: "🎤", voice, replyToMessageId },
-      { mimeType, audio },
+      (tx, messageId) =>
+        tx.insert(chatVoiceAudio).values({ messageId, mimeType, audio }),
     );
   }
 
@@ -1214,11 +1231,49 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return found;
   }
 
+  async sendImageMessage(
+    userId: number,
+    roomId: string,
+    upload: Buffer,
+    replyToMessageId?: number,
+  ): Promise<ChatMessage> {
+    // Before the work of drawing the picture again.
+    const room = await this.assertOpenRoom(userId, roomId);
+    const { picture, image } = await toChatPhoto(upload);
+    return this.postMessage(
+      room,
+      userId,
+      { kind: "image", content: "📷", image, replyToMessageId },
+      (tx, messageId) => tx.insert(chatPhotos).values({ messageId, picture }),
+    );
+  }
+
+  async getPhoto(
+    userId: number,
+    roomId: string,
+    messageId: number,
+  ): Promise<Buffer> {
+    const room = await this.assertRoomMember(userId, roomId);
+    const [found] = await this.db
+      .select({ picture: chatPhotos.picture })
+      .from(chatPhotos)
+      .innerJoin(chatMessages, eq(chatMessages.id, chatPhotos.messageId))
+      .where(
+        and(eq(chatMessages.id, messageId), eq(chatMessages.roomId, room.id)),
+      )
+      .limit(1);
+    if (!found) {
+      throw new NotFoundException("Photo not found");
+    }
+    return found.picture;
+  }
+
   private async postMessage(
     room: RoomRow,
     userId: number,
     values: NewMessage,
-    recording?: { mimeType: string; audio: Buffer },
+    /** Saves the sound or picture that belongs to the message. */
+    saveFile?: (tx: Transaction, messageId: number) => Promise<unknown>,
   ): Promise<ChatMessage> {
     const [sender] = await this.db
       .select({ name: users.name })
@@ -1237,11 +1292,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
           createdAt: now,
         })
         .returning();
-      if (recording) {
-        await tx
-          .insert(chatVoiceAudio)
-          .values({ messageId: row.id, ...recording });
-      }
+      await saveFile?.(tx, row.id);
       await tx
         .update(chatRooms)
         .set({ updatedAt: now })
@@ -1544,6 +1595,20 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       return { id, name, level };
     });
     return [player, partner];
+  }
+
+  /** In the order of the ids; ids that do not exist are left out. */
+  async getChatPartners(userIds: number[]): Promise<ChatPartner[]> {
+    await this.ensureVirtualPartners();
+    if (userIds.length === 0) return [];
+    const rows = await this.db
+      .select(PARTNER_COLUMNS)
+      .from(users)
+      .where(inArray(users.id, userIds));
+    return userIds.flatMap((id) => {
+      const row = rows.find((candidate) => candidate.id === id);
+      return row ? [this.toChatPartner(row)] : [];
+    });
   }
 
   isVirtualPartner(userId: number): boolean {

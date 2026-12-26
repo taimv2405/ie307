@@ -1,5 +1,3 @@
-// Lucian UX/UI Prompt #477 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#477
-
 import { Image } from "expo-image";
 import {
   Cat,
@@ -17,14 +15,13 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, Pressable, View } from "react-native";
-import Animated, { cubicBezier } from "react-native-reanimated";
 
 import { SearchField } from "@/components/search-field";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { TrayTabs } from "./tray-tabs";
 import {
   type Emoji,
   EMOJI_BY_CATEGORY,
@@ -35,8 +32,6 @@ import {
   searchEmoji,
 } from "../../emoji/emoji";
 import { rememberEmoji, useRecentEmoji } from "../../emoji/recent-emoji";
-
-const SLIDE = cubicBezier(0.34, 1.35, 0.5, 1);
 
 const TABS = ["recent", ...EMOJI_CATEGORIES] as const;
 type Tab = "recent" | EmojiCategory;
@@ -97,7 +92,26 @@ export function EmojiBrowser({ mode, onPick }: EmojiBrowserProps) {
         )}
         clearLabel={t("social.chat.tray.clearSearch")}
       />
-      <CategoryTabs value={searching ? null : tab} onValueChange={setTab} />
+      <TrayTabs
+        value={searching ? null : tab}
+        onValueChange={setTab}
+        tabs={TABS.map((id) => ({
+          id,
+          label: t(`social.chat.tray.categories.${id}`),
+          icon: (
+            <Icon
+              as={TAB_ICONS[id]}
+              size={18}
+              className={
+                id === tab && !searching
+                  ? "text-primary"
+                  : "text-muted-foreground"
+              }
+            />
+          ),
+        }))}
+        testIDPrefix="emoji-tab"
+      />
 
       <View
         className="flex-1"
@@ -138,54 +152,6 @@ export function EmojiBrowser({ mode, onPick }: EmojiBrowserProps) {
           {t("social.chat.tray.stickerCredit")}
         </Text>
       )}
-    </View>
-  );
-}
-
-type CategoryTabsProps = {
-  value: Tab | null;
-  onValueChange: (tab: Tab) => void;
-};
-
-function CategoryTabs({ value, onValueChange }: CategoryTabsProps) {
-  const { t } = useTranslation();
-  const ms = useMotionMs();
-  const step = 100 / TABS.length;
-
-  return (
-    <View role="tablist" className="h-9 flex-row">
-      <Animated.View
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          width: `${step}%`,
-          left: `${Math.max(0, value ? TABS.indexOf(value) : 0) * step}%`,
-          opacity: value ? 1 : 0,
-          transitionProperty: ["left", "opacity"],
-          transitionDuration: [ms(450), ms(200)],
-          transitionTimingFunction: SLIDE,
-        }}
-      >
-        <View className="flex-1 rounded-xl bg-primary-container" />
-      </Animated.View>
-      {TABS.map((tab) => (
-        <Pressable
-          key={tab}
-          role="tab"
-          testID={`emoji-tab-${tab}`}
-          aria-selected={tab === value}
-          aria-label={t(`social.chat.tray.categories.${tab}`)}
-          onPress={() => onValueChange(tab)}
-          className="flex-1 items-center justify-center active:opacity-60"
-        >
-          <Icon
-            as={TAB_ICONS[tab]}
-            size={18}
-            className={tab === value ? "text-primary" : "text-muted-foreground"}
-          />
-        </Pressable>
-      ))}
     </View>
   );
 }

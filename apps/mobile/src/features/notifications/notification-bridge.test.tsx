@@ -1,4 +1,9 @@
-import type { ChatMessage, GameState, SocialWsEvent } from "@ie307/contracts";
+import type {
+  ChatMessage,
+  ChatPartner,
+  GameState,
+  SocialWsEvent,
+} from "@ie307/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -60,6 +65,7 @@ function toMessage(changes: Partial<ChatMessage>): SocialWsEvent {
     content: "こんばんは",
     mediaId: null,
     voice: null,
+    image: null,
     correction: null,
     replyToMessageId: null,
     reactions: [],
@@ -111,7 +117,7 @@ it("hands it to the phone while the app is not on screen", async () => {
   expect(showSystemNotification).toHaveBeenCalledWith({
     title: "Yuki",
     body: "こんばんは",
-    roomId: "room",
+    target: { roomId: "room" },
   });
 });
 
@@ -165,4 +171,26 @@ it("tells about a challenge, but not about the moves that follow", async () => {
     game: { ...game, status: "invited" },
   });
   expect(screen.getByText("Challenges you to an object hunt")).toBeTruthy();
+});
+
+it("tells about a friend request and opens the friends", async () => {
+  const partner: ChatPartner = {
+    id: 2,
+    name: "Yuki",
+    avatarUrl: null,
+    look: null,
+    level: "N3",
+    isOnline: true,
+    city: null,
+  };
+  await receive({ type: "friend", partner, friendship: "none" });
+  expect(getBanner()).toBeNull();
+
+  await receive({ type: "friend", partner, friendship: "received" });
+  expect(screen.getByText("Wants to be your friend")).toBeTruthy();
+  await fireEvent.press(getBanner()!);
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: "/chats",
+    params: { tab: "friends" },
+  });
 });

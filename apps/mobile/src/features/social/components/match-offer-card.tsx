@@ -16,7 +16,7 @@ import { Text } from "@/components/ui/text";
 import { useMotionMs } from "@/lib/motion";
 
 import { useFilterLabels } from "../use-filter-labels";
-import { CONDITION_ICONS } from "./match-filter-tiles";
+import { CONDITION_ICONS } from "./match-filter-chips";
 
 const SLIDE = cubicBezier(0.3, 1.3, 0.5, 1);
 const slideIn = {

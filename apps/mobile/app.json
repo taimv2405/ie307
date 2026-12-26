@@ -42,8 +42,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow $(PRODUCT_NAME) to use a photo you choose as your profile picture.",
-          "cameraPermission": "Allow $(PRODUCT_NAME) to take the photos of the object hunt game."
+          "photosPermission": "Allow $(PRODUCT_NAME) to use the photos you choose as your profile picture or in chat.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take photos for the object hunt game and for chat."
         }
       ],
       [
@@ -56,7 +56,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to take the photos of the object hunt game.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take photos for the object hunt game and for chat.",
           "microphonePermission": "Allow $(PRODUCT_NAME) to record voice messages and your speaking practice.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false

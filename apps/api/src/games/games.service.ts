@@ -235,7 +235,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       void this.push.send(partner.id, {
         title: player.name,
         body: INVITE_TEXTS[kind],
-        roomId,
+        data: { roomId },
       });
     }
     ready.catch((error: unknown) => {

@@ -1,19 +1,10 @@
-const PHOTO_SIZE = 256;
+import { choosePictures } from "@/lib/files/choose-pictures.web";
 
-function chooseFile(): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.onchange = () => resolve(input.files?.[0] ?? null);
-    input.oncancel = () => resolve(null);
-    input.click();
-  });
-}
+const PHOTO_SIZE = 256;
 
 /** A square photo as a data URL, or null when nothing was picked. */
 export async function pickPhoto(): Promise<string | null> {
-  const file = await chooseFile();
+  const [file] = await choosePictures();
   if (!file) return null;
 
   const image = await createImageBitmap(file);

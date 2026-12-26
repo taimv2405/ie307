@@ -10,17 +10,17 @@ Các phần khác phục vụ việc này: Exam và Study giúp biết mình đa
 2. Ở tab Match, họ chọn điều kiện lọc rồi bấm ghép.
 3. App chọn ngẫu nhiên một người hợp điều kiện của **cả hai bên**. Nếu chưa có ai hợp, app đề nghị người gần giống nhất và chờ xác nhận.
 4. Hai người thấy tên, trình độ và thành phố của nhau, rồi vào phòng chat có sẵn câu gợi ý để mở lời.
-5. Trong phòng chat, hai người nhắn tin, gửi tin nhắn thoại, hoặc thách nhau chơi mini game bằng tiếng Nhật.
-6. Cuộc chat được giữ trong Your chats để nói tiếp sau.
+5. Trong phòng chat, hai người nhắn tin, gửi ảnh, GIF và tin nhắn thoại, hoặc thách nhau chơi mini game bằng tiếng Nhật.
+6. Cuộc chat được giữ trong Your chats để nói tiếp sau. Ai hợp thì **kết bạn** để lúc nào cũng nhắn được, không phải chờ ghép lại.
 
 ## Điều kiện lọc
 
-| Điều kiện     | Người dùng chọn được                                                     | Hợp khi                                                 |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Trình độ JLPT | Nhiều cấp cùng lúc từ N5 đến N1, bỏ trống là cấp nào cũng được           | Người kia ở một trong các cấp đã chọn                   |
-| Nơi ở         | Mọi nơi, cùng quốc gia, cùng thành phố, hoặc đang ở Nhật                 | Thành phố trong hồ sơ của người kia khớp                |
-| Mục đích      | Gì cũng được, trò chuyện, luyện thi, hoặc nhờ sửa bài                    | Hai bên chọn giống nhau, hoặc một bên chọn gì cũng được |
-| Sở thích      | Bao nhiêu mục cũng được trong 16 mục, bỏ trống là sở thích nào cũng được | Hồ sơ người kia có **ít nhất một** mục trong số đã chọn |
+| Điều kiện     | Người dùng chọn được                                                      | Hợp khi                                                 |
+| ------------- | ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Trình độ JLPT | Nhiều cấp cùng lúc từ N5 đến N1, bỏ trống là cấp nào cũng được            | Người kia ở một trong các cấp đã chọn                   |
+| Nơi ở         | Mọi nơi, cùng quốc gia, cùng thành phố, đang ở Nhật, hoặc một nước bất kỳ | Thành phố trong hồ sơ của người kia khớp                |
+| Mục đích      | Gì cũng được, trò chuyện, luyện thi, hoặc nhờ sửa bài                     | Hai bên chọn giống nhau, hoặc một bên chọn gì cũng được |
+| Sở thích      | Bao nhiêu mục cũng được trong 16 mục, bỏ trống là sở thích nào cũng được  | Hồ sơ người kia có **ít nhất một** mục trong số đã chọn |
 
 Trình độ của mỗi người lấy từ hồ sơ trên server, không lấy từ "Target level" trong Settings. Mục đó chỉ là cấp đang học trên máy.
 
@@ -34,6 +34,16 @@ Ba nguyên tắc của bộ lọc:
 - **Không tự ý bỏ qua lựa chọn của người dùng.** Khi chưa có ai hợp, app chỉ đề nghị và nói rõ người đó khác điều gì. Phòng chat chỉ mở sau khi người dùng xác nhận.
 - **Chỉ dùng thành phố, không dùng tọa độ.** Máy tự đổi tọa độ thành tên thành phố, server chỉ lưu tên đó. Ai ẩn thành phố thì không xuất hiện khi người khác lọc theo nơi ở.
 
+### Quả địa cầu và bản đồ
+
+- **Chỉ có bạn bè trên quả địa cầu và bản đồ**, tối đa 40 người, ai đang online được ưu tiên. Số người online tăng bao nhiêu cũng không làm màn này nặng thêm. Chưa có bạn thì chỉ thấy mình.
+- **Chưa chọn nơi ở:** quả địa cầu xoay được, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
+- **Chọn nơi ở**, bằng ô lọc hoặc chạm vào một nước bất kỳ trên quả địa cầu: camera tự bay tới bản đồ nước đó hoặc thành phố đó. Ô lọc gợi ý 6 nước có nhiều người online nhất. Chạm ra ngoài bảng chọn nơi thì bảng đóng lại.
+- **Đang tìm:** quả địa cầu quay nhanh, hoặc trên bản đồ có đường nối nhảy qua các thành phố của nước đó.
+- **Ghép được:** bản đồ hiện hai thành phố, đường nối và khoảng cách, kể cả khi hai người chưa kết bạn.
+- **Riêng tư:** bạn bè thấy thành phố của nhau trên bản đồ. Người chưa kết bạn chỉ thấy trong hồ sơ, danh sách chat và lúc ghép đôi. Ai không muốn thì ẩn vị trí, vẫn ghép được. Màn chọn thành phố có ghi rõ điều này.
+- **Dữ liệu bản đồ** lấy từ Natural Earth (dùng tự do), có thêm Hoàng Sa và Trường Sa thuộc Việt Nam. File `land-mask.ts` do `apps/mobile/scripts/build-land-mask.mjs` tạo ra, đừng sửa tay.
+
 ### Khi chưa có ai hợp
 
 1. App tìm người hợp hoàn toàn trong khoảng 2,5 giây.
@@ -46,6 +56,17 @@ Trong lúc chờ, nếu có người hợp hoàn toàn thì app ghép với ngư
 Phần kiểm tra hợp hay không nằm ở `apps/api/src/social/matching.ts`. Thêm điều kiện mới thì bắt đầu từ `matchFiltersSchema` trong `packages/contracts/src/social.ts`.
 
 Khi không có người thật đang chờ, app ghép với một trong 10 người học giả lập để vẫn thử và demo được: 5 người ở Nhật, 4 ở Việt Nam, 1 ở Đài Loan. Người giả lập cũng phải hợp bộ lọc.
+
+## Kết bạn
+
+- **Gửi lời mời** ở hồ sơ của người khác, hoặc trong phòng chat (nút ở đầu cuộc chat và trong menu ⋮). Hai người cùng gửi cho nhau thì thành bạn luôn.
+- **Trả lời lời mời** trong Your chats, tab Bạn bè, hoặc ngay trên hồ sơ của người gửi. Nút Your chats ở tab Match đếm cả lời mời đang chờ.
+- **Từ chối thì người gửi không được báo.** Họ vẫn thấy "Đã gửi lời mời", gửi lại cũng không làm phiền người kia nữa. Người đã từ chối đổi ý thì bấm Kết bạn là xong.
+- **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại cuộc chat đang có, hoặc mở cuộc mới nếu cuộc cũ đã kết thúc), thấy nhau trên quả địa cầu, và xếp hạng cùng nhau ở bảng Bạn bè. Trước đây bảng này tính cả những người từng trò chuyện.
+- **Hủy kết bạn** bằng nút "Bạn bè" trên hồ sơ. Cuộc chat vẫn còn.
+- Người giả lập tự chấp nhận sau 1,5 giây để thử được một mình.
+
+Code ở `apps/api/src/social/friends.service.ts` và `apps/mobile/src/lib/social/use-friends.ts`.
 
 ## Mini game trong phòng chat
 
@@ -69,9 +90,17 @@ Nguyên tắc chung: **phải dùng tiếng Nhật mới thắng được.**
 
 Giữ nút micro để nói rồi thả ra để gửi, trượt sang trái để hủy. Hoặc bấm một lần để ghi rảnh tay. Mỗi tin dài tối đa 1 phút. File âm thanh nằm trong database và chỉ hai người trong phòng nghe được.
 
+## Ảnh và GIF
+
+- **Ảnh:** mỗi lần chọn tối đa 6 ảnh, xem trước rồi mới gửi. Có thể chụp ngay: điện thoại mở app camera của máy, web mở camera ngay trong trang (chỉ trên localhost hoặc HTTPS). Chữ gõ kèm được gửi thành tin riêng để người kia sửa câu được.
+- **Riêng tư:** server vẽ lại ảnh trước khi lưu, nên vị trí và thông tin máy ghi trong ảnh bị bỏ. Chỉ hai người trong phòng xem được.
+- **GIF:** khi có `EXPO_PUBLIC_GIPHY_API_KEY` thì tìm trên GIPHY. Không có key thì dùng GIF anime của OtakuGIFs theo 10 nhóm cảm xúc. Nguồn này chỉ cho tải khoảng 1 GIF mỗi giây, nên app tải lần lượt.
+- **Key GIPHY trong APK do GitHub build:** thêm secret `EXPO_PUBLIC_GIPHY_API_KEY` trong Settings, Secrets and variables, Actions của repo, rồi chạy "Android dev APK" với bản `release`. Bản `debug` lấy code từ máy đang chạy Expo nên dùng key trong `apps/mobile/.env` của máy đó.
+- **GIF có sẵn trong máy** thì gửi bằng nút ảnh, vẫn chuyển động.
+
 ## Thông báo
 
-Settings có một công tắc "Thông báo app" cho tin nhắn mới và lời thách đấu, thay cho phần nhắc học trước đây.
+Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời thách đấu và lời mời kết bạn, thay cho phần nhắc học trước đây.
 
 | Lúc nhận        | App làm gì                                                         |
 | --------------- | ------------------------------------------------------------------ |

@@ -21,6 +21,7 @@ import {
 
 import { CityLabel } from "@/components/city-label";
 import { ErrorState } from "@/components/error-state";
+import { FriendActions } from "@/components/friend-actions";
 import { GameInviteCard } from "@/components/games/game-invite-card";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
@@ -42,7 +43,11 @@ import {
 import { subscribeSocialEvents } from "@/lib/social/social-ws";
 import { stopVoice } from "@/lib/voice/voice-player";
 
-import { addStatuses, buildTimeline } from "./chat/build-timeline";
+import {
+  addStatuses,
+  buildTimeline,
+  type TimelineMessage,
+} from "./chat/build-timeline";
 import { useOutbox } from "./chat/use-outbox";
 import type { Anchor } from "./components/anchored-popover";
 import { ChatHeader } from "./components/chat-header";
@@ -53,6 +58,7 @@ import { MessageActions } from "./components/message-actions";
 import { MessageRow } from "./components/message-row";
 import { EmojiPickerSheet } from "./components/tray/emoji-picker-sheet";
 import { TypingDots } from "./components/typing-dots";
+import { PhotoViewer } from "./photos/photo-viewer";
 
 /** Still counts as reading the newest message, even as a sticker comes in. */
 const NEAR_BOTTOM_PX = 160;
@@ -86,6 +92,11 @@ function ChatRoom({ roomId }: { roomId: string }) {
     anchor: Anchor;
   } | null>(null);
   const [reactingTo, setReactingTo] = useState<ChatMessage | null>(null);
+  const [viewing, setViewing] = useState<{
+    photos: TimelineMessage[];
+    startIndex: number;
+    anchor: Anchor;
+  } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [pickingGame, setPickingGame] = useState(false);
@@ -190,7 +201,10 @@ function ChatRoom({ roomId }: { roomId: string }) {
     messages,
     myUserId,
     room?.partnerReadMessageId ?? null,
-  );
+  ).map((message) => ({
+    ...message,
+    localUri: outbox.localUris.get(message.id),
+  }));
   const timeline = buildTimeline(
     outbox.pending.length > 0
       ? [
@@ -199,6 +213,14 @@ function ChatRoom({ roomId }: { roomId: string }) {
         ]
       : statuses,
   );
+
+  function openPhoto(pressed: TimelineMessage, anchor: Anchor) {
+    const photos = timeline
+      .map(({ message }) => message)
+      .filter(({ image }) => image !== null);
+    const startIndex = photos.findIndex(({ key }) => key === pressed.key);
+    setViewing({ photos, startIndex, anchor });
+  }
 
   return (
     <ScreenContainer edges={["top", "left", "right", "bottom"]}>
@@ -253,9 +275,13 @@ function ChatRoom({ roomId }: { roomId: string }) {
                       }
                       canReply={canAnswer && message.id > 0}
                       onReply={() => setTarget({ message, mode: "reply" })}
-                      onOpenActions={(anchor) =>
-                        setActions({ message, anchor })
-                      }
+                      onOpenActions={(anchor) => {
+                        // An ended chat only offers to read text aloud.
+                        if (canAnswer || message.kind === "text") {
+                          setActions({ message, anchor });
+                        }
+                      }}
+                      onOpenPhoto={(anchor) => openPhoto(message, anchor)}
                       onToggleReaction={(emoji) => {
                         if (canAnswer) void react(message, emoji);
                       }}
@@ -290,6 +316,7 @@ function ChatRoom({ roomId }: { roomId: string }) {
                 onClearTarget={() => setTarget(null)}
                 onSend={outbox.send}
                 onSendVoice={outbox.sendVoice}
+                onSendPhoto={outbox.sendPhoto}
               />
             ) : (
               <View className="border-t border-border bg-muted px-4 py-4">
@@ -326,6 +353,15 @@ function ChatRoom({ roomId }: { roomId: string }) {
           }
           onListen={() => void pronounce(actions.message.content)}
           onClose={() => setActions(null)}
+        />
+      )}
+      {viewing && room && (
+        <PhotoViewer
+          {...viewing}
+          getSenderName={({ senderId }) =>
+            senderId === myUserId ? t("social.chat.you") : room.partner.name
+          }
+          onClose={() => setViewing(null)}
         />
       )}
       <EmojiPickerSheet
@@ -459,6 +495,9 @@ function ChatIntro({ partner, onOpenProfile }: ChatIntroProps) {
       <Text className="text-center text-[13px] text-muted-foreground">
         {t("social.chat.intro", { name: partner.name })}
       </Text>
+      <View className="mt-1.5 w-full max-w-[300px]">
+        <FriendActions userId={partner.id} name={partner.name} />
+      </View>
     </View>
   );
 }
