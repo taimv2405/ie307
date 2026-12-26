@@ -591,7 +591,6 @@
       "mine": {
         "editAvatar": "Change avatar",
         "editBio": "Edit bio",
-        "editCover": "Change cover",
         "editName": "Edit name",
         "hint": "Tap anything to change it",
         "title": "Your profile",
@@ -601,8 +600,8 @@
       },
       "points": "Points",
       "rank": "Rank",
-      "title": "Learner profile",
-      "viewPartner": "View {{name}}'s profile"
+      "viewPartner": "View {{name}}'s profile",
+      "title": "Learner profile"
     },
     "errors": {
       "closeFailed": "Could not end this chat.",
@@ -770,13 +769,7 @@
       "requests": "Friend requests ({{count}})",
       "requestCount_one": "{{count}} friend request",
       "requestCount_other": "{{count}} friend requests",
-      "all": "Friends ({{count}})",
-      "emptyTitle": "No friends yet",
-      "emptyBody": "Match, then tap Add friend in the chat or on a profile. Friends show up on the globe.",
-      "tabs": {
-        "chats": "Chats",
-        "friends": "Friends"
-      }
+      "noChat": "No messages yet. Tap to chat."
     }
   },
   "speaking": {
@@ -1114,12 +1107,12 @@
     "saveFailed": "Could not save your look. Try again.",
     "saved": "Your new look is saved!",
     "shuffle": "Shuffle",
-    "shuffleCovers": "Shuffle designs",
     "styles": "Styles",
     "tabs": {
       "avatar": "Avatar",
-      "cover": "Cover",
-      "frame": "Frame"
+      "frame": "Frame",
+      "card": "Card",
+      "season": "Season"
     },
     "title": "Your look"
   },
@@ -1287,6 +1280,90 @@
     "friend": {
       "received": "Wants to be your friend",
       "friends": "Accepted your friend request"
+    }
+  },
+  "nameCard": {
+    "of": "{{name}}'s name card",
+    "flipToBack": "Turn to the back",
+    "flipToFront": "Turn to the front",
+    "customize": "Edit card",
+    "cities_one": "Has talked with someone in {{count}} city",
+    "cities_other": "Has talked with people in {{count}} cities",
+    "noStamps": "No city stamps yet",
+    "filled": "filled",
+    "outlined": "outlined",
+    "papers": {
+      "washi": "Washi",
+      "sakura": "Blossom",
+      "matcha": "Matcha",
+      "asagiri": "Mist",
+      "fuji": "Wisteria",
+      "ai": "Indigo",
+      "sumi": "Ink",
+      "kinpaku": "Gold leaf",
+      "ginpaku": "Silver leaf",
+      "holo": "Hologram"
+    },
+    "patterns": {
+      "seigaiha": "Waves",
+      "asanoha": "Hemp leaf",
+      "shippo": "Seven jewels",
+      "ichimatsu": "Checks",
+      "yagasuri": "Arrows",
+      "kikko": "Tortoise",
+      "uroko": "Scales"
+    },
+    "fonts": {
+      "mincho": "Mincho",
+      "brush": "Brush",
+      "marker": "Marker",
+      "poster": "Poster",
+      "pixel": "Pixel"
+    },
+    "shapes": {
+      "square": "Square",
+      "round": "Round",
+      "oval": "Oval"
+    },
+    "edit": {
+      "paper": "Paper",
+      "pattern": "Pattern",
+      "name": "Name in kana",
+      "nameHint": "Type kana, or type it in Latin letters and the app turns it into kana",
+      "suggest": "Reset",
+      "font": "Lettering",
+      "seal": "Name seal",
+      "sealHint": "Pick a character or type up to 3 kana or kanji",
+      "sealText": "Yours",
+      "sealShape": "Seal shape",
+      "stamps": "Stamps on the back",
+      "stampsHint": "Pick up to {{max}}; with none picked, the newest are shown",
+      "art": "Printed art",
+      "artHint": "Prints a picture over the whole card"
+    }
+  },
+  "stamps": {
+    "title": "Stamp book",
+    "of": "of {{total}} cities",
+    "how": "Chat with someone in a new city, and once you have both written, you get that city's stamp.",
+    "progress": "{{owned}} of {{total}} cities",
+    "owned": "collected",
+    "missing": "not collected yet",
+    "missingBody": "Chat with someone in {{city}} to get this stamp.",
+    "from": "From your chat with {{name}}",
+    "fromGone": "From a chat with someone who has left the app",
+    "find": "Find someone in {{country}}",
+    "new": "New stamp",
+    "close": "Close"
+  },
+  "season": {
+    "hint": "Falls over your whole profile, and everyone who opens it sees it.",
+    "auto": "By season ({{season}})",
+    "names": {
+      "sakura": "Cherry blossoms",
+      "hotaru": "Fireflies",
+      "momiji": "Autumn leaves",
+      "yuki": "Snow"
     }
   }
 }

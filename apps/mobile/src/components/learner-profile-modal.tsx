@@ -2,7 +2,7 @@ import type { CityId, JlptLevel, ProfileLook } from "@ie307/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
-import { Calendar, X } from "lucide-react-native";
+import { Palette, Stamp, X } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,21 +12,26 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  useWindowDimensions,
   View,
 } from "react-native";
 
 import { CityLabel } from "@/components/city-label";
 import { FriendActions } from "@/components/friend-actions";
 import { InterestTags } from "@/components/interest-chips";
-import { type LookTab, ProfileBanner } from "@/components/look/profile-banner";
+import type { LookTab } from "@/components/look/look-tab";
 import {
   MyProfileFields,
   type ProfileField,
 } from "@/components/my-profile-fields";
+import { NameCard } from "@/components/name-card/name-card";
 import { ProfileStats } from "@/components/profile-stats";
+import { SeasonScene } from "@/components/season/season-scene";
+import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAuthUser } from "@/lib/auth";
+import { getShownSeason } from "@/lib/look/season";
 import { getOpenRoomId } from "@/lib/notifications/open-room";
 import { fetchLearnerProfile } from "@/lib/social/social-api";
 import { cn } from "@/lib/utils";
@@ -49,11 +54,9 @@ type LearnerProfileModalProps = {
   onClose: () => void;
 };
 
-function formatJoinDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
+/** The sheet's own padding on both sides. */
+const SHEET_PADDING = 40;
+const MAX_CARD_WIDTH = 380;
 
 /** Someone's profile. On one's own, everything they can change is editable. */
 export function LearnerProfileModal({
@@ -86,6 +89,8 @@ export function LearnerProfileModal({
   const level = data?.level ?? fallback?.level ?? "N5";
   const isOnline = data?.isOnline ?? fallback?.isOnline ?? me !== null;
   const city = data ? data.city : (fallback?.city ?? null);
+  const season = getShownSeason(look);
+  const { width } = useWindowDimensions();
 
   function requestClose() {
     if (editing) setEditing(null);
@@ -156,15 +161,18 @@ export function LearnerProfileModal({
           className="flex-1"
         />
 
-        <View className="max-h-[82%] w-full max-w-xl self-center rounded-t-[30px] border-t-2 border-outline bg-card px-5 pb-8 pt-4">
+        <View className="max-h-[86%] w-full max-w-xl self-center overflow-hidden rounded-t-[30px] border-t-2 border-outline bg-card px-5 pb-8 pt-4">
+          {season && <SeasonScene season={season} />}
           <View className="mb-3 h-1.5 w-11 self-center rounded-full bg-muted" />
 
           <View className="mb-2 flex-row items-center justify-between">
             <View className="flex-1">
-              <Text role="heading" className="text-base font-black">
-                {me
-                  ? t("social.profile.mine.title")
-                  : t("social.profile.title")}
+              <Text
+                role="heading"
+                numberOfLines={1}
+                className="text-lg font-black"
+              >
+                {me ? t("social.profile.mine.title") : name}
               </Text>
               {me && (
                 <Text className="text-xs font-semibold text-muted-foreground">
@@ -189,15 +197,53 @@ export function LearnerProfileModal({
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerClassName="items-center gap-4 pb-2 pt-2"
+            // Reaches the edges of the sheet, or the card's shadow is cut off.
+            className="-mx-5"
+            contentContainerClassName="items-center gap-4 px-5 pb-2 pt-2"
           >
-            <ProfileBanner
-              name={name}
-              avatarUrl={avatarUrl}
-              look={look}
-              isOnline={isOnline}
-              onEdit={me ? openLook : undefined}
+            <NameCard
+              key={userId}
+              person={{
+                name,
+                avatarUrl,
+                look,
+                level: me?.jlptLevel ?? level,
+                city: me ? me.city : city,
+                joinedAt: data?.joinedAt,
+                stamps: data?.stamps,
+              }}
+              width={Math.min(width - SHEET_PADDING, MAX_CARD_WIDTH)}
+              isLive
+              onEditPicture={me ? () => openLook("avatar") : undefined}
             />
+            {me && (
+              <View className="flex-row flex-wrap justify-center gap-2">
+                <Button
+                  testID="my-profile-card"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => openLook("card")}
+                >
+                  <Icon as={Palette} size={16} />
+                  <Text>{t("nameCard.customize")}</Text>
+                </Button>
+                <Button
+                  testID="my-profile-stamps"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => {
+                    setEditing(null);
+                    router.push("/stamps");
+                  }}
+                >
+                  <Icon as={Stamp} size={16} />
+                  <Text>
+                    {t("stamps.title")}
+                    {data && data.stamps.count > 0 && ` · ${data.stamps.count}`}
+                  </Text>
+                </Button>
+              </View>
+            )}
 
             {me ? (
               <MyProfileFields
@@ -209,16 +255,8 @@ export function LearnerProfileModal({
               />
             ) : (
               <>
-                <View className="items-center gap-1.5">
-                  <Text className="text-center text-xl font-black">{name}</Text>
-                  <View className="flex-row items-center gap-2">
-                    <View className="rounded-full bg-primary-container px-3 py-1">
-                      <Text className="text-xs font-extrabold text-primary-container-foreground">
-                        JLPT {level}
-                      </Text>
-                    </View>
-                    {status}
-                  </View>
+                <View className="max-w-full flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+                  {status}
                   {city && (
                     <CityLabel
                       city={city}
@@ -258,22 +296,6 @@ export function LearnerProfileModal({
                       {t("social.profile.interests")}
                     </Text>
                     <InterestTags ids={data.interests} />
-                  </View>
-                )}
-
-                {/* Joined date */}
-                {formatJoinDate(data.joinedAt).length > 0 && (
-                  <View className="flex-row items-center gap-1.5 pt-1">
-                    <Icon
-                      as={Calendar}
-                      size={13}
-                      className="text-muted-foreground"
-                    />
-                    <Text className="text-xs font-semibold text-muted-foreground">
-                      {t("social.profile.joined", {
-                        date: formatJoinDate(data.joinedAt),
-                      })}
-                    </Text>
                   </View>
                 )}
               </>

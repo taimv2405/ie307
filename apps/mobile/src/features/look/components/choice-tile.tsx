@@ -5,6 +5,8 @@ import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
 type ChoiceTileProps = {
+  /** A checkbox where several can be picked. */
+  role?: "radio" | "checkbox";
   /** Read out, and shown below the picture unless `isLabelHidden`. */
   label: string;
   isLabelHidden?: boolean;
@@ -18,6 +20,7 @@ type ChoiceTileProps = {
 };
 
 export function ChoiceTile({
+  role = "radio",
   label,
   isLabelHidden = false,
   selected,
@@ -29,7 +32,7 @@ export function ChoiceTile({
 }: ChoiceTileProps) {
   return (
     <Pressable
-      role="radio"
+      role={role}
       aria-checked={selected}
       aria-label={label}
       testID={testID}

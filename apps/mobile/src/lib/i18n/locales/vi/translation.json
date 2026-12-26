@@ -591,7 +591,6 @@
       "mine": {
         "editAvatar": "Đổi avatar",
         "editBio": "Sửa giới thiệu",
-        "editCover": "Đổi ảnh bìa",
         "editName": "Sửa tên",
         "hint": "Chạm vào mục bất kỳ để sửa",
         "title": "Hồ sơ của bạn",
@@ -601,8 +600,8 @@
       },
       "points": "Điểm",
       "rank": "Hạng",
-      "title": "Hồ sơ người học",
-      "viewPartner": "Xem hồ sơ của {{name}}"
+      "viewPartner": "Xem hồ sơ của {{name}}",
+      "title": "Hồ sơ người học"
     },
     "errors": {
       "closeFailed": "Không thể kết thúc cuộc trò chuyện.",
@@ -770,13 +769,7 @@
       "requests": "Lời mời kết bạn ({{count}})",
       "requestCount_one": "{{count}} lời mời kết bạn",
       "requestCount_other": "{{count}} lời mời kết bạn",
-      "all": "Bạn bè ({{count}})",
-      "emptyTitle": "Chưa có bạn bè",
-      "emptyBody": "Ghép đôi rồi bấm Kết bạn trong phòng chat hoặc hồ sơ. Bạn bè sẽ hiện trên quả địa cầu.",
-      "tabs": {
-        "chats": "Trò chuyện",
-        "friends": "Bạn bè"
-      }
+      "noChat": "Chưa có tin nhắn. Chạm để trò chuyện."
     }
   },
   "speaking": {
@@ -1114,12 +1107,12 @@
     "saveFailed": "Chưa lưu được diện mạo. Thử lại nhé.",
     "saved": "Đã lưu diện mạo mới!",
     "shuffle": "Ngẫu nhiên",
-    "shuffleCovers": "Đổi mẫu khác",
     "styles": "Kiểu vẽ",
     "tabs": {
       "avatar": "Avatar",
-      "cover": "Ảnh bìa",
-      "frame": "Khung"
+      "frame": "Khung",
+      "card": "Thẻ",
+      "season": "Mùa"
     },
     "title": "Diện mạo của bạn"
   },
@@ -1287,6 +1280,90 @@
     "friend": {
       "received": "Muốn kết bạn với bạn",
       "friends": "Đã chấp nhận lời mời kết bạn"
+    }
+  },
+  "nameCard": {
+    "of": "Danh thiếp của {{name}}",
+    "flipToBack": "Lật ra mặt sau",
+    "flipToFront": "Lật về mặt trước",
+    "customize": "Sửa thẻ",
+    "cities_one": "Đã trò chuyện với người ở {{count}} thành phố",
+    "cities_other": "Đã trò chuyện với người ở {{count}} thành phố",
+    "noStamps": "Chưa có con dấu thành phố nào",
+    "filled": "nền đặc",
+    "outlined": "viền",
+    "papers": {
+      "washi": "Giấy washi",
+      "sakura": "Anh đào",
+      "matcha": "Matcha",
+      "asagiri": "Sương sớm",
+      "fuji": "Tử đằng",
+      "ai": "Chàm",
+      "sumi": "Mực tàu",
+      "kinpaku": "Vàng lá",
+      "ginpaku": "Bạc lá",
+      "holo": "Hologram"
+    },
+    "patterns": {
+      "seigaiha": "Sóng biển",
+      "asanoha": "Lá gai",
+      "shippo": "Thất bảo",
+      "ichimatsu": "Ca-rô",
+      "yagasuri": "Mũi tên",
+      "kikko": "Mai rùa",
+      "uroko": "Vảy rồng"
+    },
+    "fonts": {
+      "mincho": "Mincho",
+      "brush": "Bút lông",
+      "marker": "Bút dạ",
+      "poster": "Áp phích",
+      "pixel": "Pixel"
+    },
+    "shapes": {
+      "square": "Vuông",
+      "round": "Tròn",
+      "oval": "Bầu dục"
+    },
+    "edit": {
+      "paper": "Giấy",
+      "pattern": "Hoa văn",
+      "name": "Tên bằng Kana",
+      "nameHint": "Gõ Kana, hoặc gõ chữ thường rồi app tự đổi sang Kana",
+      "suggest": "Đặt lại",
+      "font": "Kiểu chữ",
+      "seal": "Con dấu tên",
+      "sealHint": "Chọn một chữ, hoặc tự gõ tối đa 3 chữ Kana hay Kanji",
+      "sealText": "Tự gõ",
+      "sealShape": "Dáng con dấu",
+      "stamps": "Con dấu ở mặt sau",
+      "stampsHint": "Chọn tối đa {{max}} dấu; nếu không chọn thì hiện các dấu mới nhất",
+      "art": "Tranh in",
+      "artHint": "In một bức tranh lên cả tấm thẻ"
+    }
+  },
+  "stamps": {
+    "title": "Sổ con dấu",
+    "of": "trên {{total}} thành phố",
+    "how": "Trò chuyện với người ở một thành phố mới. Khi cả hai đã nhắn cho nhau, bạn nhận được con dấu của nơi đó.",
+    "progress": "{{owned}} trên {{total}} thành phố",
+    "owned": "đã có",
+    "missing": "chưa có",
+    "missingBody": "Trò chuyện với người ở {{city}} để nhận con dấu này.",
+    "from": "Từ cuộc trò chuyện với {{name}}",
+    "fromGone": "Từ cuộc trò chuyện với một người đã rời app",
+    "find": "Tìm người ở {{country}}",
+    "new": "Con dấu mới",
+    "close": "Đóng"
+  },
+  "season": {
+    "hint": "Rơi trên cả trang hồ sơ, ai mở hồ sơ của bạn cũng thấy.",
+    "auto": "Theo mùa ({{season}})",
+    "names": {
+      "sakura": "Hoa anh đào",
+      "hotaru": "Đom đóm",
+      "momiji": "Lá đỏ",
+      "yuki": "Tuyết rơi"
     }
   }
 }

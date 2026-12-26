@@ -60,7 +60,7 @@ Khi không có người thật đang chờ, app ghép với một trong 10 ngư�
 ## Kết bạn
 
 - **Gửi lời mời** ở hồ sơ của người khác, hoặc trong phòng chat (nút ở đầu cuộc chat và trong menu ⋮). Hai người cùng gửi cho nhau thì thành bạn luôn.
-- **Trả lời lời mời** trong Your chats, tab Bạn bè, hoặc ngay trên hồ sơ của người gửi. Nút Your chats ở tab Match đếm cả lời mời đang chờ.
+- **Trả lời lời mời** ở đầu danh sách Your chats, hoặc ngay trên hồ sơ của người gửi. Bạn bè chưa có cuộc chat nào nằm ở cuối danh sách đó. Nút Your chats ở tab Match đếm cả lời mời đang chờ.
 - **Từ chối thì người gửi không được báo.** Họ vẫn thấy "Đã gửi lời mời", gửi lại cũng không làm phiền người kia nữa. Người đã từ chối đổi ý thì bấm Kết bạn là xong.
 - **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại cuộc chat đang có, hoặc mở cuộc mới nếu cuộc cũ đã kết thúc), thấy nhau trên quả địa cầu, và xếp hạng cùng nhau ở bảng Bạn bè. Trước đây bảng này tính cả những người từng trò chuyện.
 - **Hủy kết bạn** bằng nút "Bạn bè" trên hồ sơ. Cuộc chat vẫn còn.
@@ -121,16 +121,33 @@ Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời th�
 
 Mỗi người tự tạo hồ sơ có nét riêng, và người khác thấy đúng như vậy khi bấm vào avatar của họ.
 
-| Phần      | Người dùng chọn được                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Avatar    | **Ảnh thật** hoặc **avatar vẽ**. Avatar vẽ có 69 kiểu của DiceBear, đổi được từng bộ phận và màu sắc nếu kiểu đó có hỗ trợ |
-| Khung     | 46 khung, dùng tự do, chưa có khung nào phải mở khóa                                                                       |
-| Ảnh bìa   | 16 mẫu phong cảnh và họa tiết, bấm để đổi sang hình khác cùng mẫu                                                          |
-| Thông tin | Tên, giới thiệu, trình độ, thành phố, tối đa 5 sở thích                                                                    |
+| Phần       | Người dùng chọn được                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Avatar     | **Ảnh thật** hoặc **avatar vẽ**. Avatar vẽ có 69 kiểu của DiceBear, đổi được từng bộ phận và màu sắc nếu kiểu đó có hỗ trợ |
+| Khung      | 46 khung, dùng tự do, chưa có khung nào phải mở khóa                                                                       |
+| Danh thiếp | Giấy, hoa văn, kiểu chữ, tên bằng Kana, con dấu tên, tranh in, 3 con dấu thành phố ở mặt sau                               |
+| Mùa        | Hoa anh đào, đom đóm, lá đỏ, tuyết, hoặc tự đổi theo mùa ở Nhật                                                            |
+| Thông tin  | Tên, giới thiệu, trình độ, thành phố, tối đa 5 sở thích                                                                    |
 
-Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Ảnh bìa hiện khi mở hồ sơ.
+Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Danh thiếp và mùa hiện khi mở hồ sơ.
 
 Hồ sơ hiện hạng, điểm và **lượt thích** ngay dưới thành phố. Ở hồ sơ người khác, bấm vào ô trái tim để thích, bấm lần nữa để bỏ. Mỗi người thích một hồ sơ được một lần, không tự thích mình được. Lượt thích không cộng vào điểm xếp hạng.
+
+### Danh thiếp (名刺)
+
+- **Hai mặt, chạm để lật.** Mặt trước có avatar, tên, trình độ, thành phố và con dấu tên. Mặt sau có con dấu thành phố và tháng tham gia.
+- **Nghiêng theo điện thoại.** App đọc cảm biến trọng lực, thẻ nghiêng và ánh sáng chạy theo. Trên web thì theo con trỏ chuột. Máy bật "giảm chuyển động" thì thẻ đứng yên.
+- **Tên Kana tự có sẵn:** app đọc tên tiếng Việt theo cách người Nhật viết, ví dụ Trần Thiên Phú thành チャン・ティエン・フー. Người dùng sửa được.
+- **Con dấu tên:** app gợi ý chữ Hán hợp với tên Việt, ví dụ Phú là 富. Người dùng tự gõ được tối đa 3 chữ Kana hoặc Kanji.
+- **Ai đã chọn ảnh bìa từ trước** thì ảnh đó thành tranh in trên thẻ.
+
+### Sổ con dấu thành phố
+
+- **Cách nhận:** hai người trong phòng chat đều đã nhắn thì mỗi người nhận con dấu thành phố của người kia. Gửi một chiều thì chưa có.
+- **Mỗi người chỉ cho một con dấu,** kể cả khi sau này họ đổi thành phố. Mỗi thành phố chỉ có một con dấu trong sổ.
+- **Ai ẩn vị trí** thì người kia không nhận được con dấu.
+- **Các cuộc chat cũ cũng được tính** khi mở sổ lần đầu.
+- Có 162 thành phố, xếp theo nước. Bấm vào con dấu còn thiếu thì có nút tìm người ở nước đó, mở màn Match với bộ lọc đã đặt sẵn.
 
 ### Cách làm
 
@@ -140,9 +157,14 @@ Hồ sơ hiện hạng, điểm và **lượt thích** ngay dưới thành phố
 - **Khung do nhóm tự làm:** viền vẽ bằng `react-native-svg`, hình trang trí lấy từ [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) của Microsoft (giấy phép MIT).
 - **Thêm khung mới:** thêm tên vào `AVATAR_FRAMES` trong `packages/contracts/src/look.ts`, hình vào `apps/mobile/src/components/look/frames.ts`, và tên hiển thị vào hai file dịch. Test sẽ báo nếu thiếu.
 
+- **Font chữ Nhật đã cắt bớt:** 5 font trong `apps/mobile/assets/fonts/Card*.ttf` nặng tổng cộng khoảng 0,8 MB, chỉ giữ Kana và những Kanji hay gặp. Chữ nào không có thì máy dùng font hệ thống.
+- **Thêm thành phố mới:** thêm vào `packages/contracts/src/cities.ts`, rồi thêm tên tiếng Nhật và hình con dấu vào `apps/mobile/src/lib/stamps/city-names.ts`. Thiếu thì typecheck báo lỗi.
+
 ### Giấy phép hình vẽ
 
 Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https://www.dicebear.com/licenses/). Một số kiểu bắt buộc ghi tên tác giả, nên màn chỉnh sửa có mục "Nguồn hình". Khi thêm hình của người khác, phải thêm vào `apps/mobile/src/features/look/credits.ts`.
+
+Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font trên danh thiếp dùng giấy phép OFL, ghi trong `apps/mobile/assets/fonts/OFL.txt`.
 
 ### Đã xem và không chọn
 
@@ -152,7 +174,8 @@ Code DiceBear là MIT, nhưng mỗi kiểu vẽ có [giấy phép riêng](https:
 
 ### Có thể làm tiếp
 
-- Khung chỉ mở khi đạt thành tích, ví dụ chuỗi ngày học hoặc cấp JLPT đã đậu.
+- Khung hoặc giấy danh thiếp chỉ mở khi đạt thành tích, ví dụ chuỗi ngày học, cấp JLPT đã đậu hoặc số con dấu.
+- Lời chào bằng giọng, câu mở lời, kệ trưng bày kết quả game, đổi danh thiếp bằng QR.
 
 ## Cần nhóm quyết định
 

@@ -21,6 +21,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ToastOutlet } from "@/components/toast";
 import { NotificationBridge } from "@/features/notifications/notification-bridge";
+import { NewStampBridge } from "@/features/stamps/new-stamp-bridge";
 import { useCanEnterApp } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
 import { SocialRealtimeBridge } from "@/lib/social/social-ws";
@@ -98,6 +99,7 @@ export default function RootLayout() {
               />
               <Stack.Screen name="cards" />
               <Stack.Screen name="chats" />
+              <Stack.Screen name="stamps" />
               <Stack.Screen
                 name="look"
                 // Swiping back would skip the question about unsaved changes.
@@ -127,6 +129,7 @@ export default function RootLayout() {
           </Stack>
           <PortalHost />
           <NotificationBridge />
+          <NewStampBridge />
           <ToastOutlet />
         </ThemeProvider>
       </GestureHandlerRootView>

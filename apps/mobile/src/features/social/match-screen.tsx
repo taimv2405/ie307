@@ -361,13 +361,7 @@ export function MatchScreen() {
             ? () => changeFilters({ place: "anywhere" })
             : undefined
         }
-        onOpenChats={() =>
-          router.push(
-            requestCount > 0 && unreadCount === 0
-              ? { pathname: "/chats", params: { tab: "friends" } }
-              : "/chats",
-          )
-        }
+        onOpenChats={() => router.push("/chats")}
       />
 
       <View
