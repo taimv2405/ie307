@@ -416,9 +416,11 @@ export function LookRoom({
               }}
             />
           </View>
-          <Text className="text-center text-base font-extrabold text-white">
-            {t(`mary.look.hint.${haunting}`)}
-          </Text>
+          {!isFound && (
+            <Text className="text-center text-base font-extrabold text-white">
+              {t(`mary.look.hint.${haunting}`)}
+            </Text>
+          )}
         </View>
 
         {isFound && (

@@ -48,6 +48,7 @@ export function RevealPanel({
   const outcome = isCaught ? "caught" : getOutcome(record);
   const theirs = partner.calls.find(({ round }) => round === record.round);
   const { isRight } = record;
+  const isSafe = isRight || outcome === "saved";
 
   useEffect(() => playEffect(isRight ? "slam" : "steps"), [isRight]);
 
@@ -65,16 +66,14 @@ export function RevealPanel({
           <View
             className={cn(
               "h-12 w-12 items-center justify-center rounded-full",
-              isRight ? "bg-success" : "bg-primary",
+              isSafe ? "bg-success" : "bg-primary",
             )}
           >
             <Icon
-              as={isRight ? Check : X}
+              as={isSafe ? Check : X}
               size={26}
               strokeWidth={3}
-              className={
-                isRight ? "text-background" : "text-primary-foreground"
-              }
+              className={isSafe ? "text-background" : "text-primary-foreground"}
             />
           </View>
           <View className="min-w-0 flex-1">
