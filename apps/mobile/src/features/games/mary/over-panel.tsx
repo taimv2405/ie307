@@ -104,7 +104,7 @@ export function OverPanel({
             <View
               key={side.id}
               className={cn(
-                "min-w-0 flex-1 items-center gap-1 rounded-3xl border bg-card p-3",
+                "min-w-0 flex-1 items-center gap-1 rounded-3xl border bg-card px-3 pb-3 pt-5",
                 side.id === game.winnerId ? "border-warm" : "border-outline",
               )}
             >

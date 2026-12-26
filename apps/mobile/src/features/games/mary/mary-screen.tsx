@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
+import { CallerBadge } from "@/components/mary/caller-badge";
 import { CallerPicture } from "@/components/mary/caller-picture";
 import { MaryInviteCard } from "@/components/mary/mary-invite-card";
 import { NightSky } from "@/components/mary/night-sky";
@@ -267,7 +268,7 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
             ? (game.me.hand ?? undefined)
             : undefined
       }
-      selectedId={isMyHome ? selectedId : null}
+      selectedId={isMyHome && stage !== "over" ? selectedId : null}
       showsAllNames={game.status === "finished"}
       label={t(isMyHome ? "mary.map.mine" : "mary.map.theirs", {
         name: partner.name,
@@ -302,10 +303,7 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
               : "border-transparent bg-white/5",
           )}
         >
-          <CallerPicture
-            haunting={side.haunting}
-            height={side.haunting === "ghost" ? 34 : 26}
-          />
+          <CallerBadge haunting={side.haunting} size={32} />
           <View className="min-w-0 flex-1">
             <Text
               numberOfLines={1}
@@ -341,7 +339,10 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <NightSky haunting={game.me.haunting} hasMoon={stage !== "over"} />
+      <NightSky
+        haunting={game.me.haunting}
+        hasMoon={stage !== "over" && !placingId}
+      />
       <SafeAreaView
         edges={["top", "left", "right", "bottom"]}
         style={{ flex: 1 }}
@@ -353,6 +354,7 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
               game={game}
               placeId={placingId}
               partnerName={partner.name}
+              endsAt={endsAt}
               onBack={() => setPlacing(null)}
             />
           ) : (

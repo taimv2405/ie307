@@ -47,8 +47,13 @@ describe("the stage", () => {
     const game = toTestMary({ pace: "slow", round: 2, me });
     expect(getStage(game, NOBODY)).toBe("reveal");
     expect(
-      getStage(toTestMary({ round: 2, me: { ...me, seenRound: 1 } }), NOBODY),
+      getStage({ ...game, me: { ...game.me, seenRound: 1 } }, NOBODY),
     ).toBe("placing");
+  });
+
+  it("does not hold up the next round of a live game", () => {
+    const me = { calls: [TEST_RECORD], hand: ["zoo" as const] };
+    expect(getStage(toTestMary({ round: 2, me }), NOBODY)).toBe("placing");
   });
 
   it("puts looking behind before everything else", () => {

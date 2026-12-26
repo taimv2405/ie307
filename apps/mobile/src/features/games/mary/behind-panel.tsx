@@ -11,7 +11,7 @@ import { putMary } from "@/lib/mary/mary-games";
 import { hasJapaneseVoice, sayLine } from "@/lib/mary/mary-sounds";
 
 import { NightButton } from "./night-button";
-import { RubyText } from "./night-text";
+import { LineText } from "./night-text";
 
 const SILENCE_MS = 900;
 
@@ -46,7 +46,7 @@ export function BehindPanel({ game }: BehindPanelProps) {
   return (
     <View testID="mary-behind" className="gap-4">
       <View className="items-center gap-2">
-        <RubyText parts={line.parts} size={24} isCentered />
+        <LineText line={line} size={25} />
         <Text className="text-center text-sm leading-5 text-muted-foreground">
           {t(`mary.behind.meaning.${haunting}`)}
         </Text>

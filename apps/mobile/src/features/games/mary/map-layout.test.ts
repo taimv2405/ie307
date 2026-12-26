@@ -24,19 +24,22 @@ it("keeps every place and its name on the map and apart from the others", () => 
   });
 });
 
-it("walks from one place to the next without stepping on them", () => {
-  const from = { x: 0, y: 0 };
-  const to = { x: 100, y: 0 };
-  const steps = getFootprints([from, to]);
-  expect(steps.length).toBeGreaterThan(3);
-  for (const { x, y, angle } of steps) {
-    expect(x).toBeGreaterThanOrEqual(20);
-    expect(x).toBeLessThanOrEqual(80);
-    expect(Math.abs(y)).toBeLessThan(5);
-    expect(angle).toBe(90);
+it("walks around the home and not through it", () => {
+  for (const from of SPOTS) {
+    for (const to of SPOTS) {
+      const steps = getFootprints([from, to]);
+      if (from === to) expect(steps).toEqual([]);
+      for (const { x, y } of steps) {
+        expect(Math.hypot(x - HOME.x, y - HOME.y)).toBeGreaterThan(40);
+        for (const stop of [from, to]) {
+          expect(Math.hypot(x - stop.x, y - stop.y)).toBeGreaterThan(15);
+        }
+      }
+    }
   }
-  expect(getFootprints([from])).toEqual([]);
-  expect(getFootprints([from, { x: 10, y: 0 }])).toEqual([]);
+  const [first, , opposite] = SPOTS.slice(16);
+  expect(getFootprints([first, opposite]).length).toBeGreaterThan(8);
+  expect(getFootprints([first])).toEqual([]);
 });
 
 it("measures the shorter way around", () => {

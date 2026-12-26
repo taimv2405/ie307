@@ -13,7 +13,7 @@ import { inviteToMary } from "@/lib/mary/mary-api";
 import { putMary, useRoomMary } from "@/lib/mary/mary-games";
 import { useMarySettings } from "@/lib/mary/mary-settings";
 
-import { CallerPicture } from "./caller-picture";
+import { CallerBadge } from "./caller-badge";
 import { HauntingPicker } from "./haunting-picker";
 import { NightSky } from "./night-sky";
 import { NightTheme } from "./night-theme";
@@ -53,12 +53,7 @@ export function MarySheetCard({ roomId, onClose }: MarySheetCardProps) {
       <NightSky haunting={haunting} hasMoon={false} />
       <View className="gap-3 p-4">
         <View className="flex-row items-center gap-3">
-          <View className="h-24 w-16 items-center justify-center">
-            <CallerPicture
-              haunting={haunting}
-              height={haunting === "ghost" ? 100 : 64}
-            />
-          </View>
+          <CallerBadge haunting={haunting} size={84} />
           <View className="min-w-0 flex-1">
             <Text className="text-lg font-black leading-7">
               {t("mary.name")}
@@ -91,20 +86,20 @@ export function MarySheetCard({ roomId, onClose }: MarySheetCardProps) {
                   onPress={() => invite.mutate(pace)}
                   className="min-w-0 flex-1 gap-0.5 rounded-2xl border-b-4 border-primary-edge bg-primary px-3 py-2.5 active:opacity-85"
                 >
-                  <View className="flex-row items-center gap-1.5">
+                  <View className="h-6 flex-row items-center">
                     {invite.isPending && invite.variables === pace ? (
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
                       <Icon
                         as={icon}
-                        size={16}
+                        size={18}
                         className="text-primary-foreground"
                       />
                     )}
-                    <Text className="shrink font-extrabold leading-6 text-primary-foreground">
-                      {t(`mary.pace.${pace}.name`)}
-                    </Text>
                   </View>
+                  <Text className="text-[15px] font-extrabold leading-6 text-primary-foreground">
+                    {t(`mary.pace.${pace}.name`)}
+                  </Text>
                   <Text className="text-xs leading-4 text-primary-foreground">
                     {t(`mary.pace.${pace}.hint`)}
                   </Text>

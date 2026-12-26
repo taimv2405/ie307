@@ -22,7 +22,7 @@ import Animated, {
   withDecay,
   withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Defs,
   LinearGradient,
@@ -168,6 +168,7 @@ export function LookRoom({
 }: LookRoomProps) {
   const { t } = useTranslation();
   const isStill = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const room = width * ROOM_WIDTHS;
   const colors = NIGHT_COLORS[haunting];
@@ -310,7 +311,7 @@ export function LookRoom({
                 }}
               >
                 <Svg
-                  width={room}
+                  width={room + 1}
                   height={height}
                   style={StyleSheet.absoluteFill}
                 >
@@ -336,20 +337,20 @@ export function LookRoom({
                     </LinearGradient>
                   </Defs>
                   <Rect
-                    width={room}
+                    width={room + 1}
                     height={height * 0.8}
                     fill={`url(#paper${copy})`}
                   />
                   <Rect
                     y={height * 0.77}
-                    width={room}
+                    width={room + 1}
                     height={height * 0.035}
                     fill="#E8DFD2"
                     opacity={0.75}
                   />
                   <Rect
                     y={height * 0.8}
-                    width={room}
+                    width={room + 1}
                     height={height * 0.2}
                     fill={`url(#floor${copy})`}
                   />
@@ -435,9 +436,13 @@ export function LookRoom({
         </Svg>
       </View>
 
-      <SafeAreaView
-        edges={["top", "bottom"]}
-        style={{ flex: 1, pointerEvents: "box-none" }}
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          pointerEvents: "box-none",
+        }}
       >
         <View style={{ pointerEvents: "none" }} className="gap-3 px-6 pt-4">
           <View className="h-1.5 overflow-hidden rounded-full bg-white/15">
@@ -515,7 +520,7 @@ export function LookRoom({
             />
           </View>
         )}
-      </SafeAreaView>
+      </View>
     </View>
   );
 }

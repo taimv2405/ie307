@@ -51,7 +51,7 @@ export function NightSky({ haunting, hasMoon = true }: NightSkyProps) {
             <Stop offset="0.55" stopColor={colors.sky[1]} />
             <Stop offset="1" stopColor={colors.sky[2]} />
           </LinearGradient>
-          <RadialGradient id={`${id}-halo`} cx="82%" cy="8%" r="60%">
+          <RadialGradient id={`${id}-halo`} cx="74%" cy="7%" r="60%">
             <Stop offset="0" stopColor={colors.halo} stopOpacity="0.34" />
             <Stop offset="1" stopColor={colors.halo} stopOpacity="0" />
           </RadialGradient>
@@ -84,8 +84,8 @@ export function NightSky({ haunting, hasMoon = true }: NightSkyProps) {
         </Animated.View>
       ))}
       {hasMoon && (
-        <View style={{ position: "absolute", right: 22, top: "4.5%" }}>
-          <Svg width={58} height={58} viewBox="0 0 62 62">
+        <View style={{ position: "absolute", right: 74, top: "4.6%" }}>
+          <Svg width={44} height={44} viewBox="0 0 62 62">
             <Defs>
               <RadialGradient id={`${id}-moon`} cx="35%" cy="30%" r="80%">
                 <Stop offset="0" stopColor="#FFFFFF" />

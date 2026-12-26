@@ -11,7 +11,7 @@ import { answerMaryInvite } from "@/lib/mary/mary-api";
 import { type MaryEntry, putMary } from "@/lib/mary/mary-games";
 import { useMarySettings } from "@/lib/mary/mary-settings";
 
-import { CallerPicture } from "./caller-picture";
+import { CallerBadge } from "./caller-badge";
 import { HauntingPicker } from "./haunting-picker";
 import { NightTheme } from "./night-theme";
 import { TimeLeft } from "./time-left";
@@ -53,12 +53,7 @@ export function MaryInviteCard({
       className="gap-3 rounded-3xl border border-outline bg-card p-3.5"
     >
       <View className="flex-row items-center gap-3">
-        <View className="h-14 w-11 items-center justify-center">
-          <CallerPicture
-            haunting={haunting}
-            height={haunting === "ghost" ? 56 : 42}
-          />
-        </View>
+        <CallerBadge haunting={haunting} size={48} />
         <View className="min-w-0 flex-1">
           <Text className="font-black leading-6">{t("mary.name")}</Text>
           <Text className="text-[13px] font-semibold leading-[18px] text-muted-foreground">

@@ -33,6 +33,8 @@ export function getRinging({
 
 export function getUnseenRecord({
   me,
+  pace,
+  round,
   status,
   endReason,
 }: MaryState): MaryCallRecord | null {
@@ -40,7 +42,8 @@ export function getUnseenRecord({
     return null;
   }
   const last = me.calls.at(-1);
-  return last && last.round > me.seenRound ? last : null;
+  if (!last || last.round <= me.seenRound) return null;
+  return pace === "live" && last.round < round ? null : last;
 }
 
 export function getStage(

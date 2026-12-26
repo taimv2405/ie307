@@ -42,7 +42,9 @@ export type MaryVoice =
 
 function release(player: AudioPlayer) {
   try {
+    player.pause();
     player.remove();
+    player.release();
   } catch {
     return;
   }

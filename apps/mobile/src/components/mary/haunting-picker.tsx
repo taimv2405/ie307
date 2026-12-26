@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
-import { CallerPicture } from "./caller-picture";
+import { CallerBadge } from "./caller-badge";
 
 type HauntingPickerProps = {
   value: MaryHaunting;
@@ -45,12 +45,7 @@ export function HauntingPicker({
                 : "border-transparent bg-white/5",
             )}
           >
-            <View className="h-11 w-9 items-center justify-center overflow-hidden">
-              <CallerPicture
-                haunting={haunting}
-                height={haunting === "ghost" ? 44 : 34}
-              />
-            </View>
+            <CallerBadge haunting={haunting} size={40} />
             <View className="min-w-0 flex-1">
               <Text className="text-sm font-black leading-5">
                 {t(`mary.haunting.${haunting}.name`)}

@@ -22,6 +22,8 @@ import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
 
+import { NIGHT_COLORS } from "@/components/mary/night-theme";
+import { TimeLeft } from "@/components/mary/time-left";
 import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -33,18 +35,20 @@ import { useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { NightButton } from "./night-button";
-import { NightText, RubyText } from "./night-text";
+import { LineText, NightText } from "./night-text";
 import { PLACE_PICTURES } from "./place-pictures";
 
 const MORPH = cubicBezier(0.3, 1.25, 0.5, 1);
 const BARS = 15;
 const FAILURES_BEFORE_HELP = 2;
 const HOLD_MS = 350;
+const MOON_SIZE = 156;
 
 type WhisperStageProps = {
   game: MaryState;
   placeId: MaryPlaceId;
   partnerName: string;
+  endsAt: number | null;
   onBack: () => void;
 };
 
@@ -52,6 +56,7 @@ export function WhisperStage({
   game,
   placeId,
   partnerName,
+  endsAt,
   onBack,
 }: WhisperStageProps) {
   const { t } = useTranslation();
@@ -129,10 +134,19 @@ export function WhisperStage({
         <Text className="min-w-0 flex-1 text-[13px] font-bold leading-[18px] text-muted-foreground">
           {t(`mary.whisper.title.${haunting}`, { name: partnerName })}
         </Text>
+        <TimeLeft endsAt={endsAt} className="pr-2 text-warm" />
       </View>
 
       <ScrollView contentContainerClassName="grow items-center justify-center gap-5 px-5 py-4">
-        <View className="h-36 w-36 items-center justify-center rounded-full bg-white/10">
+        <View
+          className="items-center justify-center"
+          style={{
+            width: MOON_SIZE,
+            height: MOON_SIZE,
+            borderRadius: MOON_SIZE / 2,
+            backgroundColor: NIGHT_COLORS[haunting].moon,
+          }}
+        >
           <Image
             source={PLACE_PICTURES[placeId]}
             style={{ width: 96, height: 96 }}
@@ -141,10 +155,9 @@ export function WhisperStage({
           />
         </View>
         <View className="items-center gap-3">
-          <RubyText
-            parts={line.parts}
+          <LineText
+            line={line}
             size={27}
-            isCentered
             highlighted={MARY_PLACES[placeId].parts}
           />
           <Text className="text-center text-sm leading-5 text-muted-foreground">

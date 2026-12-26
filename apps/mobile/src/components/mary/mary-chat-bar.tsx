@@ -10,7 +10,7 @@ import { Text } from "@/components/ui/text";
 import { useRoomMary } from "@/lib/mary/mary-games";
 import { getStage, type MaryStage } from "@/lib/mary/mary-stage";
 
-import { CallerPicture } from "./caller-picture";
+import { CallerBadge } from "./caller-badge";
 import { MaryInviteCard } from "./mary-invite-card";
 import { NightTheme } from "./night-theme";
 import { TimeLeft } from "./time-left";
@@ -91,10 +91,7 @@ function RunningBar({ game, endsAt, partnerName }: RunningBarProps) {
         onPress={() => openMary(roomId)}
         className="flex-row items-center gap-3 border-b border-outline bg-card px-4 py-2 active:opacity-85"
       >
-        <CallerPicture
-          haunting={me.haunting}
-          height={me.haunting === "ghost" ? 42 : 32}
-        />
+        <CallerBadge haunting={me.haunting} size={38} />
         <View className="min-w-0 flex-1">
           <Text
             testID={`mary-bar-${need}`}

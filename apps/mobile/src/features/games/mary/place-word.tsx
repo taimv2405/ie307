@@ -34,7 +34,7 @@ export function PlaceWord({ placeId, size = 30 }: PlaceWordProps) {
       onPress={() => void pronounce(word)}
       className="flex-row items-center gap-3 rounded-2xl active:opacity-70"
     >
-      <View className="min-w-0 shrink">
+      <View className="min-w-0 flex-1">
         <RubyText parts={parts} size={size} />
         <Text className="text-[13px] leading-5 text-muted-foreground">
           {`${place.romaji} · ${place[toAppLanguage(i18n.resolvedLanguage)]}`}

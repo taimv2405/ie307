@@ -55,6 +55,10 @@ jest.mock(
   "lucide-react-native",
   () => new Proxy({}, { get: () => () => null }),
 );
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: jest.requireActual("react-native").View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("expo-navigation-bar", () => ({ NavigationBar: () => null }));
 jest.mock("expo-router", () => ({
@@ -362,9 +366,8 @@ describe("looking behind", () => {
   it("starts with her last call", async () => {
     pickUp("game:5:behind");
     await show(looking("called"));
-    expect(
-      screen.getByLabelText("もしもし、私メリー。今、あなたの後ろにいるの。"),
-    ).toBeTruthy();
+    expect(screen.getByLabelText("もしもし、私メリー。")).toBeTruthy();
+    expect(screen.getByLabelText("今、あなたの後ろにいるの。")).toBeTruthy();
     jest
       .mocked(openLook)
       .mockResolvedValue({ ...looking("searching"), revision: 2 });

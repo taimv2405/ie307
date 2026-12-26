@@ -53,7 +53,9 @@ export function PlaceSheet({
             accessible={false}
           />
           {isNamed ? (
-            <PlaceWord placeId={placeId} />
+            <View className="self-stretch">
+              <PlaceWord placeId={placeId} />
+            </View>
           ) : (
             <Text className="text-center leading-6 text-muted-foreground">
               {t(`mary.map.unknownHint.${haunting}`)}

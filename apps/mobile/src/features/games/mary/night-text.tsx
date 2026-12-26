@@ -1,4 +1,4 @@
-import type { RubyPart } from "@ie307/contracts";
+import type { MaryLine, RubyPart } from "@ie307/contracts";
 import { type ComponentProps, Fragment } from "react";
 import { View } from "react-native";
 
@@ -65,6 +65,20 @@ export function RubyText({
           </Fragment>
         );
       })}
+    </View>
+  );
+}
+
+type LineTextProps = Pick<RubyTextProps, "size" | "highlighted"> & {
+  line: MaryLine;
+};
+
+export function LineText({ line, ...props }: LineTextProps) {
+  const pauseAt = line.parts.findIndex(({ text }) => text === "今");
+  return (
+    <View className="gap-1">
+      <RubyText parts={line.parts.slice(0, pauseAt)} isCentered {...props} />
+      <RubyText parts={line.parts.slice(pauseAt)} isCentered {...props} />
     </View>
   );
 }

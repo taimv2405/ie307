@@ -29,7 +29,10 @@ export function NightButton({
       {...props}
     >
       {isBusy ? <ActivityIndicator size="small" color="#fff" /> : icon}
-      <Text className="shrink text-center" maxFontSizeMultiplier={1.4}>
+      <Text
+        className={cn("text-center", icon ? "max-w-[85%]" : "flex-1")}
+        maxFontSizeMultiplier={1.4}
+      >
         {label}
       </Text>
     </Button>
