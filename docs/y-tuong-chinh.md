@@ -62,7 +62,7 @@ Khi không có người thật đang chờ, app ghép với một trong 10 ngư�
 - **Gửi lời mời** ở hồ sơ của người khác, hoặc trong phòng chat (nút ở đầu cuộc chat và trong menu ⋮). Hai người cùng gửi cho nhau thì thành bạn luôn.
 - **Trả lời lời mời** ở đầu danh sách Your chats, hoặc ngay trên hồ sơ của người gửi. Bạn bè chưa có cuộc chat nào nằm ở cuối danh sách đó. Nút Your chats ở tab Match đếm cả lời mời đang chờ.
 - **Từ chối thì người gửi không được báo.** Họ vẫn thấy "Đã gửi lời mời", gửi lại cũng không làm phiền người kia nữa. Người đã từ chối đổi ý thì bấm Kết bạn là xong.
-- **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại cuộc chat đang có, hoặc mở cuộc mới nếu cuộc cũ đã kết thúc), thấy nhau trên quả địa cầu, và xếp hạng cùng nhau ở bảng Bạn bè. Trước đây bảng này tính cả những người từng trò chuyện.
+- **Là bạn bè thì** nhắn tin được bất cứ lúc nào (mở lại cuộc chat đang có, hoặc mở cuộc mới nếu cuộc cũ đã kết thúc), thấy nhau trên quả địa cầu và trên bản đồ Hành trình, và xếp hạng cùng nhau ở bảng Bạn bè.
 - **Hủy kết bạn** bằng nút "Bạn bè" trên hồ sơ. Cuộc chat vẫn còn.
 - Người giả lập tự chấp nhận sau 1,5 giây để thử được một mình.
 
@@ -84,7 +84,53 @@ Nguyên tắc chung: **phải dùng tiếng Nhật mới thắng được.**
 - **Thời gian mỗi lượt nối từ** tùy trình độ: 45 giây cho N5, 25 giây cho N1.
 - **Nhận diện đồ vật** chạy ngay trên server bằng [D-FINE](https://huggingface.co/onnx-community/dfine_s_obj365-ONNX) (Apache 2.0), không gọi dịch vụ bên ngoài. Server tải model 42 MB ở lần chơi đầu tiên và cần thêm khoảng 360 MB RAM. Ảnh chỉ được xem trong bộ nhớ, không lưu và không gửi cho người kia.
 - **47 món đồ** nằm ở `packages/contracts/src/hunt-objects.ts`. Thêm món mới thì phải nối nó với lớp tương ứng của model trong `apps/api/src/games/hunt-classes.ts`.
-- **Kết quả từng ván được lưu** để sau này làm bảng xếp hạng theo tỉ lệ thắng. Hiện app mới hiện tỉ số giữa hai người, chưa cộng vào bảng xếp hạng. Ván đang chơi chỉ nằm trong bộ nhớ nên sẽ mất nếu server khởi động lại.
+- **Kết quả từng ván được lưu** và cộng điểm vào Hành trình (xem bên dưới). Game mới chỉ cần ghi kết quả vào bảng `game_results` là được tính. Ván đang chơi chỉ nằm trong bộ nhớ nên sẽ mất nếu server khởi động lại.
+
+## Hành trình và bảng xếp hạng
+
+Tab Today là một bản đồ. Người dùng kiếm điểm để leo, độ cao **giữ mãi**. Song song có bảng xếp hạng tuần tính lại từ đầu mỗi thứ Hai, nên người mới vẫn có thể đứng đầu.
+
+### Các tầng
+
+Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổi đường lúc nào cũng được, chỗ đã leo vẫn giữ nguyên.
+
+| Tầng                  | Đường      | Điểm | Đèn Đấu (ván thắng) | Đèn Học (đề đậu) | Đèn Kết nối (người mới) | Có gì ở đây                            | Quà cho danh thiếp |
+| --------------------- | ---------- | ---- | ------------------- | ---------------- | ----------------------- | -------------------------------------- | ------------------ |
+| Núi Phú Sĩ (富士山)   | Chung      | 120  | 3                   | 1                | 2                       | Chỗ bắt đầu của mọi người              | Giấy Biển mây      |
+| Biển mây (雲海)       | Lên trời   | 240  | 5                   | 2                | 3                       | 10 từ về thời tiết, mỗi trạm một từ    | Hoa văn Sao trời   |
+| Sông Ngân (天の川)    | Lên trời   | 400  | 7                   | 3                | Cầu 7 nhịp              | Cầu hai người xây và điều ước          | Giấy Sông Ngân     |
+| Rạn san hô (珊瑚の海) | Xuống biển | 240  | 5                   | 2                | 3                       | 10 từ về biển, mỗi trạm một từ         | Hoa văn Bong bóng  |
+| Long Cung (竜宮城)    | Xuống biển | 400  | 7                   | 3                | 4                       | Chuyện Urashima Tarō, mỗi trạm một câu | Giấy Long Cung     |
+
+Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng chưa mở.
+
+- **Muốn qua tầng phải đủ điểm và thắp đủ ba đèn.** Chỉ chơi game mà không học thì không lên được. Đèn chỉ tính những gì làm từ lúc vào tầng đó.
+- **Từ tìm được ở trạm** tự vào bộ thẻ ôn.
+- **Trên bản đồ chỉ hiện** bạn bè và vài người gần nhất ở cùng tầng, để đông người cũng không nặng.
+- **Quà** chỉ là món thêm. Những giấy và hoa văn có từ trước vẫn dùng tự do.
+
+### Cách tính điểm
+
+| Việc làm                   | Điểm       | Giới hạn                                       |
+| -------------------------- | ---------- | ---------------------------------------------- |
+| Thắng / hoà / thua một ván | 10 / 5 / 3 | 3 ván mỗi ngày với cùng một người, bỏ ngang: 0 |
+| Trò chuyện với người mới   | 5          | 5 người mỗi ngày, cả hai đều phải nhắn         |
+| Đậu một đề thi thử         | 15         | Mỗi đề một lần mỗi tuần                        |
+
+- **Bảng tuần** có hai phạm vi, Bạn bè và Thế giới, kèm ba người đứng đầu tuần trước. Người học giả lập không có trong bảng.
+- Bấm match liên tục hay nhắn thật nhiều tin thì không được điểm.
+- Trận, cuộc chat và đề thi có từ trước cũng được tính một lần khi server chạy bản mới.
+
+### Cầu và điều ước ở Sông Ngân
+
+- **Cầu Ô Thước:** chọn một người bạn, hai bên cùng xây 7 nhịp. Ngày nào có đấu hoặc đậu đề thì phía của người đó dài thêm một nhịp. Đổi người thì nhịp của mình vẫn giữ, phía bên kia tính lại.
+- **Điều ước (短冊):** mỗi người treo một câu tiếng Nhật tối đa 24 chữ cho người đi sau đọc. Chỉ nhận chữ Nhật và phải có hiragana, nên không gửi được link hay số điện thoại. Người đọc nghe được, xem hồ sơ người viết, và báo cáo được.
+
+### Báo khi bị vượt
+
+Khi một người bạn vượt lên, app báo "Minh Anh: Vừa vượt bạn ở trạm 7". Cùng một người thì không báo lại liên tục.
+
+Số điểm và số đèn của từng tầng nằm ở `packages/contracts/src/climb.ts`. Server ở `apps/api/src/climb/`, bản đồ ở `apps/mobile/src/features/climb/`.
 
 ## Tin nhắn thoại
 
@@ -100,7 +146,7 @@ Giữ nút micro để nói rồi thả ra để gửi, trượt sang trái đ�
 
 ## Thông báo
 
-Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời thách đấu và lời mời kết bạn, thay cho phần nhắc học trước đây.
+Settings có một công tắc "Thông báo app" cho tin nhắn mới, lời thách đấu, lời mời kết bạn, khi bị bạn vượt và khi có người rủ xây cầu, thay cho phần nhắc học trước đây.
 
 | Lúc nhận        | App làm gì                                                         |
 | --------------- | ------------------------------------------------------------------ |
@@ -131,7 +177,7 @@ Mỗi người tự tạo hồ sơ có nét riêng, và người khác thấy đ
 
 Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Danh thiếp và mùa hiện khi mở hồ sơ.
 
-Hồ sơ hiện hạng, điểm và **lượt thích** ngay dưới thành phố. Ở hồ sơ người khác, bấm vào ô trái tim để thích, bấm lần nữa để bỏ. Mỗi người thích một hồ sơ được một lần, không tự thích mình được. Lượt thích không cộng vào điểm xếp hạng.
+Hồ sơ hiện hạng tuần, tổng điểm, **lượt thích** và trạm đang leo tới ngay dưới thành phố. Ở hồ sơ người khác, bấm vào ô trái tim để thích, bấm lần nữa để bỏ. Mỗi người thích một hồ sơ được một lần, không tự thích mình được. Lượt thích không cộng vào điểm xếp hạng.
 
 ### Danh thiếp (名刺)
 
@@ -174,7 +220,8 @@ Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font t
 
 ### Có thể làm tiếp
 
-- Khung hoặc giấy danh thiếp chỉ mở khi đạt thành tích, ví dụ chuỗi ngày học, cấp JLPT đã đậu hoặc số con dấu.
+- Mở Cung trăng và tầng bí mật: thêm tầng vào `CLIMB_RULES`, vẽ cảnh và đặt quà mới.
+- Khung avatar mở bằng thành tích, ví dụ chuỗi ngày học hoặc số con dấu.
 - Lời chào bằng giọng, câu mở lời, kệ trưng bày kết quả game, đổi danh thiếp bằng QR.
 
 ## Cần nhóm quyết định
@@ -182,4 +229,4 @@ Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font t
 1. Giữ cả bốn điều kiện lọc hiện có, hay bỏ bớt hoặc thêm điều kiện khác?
 2. Lọc vị trí theo thành phố và theo nước như hiện tại, hay thêm lọc theo khoảng cách?
 3. Tất cả khung đều dùng tự do như hiện tại, hay một số khung phải mở khóa bằng thành tích?
-4. Bảng xếp hạng mới tính thế nào từ kết quả các ván đấu? Đề xuất: tính theo tỉ lệ thắng và số ván tối thiểu, không tính theo số lượt match, vì cách đó khuyến khích bấm match liên tục.
+4. Số điểm và số đèn của từng tầng có vừa sức không? Với khoảng 100 điểm mỗi tuần thì qua Phú Sĩ mất hơn một tuần.

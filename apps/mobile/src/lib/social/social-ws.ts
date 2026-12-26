@@ -265,7 +265,6 @@ export function SocialRealtimeBridge() {
         return;
       }
       if (event.type === "presence") {
-        void queryClient.invalidateQueries({ queryKey: ["socialLeaderboard"] });
         void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
       }
     });

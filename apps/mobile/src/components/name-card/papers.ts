@@ -82,6 +82,25 @@ export const PAPERS: Record<CardPaper, Paper> = {
     "#7f6bdb",
     "rainbow",
   ),
+  // These three are won on the climb: 雲海, 天の川, 竜宮.
+  unkai: light(
+    ["#fff6ea", "#ffd9c4", "#d9c8ef", "#b9cdf2"],
+    "#2b2549",
+    "#4d4672",
+    "#8f7cc4",
+  ),
+  amanogawa: dark(
+    ["#33246f", "#6a4bab", "#22357f", "#101a45"],
+    "#fdfbff",
+    "#dcd6fb",
+    "#d9ccff",
+  ),
+  ryugu: dark(
+    ["#0c7f94", "#0d5a86", "#0b3365"],
+    "#f3fdff",
+    "#bfe8ee",
+    "#8fe9dd",
+  ),
   // The cover art is laid over these.
   cover: dark(["#3d3553", "#1d1830"], "#ffffff", "#ece8f6", "#ffffff"),
 };

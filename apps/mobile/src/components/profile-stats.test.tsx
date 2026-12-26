@@ -30,6 +30,10 @@ jest.mock(
   "lucide-react-native",
   () => new Proxy({}, { get: () => () => null }),
 );
+// Fonts come from the native side too.
+jest.mock("@/lib/name-card/use-card-fonts", () => ({
+  useCardFonts: () => false,
+}));
 const like = jest.mocked(likeProfile);
 
 const PROFILE: LearnerProfileResponse = {
@@ -50,6 +54,7 @@ const PROFILE: LearnerProfileResponse = {
   likesCount: 2,
   likedByMe: false,
   stamps: { count: 0, shown: [] },
+  climb: { floor: "clouds", points: 60 },
   joinedAt: "2026-12-01T00:00:00.000Z",
 };
 
@@ -131,4 +136,11 @@ it("shows the likes on one's own profile without a button", async () => {
   await open({ isMine: true });
   expect(screen.getByText("Likes")).toBeTruthy();
   expect(screen.queryByTestId("profile-like")).toBeNull();
+});
+
+it("shows how far the learner has climbed", async () => {
+  await open();
+  expect(screen.getByTestId("profile-climb")).toHaveTextContent(
+    /Sea of clouds.*2/i,
+  );
 });

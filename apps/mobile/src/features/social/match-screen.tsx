@@ -136,7 +136,6 @@ export function MatchScreen() {
       setBusy(false);
       setPartner(room.partner);
       void queryClient.invalidateQueries({ queryKey: ["socialRooms"] });
-      void queryClient.invalidateQueries({ queryKey: ["socialLeaderboard"] });
 
       if (navTimerRef.current) clearTimeout(navTimerRef.current);
       navTimerRef.current = setTimeout(

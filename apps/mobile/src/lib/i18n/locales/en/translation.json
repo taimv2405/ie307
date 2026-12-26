@@ -599,7 +599,7 @@
         "interestsCount": "{{count}}/{{max}} picked"
       },
       "points": "Points",
-      "rank": "Rank",
+      "rank": "Week rank",
       "viewPartner": "View {{name}}'s profile",
       "title": "Learner profile"
     },
@@ -610,25 +610,15 @@
       "topicFailed": "Could not switch topic. Try again."
     },
     "leaderboard": {
-      "empty": "No leaderboard data yet.",
-      "examsPassed": "{{count}} passed",
       "friendsCtaTitle": "Add friends to rank together",
       "friendsEmptyHint": "Tap Add friend in a chat or on a learner’s profile.",
-      "leadingHint": "You are leading the board!",
-      "mySummaryTitle": "Your current rank: #{{rank}}",
-      "pointsToNext": "{{points}} more pts to reach #{{rank}}",
       "pointsUnit": "pts",
-      "scopeSubtitle": {
-        "friends": "Ranking among your friends",
-        "world": "Ranking across all Japanese learners"
-      },
       "tabs": {
         "friends": "Friends",
         "world": "World"
       },
-      "title": "Leaderboard",
       "you": "You",
-      "yourRank": "Rank #{{rank}}"
+      "title": "Leaderboard"
     },
     "match": {
       "title": "Match",
@@ -1302,7 +1292,10 @@
       "sumi": "Ink",
       "kinpaku": "Gold leaf",
       "ginpaku": "Silver leaf",
-      "holo": "Hologram"
+      "holo": "Hologram",
+      "unkai": "Clouds",
+      "amanogawa": "Milky Way",
+      "ryugu": "Dragon Palace"
     },
     "patterns": {
       "seigaiha": "Waves",
@@ -1311,7 +1304,9 @@
       "ichimatsu": "Checks",
       "yagasuri": "Arrows",
       "kikko": "Tortoise",
-      "uroko": "Scales"
+      "uroko": "Scales",
+      "hoshi": "Stars",
+      "awa": "Bubbles"
     },
     "fonts": {
       "mincho": "Mincho",
@@ -1364,6 +1359,248 @@
       "hotaru": "Fireflies",
       "momiji": "Autumn leaves",
       "yuki": "Snow"
+    }
+  },
+  "climb": {
+    "title": "The climb",
+    "total_one": "{{count}} pt",
+    "total_other": "{{count}} pts",
+    "failed": {
+      "title": "The map did not load",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "floors": {
+      "fuji": "Mt. Fuji",
+      "clouds": "Sea of Clouds",
+      "river": "The Milky Way",
+      "reef": "Coral Sea",
+      "palace": "Dragon Palace"
+    },
+    "about": {
+      "fuji": "Everyone starts here. From the summit you go on into the sky or down to the sea.",
+      "clouds": "Each station hides a word about the weather. Reach it and the word joins your review cards.",
+      "river": "This one takes two: you and a friend build a bridge from both sides, like the two lovers of the old tale.",
+      "reef": "Each station hides a word about the sea. Reach it and the word joins your review cards.",
+      "palace": "The palace tells the tale of Urashima Tarō, who rode a turtle into the sea: a sentence at each station."
+    },
+    "state": {
+      "current": "You are at station {{station}}",
+      "cleared": "Cleared",
+      "visited": "Paused at station {{station}}",
+      "next": "Next floor",
+      "locked": "Locked"
+    },
+    "moon": {
+      "name": "Moon Palace",
+      "status": "Opens later"
+    },
+    "secret": {
+      "name": "Secret floor",
+      "status": "Nobody has been here"
+    },
+    "map": {
+      "you": "You",
+      "me": "You are at {{floor}}, station {{station}}. Open your profile",
+      "climber_one": "{{name}}, {{count}} point on this floor. View profile",
+      "climber_other": "{{name}}, {{count}} points on this floor. View profile",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "goHome": "Back to where you are"
+    },
+    "panel": {
+      "place": "{{floor}}, station {{station}}",
+      "station": "Station {{station}}",
+      "gate": "Gate",
+      "progress": "{{points}}/{{max}} pts",
+      "open": "Open {{floor}}",
+      "week": "This week",
+      "weekRank": "Rank {{rank}}",
+      "weekLabel": "Leaderboard of this week",
+      "end": "End",
+      "hide": "Hide this panel",
+      "show": "Show the panel"
+    },
+    "lanterns": {
+      "duel": "Games",
+      "study": "Study",
+      "bond": "People",
+      "bridge": "Bridge"
+    },
+    "needs": {
+      "duel_one": "Win {{count}} game",
+      "duel_other": "Win {{count}} games",
+      "study_one": "Pass {{count}} mock exam",
+      "study_other": "Pass {{count}} mock exams",
+      "bond_one": "Chat with {{count}} new person",
+      "bond_other": "Chat with {{count}} new people",
+      "bridge_one": "Finish {{count}} span",
+      "bridge_other": "Finish {{count}} spans"
+    },
+    "hint": {
+      "duel_one": "Win {{count}} more game to light the first lantern",
+      "duel_other": "Win {{count}} more games to light the first lantern",
+      "study_one": "Pass {{count}} more exam to light the study lantern",
+      "study_other": "Pass {{count}} more exams to light the study lantern",
+      "bond_one": "Chat with {{count}} more new person to light the last lantern",
+      "bond_other": "Chat with {{count}} more new people to light the last lantern",
+      "bridge_one": "{{count}} more span and the bridge is done",
+      "bridge_other": "{{count}} more spans and the bridge is done",
+      "points_one": "All lanterns are lit, {{count}} more point to clear this floor",
+      "points_other": "All lanterns are lit, {{count}} more points to clear this floor",
+      "gate": "The gate is open, go on",
+      "end": "You have finished this way"
+    },
+    "action": {
+      "duel": "Find a rival",
+      "study": "Take an exam",
+      "bond": "Meet someone",
+      "bridge": "Build the bridge",
+      "points": "Find a rival",
+      "gate": "Go to the gate",
+      "end": "See the way on"
+    },
+    "floor": {
+      "back": "Back",
+      "lanternsTitle": "Three lanterns at the gate",
+      "lanternsEnd": "The three lanterns here",
+      "lit": "lit",
+      "count": "{{have}}/{{need}}",
+      "reward": {
+        "paper": "Clear this floor for the {{name}} card paper",
+        "pattern": "Clear this floor for the {{name}} card pattern",
+        "hasPaper": "The {{name}} card paper is yours",
+        "hasPattern": "The {{name}} card pattern is yours",
+        "use": "Try it"
+      },
+      "locked": "The gate at {{floor}} leads here",
+      "resume": "Climb on from here",
+      "paused": "You paused at station {{station}}. New points count for {{floor}}.",
+      "ways": {
+        "title": "Choose your way",
+        "hint": "You can switch at any time and keep what you climbed.",
+        "sky": "Up to the sky",
+        "sea": "Down to the sea",
+        "on": "Go on",
+        "here": "You are here",
+        "cleared": "Cleared"
+      },
+      "moveFailed": "That did not work. Try again.",
+      "end": {
+        "river": "You crossed the Milky Way. The Moon Palace opens later, so try the way down to the sea.",
+        "palace": "You reached the bottom of the sea. The way up to the sky is still waiting.",
+        "both": "You have finished both the way to the sky and the way to the sea. The Moon Palace opens later."
+      }
+    },
+    "words": {
+      "title": "Words at the stations",
+      "found": "{{found}} of {{all}} found, all in your review cards",
+      "hidden": "Station {{station}}, not found yet",
+      "listen": "Listen to {{text}}",
+      "review": "Review them"
+    },
+    "tale": {
+      "title": "The tale of Urashima Tarō",
+      "hidden": "Reach station {{station}} to read on"
+    },
+    "bridge": {
+      "title": "The bridge",
+      "how": "Every day with a game or a passed exam adds a span on that person's side.",
+      "left_one": "{{count}} span until you meet",
+      "left_other": "{{count}} spans until you meet",
+      "done": "You met in the middle of the river",
+      "me_one": "You, {{count}} span",
+      "me_other": "You, {{count}} spans",
+      "them_one": "{{name}}, {{count}} span",
+      "them_other": "{{name}}, {{count}} spans",
+      "pick": "Pick someone to build with",
+      "pickHint": "They will hear about it.",
+      "play": "Play with {{name}}",
+      "change": "Change",
+      "changeHint": "Your own spans stay; the other side starts again.",
+      "noFriends": "You have no friends here yet. Match with someone and add them to build together.",
+      "find": "Find someone",
+      "failed": "That did not work. Try again.",
+      "close": "Close"
+    },
+    "wishes": {
+      "title": "Wishes",
+      "hint": "Hang a line of Japanese for whoever comes next.",
+      "write": "Hang a wish",
+      "rewrite": "Write another",
+      "mine": "Your wish",
+      "by": "A wish by {{name}}",
+      "placeholder": "日本へ行けますように",
+      "inputLabel": "Your wish in Japanese",
+      "rule": "In Japanese, with some hiragana, up to {{max}} characters.",
+      "ideas": "Ideas, tap to use one",
+      "color": "Paper color",
+      "colors": {
+        "pink": "Pink",
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue",
+        "white": "White"
+      },
+      "hang": "Hang it",
+      "takeDown": "Take it down",
+      "listen": "Listen",
+      "report": "Report",
+      "reported": "This wish is hidden now. Thank you.",
+      "failed": "That did not save. Try again.",
+      "close": "Close",
+      "profile": "View profile"
+    },
+    "week": {
+      "title": "This week",
+      "left": "{{time}} left",
+      "days": "{{days}}d {{hours}}h",
+      "hours": "{{hours}}h {{minutes}}m",
+      "empty": "Nobody has points this week. Be the first!",
+      "climbers_one": "{{count}} climber",
+      "climbers_other": "{{count}} climbers",
+      "me": "You are number {{rank}}",
+      "meNone": "You have no points this week",
+      "next_one": "{{count}} more point to number {{rank}}",
+      "next_other": "{{count}} more points to number {{rank}}",
+      "first": "You are in the lead",
+      "start": "Win a game to get on the board",
+      "last": "Last week",
+      "lastMe": "You were number {{rank}} of {{count}}",
+      "rules": "How points work",
+      "reset": "The board starts over every Monday. Your height on the map stays.",
+      "rule": {
+        "win": "Win a game",
+        "draw": "Draw",
+        "loss": "Lose, but finish the game",
+        "talk": "First chat with someone",
+        "exam": "Pass a mock exam"
+      },
+      "limits": {
+        "game": "{{max}} games a day with the same person",
+        "talk": "{{max}} people a day, and both have to write",
+        "exam": "Each paper once a week"
+      }
+    },
+    "news": {
+      "earned_one": "+{{count}} point",
+      "earned_other": "+{{count}} points",
+      "source": {
+        "win": "Won a game",
+        "draw": "Drew a game",
+        "loss": "Finished a game",
+        "talk": "First chat with someone",
+        "exam": "Passed a mock exam"
+      },
+      "station": "You reached station {{station}} of {{floor}}",
+      "word": "Found {{text}} ({{reading}}): {{meaning}}",
+      "overtaken": "Passed you at station {{station}}",
+      "nextFloor": "Passed you and reached {{floor}}",
+      "bridge": "Is building a bridge over the Milky Way with you"
+    },
+    "card": {
+      "locked": "{{name}}, clear {{floor}} to get it",
+      "lockedToast": "Clear {{floor}} on the map to get {{name}}"
     }
   }
 }

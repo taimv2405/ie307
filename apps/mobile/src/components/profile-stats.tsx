@@ -1,13 +1,26 @@
-import type { LearnerProfileResponse } from "@ie307/contracts";
-import { Award, Heart, type LucideIcon, Trophy } from "lucide-react-native";
+import {
+  type ClimbSpot,
+  getStation,
+  type LearnerProfileResponse,
+} from "@ie307/contracts";
+import {
+  Award,
+  Heart,
+  type LucideIcon,
+  MountainSnow,
+  Trophy,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, Text as RNText, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { CARD_FONT_FAMILY } from "@/components/name-card/papers";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePressed } from "@/hooks/use-pressed";
+import { FLOOR_SIGNS } from "@/lib/climb/floor-names";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
+import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 import { useLikeProfile } from "@/lib/social/use-like-profile";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +35,7 @@ type ProfileStatsProps = {
   isMine: boolean;
 };
 
-/** Rank, points and likes. On someone else's profile the likes are a button. */
+/** Rank, points and likes, and how far they have climbed. On someone else's profile the likes are a button. */
 export function ProfileStats({ userId, profile, isMine }: ProfileStatsProps) {
   const { t } = useTranslation();
   const like = useLikeProfile(userId);
@@ -57,6 +70,7 @@ export function ProfileStats({ userId, profile, isMine }: ProfileStatsProps) {
           />
         )}
       </View>
+      {profile?.climb && <ClimbRow spot={profile.climb} />}
       {like.isError && (
         <Text
           role="alert"
@@ -65,6 +79,37 @@ export function ProfileStats({ userId, profile, isMine }: ProfileStatsProps) {
           {t("social.profile.likeFailed")}
         </Text>
       )}
+    </View>
+  );
+}
+
+function ClimbRow({ spot }: { spot: ClimbSpot }) {
+  const { t } = useTranslation();
+  const hasFont = useCardFonts();
+  return (
+    <View
+      testID="profile-climb"
+      className="flex-row items-center gap-2.5 rounded-2xl border-2 border-outline bg-background px-3.5 py-2"
+    >
+      <Icon as={MountainSnow} size={18} className="text-primary" />
+      <Text numberOfLines={1} className="min-w-0 flex-1 text-sm font-extrabold">
+        {t("climb.panel.place", {
+          floor: t(`climb.floors.${spot.floor}`),
+          station: getStation(spot.floor, spot.points),
+        })}
+      </Text>
+      <RNText
+        aria-hidden
+        allowFontScaling={false}
+        className="text-muted-foreground"
+        style={{
+          fontFamily: hasFont ? CARD_FONT_FAMILY.brush : undefined,
+          fontSize: 19,
+          lineHeight: 26,
+        }}
+      >
+        {FLOOR_SIGNS[spot.floor]}
+      </RNText>
     </View>
   );
 }

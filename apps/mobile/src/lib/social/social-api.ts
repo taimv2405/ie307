@@ -13,9 +13,6 @@ import {
   friendshipResponseSchema,
   type FriendsResponse,
   friendsResponseSchema,
-  type LeaderboardResponse,
-  leaderboardResponseSchema,
-  type LeaderboardScope,
   type LearnerProfileResponse,
   learnerProfileResponseSchema,
   type LikeProfileRequest,
@@ -60,15 +57,6 @@ async function request<T extends z.ZodType>(
     );
   }
   return schema.parse(await response.json());
-}
-
-export function fetchLeaderboard(
-  scope: LeaderboardScope = "world",
-): Promise<LeaderboardResponse> {
-  return request(
-    `/social/leaderboard?scope=${encodeURIComponent(scope)}`,
-    leaderboardResponseSchema,
-  );
 }
 
 export function fetchLearnerProfile(
