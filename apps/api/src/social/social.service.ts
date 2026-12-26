@@ -12,9 +12,6 @@ import {
   type CountryCode,
   JLPT_LEVELS,
   type JlptLevel,
-  type LeaderboardEntry,
-  type LeaderboardResponse,
-  type LeaderboardScope,
   type LearnerProfileResponse,
   clearMatchCondition,
   isMatchConditionSet,
@@ -69,6 +66,8 @@ import {
   profileLikes,
   users,
 } from "../db/schema.js";
+import { getPointsUpTo } from "../climb/climb-order.js";
+import { getStanding } from "../climb/climb-week.js";
 import { PushService } from "../notifications/push.service.js";
 import { getLatestRun } from "../today/review-schedule.js";
 import { toChatPhoto } from "./chat-photo.js";
@@ -128,12 +127,13 @@ type NewMessage = Pick<
   "content" | "mediaId" | "correction" | "replyToMessageId" | "voice" | "image"
 > & { kind: ChatMessageKind };
 
+type RoomMembers = Pick<RoomRow, "id" | "userAId" | "userBId">;
+
 type RecentMatch = {
   room: ChatRoomSummary;
   matchedAt: number;
 };
 
-const MAX_LEADERBOARD_ENTRIES = 20;
 const MAX_ROOM_MESSAGES = 100;
 const AUTO_MATCH_DELAY_MS = 950;
 /** How long someone who fits has to turn up before anyone else is offered. */
@@ -234,6 +234,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
   private readonly roomClosedListeners = new Set<
     (roomId: string, closedById: number) => void
   >();
+  private readonly messageListeners = new Set<(room: RoomMembers) => void>();
   private ensureVirtualPromise: Promise<void> | null = null;
   private virtualSeeded = false;
 
@@ -366,150 +367,6 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return this.hub.getOnlineCount() + virtualOnline;
   }
 
-  async getLeaderboard(
-    currentUserId: number,
-    scope: LeaderboardScope = "world",
-  ): Promise<LeaderboardResponse> {
-    await this.ensureVirtualPartners();
-
-    let allowedUserIds: Set<number> | null = null;
-    if (scope === "friends") {
-      const friendIds = await getFriendIds(this.db, currentUserId);
-      allowedUserIds = new Set([currentUserId, ...friendIds]);
-    }
-
-    const [allUsers, allExams, allReviews, allChatCounts] = await Promise.all([
-      allowedUserIds
-        ? this.db
-            .select({
-              id: users.id,
-              name: users.name,
-              avatarUrl: users.avatarUrl,
-              jlptLevel: users.jlptLevel,
-              look: users.look,
-            })
-            .from(users)
-            .where(inArray(users.id, [...allowedUserIds]))
-        : this.db
-            .select({
-              id: users.id,
-              name: users.name,
-              avatarUrl: users.avatarUrl,
-              jlptLevel: users.jlptLevel,
-              look: users.look,
-            })
-            .from(users),
-      this.db
-        .select({
-          userId: examAttempts.userId,
-          level: examAttempts.level,
-          correct: examAttempts.correct,
-          passed: examAttempts.passed,
-        })
-        .from(examAttempts),
-      this.db
-        .select({
-          userId: phraseCards.userId,
-          reviewedOn: phraseReviews.reviewedOn,
-        })
-        .from(phraseReviews)
-        .innerJoin(phraseCards, eq(phraseReviews.cardId, phraseCards.id)),
-      this.db
-        .select({
-          senderId: chatMessages.senderId,
-        })
-        .from(chatMessages),
-    ]);
-
-    const reviewDatesByUser = new Map<number, Set<string>>();
-    for (const row of allReviews) {
-      let dates = reviewDatesByUser.get(row.userId);
-      if (!dates) {
-        dates = new Set();
-        reviewDatesByUser.set(row.userId, dates);
-      }
-      dates.add(row.reviewedOn);
-    }
-
-    const examStatsByUser = new Map<
-      number,
-      { correct: number; passed: number; lastLevel?: JlptLevel }
-    >();
-    for (const row of allExams) {
-      const stat = examStatsByUser.get(row.userId) ?? {
-        correct: 0,
-        passed: 0,
-      };
-      stat.correct += row.correct;
-      if (row.passed) stat.passed += 1;
-      stat.lastLevel = row.level;
-      examStatsByUser.set(row.userId, stat);
-    }
-
-    const chatCountByUser = new Map<number, number>();
-    for (const row of allChatCounts) {
-      chatCountByUser.set(
-        row.senderId,
-        (chatCountByUser.get(row.senderId) ?? 0) + 1,
-      );
-    }
-
-    const scored = allUsers.map((u) => {
-      const reviewDates = [...(reviewDatesByUser.get(u.id) ?? [])];
-      const streak = getLatestRun(reviewDates);
-      const examStat = examStatsByUser.get(u.id) ?? { correct: 0, passed: 0 };
-      const chats = Math.min(chatCountByUser.get(u.id) ?? 0, 50);
-
-      const totalPoints =
-        streak.days * 25 +
-        examStat.correct * 5 +
-        examStat.passed * 30 +
-        chats * 3;
-
-      const level =
-        this.virtualPartners.get(u.id)?.level ??
-        (u.jlptLevel && VALID_JLPT_LEVELS.has(u.jlptLevel)
-          ? (u.jlptLevel as JlptLevel)
-          : (examStat.lastLevel ?? ("N5" as JlptLevel)));
-
-      return {
-        userId: u.id,
-        name: u.name,
-        ...toShownPicture(
-          u.avatarUrl,
-          u.look ?? this.virtualPartners.get(u.id)?.look,
-        ),
-        level,
-        streakDays: streak.days,
-        examsPassed: examStat.passed,
-        totalPoints,
-        isOnline: this.isPartnerOnline(u.id),
-        isMe: u.id === currentUserId,
-      };
-    });
-
-    scored.sort(
-      (a, b) =>
-        b.totalPoints - a.totalPoints ||
-        b.streakDays - a.streakDays ||
-        a.userId - b.userId,
-    );
-
-    const ranked: LeaderboardEntry[] = scored.map((entry, idx) => ({
-      rank: idx + 1,
-      ...entry,
-    }));
-
-    const myRank = ranked.find((r) => r.userId === currentUserId) ?? null;
-
-    return {
-      scope,
-      entries: ranked.slice(0, MAX_LEADERBOARD_ENTRIES),
-      myRank,
-      onlineCount: this.getEffectiveOnlineCount(),
-    };
-  }
-
   async getLearnerProfile(
     viewerId: number,
     targetUserId: number,
@@ -536,17 +393,28 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException("Learner profile not found");
     }
 
-    const [board, likes, msgRows] = await Promise.all([
-      this.getLeaderboard(targetUserId, "world"),
-      this.getProfileLikes(viewerId, targetUserId),
-      this.db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(eq(chatMessages.senderId, targetUserId)),
-    ]);
-
-    const ranked = board.myRank;
     const virtualSeed = this.virtualPartners.get(target.id);
+    const [standing, likes, messagesCount, examsPassed, reviewDays] =
+      await Promise.all([
+        getStanding(this.db, targetUserId),
+        this.getProfileLikes(viewerId, targetUserId),
+        this.db.$count(chatMessages, eq(chatMessages.senderId, targetUserId)),
+        this.db.$count(
+          examAttempts,
+          and(
+            eq(examAttempts.userId, targetUserId),
+            eq(examAttempts.passed, true),
+          ),
+        ),
+        this.db
+          .selectDistinct({ day: phraseReviews.reviewedOn })
+          .from(phraseReviews)
+          .innerJoin(phraseCards, eq(phraseReviews.cardId, phraseCards.id))
+          .where(eq(phraseCards.userId, targetUserId))
+          .orderBy(desc(phraseReviews.reviewedOn)),
+      ]);
+    const climb = virtualSeed ? virtualSeed.climb : standing.spot;
+
     const level = virtualSeed?.level ?? toJlptLevel(target.jlptLevel);
     const picture = toShownPicture(
       target.avatarUrl,
@@ -575,11 +443,14 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       interests: virtualSeed
         ? [...virtualSeed.interests]
         : shownInterestsSchema.parse(target.interests),
-      totalPoints: ranked?.totalPoints ?? 0,
-      rank: ranked?.rank ?? null,
-      streakDays: ranked?.streakDays ?? 0,
-      examsPassed: ranked?.examsPassed ?? 0,
-      messagesCount: msgRows.length,
+      totalPoints: virtualSeed
+        ? getPointsUpTo(virtualSeed.climb)
+        : standing.total,
+      rank: standing.rank,
+      climb,
+      streakDays: getLatestRun(reviewDays.map(({ day }) => day)).days,
+      examsPassed,
+      messagesCount,
       ...likes,
       stamps: pickShownStamps(stamps, picture.look?.card?.stamps),
       joinedAt: target.createdAt.toISOString(),
@@ -607,7 +478,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private giveStampsLater(room: RoomRow) {
+  /** What a new message can earn the two in the chat. */
+  private rewardMessage(room: RoomRow) {
+    for (const listener of this.messageListeners) listener(room);
     void this.giveStamps(room).catch((error: unknown) => {
       this.logger.error("Could not give a city stamp", error);
     });
@@ -1349,7 +1222,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
 
     const message = toChatMessage(inserted, sender?.name ?? "Learner");
     this.sendToRoom(room, { type: "message", roomId: room.id, message });
-    this.giveStampsLater(room);
+    this.rewardMessage(room);
 
     await this.markReadUpTo(room, userId, message.id);
 
@@ -1566,7 +1439,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         roomId,
         message,
       });
-      this.giveStampsLater(room);
+      this.rewardMessage(room);
     } catch {
       this.hub.sendToUser(learnerId, {
         type: "typing",
@@ -1626,6 +1499,10 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     this.roomClosedListeners.add(listener);
   }
 
+  onMessage(listener: (room: RoomMembers) => void) {
+    this.messageListeners.add(listener);
+  }
+
   /** The two learners of an open chat, the one who asks first. */
   async getRoomPlayers(
     userId: number,
@@ -1658,6 +1535,11 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       const row = rows.find((candidate) => candidate.id === id);
       return row ? [this.toChatPartner(row)] : [];
     });
+  }
+
+  async getVirtualPartners(): Promise<ReadonlyMap<number, VirtualPartnerSeed>> {
+    await this.ensureVirtualPartners();
+    return this.virtualPartners;
   }
 
   isVirtualPartner(userId: number): boolean {

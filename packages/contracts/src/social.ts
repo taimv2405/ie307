@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { climbEventSchemas, climbSpotSchema } from "./climb.js";
 import { COUNTRY_CODES, shownCitySchema } from "./cities.js";
 import { JLPT_LEVELS, jlptLevelSchema } from "./exam.js";
 import { gameStateSchema } from "./games.js";
@@ -8,45 +9,8 @@ import {
   shownInterestsSchema,
 } from "./interests.js";
 import { shownLookSchema } from "./look.js";
+import { chatPartnerSchema } from "./partner.js";
 import { cityStampSchema, shownStampsSchema } from "./stamps.js";
-
-export const LEADERBOARD_SCOPES = ["friends", "world"] as const;
-export const leaderboardScopeSchema = z.enum(LEADERBOARD_SCOPES);
-export type LeaderboardScope = z.infer<typeof leaderboardScopeSchema>;
-
-export const leaderboardEntrySchema = z.object({
-  rank: z.number().int().positive(),
-  userId: z.number().int().positive(),
-  name: z.string().min(1),
-  avatarUrl: z.string().nullable(),
-  look: shownLookSchema,
-  level: jlptLevelSchema,
-  streakDays: z.number().int().nonnegative(),
-  examsPassed: z.number().int().nonnegative(),
-  totalPoints: z.number().int().nonnegative(),
-  isOnline: z.boolean(),
-  isMe: z.boolean(),
-});
-export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
-
-export const leaderboardResponseSchema = z.object({
-  scope: leaderboardScopeSchema.default("world"),
-  entries: z.array(leaderboardEntrySchema),
-  myRank: leaderboardEntrySchema.nullable(),
-  onlineCount: z.number().int().nonnegative(),
-});
-export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
-
-export const chatPartnerSchema = z.object({
-  id: z.number().int().positive(),
-  name: z.string().min(1),
-  avatarUrl: z.string().nullable(),
-  look: shownLookSchema,
-  level: jlptLevelSchema,
-  isOnline: z.boolean(),
-  city: shownCitySchema,
-});
-export type ChatPartner = z.infer<typeof chatPartnerSchema>;
 
 /** How the learner who asks stands with someone else. */
 export const FRIENDSHIPS = ["none", "sent", "received", "friends"] as const;
@@ -78,8 +42,12 @@ export const learnerProfileResponseSchema = z.object({
   city: shownCitySchema,
   bio: z.string(),
   interests: shownInterestsSchema,
+  /** Every point of the climb so far. */
   totalPoints: z.number().int().nonnegative(),
+  /** This week's place among everyone. */
   rank: z.number().int().positive().nullable(),
+  /** Missing from a server older than the climb. */
+  climb: climbSpotSchema.nullable().catch(null),
   streakDays: z.number().int().nonnegative(),
   examsPassed: z.number().int().nonnegative(),
   messagesCount: z.number().int().nonnegative(),
@@ -428,5 +396,6 @@ export const socialWsEventSchema = z.discriminatedUnion("type", [
     type: z.literal("stamp"),
     stamp: cityStampSchema,
   }),
+  ...climbEventSchemas,
 ]);
 export type SocialWsEvent = z.infer<typeof socialWsEventSchema>;

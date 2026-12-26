@@ -1,6 +1,5 @@
 import {
   friendsResponseSchema,
-  leaderboardResponseSchema,
   matchPreviewResponseSchema,
   NO_MATCH_FILTERS,
   socialWsEventSchema,
@@ -260,18 +259,6 @@ describe("what friends can do", () => {
     await service.addFriend(aliceId, bobId);
     await expect(service.openChat(aliceId, bobId)).rejects.toThrow(
       ForbiddenException,
-    );
-  });
-
-  it("ranks friends among themselves", async () => {
-    const strangerId = await addUser("Stranger");
-    await befriend();
-    await service.addFriend(aliceId, strangerId);
-    const board = leaderboardResponseSchema.parse(
-      await social.getLeaderboard(aliceId, "friends"),
-    );
-    expect(new Set(board.entries.map(({ userId }) => userId))).toEqual(
-      new Set([aliceId, bobId]),
     );
   });
 

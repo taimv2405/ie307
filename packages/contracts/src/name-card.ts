@@ -15,6 +15,10 @@ export const CARD_PAPERS = [
   "kinpaku",
   "ginpaku",
   "holo",
+  // Won on the climb, see `CLIMB_REWARDS`.
+  "unkai",
+  "amanogawa",
+  "ryugu",
   /** The learner's cover art, printed over the whole card. */
   "cover",
 ] as const;
@@ -28,6 +32,9 @@ export const CARD_PATTERNS = [
   "yagasuri",
   "kikko",
   "uroko",
+  // Won on the climb as well.
+  "hoshi",
+  "awa",
 ] as const;
 export type CardPattern = (typeof CARD_PATTERNS)[number];
 

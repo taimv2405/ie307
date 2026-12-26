@@ -10,5 +10,6 @@ import { ObjectDetector } from "./object-detector.js";
   imports: [NotificationsModule, SocialModule],
   controllers: [GamesController],
   providers: [GamesService, NounDictionary, ObjectDetector],
+  exports: [GamesService],
 })
 export class GamesModule {}

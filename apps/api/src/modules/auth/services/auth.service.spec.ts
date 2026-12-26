@@ -1,11 +1,11 @@
-import type { ProfileLook } from "@ie307/contracts";
+import { DEFAULT_NAME_CARD, type ProfileLook } from "@ie307/contracts";
 import { BadRequestException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MailService } from "../../../common/services/mail.service.js";
 import { createDrizzleConfig } from "../../../config/database.config.js";
 import type { Database } from "../../../db/relations.js";
-import { users } from "../../../db/schema.js";
+import { climbFloors, users } from "../../../db/schema.js";
 import { AuthService } from "./auth.service.js";
 
 let db: Database;
@@ -67,6 +67,23 @@ describe("profile look", () => {
     expect((await service.updateProfile(id, { look })).look).toEqual(look);
     await service.updateProfile(id, { name: "Renamed" });
     expect((await service.getProfile(id)).look).toEqual(look);
+  });
+
+  it("keeps what is won on the climb for those who won it", async () => {
+    const id = await addUser("climber@example.com");
+    const card = { ...DEFAULT_NAME_CARD, paper: "unkai" as const };
+    await expect(
+      service.updateProfile(id, { look: { ...look, card } }),
+    ).rejects.toThrow("Not won on the climb yet");
+
+    await db.insert(climbFloors).values({
+      userId: id,
+      floor: "fuji",
+      enteredAt: new Date(0),
+      clearedAt: new Date(),
+    });
+    const saved = await service.updateProfile(id, { look: { ...look, card } });
+    expect(saved.look?.card?.paper).toBe("unkai");
   });
 
   it("keeps the card when an older app saves a look without one", async () => {

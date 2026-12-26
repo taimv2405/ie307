@@ -16,7 +16,7 @@ export type PushContent = {
   /** Written in the language that the phone is set to. */
   body: Record<PushLanguage, string>;
   /** What opens when it is tapped. */
-  data: { roomId: string } | { screen: "friends" };
+  data: { roomId: string } | { screen: "friends" | "climb" };
 };
 
 const ticketsSchema = z.object({
