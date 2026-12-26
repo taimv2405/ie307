@@ -86,6 +86,19 @@ export function useUnsaveWord() {
   return (phraseId: string) => dispatch({ type: "unsaveWord", phraseId });
 }
 
+export function useMarkKnown() {
+  const dispatch = useTodayDispatch();
+  return (phraseId: string) =>
+    dispatch({ type: "markKnown", phraseId, date: getTodayKey() });
+}
+
+/** Makes it a new word again. */
+export function useRelearnWord() {
+  const dispatch = useTodayDispatch();
+  return (phraseId: string) =>
+    dispatch({ type: "relearn", phraseId, date: getTodayKey() });
+}
+
 /** Keeps the saved data up to date while a screen that needs it is open. */
 export function useTodaySync() {
   const userId = useAuthUser()?.id;

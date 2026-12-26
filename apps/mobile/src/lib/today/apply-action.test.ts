@@ -14,6 +14,13 @@ const addCoffee: TodayAction = {
   activityId: "coffee",
   phraseIds: ["a", "b"],
 };
+const newCard = (phraseId: string) => ({
+  phraseId,
+  status: "new",
+  stage: 0,
+  dueOn: TODAY,
+  learnedOn: null,
+});
 const reviewA: TodayAction = {
   type: "review",
   phraseId: "a",
@@ -26,14 +33,31 @@ describe("saved words", () => {
   const unsave: TodayAction = { type: "unsaveWord", phraseId: "a" };
 
   it("adds one card, due today", () => {
-    expect(apply([save, save]).cards).toEqual([
-      { phraseId: "a", status: "new", dueOn: TODAY },
-    ]);
+    expect(apply([save, save]).cards).toEqual([newCard("a")]);
   });
 
-  it("takes back the card until it was reviewed", () => {
+  it("removes a card, reviewed or not", () => {
     expect(apply([save, unsave]).cards).toEqual([]);
-    expect(apply([save, reviewA, unsave]).cards).toHaveLength(1);
+    const state = apply([save, reviewA, unsave]);
+    expect(state.cards).toEqual([]);
+    expect(state.streak).toEqual({ days: 1, lastDate: TODAY });
+  });
+
+  it("can be marked as known and learned again", () => {
+    const known: TodayAction = {
+      type: "markKnown",
+      phraseId: "a",
+      date: TODAY,
+    };
+    const relearn: TodayAction = {
+      type: "relearn",
+      phraseId: "a",
+      date: TODAY,
+    };
+    expect(apply([save, known]).cards).toEqual([
+      { ...newCard("a"), status: "known", stage: 6, dueOn: "2027-02-21" },
+    ]);
+    expect(apply([save, known, relearn]).cards).toEqual([newCard("a")]);
   });
 });
 
@@ -41,10 +65,7 @@ describe("plans", () => {
   it("adds a pack once, with a card due today for each phrase", () => {
     const state = apply([addCoffee, addCoffee]);
     expect(state.plans).toHaveLength(1);
-    expect(state.cards).toEqual([
-      { phraseId: "a", status: "new", dueOn: TODAY },
-      { phraseId: "b", status: "new", dueOn: TODAY },
-    ]);
+    expect(state.cards).toEqual([newCard("b"), newCard("a")]);
   });
 
   it("takes back only the cards nobody reviewed or needs", () => {
@@ -87,13 +108,24 @@ it("marks and unmarks a phrase as used", () => {
 });
 
 describe("reviews", () => {
-  it("takes the card off today's list", () => {
-    const [card] = apply([addCoffee, reviewA]).cards;
+  it.each([
+    ["hard", 1, "2026-12-24"],
+    ["good", 2, "2026-12-26"],
+  ] as const)("shows when a %s word comes back", (rating, stage, dueOn) => {
+    const card = apply([addCoffee, { ...reviewA, rating }]).cards.at(-1);
     expect(card).toEqual({
       phraseId: "a",
       status: "learning",
-      dueOn: "2026-12-24",
+      stage,
+      dueOn,
+      learnedOn: TODAY,
     });
+  });
+
+  it("reads what an older version saved without a stage", () => {
+    const old = { phraseId: "a", status: "known", dueOn: TODAY } as const;
+    const [card] = apply([reviewA], { ...EMPTY_TODAY, cards: [old] }).cards;
+    expect(card).toMatchObject({ status: "known", stage: 5 });
   });
 
   it.each([

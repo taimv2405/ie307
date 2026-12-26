@@ -2,7 +2,9 @@ import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { create } from "zustand";
 
-const useStore = create<{ roomId: string | null }>(() => ({ roomId: null }));
+type OnScreen = { roomId: string | null; isMatchOpen: boolean };
+
+const useStore = create<OnScreen>(() => ({ roomId: null, isMatchOpen: false }));
 
 /** The chat on screen, which needs no notifications of its own. */
 export function getOpenRoomId() {
@@ -11,6 +13,20 @@ export function getOpenRoomId() {
 
 export function useOpenRoomId() {
   return useStore((s) => s.roomId);
+}
+
+/** The Match screen shows a new match itself, and opens the chat. */
+export function isMatchScreenOpen() {
+  return useStore.getState().isMatchOpen;
+}
+
+export function useOpenMatchScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      useStore.setState({ isMatchOpen: true });
+      return () => useStore.setState({ isMatchOpen: false });
+    }, []),
+  );
 }
 
 /** Marks a screen as part of a chat while it is in front. */

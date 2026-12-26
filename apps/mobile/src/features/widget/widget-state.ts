@@ -2,7 +2,12 @@ import * as Speech from "expo-speech";
 
 import { hasVoice, LOCALES } from "@/hooks/use-pronunciation";
 import { selectIsAuthenticated, useAuthStore } from "@/lib/auth";
-import { getDueCards, getStreak, toLearningCards } from "@/lib/learning/cards";
+import {
+  getSpokenText,
+  getStreak,
+  getTodayCards,
+  toLearningCards,
+} from "@/lib/learning/cards";
 import { useLearningLanguageStore } from "@/lib/learning/learning-language";
 import { queryClient } from "@/lib/query-client";
 import { applyAction } from "@/lib/today/apply-action";
@@ -47,7 +52,7 @@ function readReview() {
     accountKey,
     date,
     hasCards: cards.length > 0,
-    dueCards: getDueCards(cards, date),
+    dueCards: getTodayCards(cards, date),
     streak: getStreak(today.streak, date),
     review: continueReview(useWidgetStore.getState().review, accountKey, date),
   };
@@ -107,7 +112,7 @@ async function speakHeadword(cardId: unknown, volume: number) {
   }
   await Speech.stop();
   await new Promise<void>((resolve) => {
-    Speech.speak(card.headword, {
+    Speech.speak(getSpokenText(card), {
       language: LOCALES[language],
       volume,
       onDone: () => resolve(),

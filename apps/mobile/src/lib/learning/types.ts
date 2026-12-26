@@ -1,4 +1,9 @@
-import type { AnyActivityId, CardStatus, TextSpan } from "@ie307/contracts";
+import type {
+  AnyActivityId,
+  CardStatus,
+  ClimbFloor,
+  TextSpan,
+} from "@ie307/contracts";
 
 export {
   CARD_STATUSES,
@@ -16,6 +21,8 @@ export type CardContext = {
   activityId: AnyActivityId | null;
   readingTitle?: string | null;
   isFromChat?: boolean;
+  /** Where on the climb the word was found. */
+  climbFloor?: ClimbFloor;
 };
 
 export type LearningCard = {
@@ -25,7 +32,11 @@ export type LearningCard = {
   pronunciation: string | null;
   translation: string;
   status: CardStatus;
+  /** 0 until the first review, then the step of the review schedule. */
+  stage: number;
   /** Local calendar day, YYYY-MM-DD. */
   dueOn: string;
+  /** The day of the first review. */
+  learnedOn: string | null;
   context: CardContext;
 };

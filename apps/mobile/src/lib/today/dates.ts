@@ -13,6 +13,11 @@ export function getNextDay(dateKey: string) {
   return toDateKey(new Date(year, month - 1, day + 1));
 }
 
+/** 1 for tomorrow, below 0 for a day that has passed. */
+export function getDaysUntil(dateKey: string, today: string) {
+  return Math.round((Date.parse(dateKey) - Date.parse(today)) / 86_400_000);
+}
+
 export const getTodayKey = () => toDateKey(new Date());
 
 function subscribeToAppState(onChange: () => void) {
