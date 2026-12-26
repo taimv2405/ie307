@@ -849,6 +849,15 @@
     },
     "clearSearch": "Xoá tìm kiếm",
     "emptySearch": "Không tìm thấy mục nào phù hợp.",
+    "finished": {
+      "allTitle": "Đã thuộc hết {{category}}!",
+      "mastered": "{{category}}: đã thuộc {{done}}/{{total}}",
+      "next": "Học tiếp {{category}}",
+      "reviewAll": "Xem lại cả bộ",
+      "reviewLeft_one": "Ôn lại {{count}} thẻ",
+      "reviewLeft_other": "Ôn lại {{count}} thẻ",
+      "title": "Xong một lượt rồi!"
+    },
     "flipBack": "Lật lại",
     "kunyomi": "Kun",
     "learned": "Đã thuộc",

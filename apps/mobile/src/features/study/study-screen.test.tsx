@@ -31,6 +31,10 @@ jest.mock(
   () => new Proxy({}, { get: () => () => null }),
 );
 jest.mock("expo-router", () => ({ useScrollToTop: jest.fn() }));
+jest.mock("@/components/confetti", () => {
+  const { View } = jest.requireActual("react-native");
+  return { Confetti: () => <View testID="confetti" /> };
+});
 jest.mock("@/hooks/use-pronunciation", () => ({
   usePronunciation: () => mockSpeak,
 }));
@@ -75,7 +79,7 @@ describe("StudyScreen", () => {
     useStudyProgressStore.setState({ learnedIds: [kanji[0]!.id] });
     await render(<StudyScreen />);
     // The deck opens on what is still to learn.
-    expect(screen.getByText("2 / 10")).toBeOnTheScreen();
+    expect(screen.getByText("1 / 9")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId(`study-item-${kanji[0]!.id}`));
     expect(screen.getByText("1 / 10")).toBeOnTheScreen();
@@ -118,6 +122,73 @@ describe("StudyScreen", () => {
 
     await fireEvent.press(screen.getByTestId("study-cat-kanji"));
     expect(screen.getByRole("button", { name: "Undo" })).toBeOnTheScreen();
+  });
+
+  it("offers what is left once every card was answered", async () => {
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId("study-again"));
+    for (let count = 1; count < kanji.length; count++) {
+      await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    }
+    expect(screen.queryByTestId("study-card")).toBeNull();
+    expect(screen.getByText("Kanji: 9 of 10 mastered")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Review 1 card again"));
+    expect(screen.getByText("1 / 1")).toBeOnTheScreen();
+    expect(screen.getByTestId("study-card")).toHaveAccessibleName(
+      kanji[0]!.character,
+    );
+  });
+
+  it("goes on to the next category once all are mastered", async () => {
+    useStudyProgressStore.setState({
+      learnedIds: kanji.slice(1).map(({ id }) => id),
+    });
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    expect(screen.getByText("All Kanji mastered!")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Continue with Vocab"));
+    expect(screen.getByText(`1 / ${vocab.length}`)).toBeOnTheScreen();
+  });
+
+  it("celebrates a mastered deck once", async () => {
+    useStudyProgressStore.setState({
+      learnedIds: kanji.slice(1).map(({ id }) => id),
+    });
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    expect(screen.getByTestId("confetti")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId("study-cat-vocab"));
+    await fireEvent.press(screen.getByTestId("study-cat-kanji"));
+    expect(screen.getByText("All Kanji mastered!")).toBeOnTheScreen();
+    expect(screen.queryByTestId("confetti")).toBeNull();
+  });
+
+  it("takes back the last answer of a finished deck", async () => {
+    useStudyProgressStore.setState({
+      learnedIds: kanji.slice(1).map(({ id }) => id),
+    });
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+
+    expect(screen.queryByTestId("study-finished")).toBeNull();
+    expect(screen.getByText("1 / 1")).toBeOnTheScreen();
+    expect(getLearned()).not.toContain(kanji[0]!.id);
+  });
+
+  it("goes through a mastered deck again only when asked to", async () => {
+    useStudyProgressStore.setState({ learnedIds: kanji.map(({ id }) => id) });
+    await render(<StudyScreen />);
+    expect(screen.getByText("All Kanji mastered!")).toBeOnTheScreen();
+    expect(screen.queryByTestId("confetti")).toBeNull();
+
+    await fireEvent.press(screen.getByText("Go through them again"));
+    expect(screen.getByText("1 / 10")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    expect(screen.getByText("2 / 10")).toBeOnTheScreen();
   });
 
   it("lists what matches the search and counts it on every tab", async () => {

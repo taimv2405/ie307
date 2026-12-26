@@ -22,6 +22,7 @@ import { useLearningPreferences } from "@/lib/learning/preferences";
 import { useStudyProgressStore } from "@/lib/study/study-store";
 import { cn } from "@/lib/utils";
 
+import { DeckFinished } from "./components/deck-finished";
 import { FlashCard } from "./components/flash-card";
 import { GrammarCard, KanjiCard, VocabCard } from "./components/item-cards";
 import { ItemGrid } from "./components/item-grid";
@@ -33,14 +34,21 @@ import {
   type StudyItem,
 } from "./data";
 import { filterPack } from "./filter-pack";
-import { findNextId, findStartId } from "./next-item";
+import {
+  findNextId,
+  getPosition,
+  getRemaining,
+  NEW_ROUND,
+  type Round,
+} from "./round";
 
 type Answer = {
   deckKey: string;
   id: string;
   learned: boolean;
-  /** Whether it was already learned before. */
+  /** How things were before it. */
   wasLearned: boolean;
+  round: Round;
   undone: boolean;
 };
 
@@ -61,8 +69,8 @@ export function StudyScreen() {
 
   const [category, setCategory] = useState<StudyCategory>("kanji");
   const [query, setQuery] = useState("");
-  /** The card each deck is on, by level and category. */
-  const [openIds, setOpenIds] = useState<Record<string, string>>({});
+  /** By level and category. */
+  const [rounds, setRounds] = useState<Record<string, Round>>({});
   const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
@@ -78,21 +86,28 @@ export function StudyScreen() {
   const deck: readonly StudyItem[] = pack[category];
   const deckIds = deck.map(({ id }) => id);
   const deckKey = `${selectedLevel}-${category}`;
-  const currentId = openIds[deckKey] ?? findStartId(deckIds, learnedSet);
+  const round = rounds[deckKey] ?? NEW_ROUND;
+  const remaining = getRemaining(deckIds, round, learnedSet);
+  const currentId = round.openId ?? remaining[0];
   const current = deck.find(({ id }) => id === currentId);
 
-  function openCard(id: string) {
-    setOpenIds((ids) => ({ ...ids, [deckKey]: id }));
+  function setRound(next: Round) {
+    setRounds((all) => ({ ...all, [deckKey]: next }));
   }
 
   function answer(learned: boolean) {
     if (current) {
-      openCard(findNextId(deckIds, current.id, learnedSet));
+      setRound({
+        ...round,
+        answers: { ...round.answers, [current.id]: learned },
+        openId: findNextId(deckIds, current.id, remaining),
+      });
       setLastAnswer({
         deckKey,
         id: current.id,
         learned,
         wasLearned: learnedSet.has(current.id),
+        round,
         undone: false,
       });
       setLearned(current.id, learned);
@@ -103,10 +118,22 @@ export function StudyScreen() {
 
   function undo() {
     if (lastAnswer) {
-      openCard(lastAnswer.id);
+      setRound({ ...lastAnswer.round, openId: lastAnswer.id });
       setLastAnswer({ ...lastAnswer, undone: true });
       setLearned(lastAnswer.id, lastAnswer.wasLearned);
     }
+  }
+
+  const leftCount = deckIds.filter((id) => !learnedSet.has(id)).length;
+  const place = STUDY_CATEGORIES.indexOf(category);
+  const nextCategory = [
+    ...STUDY_CATEGORIES.slice(place + 1),
+    ...STUDY_CATEGORIES.slice(0, place),
+  ].find((name) => pack[name].some(({ id }) => !learnedSet.has(id)));
+
+  function restart() {
+    setRound({ ...NEW_ROUND, all: leftCount === 0 });
+    setLastAnswer(null);
   }
 
   const speak = (text: string) => void pronounce(text);
@@ -220,78 +247,92 @@ export function StudyScreen() {
             </View>
           )
         ) : (
-          current && (
-            <>
-              <FlashCard
-                key={current.id}
-                item={current}
-                position={`${deckIds.indexOf(current.id) + 1} / ${deck.length}`}
-                learned={learnedSet.has(current.id)}
-                appLang={appLang}
-                cameBackFrom={
-                  lastAnswer?.undone && lastAnswer.id === current.id
-                    ? lastAnswer.learned
-                      ? "right"
-                      : "left"
-                    : undefined
-                }
-                onAnswer={answer}
-                onUndo={canUndo ? undo : undefined}
-                onSpeak={speak}
-              />
-              <View className="flex-row gap-3">
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  testID="study-again"
-                  className="flex-1 bg-warm-container px-3 shadow-none active:bg-warm-container/80"
-                  onPress={() => answer(false)}
-                >
-                  <Icon
-                    as={RotateCcw}
-                    size={20}
-                    strokeWidth={2.5}
-                    className="text-warm"
-                  />
-                  <Text className="font-extrabold text-warm">
-                    {t("study.again")}
-                  </Text>
-                </Button>
-                <Button
-                  size="lg"
-                  testID="study-mark-learned"
-                  className="flex-1 px-3"
-                  onPress={() => answer(true)}
-                >
-                  {learnedSet.has(current.id) && (
-                    <Icon as={Check} size={20} strokeWidth={3} />
-                  )}
-                  <Text className="font-extrabold">
-                    {learnedSet.has(current.id)
-                      ? t("study.learned")
-                      : t("study.markLearned")}
-                  </Text>
-                </Button>
-              </View>
-
-              <View className="gap-3 pt-2">
-                <Text className="text-lg font-extrabold">
-                  {t("study.allItems", {
-                    category: t(`study.categories.${category}`),
-                  })}
-                </Text>
-                <ItemGrid
-                  items={deck}
-                  currentId={current.id}
-                  learnedIds={learnedSet}
-                  onPick={(id) => {
-                    openCard(id);
-                    scrollRef.current?.scrollTo({ y: 0, animated: true });
-                  }}
+          <>
+            {current ? (
+              <>
+                <FlashCard
+                  key={current.id}
+                  item={current}
+                  position={getPosition(round, current.id, remaining)}
+                  learned={learnedSet.has(current.id)}
+                  appLang={appLang}
+                  cameBackFrom={
+                    lastAnswer?.undone && lastAnswer.id === current.id
+                      ? lastAnswer.learned
+                        ? "right"
+                        : "left"
+                      : undefined
+                  }
+                  onAnswer={answer}
+                  onUndo={canUndo ? undo : undefined}
+                  onSpeak={speak}
                 />
-              </View>
-            </>
-          )
+                <View className="flex-row gap-3">
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    testID="study-again"
+                    className="flex-1 bg-warm-container px-3 shadow-none active:bg-warm-container/80"
+                    onPress={() => answer(false)}
+                  >
+                    <Icon
+                      as={RotateCcw}
+                      size={20}
+                      strokeWidth={2.5}
+                      className="text-warm"
+                    />
+                    <Text className="font-extrabold text-warm">
+                      {t("study.again")}
+                    </Text>
+                  </Button>
+                  <Button
+                    size="lg"
+                    testID="study-mark-learned"
+                    className="flex-1 px-3"
+                    onPress={() => answer(true)}
+                  >
+                    {learnedSet.has(current.id) && (
+                      <Icon as={Check} size={20} strokeWidth={3} />
+                    )}
+                    <Text className="font-extrabold">
+                      {learnedSet.has(current.id)
+                        ? t("study.learned")
+                        : t("study.markLearned")}
+                    </Text>
+                  </Button>
+                </View>
+              </>
+            ) : (
+              <DeckFinished
+                key={deckKey}
+                category={category}
+                answers={round.answers}
+                total={deck.length}
+                left={leftCount}
+                nextCategory={nextCategory}
+                onRestart={restart}
+                onNextCategory={setCategory}
+                onUndo={canUndo ? undo : undefined}
+              />
+            )}
+
+            <View className="gap-3 pt-2">
+              <Text className="text-lg font-extrabold">
+                {t("study.allItems", {
+                  category: t(`study.categories.${category}`),
+                })}
+              </Text>
+              <ItemGrid
+                items={deck}
+                currentId={current?.id}
+                learnedIds={learnedSet}
+                onPick={(id) => {
+                  setRound({ ...round, openId: id });
+                  scrollRef.current?.scrollTo({ y: 0, animated: true });
+                }}
+              />
+            </View>
+          </>
         )}
       </ScrollView>
     </ScreenContainer>

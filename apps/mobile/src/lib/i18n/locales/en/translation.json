@@ -849,6 +849,15 @@
     },
     "clearSearch": "Clear search",
     "emptySearch": "No matching items found.",
+    "finished": {
+      "allTitle": "All {{category}} mastered!",
+      "mastered": "{{category}}: {{done}} of {{total}} mastered",
+      "next": "Continue with {{category}}",
+      "reviewAll": "Go through them again",
+      "reviewLeft_one": "Review {{count}} card again",
+      "reviewLeft_other": "Review {{count}} cards again",
+      "title": "That’s the whole deck!"
+    },
     "flipBack": "Flip back",
     "kunyomi": "Kun",
     "learned": "Mastered",
