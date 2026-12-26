@@ -169,16 +169,13 @@
       "stop": "Stop audio",
       "transcriptLocked": "Transcript unlocks after submitting the test."
     },
-    "bankStatus": {
-      "questionOnly": "{{questions}} questions",
-      "withPapers": "{{papers}} papers · {{questions}} questions"
-    },
     "errors": {
       "emptyPaper": "This exam paper has no questions yet.",
       "loadFailed": "Could not load exam paper from the server. Please try again."
     },
     "history": {
-      "empty": "No attempts yet. Pick a skill or try a mock test above!",
+      "chart": "Your last {{count}} scores, oldest first",
+      "empty": "No attempts yet. Pick a skill or try a mock test below!",
       "title": "Recent results"
     },
     "levelPickerLabel": "Choose JLPT level",
@@ -204,11 +201,14 @@
       "reading": "Reading",
       "vocab": "Vocab & Kanji"
     },
+    "outcome": {
+      "failed": "Not passed",
+      "passed": "Passed"
+    },
     "paperActions": {
       "practice": "Practice mode",
       "timed": "Timed exam"
     },
-    "papersCount": "{{count}} papers",
     "papersHeading": "JLPT {{level}} papers by year",
     "questionShort": "{{count}} Qs",
     "result": {
@@ -260,7 +260,10 @@
     "skillsHeading": "Practice by skill",
     "stats": {
       "attempts": "Attempts",
-      "best": "Best"
+      "best": "Best score",
+      "noScore": "No score yet",
+      "papers": "Papers",
+      "questions": "Questions"
     },
     "subtitle": "JLPT N5 → N1 past-paper bank across all 4 skills",
     "title": "JLPT Exam Prep"
@@ -837,19 +840,27 @@
     "title": "Speaking practice"
   },
   "study": {
+    "again": "Again",
+    "allItems": "All {{category}}",
     "categories": {
       "grammar": "Grammar",
       "kanji": "Kanji",
       "vocab": "Vocab"
     },
+    "clearSearch": "Clear search",
     "emptySearch": "No matching items found.",
+    "flipBack": "Flip back",
     "kunyomi": "Kun",
     "learned": "Mastered",
+    "learnedLabel": "Learned",
     "markLearned": "Mark learned",
     "onyomi": "On",
+    "play": "Play audio",
     "progress": "Learned {{done}}/{{total}}",
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
-    "title": "JLPT Study"
+    "tapToFlip": "Tap to flip",
+    "title": "JLPT Study",
+    "undo": "Undo"
   },
   "today": {
     "addAnother": "Add something else",

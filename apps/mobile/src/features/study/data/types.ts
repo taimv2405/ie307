@@ -48,6 +48,8 @@ export type GrammarItem = {
   exampleEn: string;
 };
 
+export type StudyItem = KanjiItem | VocabItem | GrammarItem;
+
 export type LevelStudyPack = {
   level: JlptLevel;
   kanji: KanjiItem[];
