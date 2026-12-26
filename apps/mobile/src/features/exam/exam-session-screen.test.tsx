@@ -1,3 +1,4 @@
+import type { ExamQuestion } from "@ie307/contracts";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { BackHandler } from "react-native";
@@ -99,6 +100,42 @@ describe("the text of a question", () => {
   });
 });
 
+describe("listening to a question", () => {
+  function startWithType(
+    mode: "mock" | "vocab",
+    questionType: ExamQuestion["questionType"],
+  ) {
+    useActiveExamSessionStore.getState().startSession({
+      level: "N5",
+      mode,
+      questions: [{ ...questions[0]!, questionType }],
+      timeLimitSec: null,
+    });
+  }
+
+  it("is there when hearing it gives nothing away", async () => {
+    startWithType("mock", "PARAPHRASE");
+    await render(<ExamSessionScreen />);
+    expect(screen.getByText("Listen to sentence")).toBeOnTheScreen();
+  });
+
+  it("waits for the answer when the reading is what is asked", async () => {
+    startWithType("vocab", "KANJI_READING");
+    await render(<ExamSessionScreen />);
+    expect(screen.queryByText("Listen to sentence")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+    expect(screen.getByText("Listen to sentence")).toBeOnTheScreen();
+  });
+
+  it("stays away in a mock exam, where answers can still change", async () => {
+    startWithType("mock", "KANJI_READING");
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+    expect(screen.queryByText("Listen to sentence")).toBeNull();
+  });
+});
+
 describe("leaving an exam", () => {
   it("does not ask while there is nothing to lose", async () => {
     start();
@@ -136,6 +173,15 @@ describe("leaving an exam", () => {
     await render(<ExamSessionScreen />);
     expect(screen.getByText("Question 2 / 3")).toBeOnTheScreen();
     expect(screen.getByTestId("exam-timer")).toHaveTextContent("2:00");
+  });
+
+  it("keeps a draft that can be read when the clock is set back", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    jest.setSystemTime(new Date(START.getTime() - 3_600_000));
+    await fireEvent.press(screen.getByTestId("exam-option-0"));
+
+    expect(getDrafts()[0]?.progress.spentSec).toBe(0);
   });
 
   it("forgets an exam that is thrown away", async () => {

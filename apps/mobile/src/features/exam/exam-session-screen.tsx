@@ -13,7 +13,14 @@ import {
 } from "lucide-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Pressable, ScrollView, View } from "react-native";
+import {
+  BackHandler,
+  type LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  View,
+} from "react-native";
 
 import { AnswerOption, getAnswerState } from "@/components/answer-option";
 import { ScreenContainer } from "@/components/screen-container";
@@ -39,6 +46,9 @@ import { PromptText } from "./components/prompt-text";
 import { QuestionOverview } from "./components/question-overview";
 import { formatDuration } from "./format";
 import { useExamClock } from "./use-exam-clock";
+
+/** Leaves room for the numbers before the current one. */
+const PILLS_BEFORE = 96;
 
 export function ExamSessionScreen() {
   const { t } = useTranslation();
@@ -112,6 +122,9 @@ function ActiveExamSessionRunner({
   const [isOverviewOpen, setIsOverviewOpen] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const submittedRef = useRef(false);
+  const pillsRef = useRef<ScrollViewInstance>(null);
+  /** How far along the row each question number is. */
+  const pillPlaces = useRef<number[]>([]);
 
   const { remainingSec, getSpentSec } = useExamClock({
     startSec: progress.spentSec,
@@ -254,6 +267,12 @@ function ActiveExamSessionRunner({
   const pickedIndex = answers[question.id];
   const isAnswered = pickedIndex !== undefined;
   const revealFeedback = !isMock && isAnswered;
+  // Reading the sentence out would give away how its kanji are read. A blank
+  // in a passage has no sentence of its own.
+  const canListen =
+    question.section !== "listening" &&
+    question.questionType !== "TEXT_GRAMMAR" &&
+    (question.questionType !== "KANJI_READING" || revealFeedback);
   const flagged = flaggedIds.includes(question.id);
   const isLast = index === total - 1;
   const lowTime = remainingSec !== null && remainingSec <= 60;
@@ -265,8 +284,14 @@ function ActiveExamSessionRunner({
     setAnswers((prev) => ({ ...prev, [question.id]: optionIdx }));
   }
 
+  function showPill(place: number, animated: boolean) {
+    const x = (pillPlaces.current[place] ?? 0) - PILLS_BEFORE;
+    pillsRef.current?.scrollTo({ x: Math.max(0, x), animated });
+  }
+
   function goTo(next: number) {
     void Speech.stop();
+    showPill(next, true);
     setIndex(next);
     setIsOverviewOpen(false);
   }
@@ -393,6 +418,7 @@ function ActiveExamSessionRunner({
                 />
               </Pressable>
               <ScrollView
+                ref={pillsRef}
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerClassName="gap-1.5 py-0.5"
@@ -405,6 +431,10 @@ function ActiveExamSessionRunner({
                     answered={answers[q.id] !== undefined}
                     flagged={flaggedIds.includes(q.id)}
                     onPress={() => goTo(qIdx)}
+                    onLayout={({ nativeEvent }) => {
+                      pillPlaces.current[qIdx] = nativeEvent.layout.x;
+                      if (qIdx === index) showPill(qIdx, false);
+                    }}
                   />
                 ))}
               </ScrollView>
@@ -463,7 +493,7 @@ function ActiveExamSessionRunner({
               <View className="gap-2.5 rounded-3xl border-2 border-outline bg-card p-5">
                 <PromptText text={question.prompt} />
                 <View className="flex-row flex-wrap gap-2">
-                  {question.section !== "listening" && (
+                  {canListen && (
                     <Pressable
                       role="button"
                       onPress={() =>
@@ -622,17 +652,20 @@ function QuestionPill({
   answered,
   flagged,
   onPress,
+  onLayout,
 }: {
   number: number;
   current: boolean;
   answered: boolean;
   flagged: boolean;
   onPress: () => void;
+  onLayout: (event: LayoutChangeEvent) => void;
 }) {
   return (
     <Pressable
       role="button"
       onPress={onPress}
+      onLayout={onLayout}
       className={cn(
         "h-8 min-w-8 items-center justify-center rounded-full border-2 px-1.5",
         current ? "bg-primary" : answered ? "bg-primary-container" : "bg-muted",
