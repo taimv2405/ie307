@@ -608,7 +608,12 @@ export class AuthService {
       if (!look.success) {
         throw new BadRequestException("Invalid profile look");
       }
-      patch.look = look.data;
+      patch.look = look.data && {
+        card: null,
+        season: null,
+        ...found.look,
+        ...look.data,
+      };
     }
 
     if (input.interests !== undefined) {

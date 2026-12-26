@@ -38,7 +38,7 @@ function open(target: NotificationTarget) {
     const { roomId } = target;
     router.push({ pathname: "/chat/[roomId]", params: { roomId } });
   } else {
-    router.push({ pathname: "/chats", params: { tab: target.screen } });
+    router.push("/chats");
   }
 }
 

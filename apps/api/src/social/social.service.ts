@@ -29,6 +29,7 @@ import {
   type ProfileLikes,
   type SendChatMessageRequest,
   type SocialWsEvent,
+  type StampBookResponse,
   type VoiceClip,
   shownInterestsSchema,
 } from "@ie307/contracts";
@@ -71,6 +72,7 @@ import {
 import { PushService } from "../notifications/push.service.js";
 import { getLatestRun } from "../today/review-schedule.js";
 import { toChatPhoto } from "./chat-photo.js";
+import { collectStamps, getStampBook, pickShownStamps } from "./city-stamps.js";
 import { pickConversationStarter } from "./conversation-starters.js";
 import { getFriendIds } from "./friendships.js";
 import {
@@ -546,14 +548,26 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     const ranked = board.myRank;
     const virtualSeed = this.virtualPartners.get(target.id);
     const level = virtualSeed?.level ?? toJlptLevel(target.jlptLevel);
+    const picture = toShownPicture(
+      target.avatarUrl,
+      target.look ?? virtualSeed?.look,
+    );
+    const stamps = virtualSeed
+      ? virtualSeed.stamps.map((city) => ({
+          city,
+          stampedAt: target.createdAt.toISOString(),
+        }))
+      : viewerId === targetUserId
+        ? (await this.getStamps(targetUserId)).stamps
+        : await getStampBook(this.db, targetUserId);
 
     return {
       id: target.id,
       name: target.name,
-      ...toShownPicture(target.avatarUrl, target.look ?? virtualSeed?.look),
+      ...picture,
       level,
       isOnline: this.isPartnerOnline(target.id),
-      city: virtualSeed?.city ?? toCityId(target.city),
+      city: this.getPartnerCity(target.id, target.city),
       bio:
         target.bio?.trim() ||
         virtualSeed?.bio ||
@@ -567,9 +581,42 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       examsPassed: ranked?.examsPassed ?? 0,
       messagesCount: msgRows.length,
       ...likes,
+      stamps: pickShownStamps(stamps, picture.look?.card?.stamps),
       joinedAt: target.createdAt.toISOString(),
     };
   }
+
+  /** Includes what was earned before there were stamps. */
+  async getStamps(userId: number): Promise<StampBookResponse> {
+    await this.ensureVirtualPartners();
+    await collectStamps(this.db, userId, { getCity: this.getPartnerCity });
+    return { stamps: await getStampBook(this.db, userId) };
+  }
+
+  /** Stamps both books when this message made the chat a conversation. */
+  private async giveStamps(room: RoomRow): Promise<void> {
+    for (const userId of [room.userAId, room.userBId]) {
+      if (this.virtualPartners.has(userId)) continue;
+      const stamps = await collectStamps(this.db, userId, {
+        getCity: this.getPartnerCity,
+        only: { roomId: room.id, partnerId: getPartnerId(room, userId) },
+      });
+      for (const stamp of stamps) {
+        this.hub.sendToUser(userId, { type: "stamp", stamp });
+      }
+    }
+  }
+
+  private giveStampsLater(room: RoomRow) {
+    void this.giveStamps(room).catch((error: unknown) => {
+      this.logger.error("Could not give a city stamp", error);
+    });
+  }
+
+  private readonly getPartnerCity = (
+    partnerId: number,
+    storedCity: string | null,
+  ) => this.virtualPartners.get(partnerId)?.city ?? toCityId(storedCity);
 
   /** Sets whether the viewer likes a profile, so repeating it is harmless. */
   async likeProfile(
@@ -1302,6 +1349,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
 
     const message = toChatMessage(inserted, sender?.name ?? "Learner");
     this.sendToRoom(room, { type: "message", roomId: room.id, message });
+    this.giveStampsLater(room);
 
     await this.markReadUpTo(room, userId, message.id);
 
@@ -1518,6 +1566,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         roomId,
         message,
       });
+      this.giveStampsLater(room);
     } catch {
       this.hub.sendToUser(learnerId, {
         type: "typing",
@@ -1712,7 +1761,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       ...toShownPicture(row.avatarUrl, row.look ?? virtualSeed?.look),
       level: virtualSeed?.level ?? toJlptLevel(row.jlptLevel),
       isOnline: this.isPartnerOnline(row.id),
-      city: virtualSeed?.city ?? toCityId(row.city),
+      city: this.getPartnerCity(row.id, row.city),
     };
   }
 

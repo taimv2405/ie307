@@ -8,6 +8,7 @@ import {
   shownInterestsSchema,
 } from "./interests.js";
 import { shownLookSchema } from "./look.js";
+import { cityStampSchema, shownStampsSchema } from "./stamps.js";
 
 export const LEADERBOARD_SCOPES = ["friends", "world"] as const;
 export const leaderboardScopeSchema = z.enum(LEADERBOARD_SCOPES);
@@ -85,6 +86,7 @@ export const learnerProfileResponseSchema = z.object({
   likesCount: z.number().int().nonnegative(),
   /** Whether the learner who asked likes this profile. */
   likedByMe: z.boolean(),
+  stamps: shownStampsSchema,
   joinedAt: z.string(),
 });
 export type LearnerProfileResponse = z.infer<
@@ -421,6 +423,10 @@ export const socialWsEventSchema = z.discriminatedUnion("type", [
     type: z.literal("friend"),
     partner: chatPartnerSchema,
     friendship: friendshipSchema,
+  }),
+  z.object({
+    type: z.literal("stamp"),
+    stamp: cityStampSchema,
   }),
 ]);
 export type SocialWsEvent = z.infer<typeof socialWsEventSchema>;

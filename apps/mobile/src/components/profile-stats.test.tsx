@@ -49,6 +49,7 @@ const PROFILE: LearnerProfileResponse = {
   messagesCount: 0,
   likesCount: 2,
   likedByMe: false,
+  stamps: { count: 0, shown: [] },
   joinedAt: "2026-12-01T00:00:00.000Z",
 };
 
