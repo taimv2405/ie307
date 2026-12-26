@@ -173,7 +173,7 @@ it("tells about a challenge, but not about the moves that follow", async () => {
   expect(screen.getByText("Challenges you to an object hunt")).toBeTruthy();
 });
 
-it("tells about a friend request and opens the friends", async () => {
+it("tells about a friend request and opens the chats, where it waits", async () => {
   const partner: ChatPartner = {
     id: 2,
     name: "Yuki",
@@ -189,8 +189,5 @@ it("tells about a friend request and opens the friends", async () => {
   await receive({ type: "friend", partner, friendship: "received" });
   expect(screen.getByText("Wants to be your friend")).toBeTruthy();
   await fireEvent.press(getBanner()!);
-  expect(router.push).toHaveBeenCalledWith({
-    pathname: "/chats",
-    params: { tab: "friends" },
-  });
+  expect(router.push).toHaveBeenCalledWith("/chats");
 });

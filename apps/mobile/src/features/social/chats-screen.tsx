@@ -1,5 +1,10 @@
-import { type ChatRoomSummary, COUNTRIES, CITIES } from "@ie307/contracts";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import {
+  type ChatPartner,
+  type ChatRoomSummary,
+  COUNTRIES,
+  CITIES,
+} from "@ie307/contracts";
+import { router, Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, Pressable, View } from "react-native";
@@ -11,7 +16,6 @@ import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
 import { SearchField } from "@/components/search-field";
-import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
@@ -24,7 +28,7 @@ import { cn } from "@/lib/utils";
 
 import { ChatPeek } from "./components/chat-peek";
 import { EndChatDialog } from "./components/end-chat-dialog";
-import { FriendList } from "./components/friend-list";
+import { FriendRequests, FriendRow } from "./components/friend-rows";
 import { NotificationPrompt } from "./components/notification-prompt";
 import { useChatRooms } from "./use-chat-rooms";
 
@@ -49,7 +53,7 @@ function openRoom(roomId: string) {
   router.push({ pathname: "/chat/[roomId]", params: { roomId } });
 }
 
-function matches({ partner }: ChatRoomSummary, wanted: string) {
+function matches(partner: ChatPartner, wanted: string) {
   const city = CITIES.find(({ id }) => id === partner.city);
   const country = city && COUNTRIES[city.country];
   return toSearchText(
@@ -83,55 +87,26 @@ function useTypingRooms() {
   return roomIds;
 }
 
-/** Conversations and friends, one tab each. */
+/** Friend requests, then the chats, then friends one has no chat with. */
 export function ChatsScreen() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ tab?: string }>();
-  const tab = params.tab === "friends" ? "friends" : "chats";
-  const { unreadCount } = useChatRooms();
-  const requestCount = useFriends().data?.requests.length ?? 0;
-
-  function toOption(value: "chats" | "friends", count: number) {
-    const name = t(`social.friends.tabs.${value}`);
-    const label = count > 0 ? `${name} (${count})` : name;
-    return { value, label, name: label };
-  }
-
-  return (
-    <ScreenContainer>
-      <Stack.Title>{t("social.rooms.title")}</Stack.Title>
-      <View className="w-full max-w-xl self-center px-4 pb-2 pt-1">
-        <SegmentedControl
-          label={t("social.rooms.title")}
-          value={tab}
-          options={[
-            toOption("chats", unreadCount),
-            toOption("friends", requestCount),
-          ]}
-          onValueChange={(value) => router.setParams({ tab: value })}
-          style={{ height: 44 }}
-        />
-      </View>
-      {tab === "friends" ? (
-        <FriendList onFindMatch={backToMatch} onOpenRoom={openRoom} />
-      ) : (
-        <ChatList />
-      )}
-    </ScreenContainer>
-  );
-}
-
-function ChatList() {
-  const { t } = useTranslation();
   const { query, rooms } = useChatRooms();
+  const friendLists = useFriends();
   const typingRooms = useTypingRooms();
   const [search, setSearch] = useState("");
   const [peeked, setPeeked] = useState<ChatRoomSummary | null>(null);
-  const [profiled, setProfiled] = useState<ChatRoomSummary | null>(null);
+  const [profiled, setProfiled] = useState<ChatPartner | null>(null);
   const [endingId, setEndingId] = useState<string | null>(null);
 
   const wanted = toSearchText(search);
-  const shown = rooms.filter((room) => matches(room, wanted));
+  const { friends = [], requests = [] } = friendLists.data ?? {};
+  const chattingIds = new Set(rooms.map(({ partner }) => partner.id));
+  const quietFriends = friends.filter(({ id }) => !chattingIds.has(id));
+  const isEmpty = rooms.length + quietFriends.length + requests.length === 0;
+  const shown: (ChatRoomSummary | ChatPartner)[] = [
+    ...rooms.filter(({ partner }) => matches(partner, wanted)),
+    ...quietFriends.filter((friend) => matches(friend, wanted)),
+  ];
 
   function leavePeek(action: (room: ChatRoomSummary) => void) {
     return () => {
@@ -141,8 +116,9 @@ function ChatList() {
   }
 
   return (
-    <>
-      {query.isPending ? (
+    <ScreenContainer>
+      <Stack.Title>{t("social.rooms.title")}</Stack.Title>
+      {query.isPending || friendLists.isPending ? (
         <LoadingState />
       ) : query.data === undefined ? (
         <ErrorState
@@ -151,7 +127,7 @@ function ChatList() {
           retryLabel={t("sync.error.retry")}
           onRetry={() => void query.refetch()}
         />
-      ) : rooms.length === 0 ? (
+      ) : isEmpty ? (
         <View className="items-center gap-6 px-4 pt-2">
           <EmptyState
             title={t("social.rooms.emptyShort")}
@@ -176,23 +152,41 @@ function ChatList() {
           <NotificationPrompt />
           <FlatList
             data={shown}
-            keyExtractor={(room) => room.id}
+            keyExtractor={({ id }) => String(id)}
             keyboardShouldPersistTaps="handled"
             extraData={typingRooms}
             contentContainerClassName="px-2 pb-6"
-            renderItem={({ item }) => (
-              <ChatRow
-                room={item}
-                isTyping={typingRooms.has(item.id)}
-                onPress={() => openRoom(item.id)}
-                onLongPress={() => setPeeked(item)}
-                onOpenProfile={() => setProfiled(item)}
-              />
-            )}
+            ListHeaderComponent={
+              wanted === "" ? (
+                <FriendRequests
+                  requests={requests}
+                  onOpenProfile={setProfiled}
+                />
+              ) : undefined
+            }
+            renderItem={({ item }) =>
+              "partner" in item ? (
+                <ChatRow
+                  room={item}
+                  isTyping={typingRooms.has(item.id)}
+                  onPress={() => openRoom(item.id)}
+                  onLongPress={() => setPeeked(item)}
+                  onOpenProfile={() => setProfiled(item.partner)}
+                />
+              ) : (
+                <FriendRow
+                  friend={item}
+                  onOpenProfile={() => setProfiled(item)}
+                  onOpenRoom={openRoom}
+                />
+              )
+            }
             ListEmptyComponent={
-              <Text className="px-6 py-10 text-center text-sm text-muted-foreground">
-                {t("social.rooms.noResults", { query: search.trim() })}
-              </Text>
+              wanted === "" ? undefined : (
+                <Text className="px-6 py-10 text-center text-sm text-muted-foreground">
+                  {t("social.rooms.noResults", { query: search.trim() })}
+                </Text>
+              )
             }
           />
         </View>
@@ -202,7 +196,7 @@ function ChatList() {
         <ChatPeek
           room={peeked}
           onOpen={leavePeek((room) => openRoom(room.id))}
-          onOpenProfile={leavePeek(setProfiled)}
+          onOpenProfile={leavePeek(({ partner }) => setProfiled(partner))}
           onEndChat={leavePeek((room) => setEndingId(room.id))}
           onClose={() => setPeeked(null)}
         />
@@ -216,11 +210,11 @@ function ChatList() {
       )}
       <LearnerProfileModal
         visible={profiled !== null}
-        userId={profiled?.partner.id ?? null}
-        fallback={profiled?.partner}
+        userId={profiled?.id ?? null}
+        fallback={profiled ?? undefined}
         onClose={() => setProfiled(null)}
       />
-    </>
+    </ScreenContainer>
   );
 }
 

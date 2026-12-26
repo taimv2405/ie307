@@ -29,6 +29,8 @@ import {
   profileLikesSchema,
   type SendChatMessageRequest,
   type VoiceClip,
+  type StampBookResponse,
+  stampBookResponseSchema,
 } from "@ie307/contracts";
 import { z } from "zod";
 
@@ -76,6 +78,10 @@ export function fetchLearnerProfile(
     `/social/users/${encodeURIComponent(String(userId))}/profile`,
     learnerProfileResponseSchema,
   );
+}
+
+export function fetchStampBook(): Promise<StampBookResponse> {
+  return request("/social/stamps", stampBookResponseSchema);
 }
 
 export function likeProfile(

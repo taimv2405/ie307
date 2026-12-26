@@ -57,4 +57,34 @@ export const CREDITS: readonly Credit[] = [
     license: CC_BY,
     url: "https://googlefonts.github.io/noto-emoji-animation/",
   },
+  {
+    work: "Shippori Mincho",
+    artist: "The Shippori Mincho Project Authors",
+    license: "SIL Open Font License 1.1",
+    url: "https://github.com/fontdasu/ShipporiMincho",
+  },
+  {
+    work: "Yuji Syuku",
+    artist: "The Yuji Project Authors",
+    license: "SIL Open Font License 1.1",
+    url: "https://github.com/Kinutafontfactory/Yuji",
+  },
+  {
+    work: "Yusei Magic",
+    artist: "The Yusei Magic Project Authors",
+    license: "SIL Open Font License 1.1",
+    url: "https://github.com/tanukifont/YuseiMagic",
+  },
+  {
+    work: "Dela Gothic One",
+    artist: "The Dela Gothic Project Authors",
+    license: "SIL Open Font License 1.1",
+    url: "https://github.com/syakuzen/DelaGothic",
+  },
+  {
+    work: "DotGothic16",
+    artist: "The DotGothic16 Project Authors",
+    license: "SIL Open Font License 1.1",
+    url: "https://github.com/fontworks-fonts/DotGothic16",
+  },
 ];
