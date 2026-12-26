@@ -199,6 +199,7 @@ it("tells about a challenge, but not about the moves that follow", async () => {
     endReason: null,
     shiritori: null,
     hunt: null,
+    stones: null,
     rally: null,
   };
   await receive({ type: "game", roomId: "room", game });

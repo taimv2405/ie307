@@ -28,6 +28,7 @@ import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { RallyRecap } from "../rally/rally-recap";
+import { StonesReview } from "../stones/stones-review";
 
 const pop = {
   "0%": { opacity: 0, transform: [{ scale: 0.3 }, { rotate: "-18deg" }] },
@@ -143,7 +144,13 @@ export function GameResult({
           {t("games.record", { name: partner.name, ...record })}
         </Text>
 
-        {game.rally ? (
+        {game.stones ? (
+          <StonesReview
+            state={game.stones}
+            myUserId={myUserId}
+            partnerName={partner.name}
+          />
+        ) : game.rally ? (
           <RallyRecap state={game.rally} myUserId={myUserId} />
         ) : (
           <WordList game={game} myUserId={myUserId} />

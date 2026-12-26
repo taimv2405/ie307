@@ -98,6 +98,7 @@ function toGame(changes: Partial<RallyState>): GameState {
     endReason: null,
     shiritori: null,
     hunt: null,
+    stones: null,
     rally: {
       turn: 4,
       phase: "act",

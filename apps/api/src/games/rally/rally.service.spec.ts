@@ -30,6 +30,7 @@ import { SocialRealtimeHub } from "../../social/ws-hub.js";
 import { GamesService } from "../games.service.js";
 import { NounDictionary } from "../noun-dictionary.js";
 import type { ObjectDetector } from "../object-detector.js";
+import { StonesLibrary } from "../stones/stones-library.js";
 import { ATTACH_MS, getActMs, REVEAL_MS } from "./rally.js";
 
 const GRACE_MS = 1_000;
@@ -71,6 +72,7 @@ beforeAll(async () => {
     push,
     new NounDictionary(),
     {} as ObjectDetector,
+    new StonesLibrary(),
   );
   service.onModuleInit();
 }, 60_000);

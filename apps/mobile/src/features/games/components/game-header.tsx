@@ -36,9 +36,10 @@ export function GameHeader({
   onLeave,
 }: GameHeaderProps) {
   const { t } = useTranslation();
-  const { shiritori, hunt, rally } = game;
-  const turnId = shiritori?.turnId ?? rally?.activeId;
+  const { shiritori, hunt, stones, rally } = game;
+  const turnId = shiritori?.turnId ?? stones?.turnId ?? rally?.activeId;
   const isReveal = (hunt ?? rally)?.phase === "reveal";
+  const isPaused = isReveal || stones?.phase === "closing";
 
   return (
     <View className="gap-2 border-b border-border bg-card px-3 pb-3 pt-2">
@@ -82,7 +83,7 @@ export function GameHeader({
           label={t("social.chat.you")}
           isActive={!turnId || isReveal || turnId === Number(me.id)}
         />
-        <TurnTimer endsAt={isReveal ? null : endsAt} totalMs={game.turnMs} />
+        <TurnTimer endsAt={isPaused ? null : endsAt} totalMs={game.turnMs} />
         <PlayerBadge
           game={game}
           playerId={partner.id}
