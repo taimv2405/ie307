@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import type { PermissionStatus } from "expo-notifications";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { z } from "zod";
 
 import i18n from "@/lib/i18n";
@@ -46,13 +46,15 @@ function loadLibrary(): Promise<Library | null> {
     .then(async (notifications) => {
       // The app shows its own banner while it is open.
       notifications.setNotificationHandler({
-        handleNotification: () =>
-          Promise.resolve({
-            shouldShowBanner: false,
-            shouldShowList: false,
-            shouldPlaySound: false,
+        handleNotification: () => {
+          const isAway = AppState.currentState === "background";
+          return Promise.resolve({
+            shouldShowBanner: isAway,
+            shouldShowList: isAway,
+            shouldPlaySound: isAway,
             shouldSetBadge: false,
-          }),
+          });
+        },
       });
       if (Platform.OS === "android") {
         await notifications.setNotificationChannelAsync(CHANNEL_ID, {

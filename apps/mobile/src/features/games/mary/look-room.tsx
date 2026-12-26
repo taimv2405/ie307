@@ -23,14 +23,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, {
-  Defs,
-  LinearGradient,
-  Pattern,
-  RadialGradient,
-  Rect,
-  Stop,
-} from "react-native-svg";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { NIGHT_COLORS } from "@/components/mary/night-theme";
@@ -43,10 +36,12 @@ import { NightButton } from "./night-button";
 import { NightText } from "./night-text";
 
 const ROOM_WIDTHS = 4;
+const STRIPES = 40;
 const COPIES = [-1, 0, 1] as const;
 const IN_BEAM = 24;
 const IN_REACH = 38;
 const BUTTON_TURN = 40;
+const TURN_MS = 280;
 const FASTER = 1.25;
 const MAX_BEAT_MS = 1_050;
 const MIN_BEAT_MS = 380;
@@ -177,6 +172,7 @@ export function LookRoom({
   const [isFound, setIsFound] = useState(false);
   const [beatMs, setBeatMs] = useState(MAX_BEAT_MS);
   const isOverRef = useRef(false);
+  const goalRef = useRef({ heading: 0, until: 0 });
   const [leftMs] = useState(() =>
     Math.max(0, Math.min(MARY_LOOK_MS, endsAt - Date.now())),
   );
@@ -259,12 +255,17 @@ export function LookRoom({
   }));
 
   function turn(by: number) {
-    const from = heading.get();
+    const isTurning = Date.now() < goalRef.current.until;
+    const from = isTurning ? goalRef.current.heading : heading.get();
     const next = Math.round((from + by) / BUTTON_TURN) * BUTTON_TURN;
+    goalRef.current = { heading: next, until: Date.now() + TURN_MS };
     heading.set(
       isStill
         ? next
-        : withTiming(next, { duration: 280, easing: Easing.out(Easing.cubic) }),
+        : withTiming(next, {
+            duration: TURN_MS,
+            easing: Easing.out(Easing.cubic),
+          }),
     );
   }
 
@@ -282,7 +283,6 @@ export function LookRoom({
   const figure = FIGURES[haunting];
   const figureHeight = height * figure.height;
   const figureWidth = figureHeight * figure.ratio;
-  const walls = WALLS[haunting];
   const beam = Math.min(width * 0.44, height * 0.24);
 
   return (
@@ -310,51 +310,7 @@ export function LookRoom({
                   width: room,
                 }}
               >
-                <Svg
-                  width={room + 1}
-                  height={height}
-                  style={StyleSheet.absoluteFill}
-                >
-                  <Defs>
-                    <Pattern
-                      id={`paper${copy}`}
-                      width={room / 40}
-                      height={60}
-                      patternUnits="userSpaceOnUse"
-                    >
-                      <Rect width={room / 40} height={60} fill={walls.wall} />
-                      <Rect width={room / 80} height={60} fill={walls.stripe} />
-                    </Pattern>
-                    <LinearGradient
-                      id={`floor${copy}`}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <Stop offset="0" stopColor={walls.floor} />
-                      <Stop offset="1" stopColor="#140C0A" />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect
-                    width={room + 1}
-                    height={height * 0.8}
-                    fill={`url(#paper${copy})`}
-                  />
-                  <Rect
-                    y={height * 0.77}
-                    width={room + 1}
-                    height={height * 0.035}
-                    fill="#E8DFD2"
-                    opacity={0.75}
-                  />
-                  <Rect
-                    y={height * 0.8}
-                    width={room + 1}
-                    height={height * 0.2}
-                    fill={`url(#floor${copy})`}
-                  />
-                </Svg>
+                <Walls room={room} height={height} haunting={haunting} />
                 {FURNITURE.map(({ at, bottom, size, source }) => (
                   <Image
                     key={at}
@@ -521,6 +477,43 @@ export function LookRoom({
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+type WallsProps = { room: number; height: number; haunting: MaryHaunting };
+
+function Walls({ room, height, haunting }: WallsProps) {
+  const { wall, stripe, floor } = WALLS[haunting];
+  const step = room / STRIPES;
+  return (
+    <View
+      style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: wall }]}
+    >
+      {Array.from({ length: STRIPES }, (_, index) => (
+        <View
+          key={index}
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: index * step,
+            width: step / 2,
+            backgroundColor: stripe,
+          }}
+        />
+      ))}
+      <View
+        style={{
+          position: "absolute",
+          top: height * 0.77,
+          bottom: 0,
+          width: "100%",
+          backgroundColor: floor,
+          borderTopWidth: height * 0.03,
+          borderTopColor: "#B9B1A6",
+        }}
+      />
     </View>
   );
 }

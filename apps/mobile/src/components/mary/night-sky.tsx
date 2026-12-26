@@ -1,6 +1,7 @@
 // Lucian UX/UI Prompt #447 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#447
 
 import type { MaryHaunting } from "@ie307/contracts";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import Svg, {
@@ -37,14 +38,18 @@ export function NightSky({ haunting, hasMoon = true }: NightSkyProps) {
   const isStill = useReducedMotion();
   const colors = NIGHT_COLORS[haunting];
   const id = `sky-${haunting}`;
+  const [size, setSize] = useState({ width: 0, height: 0 });
 
   return (
     <View
       style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}
       aria-hidden
       importantForAccessibility="no-hide-descendants"
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize({ width: layout.width, height: layout.height })
+      }
     >
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
+      <Svg {...size}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={colors.sky[0]} />

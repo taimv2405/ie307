@@ -7,7 +7,10 @@ import { ArrowLeft, EllipsisVertical } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Pressable, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
@@ -131,6 +134,7 @@ type Finale = "found" | "scare" | null;
 
 function Game({ entry, me, partner, isChatOpen }: GameProps) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { game, endsAt, lookEndsAt } = entry;
   const { roomId } = game;
   const pickedUp = useMaryCalls((s) => s.pickedUp);
@@ -343,9 +347,14 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
         haunting={game.me.haunting}
         hasMoon={stage !== "over" && !placingId}
       />
-      <SafeAreaView
-        edges={["top", "left", "right", "bottom"]}
-        style={{ flex: 1 }}
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
       >
         <View className="w-full max-w-xl flex-1 self-center">
           {placingId ? (
@@ -503,7 +512,7 @@ function Game({ entry, me, partner, isChatOpen }: GameProps) {
             </>
           )}
         </View>
-      </SafeAreaView>
+      </View>
       {openPlace && (
         <PlaceSheet
           placeId={openPlace}

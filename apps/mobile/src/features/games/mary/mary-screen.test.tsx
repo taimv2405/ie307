@@ -2,6 +2,7 @@ import type { MaryState } from "@ie307/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { useReducedMotion, withTiming } from "react-native-reanimated";
 
 import i18n from "@/lib/i18n";
 import {
@@ -29,7 +30,7 @@ jest.mock("react-native-reanimated", () => ({
   __esModule: true,
   default: { View: jest.requireActual("react-native").View },
   cubicBezier: () => "ease",
-  useReducedMotion: () => true,
+  useReducedMotion: jest.fn(() => true),
   useSharedValue: (initial: number) => {
     let value = initial;
     return {
@@ -43,7 +44,7 @@ jest.mock("react-native-reanimated", () => ({
   useAnimatedReaction: () => undefined,
   cancelAnimation: () => undefined,
   withDecay: () => 0,
-  withTiming: (value: number) => value,
+  withTiming: jest.fn(() => 7),
   Easing: { out: () => undefined, cubic: undefined },
 }));
 jest.mock("react-native-worklets", () => ({ scheduleOnRN: jest.fn() }));
@@ -393,6 +394,19 @@ describe("looking behind", () => {
     expect(screen.getByText("見つけた！")).toBeTruthy();
     await act(() => jest.advanceTimersByTimeAsync(2_000));
     expect(screen.queryByTestId("mary-look-room")).toBeNull();
+  });
+
+  it("adds up quick presses while it is still turning", async () => {
+    jest.mocked(useReducedMotion).mockReturnValue(false);
+    jest.mocked(closeLook).mockReturnValue(new Promise(() => undefined));
+    await show(looking("searching"));
+    for (let turn = 0; turn < 4; turn += 1) {
+      await fireEvent.press(screen.getByTestId("mary-turn-right"));
+    }
+    expect(jest.mocked(withTiming).mock.calls.map(([to]) => to)).toEqual([
+      40, 80, 120, 160,
+    ]);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
   });
 
   it("scares only once while the server is out of reach", async () => {

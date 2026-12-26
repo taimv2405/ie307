@@ -11,7 +11,7 @@ import Animated, {
   cubicBezier,
   useReducedMotion,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CALLER_NAMES, CallerPicture } from "@/components/mary/caller-picture";
 import { NightSky } from "@/components/mary/night-sky";
@@ -63,6 +63,7 @@ export function IncomingCall({
 }: IncomingCallProps) {
   const { t } = useTranslation();
   const isStill = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const { haunting } = game.me;
   const colors = NIGHT_COLORS[haunting];
 
@@ -109,9 +110,9 @@ export function IncomingCall({
         <StatusBar style="light" />
         <NavigationBar style="light" />
         <NightSky haunting={haunting} />
-        <SafeAreaView
-          edges={["top", "bottom"]}
-          style={{ flex: 1, alignItems: "center" }}
+        <View
+          style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+          className="flex-1 items-center"
         >
           <View className="items-center gap-1 pt-16">
             <NightText
@@ -209,7 +210,7 @@ export function IncomingCall({
               </Text>
             </Pressable>
           </View>
-        </SafeAreaView>
+        </View>
       </NightTheme>
     </Modal>
   );
