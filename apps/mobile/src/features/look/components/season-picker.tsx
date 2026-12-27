@@ -8,10 +8,9 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { getSeasonOf } from "@/lib/look/season";
 
+import { useClimbLocks } from "../use-climb-locks";
 import { TILE_GAP, useTileWidth } from "../use-tile-width";
 import { ChoiceTile } from "./choice-tile";
-
-const CHOICES: readonly (ProfileSeason | null)[] = [null, "auto", ...SEASONS];
 
 type SeasonPickerProps = {
   season: ProfileSeason | null;
@@ -20,8 +19,20 @@ type SeasonPickerProps = {
 
 export function SeasonPicker({ season, onChange }: SeasonPickerProps) {
   const { t } = useTranslation();
+  const locks = useClimbLocks();
   const width = useTileWidth(2);
   const now = getSeasonOf(new Date());
+  const choices: readonly (ProfileSeason | null)[] = [
+    null,
+    "auto",
+    ...SEASONS.filter((id) => id === season || locks.isShown("season", id)),
+  ];
+  const getName = (choice: ProfileSeason | null) =>
+    choice === "auto"
+      ? t("season.auto", { season: t(`season.names.${now}`) })
+      : choice
+        ? t(`season.names.${choice}`)
+        : t("look.none");
 
   return (
     <ScrollView
@@ -36,21 +47,17 @@ export function SeasonPicker({ season, onChange }: SeasonPickerProps) {
         aria-label={t("look.tabs.season")}
         style={{ flexDirection: "row", flexWrap: "wrap", gap: TILE_GAP }}
       >
-        {CHOICES.map((choice) => (
+        {choices.map((choice) => (
           <ChoiceTile
             key={choice ?? "none"}
-            label={
-              choice === "auto"
-                ? t("season.auto", { season: t(`season.names.${now}`) })
-                : choice
-                  ? t(`season.names.${choice}`)
-                  : t("look.none")
-            }
+            label={getName(choice)}
             selected={season === choice}
             width={width}
             height={Math.round(width * 0.56)}
             testID={`look-season-${choice ?? "none"}`}
-            onPress={() => onChange(choice)}
+            {...locks.getTile("season", choice ?? "", getName(choice), () =>
+              onChange(choice),
+            )}
           >
             {choice ? (
               <SeasonScene

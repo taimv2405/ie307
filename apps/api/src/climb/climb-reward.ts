@@ -1,15 +1,15 @@
-import { getFloorsForCard, type NameCard } from "@ie307/contracts";
+import { getFloorsForLook, type ProfileLook } from "@ie307/contracts";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { climbFloors } from "../db/schema.js";
 
-/** Whether the learner has won everything that the card is made of. */
-export async function canUseCard(
+/** Whether the learner has won everything that they want to be seen with. */
+export async function canUseLook(
   db: Pick<NodePgDatabase, "$count">,
   userId: number,
-  card: NameCard,
+  look: Partial<ProfileLook>,
 ): Promise<boolean> {
-  const floors = getFloorsForCard(card);
+  const floors = getFloorsForLook(look);
   if (floors.length === 0) return true;
   const cleared = await db.$count(
     climbFloors,

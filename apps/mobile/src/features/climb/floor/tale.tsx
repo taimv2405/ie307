@@ -18,7 +18,7 @@ export function Tale({ station }: { station: number }) {
   return (
     <View className="gap-3">
       <Text role="heading" className="text-lg font-extrabold">
-        {t("climb.tale.title")}
+        {t("climb.tale.title.palace")}
       </Text>
       <View className="overflow-hidden rounded-3xl border-2 border-outline">
         {URASHIMA.slice(0, station).map((line, index) => (

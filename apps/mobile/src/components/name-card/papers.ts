@@ -42,6 +42,7 @@ const dark = (
   ink: string,
   softInk: string,
   accent: string,
+  shine: Shine = "dim",
 ): Paper => ({
   colors,
   ink,
@@ -50,7 +51,7 @@ const dark = (
   accentOpacity: 0.24,
   sealInk: BRIGHT_RED,
   isDark: true,
-  shine: "dim",
+  shine,
 });
 
 export const PAPERS: Record<CardPaper, Paper> = {
@@ -100,6 +101,67 @@ export const PAPERS: Record<CardPaper, Paper> = {
     "#f3fdff",
     "#bfe8ee",
     "#8fe9dd",
+  ),
+  // One from every floor below: 海図, 石碑, 深海, 溶岩, 奈落, 竜鱗, 要石, 苔, 切符.
+  kaizu: light(
+    ["#fbefd3", "#ecd3a0", "#dcba7e"],
+    "#33220c",
+    "#573c19",
+    "#a8763a",
+  ),
+  ishibumi: light(
+    ["#e9f0ed", "#c3d2cd", "#a9bdb7"],
+    "#172a29",
+    "#2f4745",
+    "#54736f",
+  ),
+  shinkai: dark(
+    ["#0f3a75", "#0a2353", "#050f2b"],
+    "#f1fbff",
+    "#b5e3f3",
+    "#7ce9ff",
+  ),
+  yogan: dark(
+    ["#4a1a2e", "#2b1022", "#160813"],
+    "#fff3e2",
+    "#ffcfa3",
+    "#ff9a5c",
+    "gold",
+  ),
+  naraku: dark(
+    ["#1b2140", "#0c1024", "#04050d"],
+    "#f7f9ff",
+    "#c4cee8",
+    "#b9c6e6",
+    "silver",
+  ),
+  ryurin: dark(
+    ["#12625c", "#0c4b49", "#093a40", "#136353"],
+    "#fff8e0",
+    "#f3dfa6",
+    "#f0cf7a",
+    "rainbow",
+  ),
+  kaname: light(
+    ["#fdf6e4", "#ead7ae", "#d6b97f"],
+    "#30210c",
+    "#54401c",
+    "#a87732",
+    "gold",
+  ),
+  koke: light(
+    ["#f3f6dc", "#d3dfa4", "#b3c97c"],
+    "#1f2d12",
+    "#3a4d22",
+    "#5d8a3a",
+    "gold",
+  ),
+  kippu: light(
+    ["#fffaf0", "#fdeadb", "#f9d8c6"],
+    "#2b1c16",
+    "#5c3a2c",
+    "#d5402b",
+    "gold",
   ),
   // The cover art is laid over these.
   cover: dark(["#3d3553", "#1d1830"], "#ffffff", "#ece8f6", "#ffffff"),

@@ -1,7 +1,13 @@
-import type { ClimbResponse } from "@ie307/contracts";
+import {
+  CLIMB_ROUTES,
+  CLIMB_RULES,
+  type ClimbFloor,
+  type ClimbResponse,
+} from "@ie307/contracts";
 
 import {
   getFloorState,
+  getKnownFloors,
   getNextStep,
   getOpenFloors,
   getStationProgress,
@@ -43,7 +49,41 @@ it("opens both ways at the summit, and keeps the other one open", () => {
   expect(getFloorState(inTheClouds, "fuji")).toBe("cleared");
   expect(getFloorState(inTheClouds, "clouds")).toBe("current");
   expect(getFloorState(inTheClouds, "river")).toBe("next");
+  expect(getFloorState(inTheClouds, "reef")).toBe("open");
   expect(getFloorState(inTheClouds, "palace")).toBe("locked");
+});
+
+/** On the way down, with every floor before this one behind them. */
+function under(floor: ClimbFloor, isGateOpen: boolean): Progress {
+  const { points, lanterns } = CLIMB_RULES[floor];
+  const way = CLIMB_ROUTES.sea as readonly ClimbFloor[];
+  return {
+    floor,
+    points: isGateOpen ? points : points - 1,
+    lanterns,
+    floors: way.slice(0, way.indexOf(floor) + 1).map((behind) => ({
+      floor: behind,
+      points: CLIMB_RULES[behind].points,
+      isCleared: behind !== floor,
+    })),
+  };
+}
+
+it("keeps each floor below the palace a secret until its gate opens", () => {
+  const open = ["fuji", "clouds", "river", "reef", "palace"];
+  expect(getKnownFloors(under("fuji", false))).toEqual(open);
+  expect(getKnownFloors(under("palace", false))).toEqual(open);
+  expect(getKnownFloors(under("palace", true))).toEqual([...open, "ship"]);
+  expect(getFloorState(under("palace", true), "ship")).toBe("open");
+
+  // Nor does the ship tell what comes after it.
+  expect(getKnownFloors(under("ship", false))).toEqual([...open, "ship"]);
+  expect(getKnownFloors(under("ship", true))).toEqual([
+    ...open,
+    "ship",
+    "ruins",
+  ]);
+  expect(getKnownFloors(under("terminus", false))).toHaveLength(14);
 });
 
 it("measures the way to the next station", () => {

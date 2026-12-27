@@ -1,4 +1,5 @@
 import {
+  CLIMB_FLOORS,
   CLIMB_LANTERNS,
   CLIMB_RULES,
   CLIMB_STATIONS,
@@ -8,6 +9,7 @@ import {
   getFloorBefore,
   getFloorsAfter,
   getStation,
+  isHiddenFloor,
 } from "@ie307/contracts";
 
 /** What the learner does next; the lanterns come before the last points. */
@@ -29,13 +31,18 @@ export function getNextStep(climb: Progress): NextStep {
   return missing > 0 ? { kind: "points", missing } : { kind: "gate" };
 }
 
-export type FloorState = "cleared" | "current" | "visited" | "next" | "locked";
+/**
+ * `open` is a floor that the learner may enter for the first time, and `next`
+ * one whose gate they are working on.
+ */
+export type FloorState =
+  "cleared" | "current" | "visited" | "open" | "next" | "locked";
 
-/** `next` is a floor whose gate the learner is working on. */
 export function getFloorState(climb: Progress, floor: ClimbFloor): FloorState {
   if (isCleared(climb, floor)) return "cleared";
   if (climb.floor === floor) return "current";
   if (climb.floors.some((visited) => visited.floor === floor)) return "visited";
+  if (getOpenFloors(climb).includes(floor)) return "open";
   return getFloorBefore(floor) === climb.floor ? "next" : "locked";
 }
 
@@ -55,6 +62,21 @@ export function getOpenFloors(climb: Progress): ClimbFloor[] {
       isBehind && floor !== climb.floor ? getFloorsAfter(floor) : [],
     ),
   ].filter((floor) => floor !== climb.floor && !isCleared(climb, floor));
+}
+
+/**
+ * Floors that the learner may know about. Those below the palace are a secret
+ * until the gate in front of them opens.
+ */
+export function getKnownFloors(climb: Progress): ClimbFloor[] {
+  const open = getOpenFloors(climb);
+  return CLIMB_FLOORS.filter(
+    (floor) =>
+      !isHiddenFloor(floor) ||
+      floor === climb.floor ||
+      open.includes(floor) ||
+      climb.floors.some((visited) => visited.floor === floor),
+  );
 }
 
 /** How far it is from the last station to the next one, from 0 to 1. */

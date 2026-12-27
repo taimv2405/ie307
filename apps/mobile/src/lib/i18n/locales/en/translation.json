@@ -1357,7 +1357,14 @@
       "sushi": "Sushi",
       "tanabata": "Tanabata",
       "torii": "Torii gate",
-      "tsukimi": "Moon viewing"
+      "tsukimi": "Moon viewing",
+      "jellyfish": "Glowing jellyfish",
+      "volcano": "Undersea volcano",
+      "diver": "Diver",
+      "ryujin": "Dragon god",
+      "namazu": "Earthquake catfish",
+      "nenokuni": "Land of Roots",
+      "densha": "Last train"
     },
     "groups": {
       "creatures": "Creatures",
@@ -2025,7 +2032,16 @@
       "holo": "Hologram",
       "unkai": "Clouds",
       "amanogawa": "Milky Way",
-      "ryugu": "Dragon Palace"
+      "ryugu": "Dragon Palace",
+      "kaizu": "Sea chart",
+      "ishibumi": "Old stone",
+      "shinkai": "Deep sea",
+      "yogan": "Lava",
+      "naraku": "Abyss",
+      "ryurin": "Dragon scale",
+      "kaname": "Keystone",
+      "koke": "Moss",
+      "kippu": "Train ticket"
     },
     "patterns": {
       "seigaiha": "Waves",
@@ -2036,7 +2052,13 @@
       "kikko": "Tortoise",
       "uroko": "Scales",
       "hoshi": "Stars",
-      "awa": "Bubbles"
+      "awa": "Bubbles",
+      "ami": "Fishing net",
+      "raimon": "Key pattern",
+      "unryu": "Dragon clouds",
+      "jishin": "Seismograph",
+      "karakusa": "Vines",
+      "senro": "Rails"
     },
     "fonts": {
       "mincho": "Mincho",
@@ -2088,7 +2110,8 @@
       "sakura": "Cherry blossoms",
       "hotaru": "Fireflies",
       "momiji": "Autumn leaves",
-      "yuki": "Snow"
+      "yuki": "Snow",
+      "umiyuki": "Marine snow"
     }
   },
   "climb": {
@@ -2105,19 +2128,38 @@
       "clouds": "Sea of Clouds",
       "river": "The Milky Way",
       "reef": "Coral Sea",
-      "palace": "Dragon Palace"
+      "palace": "Dragon Palace",
+      "ship": "Sunken Ship",
+      "ruins": "Sunken City",
+      "deep": "Deep Sea",
+      "volcano": "Undersea Volcano",
+      "trench": "Japan Trench",
+      "dragon": "Dragon's Pool",
+      "catfish": "Earthquake Catfish",
+      "roots": "Land of Roots",
+      "terminus": "Undersea Station"
     },
     "about": {
       "fuji": "Everyone starts here. From the summit you go on into the sky or down to the sea.",
-      "clouds": "Each station hides a word about the weather. Reach it and the word joins your review cards.",
+      "clouds": "Each station hides a word about the weather. Reach it and the word joins your word list.",
       "river": "This one takes two: you and a friend build a bridge from both sides, like the two lovers of the old tale.",
-      "reef": "Each station hides a word about the sea. Reach it and the word joins your review cards.",
-      "palace": "The palace tells the tale of Urashima Tarō, who rode a turtle into the sea: a sentence at each station."
+      "reef": "Each station hides a word about the sea. Reach it and the word joins your word list.",
+      "palace": "The palace tells the tale of Urashima Tarō, who rode a turtle into the sea: a sentence at each station.",
+      "ship": "An old trading ship lies in the sand. You find something at each station, and learn how to count it.",
+      "ruins": "The signs on the stones here are made of smaller ones. You put one back together at each station.",
+      "deep": "No sunlight comes down here. Your lamp finds a creature at each station, and its name joins your word list.",
+      "volcano": "It is never quiet down here. Each station has a word for a sound or a feeling that people in Japan use every day.",
+      "trench": "The trench is over 8,000 meters deep, enough for two Mt. Fujis on top of each other. Each station has a word to compare things with.",
+      "dragon": "You walk on the back of the dragon god. Each station tells one more sentence of an old tale about a lost fishhook.",
+      "catfish": "People used to believe that the earth shakes when this catfish moves. Each station has a word to know when it does.",
+      "roots": "Every tree grows up from here, and kanji have roots too. Each station has one that is part of many others.",
+      "terminus": "This is the end of the line, and a train is waiting. Each station has a word that you will see at stations in Japan."
     },
     "state": {
       "current": "You are at station {{station}}",
       "cleared": "Cleared",
       "visited": "Paused at station {{station}}",
+      "open": "The gate is open",
       "next": "Next floor",
       "locked": "Locked"
     },
@@ -2128,6 +2170,13 @@
     "secret": {
       "name": "Secret floor",
       "status": "Nobody has been here"
+    },
+    "depths": {
+      "name": "Locked floor",
+      "status": "Open the gate at {{floor}} to find out what is down here",
+      "deeper_one": "{{count}} person is further down",
+      "deeper_other": "{{count}} people are further down",
+      "place": "On a floor you have not opened"
     },
     "map": {
       "you": "You",
@@ -2155,6 +2204,7 @@
       "duel": "Games",
       "study": "Study",
       "bond": "People",
+      "chat": "People",
       "bridge": "Bridge"
     },
     "needs": {
@@ -2164,6 +2214,8 @@
       "study_other": "Pass {{count}} mock exams",
       "bond_one": "Chat with {{count}} new person",
       "bond_other": "Chat with {{count}} new people",
+      "chat_one": "Chat with {{count}} person, old friends count too",
+      "chat_other": "Chat with {{count}} people, old friends count too",
       "bridge_one": "Finish {{count}} span",
       "bridge_other": "Finish {{count}} spans"
     },
@@ -2174,6 +2226,8 @@
       "study_other": "Pass {{count}} more exams to light the study lantern",
       "bond_one": "Chat with {{count}} more new person to light the last lantern",
       "bond_other": "Chat with {{count}} more new people to light the last lantern",
+      "chat_one": "Chat with {{count}} more person to light the last lantern",
+      "chat_other": "Chat with {{count}} more people to light the last lantern",
       "bridge_one": "{{count}} more span and the bridge is done",
       "bridge_other": "{{count}} more spans and the bridge is done",
       "points_one": "All lanterns are lit, {{count}} more point to clear this floor",
@@ -2185,6 +2239,7 @@
       "duel": "Find a rival",
       "study": "Take an exam",
       "bond": "Meet someone",
+      "chat": "Open your chats",
       "bridge": "Build the bridge",
       "points": "Find a rival",
       "gate": "Go to the gate",
@@ -2197,13 +2252,26 @@
       "lit": "lit",
       "count": "{{have}}/{{need}}",
       "reward": {
-        "paper": "Clear this floor for the {{name}} card paper",
-        "pattern": "Clear this floor for the {{name}} card pattern",
-        "hasPaper": "The {{name}} card paper is yours",
-        "hasPattern": "The {{name}} card pattern is yours",
-        "use": "Try it"
+        "title": "For clearing this floor",
+        "mine": "Yours from this floor",
+        "won": "New for your profile: {{names}}",
+        "use": "Try it",
+        "kinds": {
+          "paper": "Card paper",
+          "pattern": "Card pattern",
+          "frame": "Avatar frame",
+          "season": "Effect over your whole profile"
+        },
+        "rarity": {
+          "common": "Common",
+          "rare": "Rare",
+          "epic": "Epic",
+          "legendary": "Legendary"
+        }
       },
       "locked": "The gate at {{floor}} leads here",
+      "open": "The gate to this floor is open",
+      "enter": "Go to this floor",
       "resume": "Climb on from here",
       "paused": "You paused at station {{station}}. New points count for {{floor}}.",
       "ways": {
@@ -2218,7 +2286,7 @@
       "moveFailed": "That did not work. Try again.",
       "end": {
         "river": "You crossed the Milky Way. The Moon Palace opens later, so try the way down to the sea.",
-        "palace": "You reached the bottom of the sea. The way up to the sky is still waiting.",
+        "terminus": "You reached the last stop. The way up to the sky is still waiting.",
         "both": "You have finished both the way to the sky and the way to the sea. The Moon Palace opens later."
       }
     },
@@ -2229,9 +2297,28 @@
       "listen": "Listen to {{text}}",
       "review": "Review them"
     },
+    "creatures": {
+      "title": "Creatures in the dark",
+      "found": "{{found}} of {{all}} found, all in your word list",
+      "first": "Reach station 1 to light up the first one"
+    },
+    "treasures": {
+      "title": "The treasure hold",
+      "found": "One at each station, with the word that counts it. {{found}} of {{all}} found, all in your word list",
+      "next_one": "{{count}} is left; the next one is at station {{station}}",
+      "next_other": "{{count}} are left; the next one is at station {{station}}"
+    },
     "tale": {
-      "title": "The tale of Urashima Tarō",
-      "hidden": "Reach station {{station}} to read on"
+      "title": {
+        "palace": "The tale of Urashima Tarō",
+        "dragon": "The tale of the lost fishhook"
+      },
+      "hidden": "Reach station {{station}} to read on",
+      "opened": "Each station opens a picture, {{found}} of {{all}} so far",
+      "first": "Reach station 1 to open the first picture",
+      "line": "Sentence {{line}} of {{all}}",
+      "previous": "Sentence before",
+      "next": "Next sentence"
     },
     "bridge": {
       "title": "The bridge",
@@ -2326,6 +2413,7 @@
       "word": "Found {{text}} ({{reading}}): {{meaning}}",
       "overtaken": "Passed you at station {{station}}",
       "nextFloor": "Passed you and reached {{floor}}",
+      "deeper": "Passed you and reached a floor you have not opened yet",
       "bridge": "Is building a bridge over the Milky Way with you"
     },
     "card": {

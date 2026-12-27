@@ -182,6 +182,149 @@ function makeAwa(size: number): PatternTile {
   };
 }
 
+/** 網, a fishing net: rows of waves that touch where the knots are. */
+function makeAmi(width: number): PatternTile {
+  const height = width * 0.86;
+  const swing = height / 4;
+  const row = (y: number, side: 1 | -1) =>
+    `M${at(-width / 2, y - side * swing)}C${at(-width * 0.25, y - side * swing)} ${at(-width * 0.25, y + side * swing)} ${at(0, y + side * swing)}S${at(width * 0.25, y - side * swing)} ${at(width / 2, y - side * swing)}S${at(width * 0.75, y + side * swing)} ${at(width, y + side * swing)}S${at(width * 1.25, y - side * swing)} ${at(width * 1.5, y - side * swing)}`;
+  return {
+    width,
+    height,
+    path: [-1, 0, 1, 2, 3]
+      .map((index) => row((index * height) / 2, index % 2 === 0 ? 1 : -1))
+      .join(""),
+    kind: "lines",
+  };
+}
+
+/** 雷文, thunder: square spirals, which turn the other way in every row. */
+function makeRaimon(size: number): PatternTile {
+  const spiral = (x: number, y: number, side: 1 | -1) =>
+    line(
+      ...(
+        [
+          [-0.4, 0.4],
+          [-0.4, -0.4],
+          [0.4, -0.4],
+          [0.4, 0.4],
+          [-0.17, 0.4],
+          [-0.17, -0.16],
+          [0.17, -0.16],
+          [0.17, 0.17],
+          [0.02, 0.17],
+        ] as const
+      ).map(([dx, dy]): [number, number] => [
+        x + dx * size * side,
+        y + dy * size,
+      ]),
+    );
+  return {
+    width: size,
+    height: size * 2,
+    path: spiral(size / 2, size / 2, 1) + spiral(size / 2, size * 1.5, -1),
+    kind: "lines",
+  };
+}
+
+/** 雲竜, the clouds that a dragon flies in. */
+function makeUnryu(width: number): PatternTile {
+  const height = width * 0.62;
+  const cloud = (x: number, y: number, s: number) => {
+    const p = (dx: number, dy: number) => at(x + dx * s, y + dy * s);
+    const r = (value: number) => `${at(value * s, value * s)} 0`;
+    return [
+      `M${p(-13, 6)}A${r(5)} 0 1 ${p(-11, -3.6)}A${r(7)} 0 1 ${p(2, -6.6)}A${r(5.6)} 0 1 ${p(12, -1.6)}A${r(4)} 0 1 ${p(12, 6)}H${(x - 13 * s).toFixed(2)}`,
+      `M${p(-7, 1.6)}A${r(3.4)} 1 1 ${p(-1, 0)}A${r(1.8)} 0 1 ${p(-4.2, 0.6)}`,
+      `M${p(5, 2.4)}A${r(2.6)} 1 1 ${p(9.4, 1.4)}`,
+      `M${p(-22, 9.4)}H${(x + 5 * s).toFixed(2)}M${p(9, 9.4)}H${(x + 19 * s).toFixed(2)}`,
+    ].join("");
+  };
+  const size = width / 58;
+  return {
+    width,
+    height,
+    path:
+      cloud(width * 0.26, height * 0.24, size) +
+      cloud(width * 0.76, height * 0.74, size),
+    kind: "lines",
+  };
+}
+
+/** 地震, what a seismograph draws: calm, a shock, and calm again. */
+function makeJishin(width: number): PatternTile {
+  const height = width * 0.44;
+  const swings = [
+    0, 0.05, -0.08, 0.2, -0.36, 0.46, -0.5, 0.38, -0.24, 0.14, -0.06, 0,
+  ];
+  const trace = (from: number, y: number) =>
+    line(
+      [from - width, y],
+      ...swings.map((swing, index): [number, number] => [
+        from + index * width * 0.032,
+        y + swing * height * 0.72,
+      ]),
+      [from + width, y],
+    );
+  return {
+    width,
+    height,
+    path:
+      trace(width * 0.08, height * 0.25) + trace(width * 0.56, height * 0.75),
+    kind: "lines",
+  };
+}
+
+/** 唐草, a vine that never ends, as on the cloth for wrapping things. */
+function makeKarakusa(width: number): PatternTile {
+  const height = width;
+  const half = width / 2;
+  const curl = (x: number, y: number, side: 1 | -1, up: 1 | -1) => {
+    const p = (dx: number, dy: number) =>
+      at(x + dx * width * side, y + dy * width * up);
+    const sweep = side * up > 0 ? 1 : 0;
+    const r = (value: number) => `${at(value * width, value * width)} 0`;
+    return `M${p(0, 0)}C${p(0.02, -0.13)} ${p(0.1, -0.2)} ${p(0.18, -0.2)}A${r(0.085)} 1 ${sweep} ${p(0.11, -0.1)}A${r(0.045)} 1 ${sweep} ${p(0.2, -0.12)}`;
+  };
+  const vine = (y: number, side: 1 | -1) =>
+    `M${at(-half, y)}Q${at(-half / 2, y - side * height * 0.14)} ${at(0, y)}T${at(half, y)}T${at(width, y)}T${at(width * 1.5, y)}`;
+  return {
+    width,
+    height,
+    path: [
+      vine(height * 0.25, 1),
+      vine(height * 0.75, -1),
+      ...[0, 1].flatMap((column) => [
+        curl(column * width + half * 0.42, height * 0.27, 1, 1),
+        curl(column * width - half * 0.42, height * 0.23, 1, -1),
+        curl(column * width - half * 0.1, height * 0.77, 1, 1),
+        curl(column * width - half * 0.92, height * 0.73, 1, -1),
+      ]),
+    ].join(""),
+    kind: "lines",
+  };
+}
+
+/** 線路, tracks side by side, each with its sleepers. */
+function makeSenro(gap: number): PatternTile {
+  const count = 4;
+  const bar = (x: number, y: number, width: number, height: number) =>
+    `M${at(x, y)}h${width.toFixed(2)}v${height.toFixed(2)}h${(-width).toFixed(2)}Z`;
+  const track = (y: number, shift: number) => [
+    ...Array.from({ length: count + 1 }, (_, index) =>
+      bar((index - 0.5 + shift) * gap, y, gap * 0.34, gap * 1.7),
+    ),
+    bar(0, y + gap * 0.32, count * gap, gap * 0.2),
+    bar(0, y + gap * 1.18, count * gap, gap * 0.2),
+  ];
+  return {
+    width: count * gap,
+    height: gap * 6,
+    path: [...track(gap * 0.6, 0.2), ...track(gap * 3.6, 0.7)].join(""),
+    kind: "shapes",
+  };
+}
+
 export const PATTERN_TILES: Record<CardPattern, PatternTile> = {
   seigaiha: makeSeigaiha(17),
   asanoha: makeAsanoha(32),
@@ -197,4 +340,10 @@ export const PATTERN_TILES: Record<CardPattern, PatternTile> = {
   uroko: { width: 26, height: 22, path: "M0 22L13 0L26 22Z", kind: "shapes" },
   hoshi: makeHoshi(44),
   awa: makeAwa(46),
+  ami: makeAmi(30),
+  raimon: makeRaimon(25),
+  unryu: makeUnryu(72),
+  jishin: makeJishin(74),
+  karakusa: makeKarakusa(54),
+  senro: makeSenro(9),
 };

@@ -160,6 +160,14 @@ export const AVATAR_FRAMES = [
   "gamer",
   "bookworm",
   "ghost",
+  // Won on the climb, see `CLIMB_RULES`.
+  "jellyfish",
+  "volcano",
+  "diver",
+  "ryujin",
+  "namazu",
+  "nenokuni",
+  "densha",
 ] as const;
 export const avatarFrameSchema = z.enum(AVATAR_FRAMES);
 export type AvatarFrameId = z.infer<typeof avatarFrameSchema>;

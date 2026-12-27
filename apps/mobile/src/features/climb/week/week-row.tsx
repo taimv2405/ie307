@@ -1,9 +1,10 @@
-import { getStation, type WeekEntry } from "@ie307/contracts";
+import type { WeekEntry } from "@ie307/contracts";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
+import { usePlaceText } from "@/lib/climb/use-known-floors";
 import { cn } from "@/lib/utils";
 
 type WeekRowProps = {
@@ -13,6 +14,7 @@ type WeekRowProps = {
 
 export function WeekRow({ entry, onPress }: WeekRowProps) {
   const { t } = useTranslation();
+  const getPlace = usePlaceText();
   const { rank, points, partner, spot, isMe } = entry;
 
   return (
@@ -68,10 +70,7 @@ export function WeekRow({ entry, onPress }: WeekRowProps) {
                 : "text-muted-foreground",
             )}
           >
-            {t("climb.panel.place", {
-              floor: t(`climb.floors.${spot.floor}`),
-              station: getStation(spot.floor, spot.points),
-            })}
+            {getPlace(spot, { isMine: isMe }).text}
           </Text>
         )}
       </View>
