@@ -32,9 +32,6 @@ export const LUCIAN_LIGHT = {
   roseInk: "#BE123C",
   roseBg: "rgba(225, 29, 72, 0.10)",
   roseBorder: "rgba(225, 29, 72, 0.30)",
-  gradStart: "#7B61FF",
-  gradMid: "#3D8BFF",
-  gradEnd: "#1FB89A",
   avatarStart: "#FFE2C2",
   avatarMid: "#F2A27A",
   avatarEnd: "#B5577A",
@@ -64,21 +61,6 @@ export const LUCIAN_CARD_SHADOW: ViewStyle = Platform.select({
   },
   default: {
     elevation: 8,
-  },
-});
-
-export const LUCIAN_LOGO_SHADOW: ViewStyle = Platform.select({
-  web: {
-    boxShadow: "0 10px 20px -10px rgba(91, 72, 255, 0.60)",
-  } as ViewStyle,
-  ios: {
-    shadowColor: "#5B48FF",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-  },
-  default: {
-    elevation: 6,
   },
 });
 

@@ -23,7 +23,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { toast } from "sonner-native";
 import { z } from "zod";
 
@@ -35,13 +35,14 @@ import {
   LUCIAN_CARD_SHADOW,
   LUCIAN_FOCUS_HALO,
   LUCIAN_LIGHT,
-  LUCIAN_LOGO_SHADOW,
   U062_SHAKE_EASE,
   UX_EASE,
   UX_SPRING,
   WEB_NO_OUTLINE,
 } from "../lucian-tokens";
+import { dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
+import { DRAGON_ROOM, DragonHead, DragonPaws } from "./peeking-dragon";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const emailSchema = z.email();
@@ -139,6 +140,11 @@ export function SignInCard({
     });
   }, [capsLockOn, reducedMotion, capsOpacity]);
 
+  const mood = dragonMood({
+    focused: focusedField === "password",
+    visible: showPassword,
+    typed: password.length > 0,
+  });
   const hasError = (emailBad || passwordBad) && errorText.length > 0;
 
   useEffect(() => {
@@ -375,250 +381,236 @@ export function SignInCard({
   }));
 
   return (
-    <Animated.View style={[styles.card, LUCIAN_CARD_SHADOW, cardShakeStyle]}>
-      {/* Login pane (u062-login) */}
-      <View style={styles.pane}>
-        {account ? (
-          <View style={styles.accountHead}>
-            <UserAvatar
-              name={account.name}
-              avatarUrl={account.avatarUrl}
-              look={account.look}
-              size={72}
-            />
-            <Text role="heading" style={[styles.title, styles.centered]}>
-              {account.name}
-            </Text>
-            <Text style={styles.accountEmail}>{account.email}</Text>
-            <Text style={[styles.subtitle, styles.centered]}>
-              {t("auth.accounts.passwordPrompt")}
-            </Text>
-          </View>
-        ) : (
-          <>
-            {/* Gradient logo mark (u062-logo) */}
-            <View style={[styles.logoWrap, LUCIAN_LOGO_SHADOW]}>
-              <Svg width={44} height={44} viewBox="0 0 44 44">
-                <Defs>
-                  <LinearGradient
-                    id="u062LogoGrad"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="85%"
-                  >
-                    <Stop offset="0%" stopColor={LUCIAN_LIGHT.gradStart} />
-                    <Stop offset="55%" stopColor={LUCIAN_LIGHT.gradMid} />
-                    <Stop offset="100%" stopColor={LUCIAN_LIGHT.gradEnd} />
-                  </LinearGradient>
-                </Defs>
-                <Rect
-                  width={44}
-                  height={44}
-                  rx={14}
-                  fill="url(#u062LogoGrad)"
-                />
-              </Svg>
+    <Animated.View
+      style={[styles.stage, !account && styles.dragonRoom, cardShakeStyle]}
+    >
+      {!account && <DragonHead mood={mood} />}
+      <View style={[styles.card, LUCIAN_CARD_SHADOW]}>
+        {/* Login pane (u062-login) */}
+        <View style={styles.pane}>
+          {account ? (
+            <View style={styles.accountHead}>
+              <UserAvatar
+                name={account.name}
+                avatarUrl={account.avatarUrl}
+                look={account.look}
+                size={72}
+              />
+              <Text role="heading" style={[styles.title, styles.accountName]}>
+                {account.name}
+              </Text>
+              <Text style={styles.accountEmail}>{account.email}</Text>
+              <Text style={[styles.subtitle, styles.centered]}>
+                {t("auth.accounts.passwordPrompt")}
+              </Text>
             </View>
+          ) : (
+            <>
+              <Text role="heading" style={styles.title}>
+                {t("auth.loginTitle")}
+              </Text>
+              <Text style={styles.subtitle}>{t("auth.loginSubtitle")}</Text>
 
-            <Text style={styles.title}>{t("auth.loginTitle")}</Text>
-            <Text style={styles.subtitle}>{t("auth.loginSubtitle")}</Text>
-
-            {/* Email field (u062-f) */}
-            <View style={styles.field}>
-              <Text style={styles.label}>{t("auth.fields.email")}</Text>
-              <View
-                style={[
-                  styles.inputBox,
-                  focusedField === "email" && styles.inputBoxFocused,
-                  focusedField === "email" && LUCIAN_FOCUS_HALO,
-                  emailBad && styles.inputBoxBad,
-                ]}
-              >
-                <TextInput
-                  ref={emailRef}
-                  testID="signin-email"
-                  value={email}
-                  onChangeText={(value) => {
-                    setEmail(value);
-                    if (emailBad) {
-                      setEmailBad(false);
-                      setErrorText("");
+              {/* Email field (u062-f) */}
+              <View style={styles.field}>
+                <Text style={styles.label}>{t("auth.fields.email")}</Text>
+                <View
+                  style={[
+                    styles.inputBox,
+                    focusedField === "email" && styles.inputBoxFocused,
+                    focusedField === "email" && LUCIAN_FOCUS_HALO,
+                    emailBad && styles.inputBoxBad,
+                  ]}
+                >
+                  <TextInput
+                    ref={emailRef}
+                    testID="signin-email"
+                    value={email}
+                    onChangeText={(value) => {
+                      setEmail(value);
+                      if (emailBad) {
+                        setEmailBad(false);
+                        setErrorText("");
+                      }
+                    }}
+                    onFocus={() => setFocusedField("email")}
+                    onBlur={() =>
+                      setFocusedField((prev) =>
+                        prev === "email" ? null : prev,
+                      )
                     }
-                  }}
-                  onFocus={() => setFocusedField("email")}
-                  onBlur={() =>
-                    setFocusedField((prev) => (prev === "email" ? null : prev))
-                  }
-                  placeholder={t("auth.placeholders.email")}
-                  placeholderTextColor={LUCIAN_LIGHT.ink3}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="email-address"
-                  textContentType="username"
-                  autoComplete="email"
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  editable={submitState === "idle"}
-                  accessibilityLabel={t("auth.fields.email")}
-                  style={[styles.input, WEB_NO_OUTLINE]}
-                />
+                    placeholder={t("auth.placeholders.email")}
+                    placeholderTextColor={LUCIAN_LIGHT.ink3}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    textContentType="username"
+                    autoComplete="email"
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
+                    editable={submitState === "idle"}
+                    accessibilityLabel={t("auth.fields.email")}
+                    style={[styles.input, WEB_NO_OUTLINE]}
+                  />
+                </View>
               </View>
-            </View>
-          </>
-        )}
+            </>
+          )}
 
-        {/* Password field (u062-f u062-pw) */}
-        <View style={styles.field}>
-          <View style={styles.labelRow}>
-            <Text style={styles.label}>{t("auth.fields.password")}</Text>
-            <Animated.Text
-              accessibilityLiveRegion="polite"
-              style={[styles.capsText, capsStyle]}
-            >
-              {t("auth.capsLockOn")}
-            </Animated.Text>
-          </View>
-
-          <View
-            style={[
-              styles.inputBox,
-              focusedField === "password" && styles.inputBoxFocused,
-              focusedField === "password" && LUCIAN_FOCUS_HALO,
-              passwordBad && styles.inputBoxBad,
-            ]}
-          >
-            <TextInput
-              ref={passwordRef}
-              testID="signin-password"
-              autoFocus={account !== undefined}
-              value={password}
-              onChangeText={(value) => {
-                setPassword(value);
-                if (passwordBad) {
-                  setPasswordBad(false);
-                  setErrorText("");
-                }
-              }}
-              onFocus={() => setFocusedField("password")}
-              onBlur={() =>
-                setFocusedField((prev) => (prev === "password" ? null : prev))
-              }
-              onKeyPress={handlePasswordKeyPress}
-              placeholder={t("auth.placeholders.password")}
-              placeholderTextColor={LUCIAN_LIGHT.ink3}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="password"
-              autoComplete="current-password"
-              returnKeyType="go"
-              onSubmitEditing={() => {
-                void handleSubmit();
-              }}
-              editable={submitState === "idle"}
-              accessibilityLabel={t("auth.fields.password")}
-              style={[styles.input, WEB_NO_OUTLINE]}
-            />
-
-            {/* Unified animated eye button (u062-eye) */}
-            <PasswordEyeButton
-              testID="signin-toggle-password"
-              visible={showPassword}
-              onToggle={() => setShowPassword((prev) => !prev)}
-              accessibilityLabel={
-                showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-              }
-            />
-          </View>
-
-          {/* Collapsible error message (u062-err) */}
-          <Animated.View style={[styles.errWrap, errRevealStyle]}>
-            <Text accessibilityRole="alert" style={styles.errText}>
-              {errorText}
-            </Text>
-          </Animated.View>
-        </View>
-
-        {/* Forgot password link (u062-row) */}
-        <View style={styles.forgotRow}>
-          <Pressable
-            testID="signin-forgot-password"
-            role="button"
-            onPress={() => {
-              if (onForgotPassword) {
-                onForgotPassword(email.trim());
-              } else {
-                toast.info(t("auth.forgotPasswordHint"));
-              }
-            }}
-            hitSlop={8}
-          >
-            <Text style={styles.forgotLink}>
-              {t("auth.actions.forgotPassword")}
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Morphing Sign-in button (u062-go) */}
-        <View onLayout={handleTrackLayout} style={styles.submitTrack}>
-          <Pressable
-            testID="signin-submit"
-            role="button"
-            disabled={disabled || submitState !== "idle"}
-            accessibilityLabel={
-              submitState === "busy"
-                ? "Checking"
-                : submitState === "ok"
-                  ? "Signed in"
-                  : t("auth.actions.login")
-            }
-            onPressIn={() => setBtnPressed(true)}
-            onPressOut={() => setBtnPressed(false)}
-            onPress={() => {
-              void handleSubmit();
-            }}
-            style={styles.submitPressable}
-          >
-            <Animated.View style={[styles.submitBtn, morphButtonStyle]}>
-              <Animated.Text style={[styles.submitLabel, btnLabelStyle]}>
-                {t("auth.actions.login")}
+          {/* Password field (u062-f u062-pw) */}
+          <View style={styles.field}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>{t("auth.fields.password")}</Text>
+              <Animated.Text
+                accessibilityLiveRegion="polite"
+                style={[styles.capsText, capsStyle]}
+              >
+                {t("auth.capsLockOn")}
               </Animated.Text>
+            </View>
 
-              {/* Spinning circle (u062-go i) */}
-              <Animated.View
-                pointerEvents="none"
-                style={[styles.spinnerRing, spinnerStyle]}
+            <View
+              style={[
+                styles.inputBox,
+                focusedField === "password" && styles.inputBoxFocused,
+                focusedField === "password" && LUCIAN_FOCUS_HALO,
+                passwordBad && styles.inputBoxBad,
+              ]}
+            >
+              <TextInput
+                ref={passwordRef}
+                testID="signin-password"
+                autoFocus={account !== undefined}
+                value={password}
+                onChangeText={(value) => {
+                  setPassword(value);
+                  if (passwordBad) {
+                    setPasswordBad(false);
+                    setErrorText("");
+                  }
+                }}
+                onFocus={() => setFocusedField("password")}
+                onBlur={() =>
+                  setFocusedField((prev) => (prev === "password" ? null : prev))
+                }
+                onKeyPress={handlePasswordKeyPress}
+                placeholder={t("auth.placeholders.password")}
+                placeholderTextColor={LUCIAN_LIGHT.ink3}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="password"
+                autoComplete="current-password"
+                returnKeyType="go"
+                onSubmitEditing={() => {
+                  void handleSubmit();
+                }}
+                editable={submitState === "idle"}
+                accessibilityLabel={t("auth.fields.password")}
+                style={[styles.input, WEB_NO_OUTLINE]}
               />
 
-              {/* Animated checkmark (u062-go svg) */}
-              <View pointerEvents="none" style={styles.checkLayer}>
-                <Svg width={26} height={26} viewBox="0 0 26 26" fill="none">
-                  <AnimatedPath
-                    d="M6 13.5l4.5 4.5L20 8.5"
-                    stroke={LUCIAN_LIGHT.accentInk}
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray={26}
-                    animatedProps={checkAnimatedProps}
-                  />
-                </Svg>
-              </View>
+              {/* Unified animated eye button (u062-eye) */}
+              <PasswordEyeButton
+                testID="signin-toggle-password"
+                visible={showPassword}
+                onToggle={() => setShowPassword((prev) => !prev)}
+                accessibilityLabel={
+                  showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+                }
+              />
+            </View>
+
+            {/* Collapsible error message (u062-err) */}
+            <Animated.View style={[styles.errWrap, errRevealStyle]}>
+              <Text accessibilityRole="alert" style={styles.errText}>
+                {errorText}
+              </Text>
             </Animated.View>
-          </Pressable>
+          </View>
+
+          {/* Forgot password link (u062-row) */}
+          <View style={styles.forgotRow}>
+            <Pressable
+              testID="signin-forgot-password"
+              role="button"
+              onPress={() => {
+                if (onForgotPassword) {
+                  onForgotPassword(email.trim());
+                } else {
+                  toast.info(t("auth.forgotPasswordHint"));
+                }
+              }}
+              hitSlop={8}
+            >
+              <Text style={styles.forgotLink}>
+                {t("auth.actions.forgotPassword")}
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Morphing Sign-in button (u062-go) */}
+          <View onLayout={handleTrackLayout} style={styles.submitTrack}>
+            <Pressable
+              testID="signin-submit"
+              role="button"
+              disabled={disabled || submitState !== "idle"}
+              accessibilityLabel={
+                submitState === "busy"
+                  ? "Checking"
+                  : submitState === "ok"
+                    ? "Signed in"
+                    : t("auth.actions.login")
+              }
+              onPressIn={() => setBtnPressed(true)}
+              onPressOut={() => setBtnPressed(false)}
+              onPress={() => {
+                void handleSubmit();
+              }}
+              style={styles.submitPressable}
+            >
+              <Animated.View style={[styles.submitBtn, morphButtonStyle]}>
+                <Animated.Text style={[styles.submitLabel, btnLabelStyle]}>
+                  {t("auth.actions.login")}
+                </Animated.Text>
+
+                {/* Spinning circle (u062-go i) */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[styles.spinnerRing, spinnerStyle]}
+                />
+
+                {/* Animated checkmark (u062-go svg) */}
+                <View pointerEvents="none" style={styles.checkLayer}>
+                  <Svg width={26} height={26} viewBox="0 0 26 26" fill="none">
+                    <AnimatedPath
+                      d="M6 13.5l4.5 4.5L20 8.5"
+                      stroke={LUCIAN_LIGHT.accentInk}
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeDasharray={26}
+                      animatedProps={checkAnimatedProps}
+                    />
+                  </Svg>
+                </View>
+              </Animated.View>
+            </Pressable>
+          </View>
         </View>
       </View>
+      {!account && <DragonPaws mood={mood} />}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    position: "relative",
+  stage: {
     width: "100%",
     maxWidth: 360,
-    minHeight: 492,
+  },
+  dragonRoom: { marginTop: DRAGON_ROOM },
+  card: {
     borderRadius: 30,
     backgroundColor: LUCIAN_LIGHT.surface,
     borderWidth: 1,
@@ -626,21 +618,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   pane: {
-    flex: 1,
-    paddingTop: 30,
+    paddingTop: 28,
     paddingHorizontal: 26,
     paddingBottom: 26,
-    justifyContent: "flex-start",
-  },
-  logoWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
   },
   title: {
-    marginTop: 18,
     marginBottom: 4,
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: "800",
     letterSpacing: -0.9,
     color: LUCIAN_LIGHT.ink,
@@ -652,6 +636,7 @@ const styles = StyleSheet.create({
     color: LUCIAN_LIGHT.ink3,
   },
   centered: { textAlign: "center" },
+  accountName: { marginTop: 18, textAlign: "center" },
   accountHead: {
     alignItems: "center",
     // Leaves room for the ornaments of a frame.
@@ -734,7 +719,6 @@ const styles = StyleSheet.create({
   },
   submitTrack: {
     width: "100%",
-    marginTop: "auto",
     alignItems: "center",
   },
   submitPressable: {

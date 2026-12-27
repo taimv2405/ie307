@@ -1,7 +1,7 @@
 // Lucian UX/UI Prompt #062 & #406 · MIT License (c) 2026 Seokwoooo
 // https://lucianlabs.dev/uxui-prompt/#062 · https://lucianlabs.dev/uxui-prompt/#406
 
-import { ArrowLeft, Mail } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -20,7 +20,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { toast } from "sonner-native";
 import { z } from "zod";
 
@@ -34,7 +34,6 @@ import {
   LUCIAN_CARD_SHADOW,
   LUCIAN_FOCUS_HALO,
   LUCIAN_LIGHT,
-  LUCIAN_LOGO_SHADOW,
   U062_SHAKE_EASE,
   UX_EASE,
   WEB_NO_OUTLINE,
@@ -313,29 +312,6 @@ export function ForgotPasswordCard({
               />
             );
           })}
-        </View>
-      </View>
-
-      {/* Gradient emblem matching #062 */}
-      <View style={[styles.logoWrap, LUCIAN_LOGO_SHADOW]}>
-        <Svg width={44} height={44} viewBox="0 0 44 44">
-          <Defs>
-            <LinearGradient
-              id="resetLogoGrad"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="85%"
-            >
-              <Stop offset="0%" stopColor={LUCIAN_LIGHT.gradStart} />
-              <Stop offset="55%" stopColor={LUCIAN_LIGHT.gradMid} />
-              <Stop offset="100%" stopColor={LUCIAN_LIGHT.gradEnd} />
-            </LinearGradient>
-          </Defs>
-          <Rect width={44} height={44} rx={14} fill="url(#resetLogoGrad)" />
-        </Svg>
-        <View style={styles.logoIconOverlay} pointerEvents="none">
-          <Mail size={20} color="#FFFFFF" strokeWidth={2.2} />
         </View>
       </View>
 
@@ -701,23 +677,8 @@ const styles = StyleSheet.create({
   dotPassed: {
     backgroundColor: LUCIAN_LIGHT.mint,
   },
-  logoWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    position: "relative",
-  },
-  logoIconOverlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   title: {
-    marginTop: 18,
+    marginTop: 4,
     marginBottom: 4,
     fontSize: 23,
     fontWeight: "800",
