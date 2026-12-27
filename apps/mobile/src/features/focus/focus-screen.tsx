@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { CheckCircle2, Clock3, Pause, Play, Timer } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { LevelPicker } from "@/components/level-picker";
 import { ScreenContainer } from "@/components/screen-container";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -22,9 +24,11 @@ import {
   remainingTime,
   SESSION_MS,
   useFocusStore,
+  WORD_TARGET,
 } from "@/lib/focus/focus-store";
 import { toAppLanguage } from "@/lib/i18n";
 import { formatDate } from "@/lib/i18n/format-date";
+import { useLearningLevel } from "@/lib/learning/level";
 
 function formatClock(ms: number) {
   const seconds = Math.ceil(ms / 1000);
@@ -36,11 +40,31 @@ function formatClock(ms: number) {
 const inputStyle =
   "rounded-2xl border-2 border-outline bg-card px-4 py-3 text-base text-foreground";
 
+function GoalText({ goal }: { goal: ActiveSession["goal"] }) {
+  const { t } = useTranslation();
+  if (typeof goal === "string")
+    return <Text className="font-bold">{goal}</Text>;
+  return (
+    <View className="gap-1">
+      <Text className="font-bold">
+        {t("focus.wordGoal", { level: goal.level, target: WORD_TARGET })}
+      </Text>
+      <Text className="text-sm font-bold text-primary">
+        {t("focus.progress", {
+          count: goal.correctIds.length,
+          target: WORD_TARGET,
+        })}
+      </Text>
+    </View>
+  );
+}
+
 function SessionTimer({ session }: { session: ActiveSession }) {
   const { t } = useTranslation();
   const { pause, resume, finish, setNote, save } = useFocusStore(
     (s) => s.actions,
   );
+  const vocab = typeof session.goal === "string" ? null : session.goal;
   const [now, setNow] = useState(Date.now);
   const remaining = remainingTime(session, now);
   const running = session.deadline !== null && remaining > 0;
@@ -72,9 +96,7 @@ function SessionTimer({ session }: { session: ActiveSession }) {
                 : "focus.paused",
           )}
         </Text>
-        <Text className="text-center text-xl font-extrabold">
-          {session.goal}
-        </Text>
+        <GoalText goal={session.goal} />
         <Text
           className="text-6xl font-extrabold text-primary"
           style={{ fontVariant: ["tabular-nums"] }}
@@ -105,21 +127,49 @@ function SessionTimer({ session }: { session: ActiveSession }) {
             placeholder={t("focus.noteHint")}
             testID="focus-note"
           />
-          <Button onPress={() => save(true)} testID="focus-complete">
-            <Icon as={CheckCircle2} size={20} />
-            <Text>{t("focus.complete")}</Text>
-          </Button>
-          <Button
-            variant="outline"
-            onPress={() => save(false)}
-            testID="focus-incomplete"
-          >
-            <Text>{t("focus.incomplete")}</Text>
-          </Button>
+          {vocab ? (
+            <Button testID="focus-save" onPress={() => save(false)}>
+              <Text>{t("focus.save")}</Text>
+            </Button>
+          ) : (
+            <>
+              <Text className="text-sm text-muted-foreground">
+                {t("focus.selfReport")}
+              </Text>
+              <Button onPress={() => save(true)} testID="focus-complete">
+                <Icon as={CheckCircle2} size={20} />
+                <Text>{t("focus.complete")}</Text>
+              </Button>
+              <Button
+                variant="outline"
+                onPress={() => save(false)}
+                testID="focus-incomplete"
+              >
+                <Text>{t("focus.incomplete")}</Text>
+              </Button>
+            </>
+          )}
         </View>
       ) : (
         <View className="gap-3">
-          <Button onPress={running ? pause : resume} testID="focus-toggle">
+          {vocab && running && vocab.correctIds.length < WORD_TARGET && (
+            <Button
+              testID="focus-quiz"
+              onPress={() =>
+                router.push({
+                  pathname: "/study-quiz",
+                  params: { level: vocab.level, category: "vocab" },
+                })
+              }
+            >
+              <Text>{t("focus.quiz")}</Text>
+            </Button>
+          )}
+          <Button
+            variant={vocab && running ? "outline" : "default"}
+            onPress={running ? pause : resume}
+            testID="focus-toggle"
+          >
             <Icon as={running ? Pause : Play} size={20} />
             <Text>{t(running ? "focus.pause" : "focus.resume")}</Text>
           </Button>
@@ -136,6 +186,8 @@ function SessionPlanner() {
   const { t, i18n } = useTranslation();
   const language = toAppLanguage(i18n.resolvedLanguage);
   const { journal, actions } = useFocusStore();
+  const [level, setLevel] = useState(useLearningLevel());
+  const [custom, setCustom] = useState(false);
   const [goal, setGoal] = useState("");
   const [today] = useState(Date.now);
   const entries = recentEntries(journal, today);
@@ -158,21 +210,55 @@ function SessionPlanner() {
             </Text>
           </View>
         </View>
-        <View className="gap-2">
-          <Text className="font-bold">{t("focus.goal")}</Text>
-          <TextInput
-            accessibilityLabel={t("focus.goal")}
-            className={inputStyle}
-            value={goal}
-            onChangeText={setGoal}
-            placeholder={t("focus.goalHint")}
-            maxLength={GOAL_LIMIT}
-            testID="focus-goal"
-          />
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1 px-2"
+            variant={custom ? "outline" : "default"}
+            onPress={() => setCustom(false)}
+            testID="focus-vocab"
+          >
+            <Text className="text-sm">{t("focus.vocabulary")}</Text>
+          </Button>
+          <Button
+            className="flex-1 px-2"
+            variant={custom ? "default" : "outline"}
+            onPress={() => setCustom(true)}
+            testID="focus-custom"
+          >
+            <Text className="text-sm">{t("focus.custom")}</Text>
+          </Button>
         </View>
+        {custom ? (
+          <View className="gap-2">
+            <Text className="font-bold">{t("focus.goal")}</Text>
+            <TextInput
+              accessibilityLabel={t("focus.goal")}
+              className={inputStyle}
+              value={goal}
+              onChangeText={setGoal}
+              placeholder={t("focus.goalHint")}
+              maxLength={GOAL_LIMIT}
+              testID="focus-goal"
+            />
+          </View>
+        ) : (
+          <View className="gap-2">
+            <LevelPicker
+              value={level}
+              onValueChange={setLevel}
+              testIDPrefix="focus-level"
+            />
+            <Text className="font-bold">
+              {t("focus.wordGoal", { level, target: WORD_TARGET })}
+            </Text>
+            <Text className="text-sm text-muted-foreground">
+              {t("focus.rule")}
+            </Text>
+          </View>
+        )}
         <Button
-          disabled={!goal.trim()}
-          onPress={() => actions.start(goal)}
+          disabled={custom && !goal.trim()}
+          onPress={() => actions.start(custom ? goal : { level })}
           testID="focus-start"
         >
           <Icon as={Play} size={20} />
@@ -231,7 +317,12 @@ function SessionPlanner() {
                     </Text>
                   </View>
                 </View>
-                <Text className="font-bold">{entry.goal}</Text>
+                <GoalText goal={entry.goal} />
+                {typeof entry.goal === "string" && (
+                  <Text className="text-sm text-muted-foreground">
+                    {t("focus.selfReport")}
+                  </Text>
+                )}
                 {entry.note ? (
                   <Text className="text-sm text-muted-foreground">
                     {entry.note}
@@ -244,7 +335,13 @@ function SessionPlanner() {
                 ) : (
                   <Button
                     variant="outline"
-                    onPress={() => actions.start(entry.goal)}
+                    onPress={() =>
+                      actions.start(
+                        typeof entry.goal === "string"
+                          ? entry.goal
+                          : { level: entry.goal.level },
+                      )
+                    }
                   >
                     <Text>{t("focus.continue")}</Text>
                   </Button>

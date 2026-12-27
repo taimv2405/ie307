@@ -1,11 +1,19 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AppState } from "react-native";
 
-import { SESSION_MS, useFocusStore } from "@/lib/focus/focus-store";
+import {
+  SESSION_MS,
+  useFocusStore,
+  WORD_TARGET,
+} from "@/lib/focus/focus-store";
 import i18n from "@/lib/i18n";
 
 import { FocusScreen } from "./focus-screen";
 
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  router: { push: (route: unknown) => mockPush(route) },
+}));
 jest.mock(
   "lucide-react-native",
   () => new Proxy({}, { get: () => () => null }),
@@ -26,6 +34,7 @@ afterEach(() => {
 
 async function startSession() {
   await render(<FocusScreen />);
+  await fireEvent.press(screen.getByTestId("focus-custom"));
   await fireEvent.changeText(
     screen.getByTestId("focus-goal"),
     "  Ôn 10 từ N4  ",
@@ -96,4 +105,48 @@ it("prevents empty or overlapping sessions and shows only the last seven calenda
   jest.setSystemTime(new Date(2027, 0, 3, 9));
   await render(<FocusScreen />);
   expect(screen.queryByText("Ôn từ")).toBeNull();
+});
+
+it("opens the selected vocabulary quiz and derives completion from distinct correct answers", async () => {
+  await render(<FocusScreen />);
+  await fireEvent.press(screen.getByTestId("focus-level-N4"));
+  await fireEvent.press(screen.getByTestId("focus-start"));
+  await fireEvent.press(screen.getByTestId("focus-quiz"));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: "/study-quiz",
+    params: { level: "N4", category: "vocab" },
+  });
+  const { actions } = useFocusStore.getState();
+  await act(() => {
+    actions.recordCorrectWord("N5", "wrong-level");
+    actions.recordCorrectWord("N4", "one");
+    actions.recordCorrectWord("N4", "one");
+    actions.pause();
+    actions.recordCorrectWord("N4", "paused");
+  });
+  expect(screen.getByText("Đúng 1/10 từ")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("focus-toggle"));
+  await act(() => {
+    for (let i = 1; i < WORD_TARGET; i++)
+      actions.recordCorrectWord("N4", String(i));
+    actions.recordCorrectWord("N4", "extra");
+  });
+  await fireEvent.press(screen.getByTestId("focus-finish"));
+  expect(screen.queryByTestId("focus-complete")).toBeNull();
+  await fireEvent.press(screen.getByTestId("focus-save"));
+  expect(screen.getByText("Đúng 10/10 từ")).toBeOnTheScreen();
+  expect(useFocusStore.getState().journal[0]?.completed).toBe(true);
+});
+
+it("cannot claim completion by writing a note or answering after the deadline", () => {
+  const { actions } = useFocusStore.getState();
+  actions.start({ level: "N4" });
+  jest.setSystemTime(start + SESSION_MS);
+  actions.recordCorrectWord("N4", "late");
+  actions.setNote("Đã học đủ 10 từ");
+  actions.save(true);
+  expect(useFocusStore.getState().journal[0]).toMatchObject({
+    completed: false,
+    goal: { level: "N4", correctIds: [] },
+  });
 });

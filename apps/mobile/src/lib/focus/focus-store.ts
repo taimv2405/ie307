@@ -1,3 +1,4 @@
+import { jlptLevelSchema, type JlptLevel } from "@ie307/contracts";
 import { z } from "zod";
 
 import { keepPerAccount } from "@/lib/auth/per-account";
@@ -7,8 +8,13 @@ export const SESSION_MS = 15 * 60_000;
 export const GOAL_LIMIT = 100;
 export const NOTE_LIMIT = 500;
 
+export const WORD_TARGET = 10;
+const vocabularyGoal = z.object({
+  level: jlptLevelSchema,
+  correctIds: z.array(z.string()).max(WORD_TARGET),
+});
 const details = z.object({
-  goal: z.string().min(1).max(GOAL_LIMIT),
+  goal: z.union([z.string().min(1).max(GOAL_LIMIT), vocabularyGoal]),
   note: z.string().max(NOTE_LIMIT),
 });
 const activeSchema = details.extend({
@@ -46,16 +52,40 @@ export const useFocusStore = createPersistedStore({
   schema,
   initialState: { active: null, journal: [] } as z.infer<typeof schema>,
   actions: (set, get) => ({
-    start(goal: string) {
-      const trimmed = goal.trim();
-      if (get().active || !trimmed || trimmed.length > GOAL_LIMIT) return;
+    start(target: string | { level: JlptLevel }) {
+      if (get().active) return;
+      const goal =
+        typeof target === "string"
+          ? target.trim()
+          : { level: target.level, correctIds: [] };
+      if (typeof goal === "string" && (!goal || goal.length > GOAL_LIMIT))
+        return;
       set({
         active: {
-          goal: trimmed,
+          goal,
           note: "",
           remainingMs: SESSION_MS,
           deadline: Date.now() + SESSION_MS,
           finishedAt: null,
+        },
+      });
+    },
+    recordCorrectWord(level: JlptLevel, id: string) {
+      const { active } = get();
+      if (!active || active.deadline === null || active.deadline <= Date.now())
+        return;
+      const { goal } = active;
+      if (
+        typeof goal === "string" ||
+        goal.level !== level ||
+        goal.correctIds.length >= WORD_TARGET ||
+        goal.correctIds.includes(id)
+      )
+        return;
+      set({
+        active: {
+          ...active,
+          goal: { ...goal, correctIds: [...goal.correctIds, id] },
         },
       });
     },
@@ -107,7 +137,10 @@ export const useFocusStore = createPersistedStore({
       const entry = {
         goal: active.goal,
         note: active.note.trim(),
-        completed,
+        completed:
+          typeof active.goal === "string"
+            ? completed
+            : active.goal.correctIds.length === WORD_TARGET,
         elapsedMs: SESSION_MS - remainingTime(active, now),
         finishedAt: active.finishedAt ?? active.deadline ?? now,
       };

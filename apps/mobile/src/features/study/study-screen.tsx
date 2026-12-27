@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
-import { useFocusStore } from "@/lib/focus/focus-store";
+import { useFocusStore, WORD_TARGET } from "@/lib/focus/focus-store";
 import { toAppLanguage } from "@/lib/i18n";
 import { useLearningLevel } from "@/lib/learning/level";
 import { useStudyProgressStore } from "@/lib/study/study-store";
@@ -94,6 +94,7 @@ export function StudyScreen({
   const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
   const activeSession = useFocusStore((s) => s.active);
+  const focusGoal = activeSession?.goal;
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
   const { setLearned, toggleLearned } = useStudyProgressStore((s) => s.actions);
   const learnedSet = new Set(learnedIds);
@@ -225,10 +226,17 @@ export function StudyScreen({
         >
           <Icon as={Timer} size={20} className="text-primary" />
           <Text className="flex-1 text-sm font-bold" numberOfLines={1}>
-            {activeSession ? activeSession.goal : t("focus.title")}
+            {typeof focusGoal === "object"
+              ? t("focus.wordGoal", {
+                  level: focusGoal.level,
+                  target: WORD_TARGET,
+                })
+              : (focusGoal ?? t("focus.title"))}
           </Text>
           <Text className="text-sm font-bold text-primary">
-            {t(activeSession ? "focus.open" : "focus.duration")}
+            {typeof focusGoal === "object"
+              ? `${focusGoal.correctIds.length}/${WORD_TARGET}`
+              : t(activeSession ? "focus.open" : "focus.duration")}
           </Text>
         </Button>
 

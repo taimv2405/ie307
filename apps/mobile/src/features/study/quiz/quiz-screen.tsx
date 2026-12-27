@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
+import { useFocusStore, WORD_TARGET } from "@/lib/focus/focus-store";
 import { toAppLanguage } from "@/lib/i18n";
 import { useStudyProgressStore } from "@/lib/study/study-store";
 
@@ -67,6 +68,7 @@ function Quiz({ title, deck, onAgain }: QuizProps) {
   const pronounce = usePronunciation();
   const { setLearned } = useStudyProgressStore((s) => s.actions);
 
+  const goal = useFocusStore((s) => s.active?.goal);
   const [questions] = useState(() => buildQuiz(deck, language));
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number>();
@@ -75,9 +77,16 @@ function Quiz({ title, deck, onAgain }: QuizProps) {
   const question = questions[index];
 
   function pick(option: number) {
-    if (!question) return;
+    if (!question || picked !== undefined) return;
     setPicked(option);
-    if (option === question.correctIndex) return;
+    if (option === question.correctIndex) {
+      if ("word" in question.item) {
+        useFocusStore
+          .getState()
+          .actions.recordCorrectWord(question.item.level, question.item.id);
+      }
+      return;
+    }
 
     const { item } = question;
     setMissed((items) => [...items, item]);
@@ -128,6 +137,17 @@ function Quiz({ title, deck, onAgain }: QuizProps) {
             {index + 1} / {questions.length}
           </Text>
         </View>
+        {goal &&
+          typeof goal !== "string" &&
+          "word" in question.item &&
+          goal.level === question.item.level && (
+            <Text className="text-sm font-bold text-primary">
+              {t("focus.progress", {
+                count: goal.correctIds.length,
+                target: WORD_TARGET,
+              })}
+            </Text>
+          )}
         <View className="h-2 overflow-hidden rounded-full bg-muted">
           <View
             className="h-full rounded-full bg-primary"
