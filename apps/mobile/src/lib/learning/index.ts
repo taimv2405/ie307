@@ -3,12 +3,7 @@ import type { ReviewRating } from "@ie307/contracts";
 import { useActivityPhrases, useToday, useTodayDispatch } from "@/lib/today";
 import { getTodayKey, useTodayKey } from "@/lib/today/dates";
 
-import {
-  getDueCards,
-  getStreak,
-  getTodayCards,
-  toLearningCards,
-} from "./cards";
+import { getDueCards, getTodayCards, toLearningCards } from "./cards";
 import type { LearningCard } from "./types";
 
 /** Newest first. */
@@ -35,8 +30,4 @@ export function useReviewCard() {
       rating,
       date: getTodayKey(),
     });
-}
-
-export function useStreak() {
-  return getStreak(useToday().streak, useTodayKey());
 }

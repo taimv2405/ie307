@@ -40,8 +40,7 @@
       "email": "Email",
       "name": "Full name",
       "password": "Password",
-      "role": "Account role",
-      "terms": "Terms"
+      "role": "Account role"
     },
     "forgotPasswordHint": "Please reset your password or sign in with Google.",
     "googleCallbackLoading": "Signing in with Google…",
@@ -61,7 +60,7 @@
     },
     "registerDone": "You’re in! Welcome",
     "registerSubtitle": "Takes about a minute",
-    "registerTitle": "Sign up",
+    "registerTitle": "Create account",
     "reset": {
       "backToLogin": "Back to sign in",
       "changeEmail": "Use another Gmail",
@@ -361,13 +360,6 @@
     "subtitle": "JLPT N5 → N1 past-paper bank across all 4 skills",
     "title": "JLPT Exam Prep"
   },
-  "followUp": {
-    "done": "Done",
-    "hint": "Tap the ones you used. None is fine too.",
-    "lastTime": "Last time",
-    "title": "Which of these did you use?",
-    "yesterday": "Yesterday"
-  },
   "learningLanguage": {
     "ja": "Japanese",
     "title": "Language you are learning"
@@ -378,22 +370,6 @@
     "settings": "Settings",
     "study": "Study",
     "ranking": "Ranking"
-  },
-  "pack": {
-    "grammar": "Sentence pattern",
-    "markUsed": "Mark as used",
-    "notFound": {
-      "body": "Go back to the home screen and pick something else.",
-      "title": "This pack doesn’t exist"
-    },
-    "play": "Play pronunciation",
-    "ready": "Ready, let’s go!",
-    "remove": "Remove from today",
-    "subtitle": "Tap to mark a phrase once you use it.",
-    "title_one": "Take this phrase along",
-    "title_other": "Take these {{count}} phrases along",
-    "used": "Used in real life",
-    "usedAll": "You used the whole pack, amazing!"
   },
   "readings": {
     "delete": {
@@ -550,10 +526,7 @@
       "title": "Display language"
     },
     "colorScheme": {
-      "dark": "Dark",
-      "darkMode": "Dark mode",
-      "light": "Light",
-      "title": "Theme"
+      "darkMode": "Dark mode"
     },
     "preferences": "Preferences",
     "signOutDialog": {
@@ -654,13 +627,6 @@
       "holding": "Keep holding…",
       "deleting": "Deleting…",
       "done": "Your account is deleted"
-    }
-  },
-  "situations": {
-    "speakingDescription": "Practice speaking and get pronunciation feedback",
-    "empty": {
-      "body": "This screen is still being built.",
-      "title": "Coming soon"
     }
   },
   "social": {
@@ -1077,78 +1043,50 @@
       "notice": "{{name}} is an AI practice partner, not a real person. Messages here go to Google Gemini, which writes the answers."
     }
   },
-  "speaking": {
-    "catalog": {
-      "chooseGroup": "Choose a group",
-      "loading": "Loading...",
-      "error": "Unable to load data.",
-      "retry": "Try again",
-      "empty": "No items available."
-    },
-    "retry": {
-      "word": "Step 1/3 · Word",
-      "chunk": "Step 2/3 · Chunk",
-      "sentence": "Step 3/3 · Sentence",
-      "start": "Practice again",
-      "next": "Next step",
-      "finish": "Finish practice",
-      "cancel": "Cancel practice",
-      "skip": "Skip step",
-      "comparison": "Sentence score before → after",
-      "skipped": "Steps skipped"
-    },
-    "assess": "Assess pronunciation",
-    "assessing": "Assessing…",
-    "assessmentFailed": "Couldn't assess the recording. Try again.",
-    "feedback": "Pronunciation feedback",
-    "wordFeedback": "Word and sound feedback",
-    "feedbackLegend": "Green: no difference flagged · Red: word flagged · Amber: sound difference · ∅: no sound detected",
-    "unreliable": "Unable to assess reliably. Record again.",
-    "partial": "Partial feedback: sentence match uncertain. Record again for pronunciation scores.",
-    "missingWord": "Possibly omitted",
-    "transcriptLabel": "Recognized speech",
-    "contentDisclaimer": "Text differences are recognition results, not confirmed pronunciation errors.",
-    "scores": {
-      "overall": "Overall",
-      "accuracy": "Accuracy",
-      "fluency": "Fluency",
-      "prosody": "Prosody"
-    },
-    "choosePhrase": "Choose a phrase",
-    "errors": {
-      "microphoneBlocked": "Allow microphone access for this app in your device settings, then try again.",
-      "microphoneDenied": "Allow microphone access to record your voice.",
-      "playbackFailed": "Couldn't play the audio. Try again.",
-      "recordingFailed": "Couldn't save this recording. Try recording again.",
-      "recordingInterrupted": "Recording was interrupted. Try recording again."
-    },
-    "playSample": "Play sample",
-    "playTake": "Play my recording",
-    "saveRecording": "Save recording on device",
-    "loadRecording": "Load saved recording",
-    "deleteRecording": "Delete saved recording",
-    "historyTitle": "Practice history (on this device)",
-    "historySummary": "Recent 30 attempts: {{count}} comparable scores · Latest {{latest}} · Best {{best}}",
-    "historyClear": "Clear history",
-    "historyConfirm": "Delete all local history for this sentence?",
-    "historyCancel": "Cancel",
-    "historyError": "Could not access local practice history.",
-    "historyStage": {
-      "baseline": "Full sentence",
-      "word": "Word",
-      "chunk": "Chunk",
-      "sentence": "Sentence retry"
-    },
-    "storageHint": "One saved recording per sentence. Delete it before saving another.",
-    "storageError": "Could not access saved recording.",
-    "record": "Record my voice",
-    "recordAgain": "Record again",
-    "starting": "Opening microphone…",
-    "stopRecording": "Stop recording",
-    "stopSample": "Stop sample",
-    "stopTake": "Stop my recording playback",
-    "stopping": "Finishing recording…",
-    "title": "Speaking practice"
+  "focus": {
+    "title": "JLPT study session",
+    "duration": "15 minutes",
+    "subtitle": "Focus on one goal",
+    "vocabulary": "Vocabulary",
+    "custom": "Custom",
+    "wordGoal": "Answer {{target}} {{level}} words correctly",
+    "rule": "Only correct quiz answers count. Each word counts once.",
+    "progress": "{{count}}/{{target}} words correct",
+    "quiz": "Take vocabulary quiz",
+    "review": "Review mistakes · {{done}}/{{count}}",
+    "reviewTitle": "Review mistakes",
+    "reviewProgress": "Corrected {{done}}/{{count}} words",
+    "reviewHint": "Retries after the session do not change your session score.",
+    "corrected": "Correct on retry",
+    "retryWord": "Try this word again",
+    "showReading": "Show sentence readings",
+    "hideReading": "Hide readings",
+    "readingUnavailable": "Readings unavailable. You can still practice with the example.",
+    "noReview": "No words to review in this session.",
+    "back": "Back",
+    "save": "Save result",
+    "selfReport": "Self-reported",
+    "goal": "What will you study?",
+    "goalHint": "e.g. Read a short dialogue",
+    "start": "Start studying",
+    "running": "Focusing",
+    "paused": "Paused",
+    "summary": "Session summary",
+    "background": "The timer keeps running when you leave this screen.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish and log progress",
+    "elapsed": "Time studied",
+    "reflection": "What did you accomplish?",
+    "noteHint": "e.g. Reviewed 6 words, 4 left to practice.",
+    "complete": "Save · Completed",
+    "incomplete": "Save · Study later",
+    "journal": "Last 7 days",
+    "empty": "Your first session will appear here.",
+    "time": "Total time",
+    "done": "Completed",
+    "continue": "Continue studying",
+    "open": "Open session"
   },
   "study": {
     "again": "Again",
@@ -1264,35 +1202,13 @@
     }
   },
   "today": {
-    "addAnother": "Add something else",
-    "create": {
-      "failed": "Could not write phrases for this. Try again later, or pick something close below.",
-      "notActivity": "That is not clear yet. Add some detail, such as “getting a haircut”.",
-      "pending": "Writing your phrases, this takes about 10 seconds…",
-      "tooMany": "That was a lot of activities. Take a short break, or pick one below."
-    },
-    "greeting": {
-      "afternoon": "Good afternoon",
-      "evening": "Good evening",
-      "morning": "Good morning"
-    },
-    "inputLabel": "Type what you will do today",
-    "inputPlaceholder": "Drinks with friends tonight…",
     "openProfile": "Open your profile",
-    "planProgress": "{{used}}/{{total}} phrases used",
     "review": {
-      "done": "Nothing left to review today. Take a break.",
-      "start_one": "Review {{count}} word",
-      "start_other": "Review {{count}} words",
-      "none": "Pick something to do above and its phrases become cards to review."
+      "done": "Nothing left to review today. Take a break."
     },
     "streak": {
-      "doneToday": "You reviewed today, nice work!",
-      "keepGoing": "Review today to keep it going",
       "title_one": "{{count}}-day streak",
       "title_other": "{{count}}-day streak",
-      "unit_one": "day streak",
-      "unit_other": "day streak",
       "weekdays": {
         "fri": "Fri",
         "mon": "Mon",
@@ -1301,22 +1217,15 @@
         "thu": "Thu",
         "tue": "Tue",
         "wed": "Wed"
-      },
-      "start": "Review your first card to start a streak"
-    },
-    "submit": "Find a pack",
-    "subtitle": "Pick a plan and take a few phrases to use for real.",
-    "title": "What are you up to today?",
-    "usedCount_one": "{{count}} phrase used in real life",
-    "usedCount_other": "{{count}} phrases used in real life"
+      }
+    }
   },
   "sync": {
     "error": {
       "title": "Couldn't load your data",
       "body": "Check your connection and try again.",
       "retry": "Try again"
-    },
-    "unsent": "You're offline. What you just did is kept on this device and will be saved once you're back online."
+    }
   },
   "speech": {
     "noVoice": {
@@ -2636,8 +2545,8 @@
             "tip": "Each station unlocks fresh words, Urashima Tarō story lines, and collectible stamps."
           },
           "games": {
-            "label": "3 Japanese games",
-            "tip": "Play Shiritori, Word Hunt, and Stone Tablets to earn climb points while having fun."
+            "label": "5 Japanese games",
+            "tip": "Play Shiritori, Object hunt, Rival's voice karuta, Sentence rally, and Stone tablets to earn climb points while having fun."
           },
           "rank": {
             "label": "Weekly leaderboard",
@@ -2665,9 +2574,9 @@
         }
       },
       "exam": {
-        "eyebrow": "JLPT Mock & Speaking",
+        "eyebrow": "JLPT Mock & Pronunciation",
         "title": "Measure progress, speak with confidence",
-        "body": "Practice timed mock exams from N5 to N1, inspect skill breakdowns, and rehearse real-life speaking situations.",
+        "body": "Practice timed mock exams from N5 to N1, inspect skill breakdowns, and repeat sentences after a native voice while you review.",
         "highlights": {
           "jlpt": {
             "label": "N5–N1 mock exams",
@@ -2677,9 +2586,9 @@
             "label": "Skill breakdown",
             "tip": "Spot your strongest and weakest areas across vocabulary, grammar, and reading."
           },
-          "speaking": {
-            "label": "Real-life speaking",
-            "tip": "Practice everyday conversations like ordering coffee, traveling, or meeting new friends."
+          "shadowing": {
+            "label": "Repeat after a native voice",
+            "tip": "While you review words, listen to a sentence and say it back. The app scores your pronunciation and shows which words to fix."
           }
         }
       },

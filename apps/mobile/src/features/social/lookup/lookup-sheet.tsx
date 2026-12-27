@@ -21,12 +21,12 @@ import {
 import { useWordCard } from "@/components/word-lookup/use-word-card";
 import { WordDetails } from "@/components/word-lookup/word-details";
 import { usePronunciation } from "@/hooks/use-pronunciation";
+import { useReadText } from "@/lib/dictionary/use-read-text";
 import { toAppLanguage } from "@/lib/i18n";
 import { useLearningCards } from "@/lib/learning";
 
 import { createWordPhrase } from "./lookup-api";
 import { TappableSentence } from "./tappable-sentence";
-import { useReadText } from "./use-read-text";
 
 type LookupSheetProps = {
   text: string;

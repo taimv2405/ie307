@@ -59,6 +59,12 @@ beforeEach(async () => {
 });
 
 describe("StudyScreen", () => {
+  it("opens the JLPT focus session from Study", async () => {
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByTestId("study-focus"));
+    expect(mockPush).toHaveBeenCalledWith("/focus");
+  });
+
   it("turns the card over to show its meaning", async () => {
     await render(<StudyScreen />);
     expect(screen.getByText(`1 / ${count}`)).toBeOnTheScreen();

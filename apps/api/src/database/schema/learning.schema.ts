@@ -60,6 +60,8 @@ export const wordLookups = pgTable(
   (t) => [primaryKey({ columns: [t.sentenceId, t.start] })],
 );
 
+// The English speaking practice is gone. Its tables stay until a migration of
+// their own drops them, because the server may still hold what learners did.
 export const speakingGroups = pgTable("speaking_groups", {
   id: text("id").primaryKey(),
   nameEn: text("name_en").notNull(),

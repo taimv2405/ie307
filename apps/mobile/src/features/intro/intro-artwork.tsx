@@ -468,7 +468,7 @@ const EXAM_SKILLS = [
 
 const WAVE_BARS = [14, 28, 18, 34, 22, 30, 16] as const;
 
-/** Slide 3: JLPT skill mastery card + live animated Speaking waveform coach. */
+/** Slide 3: JLPT skill mastery card + a live waveform for repeating sentences. */
 function ExamHero() {
   const { t } = useTranslation();
   const colors = useAppColors();
@@ -563,7 +563,7 @@ function ExamHero() {
         </View>
       </View>
 
-      {/* Right: Speaking practice waveform card */}
+      {/* Right: waveform of a repeated sentence */}
       <View className="w-[104px] items-center gap-3 rounded-2xl border border-border bg-card px-2.5 py-4">
         <View className="items-center justify-center">
           <Animated.View

@@ -1,7 +1,5 @@
 import {
   activityPhrasesSchema,
-  type CreateActivityRequest,
-  createdActivitySchema,
   type LearningLanguage,
   todayStateSchema,
   type TodaySyncRequest,
@@ -14,15 +12,6 @@ export function fetchPhrases(language: LearningLanguage) {
     `/today/phrases?language=${language}`,
     activityPhrasesSchema,
   );
-}
-
-/** Has phrases written for what the learner typed, which takes seconds. */
-export function postActivity(body: CreateActivityRequest) {
-  return authorizedRequest("/today/activities", createdActivitySchema, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
 }
 
 export function postSync(body: TodaySyncRequest) {

@@ -6,6 +6,7 @@ import {
   PenLine,
   RotateCcw,
   Shuffle,
+  Timer,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
+import { useFocusStore, WORD_TARGET } from "@/lib/focus/focus-store";
 import { toAppLanguage } from "@/lib/i18n";
 import { useLearningLevel } from "@/lib/learning/level";
 import { useStudyProgressStore } from "@/lib/study/study-store";
@@ -92,6 +94,8 @@ export function StudyScreen({
   const [rounds, setRounds] = useState<Record<string, Round>>({});
   const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
+  const activeSession = useFocusStore((s) => s.active);
+  const focusGoal = activeSession?.goal;
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
   const writtenIds = useStudyProgressStore((s) => s.writtenIds);
   const { setLearned, toggleLearned } = useStudyProgressStore((s) => s.actions);
@@ -224,6 +228,28 @@ export function StudyScreen({
             />
           </View>
         </View>
+
+        <Button
+          variant="outline"
+          className="justify-between border-2 border-outline bg-card"
+          onPress={() => router.push("/focus")}
+          testID="study-focus"
+        >
+          <Icon as={Timer} size={20} className="text-primary" />
+          <Text className="flex-1 text-sm font-bold" numberOfLines={1}>
+            {typeof focusGoal === "object"
+              ? t("focus.wordGoal", {
+                  level: focusGoal.level,
+                  target: WORD_TARGET,
+                })
+              : (focusGoal ?? t("focus.title"))}
+          </Text>
+          <Text className="text-sm font-bold text-primary">
+            {typeof focusGoal === "object"
+              ? `${focusGoal.correctIds.length}/${WORD_TARGET}`
+              : t(activeSession ? "focus.open" : "focus.duration")}
+          </Text>
+        </Button>
 
         <LevelPicker
           value={selectedLevel}
