@@ -581,6 +581,8 @@
     },
     "about": {
       "title": "About and help",
+      "appIntro": "App tour",
+      "appIntroHint": "Revisit the main features of the app",
       "feedback": "Ideas and bug reports",
       "feedbackHint": "Goes straight to the team",
       "terms": "Terms of use",
@@ -2295,6 +2297,95 @@
       "body": "Whoever you match with sees it. Tap your avatar in the app to decorate it.",
       "match": "Find someone to talk to",
       "enter": "Look around first"
+    }
+  },
+  "intro": {
+    "badge": "App tour",
+    "welcomeUser": "Welcome, {{name}}!",
+    "skip": "Skip",
+    "close": "Close app tour",
+    "back": "Previous slide",
+    "next": "Next",
+    "startSetup": "Set up my profile",
+    "doneReplay": "Start learning",
+    "goToSlide": "Go to slide {{number}}",
+    "slides": {
+      "climb": {
+        "eyebrow": "Climb & Games",
+        "title": "Learn Japanese like an adventure",
+        "body": "Every lesson and game moves you from the foot of Mt. Fuji up into the sky and down to the Dragon Palace — steady play makes words stick.",
+        "highlights": {
+          "trail": {
+            "label": "Mt. Fuji → Palace",
+            "tip": "Each station unlocks fresh words, Urashima Tarō story lines, and collectible stamps."
+          },
+          "games": {
+            "label": "3 Japanese games",
+            "tip": "Play Shiritori, Word Hunt, and Stone Tablets to earn climb points while having fun."
+          },
+          "rank": {
+            "label": "Weekly leaderboard",
+            "tip": "Climb alongside friends every week and stay motivated to pass the next station."
+          }
+        }
+      },
+      "study": {
+        "eyebrow": "Study & OCR Readings",
+        "title": "Snap a page, learn every new word",
+        "body": "Import passages with your camera or photo library for offline OCR sentence splitting, tap any word to look it up, and save it to your review cards.",
+        "highlights": {
+          "ocr": {
+            "label": "Offline OCR scan",
+            "tip": "Recognizes both Japanese (Kanji, Hiragana, Katakana) and English right on your device."
+          },
+          "lookup": {
+            "label": "Auto-split & lookup",
+            "tip": "Tap unfamiliar words inside any reading to inspect readings and meanings immediately."
+          },
+          "cards": {
+            "label": "Smart review cards",
+            "tip": "Saved words join your review queue so you practice them right before you forget."
+          }
+        }
+      },
+      "exam": {
+        "eyebrow": "JLPT Mock & Speaking",
+        "title": "Measure progress, speak with confidence",
+        "body": "Practice timed mock exams from N5 to N1, inspect skill breakdowns, and rehearse real-life speaking situations.",
+        "highlights": {
+          "jlpt": {
+            "label": "N5–N1 mock exams",
+            "tip": "Take structured JLPT practice tests and keep full history to track your growth."
+          },
+          "skills": {
+            "label": "Skill breakdown",
+            "tip": "Spot your strongest and weakest areas across vocabulary, grammar, and reading."
+          },
+          "speaking": {
+            "label": "Real-life speaking",
+            "tip": "Practice everyday conversations like ordering coffee, traveling, or meeting new friends."
+          }
+        }
+      },
+      "match": {
+        "eyebrow": "Match & Community",
+        "title": "Find study partners at your pace",
+        "body": "Connect with learners who share your level and interests, chat every day, invite each other to games, and build the Milky Way bridge together.",
+        "highlights": {
+          "fit": {
+            "label": "Level-matched partners",
+            "tip": "The quick profile setup next helps match you with learners who fit your JLPT level and interests."
+          },
+          "chat": {
+            "label": "Chat & challenge",
+            "tip": "Send messages and jump straight into Japanese word games inside your chat room."
+          },
+          "bridge": {
+            "label": "Milky Way bridge",
+            "tip": "Team up with a friend to build the bridge from both sides on the climb map."
+          }
+        }
+      }
     }
   }
 }
