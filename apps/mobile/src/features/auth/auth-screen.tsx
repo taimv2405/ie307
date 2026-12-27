@@ -685,6 +685,8 @@ const styles = StyleSheet.create({
   cardStage: {
     width: "100%",
     alignItems: "center",
+    // The dragon flies over what is below the card, too.
+    zIndex: 1,
   },
   footer: {
     width: "100%",

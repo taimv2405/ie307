@@ -1,6 +1,10 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 
@@ -28,15 +32,21 @@ const wag = {
  */
 export function DragonTail({
   cardBottom,
-  still,
+  flight,
   inFront = false,
 }: {
   /** How far the card ends above the bottom of the box they are in. */
   cardBottom: number;
-  still: boolean;
+  /** From 0 to 1 while the dragon is away. It takes its tail along. */
+  flight: SharedValue<number>;
   inFront?: boolean;
 }) {
   const ms = useMotionMs();
+  const awayStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(flight.value, [0, 0.05, 0.95, 1], [1, 0, 0, 1]) },
+    ],
+  }));
   return (
     <View
       pointerEvents="none"
@@ -46,36 +56,38 @@ export function DragonTail({
         inFront && styles.inFront,
       ]}
     >
-      <Animated.View
-        style={[
-          styles.tail,
-          {
-            animationName: grow,
-            animationDuration: ms(520),
-            animationDelay: ms(820),
-            animationTimingFunction: LUCIAN_SPRING,
-            animationFillMode: "backwards",
-          },
-        ]}
-      >
+      <Animated.View style={[styles.tail, awayStyle]}>
         <Animated.View
           style={[
-            styles.wagging,
-            !still && {
-              animationName: wag,
-              animationDuration: ms(4600),
-              animationDelay: ms(1500),
-              animationIterationCount: "infinite",
-              animationTimingFunction: "ease-in-out",
+            styles.around,
+            {
+              animationName: grow,
+              animationDuration: ms(520),
+              animationDelay: ms(820),
+              animationTimingFunction: LUCIAN_SPRING,
+              animationFillMode: "backwards",
             },
           ]}
         >
-          <Image
-            source={require("../../../../assets/images/dragon-tail.png")}
-            style={styles.picture}
-            accessible={false}
-            aria-hidden
-          />
+          <Animated.View
+            style={[
+              styles.around,
+              {
+                animationName: wag,
+                animationDuration: ms(4600),
+                animationDelay: ms(1500),
+                animationIterationCount: "infinite",
+                animationTimingFunction: "ease-in-out",
+              },
+            ]}
+          >
+            <Image
+              source={require("../../../../assets/images/dragon-tail.png")}
+              style={styles.picture}
+              accessible={false}
+              aria-hidden
+            />
+          </Animated.View>
         </Animated.View>
       </Animated.View>
     </View>
@@ -105,6 +117,6 @@ const styles = StyleSheet.create({
     height: TAIL.height * SCALE,
     transformOrigin: ROOT,
   },
-  wagging: { width: "100%", height: "100%", transformOrigin: ROOT },
+  around: { width: "100%", height: "100%", transformOrigin: ROOT },
   picture: { width: "100%", height: "100%" },
 });

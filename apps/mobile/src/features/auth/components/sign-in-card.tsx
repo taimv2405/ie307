@@ -38,7 +38,7 @@ import {
   UX_SPRING,
   WEB_NO_OUTLINE,
 } from "../lucian-tokens";
-import { COILED_MS, type DragonMood, dragonMood } from "./dragon-mood";
+import { LEAVE_MS, type DragonMood, dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -307,7 +307,7 @@ export function SignInCard({
         () => {
           onCompleteSession(session);
         },
-        reducedMotion ? 0 : onDragonMood ? COILED_MS : 650,
+        reducedMotion ? 0 : onDragonMood ? LEAVE_MS : 650,
       );
       timersRef.current.push(doneTimer);
     } catch (error) {

@@ -12,8 +12,8 @@ test("the dragon watches while the password is left alone", () => {
   expect(dragonMood({ ...away, visible: true })).toBe("watching");
 });
 
-test("the dragon coils around the card once someone is in", () => {
+test("the dragon takes off once someone is in", () => {
   expect(dragonMood({ done: true, active: true, visible: false })).toBe(
-    "coiled",
+    "flying",
   );
 });

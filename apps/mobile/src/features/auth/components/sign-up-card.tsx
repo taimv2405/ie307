@@ -40,7 +40,7 @@ import {
   U244_REVEAL_EASE,
   WEB_NO_OUTLINE,
 } from "../lucian-tokens";
-import { COILED_MS, type DragonMood, dragonMood } from "./dragon-mood";
+import { LEAVE_MS, type DragonMood, dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
 
 const emailSchema = z.email();
@@ -381,7 +381,7 @@ export function SignUpCard({
         () => {
           onCompleteSession(session);
         },
-        reducedMotion ? 0 : COILED_MS,
+        reducedMotion ? 0 : LEAVE_MS,
       );
       timersRef.current.push(enterTimer);
     } catch (error) {

@@ -1,8 +1,8 @@
 /**
  * Watching the form, covering its eyes, looking out between its hands, or
- * coiled around the card once someone is let in.
+ * flying a lap around the card once someone is let in.
  */
-export type DragonMood = "watching" | "hiding" | "peeking" | "coiled";
+export type DragonMood = "watching" | "hiding" | "peeking" | "flying";
 
 export function dragonMood({
   done,
@@ -15,10 +15,13 @@ export function dragonMood({
   active: boolean;
   visible: boolean;
 }): DragonMood {
-  if (done) return "coiled";
+  if (done) return "flying";
   if (!active) return "watching";
   return visible ? "peeking" : "hiding";
 }
 
-/** How long the form stays for the dragon to coil around it. */
-export const COILED_MS = 1150;
+/** For taking its hands down first. */
+export const TAKE_OFF_MS = 120;
+export const FLIGHT_MS = 1700;
+/** How long the form stays for the dragon to fly around it and sit down. */
+export const LEAVE_MS = TAKE_OFF_MS + FLIGHT_MS + 180;
