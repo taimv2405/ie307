@@ -20,6 +20,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { toRandom } from "../../../test/karuta-simulation.js";
 import { SILENT_AI } from "../../../test/silent-ai.js";
 import { createDrizzleConfig } from "../../config/database.config.js";
 import type { Database } from "../../db/relations.js";
@@ -298,6 +299,7 @@ it("a simulated learner plays a whole game", async () => {
   const { id } = await social.openRoomWith(loneId, simulatedId);
 
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.spyOn(Math, "random").mockImplementation(toRandom(1));
   await service.invite(loneId, id, "rally");
   await vi.advanceTimersByTimeAsync(2_000);
   let state = await look(loneId, id);
