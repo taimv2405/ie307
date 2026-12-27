@@ -35,10 +35,11 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { toAppLanguage } from "@/lib/i18n";
+import { formatDate } from "@/lib/i18n/format-date";
 import { useMotionMs } from "@/lib/motion";
 
 import { usePhoto } from "./use-photo";
-import type { TimelineMessage } from "../chat/build-timeline";
+import type { TimelineItem, TimelineMessage } from "../chat/build-timeline";
 import type { Anchor } from "../components/anchored-popover";
 
 const MAX_ZOOM = 4;
@@ -52,18 +53,18 @@ const SETTLE = { damping: 26, stiffness: 260 };
 const GLIDE = Easing.bezier(0.2, 0.8, 0.2, 1);
 
 type PhotoViewerProps = {
-  /** All photos of the chat, oldest first. */
-  photos: TimelineMessage[];
-  startIndex: number;
-  /** The photo in the chat that was pressed; it grows from there. */
+  timeline: TimelineItem[];
+  /** The photo that was pressed. */
+  message: TimelineMessage;
+  /** Where that photo is in the chat; it grows from there. */
   anchor: Anchor;
   getSenderName: (message: TimelineMessage) => string;
   onClose: () => void;
 };
 
 export function PhotoViewer({
-  photos,
-  startIndex,
+  timeline,
+  message: pressed,
   anchor,
   getSenderName,
   onClose,
@@ -72,6 +73,13 @@ export function PhotoViewer({
   const ms = useMotionMs();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  // Photos that arrive meanwhile must not move the one on the screen.
+  const [photos] = useState(() =>
+    timeline
+      .map(({ message }) => message)
+      .filter(({ image }) => image !== null),
+  );
+  const startIndex = photos.findIndex(({ key }) => key === pressed.key);
   const [index, setIndex] = useState(startIndex);
   const [isZoomed, setIsZoomed] = useState(false);
 
@@ -235,7 +243,8 @@ export function PhotoViewer({
   }));
 
   const photo = photos[index];
-  const sentAt = new Date(photo.createdAt).toLocaleString(
+  const sentAt = formatDate(
+    new Date(photo.createdAt),
     toAppLanguage(i18n.resolvedLanguage),
     { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" },
   );

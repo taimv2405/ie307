@@ -310,6 +310,28 @@ describe("stickers, GIFs, reactions, read state and places", () => {
     }
   });
 
+  it("lists every chat with its own newest message and unread count", async () => {
+    const quiet = await service.openRoomWith(aliceId, charlieId);
+    await service.sendMessage(aliceId, roomId, { content: "一" });
+    await service.sendMessage(bobId, roomId, { content: "二" });
+    await service.sendMessage(bobId, roomId, { content: "三" });
+
+    const read = async (userId: number) =>
+      (await service.getRooms(userId)).rooms.map((room) => [
+        room.id,
+        room.lastMessage?.content ?? null,
+        room.unreadCount,
+      ]);
+    expect(await read(aliceId)).toEqual(
+      expect.arrayContaining([
+        [roomId, "三", 2],
+        [quiet.id, null, 0],
+      ]),
+    );
+    // Whoever writes has read what came before.
+    expect(await read(bobId)).toEqual([[roomId, "三", 0]]);
+  });
+
   it("counts unread messages until the room is read", async () => {
     await service.sendMessage(aliceId, roomId, { content: "一" });
     const second = await service.sendMessage(aliceId, roomId, {

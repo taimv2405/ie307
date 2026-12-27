@@ -130,7 +130,7 @@ const STATIONS: Record<Exclude<ClimbFloor, HiddenFloor>, Range> = {
 };
 
 /** From the top of the sky to the bottom of the sea. */
-const FLOORS_DOWN = [
+export const FLOORS_DOWN = [
   "river",
   "clouds",
   ...CLIMB_ROUTES.sea,
@@ -297,10 +297,26 @@ export function getTrailPath(id: Exclude<BandId, "depths">): string {
   ]);
 }
 
-/** The part of it that is behind someone, all of it once they are through. */
-export function getWalkedPath(spot: ClimbSpot, isThrough: boolean): string {
+/**
+ * The part of it that is behind someone, all of it once they went `onward` to
+ * the next floor. Fuji is left at its top for the sky and at its foot for the
+ * sea.
+ */
+export function getWalkedPath(
+  spot: ClimbSpot,
+  onward: readonly ClimbFloor[],
+): string {
   const { floor } = spot;
-  if (isThrough && floor !== "fuji") return getTrailPath(floor);
+  if (floor === "fuji") {
+    return getPiece(
+      floor,
+      onward.includes("reef")
+        ? FLOOR_BANDS.fuji.height + OVER
+        : STATIONS.fuji[0],
+      onward.includes("clouds") ? -OVER : getSpotPoint(spot).y,
+    );
+  }
+  if (onward.length > 0) return getTrailPath(floor);
   if (isHiddenFloor(floor)) {
     const part = spot.points / CLIMB_RULES[floor].points;
     return toPath([
@@ -309,14 +325,7 @@ export function getWalkedPath(spot: ClimbSpot, isThrough: boolean): string {
     ]);
   }
   const [first, last] = STATIONS[floor];
-  // Fuji is left at its top for the sky and at its foot for the sea, so its
-  // way in is the way up from the beach.
-  const start =
-    floor === "fuji"
-      ? first
-      : first < last
-        ? -OVER
-        : FLOOR_BANDS[floor].height + OVER;
+  const start = first < last ? -OVER : FLOOR_BANDS[floor].height + OVER;
   return getPiece(floor, start, getSpotPoint(spot).y);
 }
 

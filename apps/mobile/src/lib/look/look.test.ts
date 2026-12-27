@@ -1,3 +1,4 @@
+// Checks the styles as well, which the app does not.
 import { Avatar, Style } from "@dicebear/core";
 import {
   AVATAR_FRAMES,

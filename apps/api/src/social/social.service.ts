@@ -51,6 +51,7 @@ import {
   lt,
   ne,
   or,
+  sql,
 } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import {
@@ -1044,7 +1045,27 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     ];
     const roomIds = roomRows.map((r) => r.id);
 
-    const [partnerRows, recentMessages] = await Promise.all([
+    // Per room, so an index finds both without reading whole conversations.
+    const newest = this.db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.roomId, chatRooms.id))
+      .orderBy(desc(chatMessages.id))
+      .limit(1)
+      .as("newest");
+    const unread = this.db
+      .select({ total: count().as("total") })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.roomId, chatRooms.id),
+          ne(chatMessages.senderId, userId),
+          sql`${chatMessages.id} > coalesce(case when ${chatRooms.userAId} = ${userId} then ${chatRooms.userALastReadId} else ${chatRooms.userBLastReadId} end, 0)`,
+        ),
+      )
+      .as("unread");
+
+    const [partnerRows, messageRows] = await Promise.all([
       this.db
         .select(PARTNER_COLUMNS)
         .from(users)
@@ -1055,24 +1076,35 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
           ),
         ),
       this.db
-        .select()
-        .from(chatMessages)
-        .where(inArray(chatMessages.roomId, roomIds))
-        .orderBy(desc(chatMessages.id)),
+        .select({
+          roomId: chatRooms.id,
+          kind: newest.kind,
+          content: newest.content,
+          senderId: newest.senderId,
+          createdAt: newest.createdAt,
+          unreadCount: unread.total,
+        })
+        .from(chatRooms)
+        .innerJoinLateral(newest, sql`true`)
+        .innerJoinLateral(unread, sql`true`)
+        .where(inArray(chatRooms.id, roomIds)),
     ]);
 
     const partnerMap = new Map(partnerRows.map((u) => [u.id, u]));
-    const messagesByRoom = groupBy(recentMessages, (msg) => msg.roomId);
+    const messageMap = new Map(messageRows.map((row) => [row.roomId, row]));
 
     const rooms = roomRows.flatMap((room) => {
       const partner = partnerMap.get(getPartnerId(room, userId));
       if (!partner) return [];
-      const messages = messagesByRoom.get(room.id) ?? [];
-      const lastReadId = getLastReadId(room, userId) ?? 0;
-      const unreadCount = messages.filter(
-        (msg) => msg.id > lastReadId && msg.senderId !== userId,
-      ).length;
-      return [this.toRoomSummary(room, partner, messages[0], unreadCount)];
+      const newestMessage = messageMap.get(room.id);
+      return [
+        this.toRoomSummary(
+          room,
+          partner,
+          newestMessage,
+          newestMessage?.unreadCount ?? 0,
+        ),
+      ];
     });
 
     return {
@@ -1734,7 +1766,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
   private toRoomSummary(
     room: RoomRow,
     partner: PartnerRow,
-    lastMessage: MessageRow | undefined,
+    lastMessage:
+      | Pick<MessageRow, "kind" | "content" | "senderId" | "createdAt">
+      | undefined,
     unreadCount: number,
   ): ChatRoomSummary {
     return {

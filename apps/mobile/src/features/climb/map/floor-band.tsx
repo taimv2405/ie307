@@ -4,6 +4,7 @@ import {
   type Climber,
   type ClimbFloor,
   type ClimbResponse,
+  getFloorsAfter,
   getStation,
 } from "@ie307/contracts";
 import { ChevronRight, Lock } from "lucide-react-native";
@@ -44,7 +45,7 @@ import {
 import { getChipName } from "./chip-name";
 import { type Placed, placeClimbers } from "./place-climbers";
 import { DepthsScene, Scene, SceneFront } from "./scenes";
-import { DARK_INK } from "./sky";
+import { DARK_INK, LIGHT_FLOORS } from "./sky";
 import { DottedTrail, LockedTrail, Stations, Trail } from "./trail";
 import { MAP_WIDTH } from "./trails";
 
@@ -53,9 +54,6 @@ const CHIP_WIDTH = 112;
 const CHIP_INSET = 8;
 const MY_SIZE = 42;
 const UNKNOWN_SIGNS = "？？？";
-
-/** The names stand on the sky, which does not follow the theme. */
-const LIGHT_FLOORS: readonly ClimbFloor[] = ["clouds", "fuji", "reef"];
 
 type FloorBandProps = {
   band: Band;
@@ -245,6 +243,7 @@ function OpenBand({
   const myColor = useAppThemeStore(({ theme }) => THEMES[theme].light.primary);
   const user = useAuthUser();
   const { labelTop } = FLOOR_BANDS[floor];
+  // The names stand on the sky, which does not follow the theme.
   const ink = LIGHT_FLOORS.includes(floor) ? DARK_INK : "#ffffff";
   const below = getFloorBelow(floor);
   const state = getFloorState(climb, floor);
@@ -271,7 +270,9 @@ function OpenBand({
           <Trail
             floor={floor}
             spot={mine}
-            isThrough={state === "cleared" && !isHere}
+            onward={getFloorsAfter(floor).filter((next) =>
+              climb.floors.some((visited) => visited.floor === next),
+            )}
             color={myColor}
           />
           <SceneFront floor={floor} />

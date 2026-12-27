@@ -176,7 +176,8 @@ export class ClimbService implements OnModuleInit {
     if (result.status === "locked") {
       throw new ForbiddenException("The gate to this floor is still closed");
     }
-    if (result.status === "moved") {
+    // Going back and forth between known floors passes nobody again.
+    if (result.status === "moved" && result.isFirstTime) {
       void this.tellPassedFriends(userId, result.before, result.after);
     }
     return this.getClimb(userId);

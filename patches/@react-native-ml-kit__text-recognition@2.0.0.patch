@@ -1,0 +1,47 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index 6a2e36f3607fc1bce5a64e8e518a3ceb97fc16c4..2c49059376dd174a6e8233da23e88e50d81c89d0 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -63,12 +63,6 @@ dependencies {
+     implementation 'com.facebook.react:react-native:+'  // From node_modules
+     // To recognize Latin script
+     implementation 'com.google.mlkit:text-recognition:16.0.1'
+-    // To recognize Chinese script
+-    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+-    // To recognize Devanagari script
+-    implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'
+     // To recognize Japanese script
+     implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'
+-    // To recognize Korean script
+-    implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+ }
+diff --git a/android/src/main/java/com/rnmlkit/textrecognition/TextRecognitionModule.java b/android/src/main/java/com/rnmlkit/textrecognition/TextRecognitionModule.java
+index 004bfb310545331495514f9572a46a45d0b305f8..e15a8f0be40f90876cbb1de5c012e41597dd40a8 100644
+--- a/android/src/main/java/com/rnmlkit/textrecognition/TextRecognitionModule.java
++++ b/android/src/main/java/com/rnmlkit/textrecognition/TextRecognitionModule.java
+@@ -25,10 +25,7 @@ import com.google.mlkit.vision.text.Text;
+ import com.google.mlkit.vision.text.TextRecognition;
+ import com.google.mlkit.vision.text.TextRecognizer;
+ import com.google.mlkit.vision.text.TextRecognizerOptionsInterface;
+-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions;
+-import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions;
+ import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions;
+-import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions;
+ import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+ 
+ import java.io.IOException;
+@@ -145,14 +142,8 @@ public class TextRecognitionModule extends ReactContextBaseJavaModule {
+         }
+ 
+         switch (script) {
+-            case "Chinese":
+-                return new ChineseTextRecognizerOptions.Builder().build();
+-            case "Devanagari":
+-                return new DevanagariTextRecognizerOptions.Builder().build();
+             case "Japanese":
+                 return new JapaneseTextRecognizerOptions.Builder().build();
+-            case "Korean":
+-                return new KoreanTextRecognizerOptions.Builder().build();
+             default:
+                 return TextRecognizerOptions.DEFAULT_OPTIONS;
+         }

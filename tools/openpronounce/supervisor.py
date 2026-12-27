@@ -139,7 +139,7 @@ class Supervisor:
                     self.last_activity = time.monotonic()
                 elif (self.idle_warmup_seconds > 0 and not self.busy
                       and self.ready and time.monotonic() - self.last_activity >= self.idle_warmup_seconds):
-                    sample = Path(__file__).resolve().parents[2] / "apps/mobile/assets/audio/speaking/say-that-again.wav"
+                    sample = Path(__file__).resolve().parent / "samples/say-that-again.wav"
                     logger.warning("Idle warm-up started")
                     started = time.monotonic()
                     result = await self.assess(sample.read_bytes(), ".wav", "Could you say that again?")

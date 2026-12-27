@@ -1,4 +1,5 @@
 import {
+  CLIMB_FLOORS,
   CLIMB_ROUTES,
   CLIMB_RULES,
   type ClimbFloor,
@@ -6,6 +7,7 @@ import {
 } from "@ie307/contracts";
 
 import {
+  canGoTo,
   getFloorState,
   getKnownFloors,
   getNextStep,
@@ -51,6 +53,22 @@ it("opens both ways at the summit, and keeps the other one open", () => {
   expect(getFloorState(inTheClouds, "river")).toBe("next");
   expect(getFloorState(inTheClouds, "reef")).toBe("open");
   expect(getFloorState(inTheClouds, "palace")).toBe("locked");
+});
+
+it("lets them go to every floor they have been on, and through open gates", () => {
+  const backAtFuji: Progress = {
+    floor: "fuji",
+    points: 120,
+    lanterns: { duel: 0, study: 0, bond: 0 },
+    floors: [
+      { floor: "fuji", points: 120, isCleared: true },
+      { floor: "reef", points: 240, isCleared: true },
+      { floor: "palace", points: 10, isCleared: false },
+    ],
+  };
+  const goals = CLIMB_FLOORS.filter((floor) => canGoTo(backAtFuji, floor));
+  expect(goals).toEqual(["clouds", "reef", "palace"]);
+  expect(canGoTo(atFuji(40), "reef")).toBe(false);
 });
 
 /** On the way down, with every floor before this one behind them. */

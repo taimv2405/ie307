@@ -93,7 +93,7 @@ export async function getFloorRow(
 }
 
 /** Puts the words of the stations between two points into the cards. */
-async function collectWords(
+export async function collectWords(
   tx: Transaction,
   userId: number,
   { floor, points }: ClimbSpot,
@@ -405,11 +405,17 @@ export async function countLanterns(
 export type GoResult =
   | { status: "locked" }
   | { status: "same" }
-  | { status: "moved"; before: ClimbSpot; after: ClimbSpot };
+  | {
+      status: "moved";
+      before: ClimbSpot;
+      after: ClimbSpot;
+      isFirstTime: boolean;
+    };
 
 /**
  * Takes the learner to another floor: through the gate of the one before it,
- * or back to one they know. Points over the top go along through the gate.
+ * or to any one they know, up or down. Points over the top of a cleared floor
+ * go along, so nothing they earn while they are back there is lost.
  */
 export async function goToFloor(
   db: Database,
@@ -425,8 +431,9 @@ export async function goToFloor(
     if (climber.floor === floor) return { status: "same" };
 
     const origin = (await getFloorRow(tx, userId, climber.floor))!;
-    let target = await getFloorRow(tx, userId, floor);
-    if (!target) {
+    const known = await getFloorRow(tx, userId, floor);
+    const cleared = origin.clearedAt ? [origin] : [];
+    if (!known) {
       const below = getFloorBefore(floor);
       const gate = below && (await getFloorRow(tx, userId, below));
       if (!gate) return { status: "locked" };
@@ -435,17 +442,31 @@ export async function goToFloor(
         const lanterns = await countLanterns(tx, gate, isVirtual);
         if (!isGateOpen(gate, lanterns)) return { status: "locked" };
       }
-      const { points } = CLIMB_RULES[below];
-      const extra = Math.max(0, gate.points - points);
-      await clearFloor(tx, gate, gate.points - extra);
-      [target] = await tx
-        .insert(climbFloors)
-        .values({ userId, floor, points: extra, enteredAt: new Date() })
-        .returning();
-      await collectWords(tx, userId, target, 0);
+      if (!cleared.some((row) => row.floor === gate.floor)) cleared.push(gate);
     }
+
+    let extra = 0;
+    for (const row of cleared) {
+      const over = Math.max(0, row.points - CLIMB_RULES[row.floor].points);
+      await clearFloor(tx, row, row.points - over);
+      extra += over;
+    }
+    const [target] = await tx
+      .insert(climbFloors)
+      .values({ userId, floor, points: extra, enteredAt: new Date() })
+      .onConflictDoUpdate({
+        target: [climbFloors.userId, climbFloors.floor],
+        set: { points: sql`${climbFloors.points} + ${extra}` },
+      })
+      .returning();
+    await collectWords(tx, userId, target, target.points - extra);
     await tx.update(climbers).set({ floor }).where(eq(climbers.userId, userId));
-    return { status: "moved", before: origin, after: target };
+    return {
+      status: "moved",
+      before: origin,
+      after: target,
+      isFirstTime: !known,
+    };
   });
 }
 

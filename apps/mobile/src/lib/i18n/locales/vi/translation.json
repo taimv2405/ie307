@@ -612,6 +612,8 @@
     },
     "about": {
       "title": "Giới thiệu và hỗ trợ",
+      "appIntro": "Giới thiệu ứng dụng",
+      "appIntroHint": "Xem lại các tính năng chính của app",
       "feedback": "Góp ý, báo lỗi",
       "feedbackHint": "Gửi thẳng cho nhóm làm app",
       "terms": "Điều khoản sử dụng",
@@ -2230,6 +2232,12 @@
       "hide": "Ẩn khung này",
       "show": "Hiện lại khung"
     },
+    "picker": {
+      "open": "Đổi tầng",
+      "title": "Đi tới tầng nào?",
+      "close": "Đóng",
+      "hint": "Điểm mới tính cho tầng bạn đang đứng. Ở tầng đã qua, điểm không mất mà đi theo bạn sang tầng sau."
+    },
     "lanterns": {
       "duel": "Đấu",
       "study": "Học",
@@ -2263,7 +2271,8 @@
       "points_one": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
       "points_other": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
       "gate": "Cổng đã mở, đi tiếp thôi",
-      "end": "Bạn đã đi hết đường này"
+      "end": "Bạn đã đi hết đường này",
+      "behind": "Bạn đã qua tầng này. Điểm mới sẽ đi theo bạn sang tầng sau."
     },
     "action": {
       "duel": "Tìm đối thủ",
@@ -2311,7 +2320,7 @@
         "sea": "Xuống biển",
         "on": "Đi tiếp",
         "here": "Bạn đang ở đây",
-        "cleared": "Đã qua"
+        "back": "Quay lại đây"
       },
       "moveFailed": "Chưa đi được. Bạn thử lại nhé.",
       "end": {
@@ -2544,6 +2553,115 @@
       "body": "Người được ghép với bạn sẽ thấy tấm này. Bấm vào avatar của bạn trong app để trang trí thêm.",
       "match": "Tìm người trò chuyện",
       "enter": "Xem app trước"
+    }
+  },
+  "intro": {
+    "badge": "Khám phá ứng dụng",
+    "welcomeUser": "Chào mừng {{name}}!",
+    "skip": "Bỏ qua",
+    "close": "Đóng giới thiệu",
+    "back": "Trang trước",
+    "next": "Tiếp theo",
+    "startSetup": "Thiết lập hồ sơ",
+    "doneReplay": "Bắt đầu học ngay",
+    "goToSlide": "Đi tới trang {{number}}",
+    "mock": {
+      "match": {
+        "anywhere": "Bất cứ đâu",
+        "anyLevel": "Mọi trình độ",
+        "anything": "Mọi hoạt động",
+        "anyInterest": "Mọi sở thích"
+      },
+      "exam": {
+        "vocab": "Từ vựng",
+        "grammar": "Ngữ pháp",
+        "reading": "Đọc hiểu",
+        "listening": "Nghe hiểu",
+        "paperTitle": "Đề thi thử JLPT N5",
+        "start": "Làm bài"
+      },
+      "study": {
+        "readingTitle": "Bài đọc đã nhập",
+        "tapWord": "Chạm từ bất kỳ để tra nghĩa"
+      }
+    },
+    "slides": {
+      "climb": {
+        "eyebrow": "Leo tháp & Trò chơi",
+        "title": "Học tiếng Nhật như một chuyến phiêu lưu",
+        "body": "Mỗi bài học và mỗi ván game đều giúp bạn leo từ chân núi Phú Sĩ lên tới Bầu Trời và Long Cung — càng chơi đều, từ vựng càng tự thấm.",
+        "highlights": {
+          "trail": {
+            "label": "Núi Phú Sĩ → Long Cung",
+            "tip": "Tới mỗi trạm trên bản đồ là bạn mở khóa thêm từ mới, câu chuyện Urashima Tarō và con dấu hành trình."
+          },
+          "games": {
+            "label": "3 game tiếng Nhật",
+            "tip": "Chơi Nối từ (Shiritori), Săn chữ và Phiến đá Hán–Nhật để ghi điểm leo tháp cực nhanh."
+          },
+          "rank": {
+            "label": "Bảng xếp hạng tuần",
+            "tip": "Đua điểm cùng bạn bè mỗi tuần — vừa học đều đặn mỗi ngày vừa có động lực vượt trạm."
+          }
+        }
+      },
+      "study": {
+        "eyebrow": "Học tập & Đọc OCR",
+        "title": "Chụp ảnh trang sách, học ngay từng từ mới",
+        "body": "Nhập bài đọc bằng camera hoặc thư viện ảnh để OCR offline tách câu tự động, chạm vào bất kỳ từ nào để tra nghĩa và lưu vào bộ thẻ ôn.",
+        "highlights": {
+          "ocr": {
+            "label": "Quét OCR offline",
+            "tip": "Nhận diện cả chữ Nhật (Kanji, Hiragana, Katakana) lẫn tiếng Anh ngay trên máy mà không cần mạng."
+          },
+          "lookup": {
+            "label": "Tách câu & tra từ",
+            "tip": "Chạm trực tiếp vào từ chưa biết trong bài đọc để xem cách đọc, nghĩa và ví dụ tức thì."
+          },
+          "cards": {
+            "label": "Thẻ ôn thông minh",
+            "tip": "Những từ bạn lưu sẽ tự động vào hàng đợi ôn tập để nhắc lại đúng lúc sắp quên."
+          }
+        }
+      },
+      "exam": {
+        "eyebrow": "Thi thử JLPT & Luyện nói",
+        "title": "Đo trình độ chuẩn xác, luyện nói tự nhiên",
+        "body": "Thử sức với đề thi mô phỏng từ N5 đến N1, xem biểu đồ điểm từng kỹ năng và luyện phản xạ nói theo tình huống đời thực.",
+        "highlights": {
+          "jlpt": {
+            "label": "Đề thi thử N5–N1",
+            "tip": "Làm đề theo cấu trúc JLPT thật có bấm giờ và lưu lại toàn bộ lịch sử để theo dõi tiến bộ."
+          },
+          "skills": {
+            "label": "Phân tích kỹ năng",
+            "tip": "Biết ngay mình đang mạnh hay yếu ở Từ vựng, Ngữ pháp hay Đọc hiểu để ôn trúng điểm."
+          },
+          "speaking": {
+            "label": "Luyện nói tình huống",
+            "tip": "Thực hành các hội thoại quen thuộc như gọi cà phê, đi du lịch hay gặp gỡ bạn mới."
+          }
+        }
+      },
+      "match": {
+        "eyebrow": "Ghép đôi & Cộng đồng",
+        "title": "Tìm bạn đồng hành cùng trình độ",
+        "body": "Kết nối với những người học có cùng mục tiêu và sở thích, trò chuyện mỗi ngày, rủ nhau đấu game và cùng xây cầu Sông Ngân.",
+        "highlights": {
+          "fit": {
+            "label": "Ghép đúng trình độ",
+            "tip": "Bước thiết lập hồ sơ tiếp theo giúp app gợi ý bạn học hợp trình độ JLPT và sở thích với bạn."
+          },
+          "chat": {
+            "label": "Trò chuyện & rủ game",
+            "tip": "Nhắn tin, gửi lời mời chơi game ngay trong phòng chat và luyện viết tiếng Nhật tự nhiên hơn."
+          },
+          "bridge": {
+            "label": "Xây cầu Sông Ngân",
+            "tip": "Cùng một người bạn hoàn thành thử thách chung để bắc cầu qua Sông Ngân trên bản đồ leo tháp."
+          }
+        }
+      }
     }
   }
 }

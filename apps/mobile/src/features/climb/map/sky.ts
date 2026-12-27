@@ -98,6 +98,9 @@ export const SKIES: Record<Exclude<BandId, "depths">, readonly string[]> = {
   ],
 };
 
+/** Their sky is so bright that white letters could not be read on it. */
+export const LIGHT_FLOORS: readonly ClimbFloor[] = ["clouds", "fuji", "reef"];
+
 /** What a floor looks like at its lower edge. */
 export function getLastColor(floor: ClimbFloor): string {
   return floor === "trench" ? TRENCH_ROCK : SKIES[floor].at(-1)!;

@@ -7,7 +7,7 @@ import {
   hasJapanese,
 } from "@ie307/contracts";
 import { CheckCheck, Reply } from "lucide-react-native";
-import { type RefObject, useRef } from "react";
+import { memo, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type GestureResponderEvent,
@@ -29,6 +29,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { toAppLanguage } from "@/lib/i18n";
+import { formatTime } from "@/lib/i18n/format-date";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { previewMessage } from "@/lib/social/preview-message";
 import { loadVoice } from "@/lib/social/social-api";
@@ -57,6 +58,17 @@ const arrive = {
   to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
 };
 
+/** Shared by all rows, so they take the message they are about. */
+export type MessageHandlers = {
+  onReply: (message: ChatMessage) => void;
+  onOpenActions: (message: ChatMessage, anchor: Anchor) => void;
+  onOpenPhoto: (message: TimelineMessage, anchor: Anchor) => void;
+  /** A word of the text was tapped, at this character. */
+  onLookUp: (text: string, at: number) => void;
+  onToggleReaction: (message: ChatMessage, emoji: string) => void;
+  onOpenProfile: () => void;
+};
+
 type MessageRowProps = {
   item: TimelineItem;
   isMine: boolean;
@@ -66,37 +78,39 @@ type MessageRowProps = {
   /** Messages that were already there should not move. */
   isNew: boolean;
   canReply: boolean;
-  onReply: () => void;
-  onOpenActions: (anchor: Anchor) => void;
-  onOpenPhoto: (anchor: Anchor) => void;
-  /** A word of the text was tapped, at this character. */
-  onLookUp: (text: string, at: number) => void;
-  onToggleReaction: (emoji: string) => void;
-  onRetry: () => void;
-  onOpenProfile: () => void;
+  handlers: MessageHandlers;
+  /** Only for messages that could not be sent. */
+  onRetry?: (key: string) => void;
 };
 
-export function MessageRow({
+/** Drawn again only when something about this message changed. */
+export const MessageRow = memo(function MessageRow({
   item: { message, isTurnStart, isTurnEnd },
   isMine,
   partner,
   repliedTo,
   isNew,
   canReply,
-  onReply,
-  onOpenActions,
-  onOpenPhoto,
-  onLookUp,
-  onToggleReaction,
+  handlers,
   onRetry,
-  onOpenProfile,
 }: MessageRowProps) {
+  const {
+    onReply,
+    onOpenActions,
+    onOpenPhoto,
+    onLookUp,
+    onToggleReaction,
+    onOpenProfile,
+  } = handlers;
   const { t, i18n } = useTranslation();
   const ms = useMotionMs();
   const bubbleRef = useRef<ViewInstance>(null);
   const contentRef = useRef(NOT_DRAWN);
   const correctionRef = useRef(NOT_DRAWN);
   const pull = useSharedValue(0);
+
+  const reply = () => onReply(message);
+  const retry = () => onRetry?.(message.key);
 
   const swipe = usePanGesture({
     enabled: canReply,
@@ -110,7 +124,7 @@ export function MessageRow({
     onDeactivate: () => {
       "worklet";
       if (pull.get() >= REPLY_AT) {
-        scheduleOnRN(onReply);
+        scheduleOnRN(reply);
       }
     },
     onFinalize: () => {
@@ -131,14 +145,14 @@ export function MessageRow({
 
   function openActions() {
     if (message.status === "failed") {
-      onRetry();
+      retry();
       return;
     }
     if (message.id < 0) {
       return;
     }
     bubbleRef.current?.measureInWindow((x, y, width, height) =>
-      onOpenActions({ x, y, width, height }),
+      onOpenActions(message, { x, y, width, height }),
     );
   }
 
@@ -146,7 +160,7 @@ export function MessageRow({
     const size = fitPhoto(image);
     // A quote can be above the photo, and wider.
     bubbleRef.current?.measureInWindow((x, y, width, height) =>
-      onOpenPhoto({
+      onOpenPhoto(message, {
         x: isMine ? x + width - size.width : x,
         y: y + height - size.height,
         ...size,
@@ -195,9 +209,9 @@ export function MessageRow({
     );
   }
 
-  const time = new Date(message.createdAt).toLocaleTimeString(
+  const time = formatTime(
+    new Date(message.createdAt),
     toAppLanguage(i18n.resolvedLanguage),
-    { hour: "2-digit", minute: "2-digit" },
   );
   const failed = message.status === "failed";
 
@@ -306,7 +320,7 @@ export function MessageRow({
                   message={message}
                   partnerId={partner.id}
                   isMine={isMine}
-                  onToggle={onToggleReaction}
+                  onToggle={(emoji) => onToggleReaction(message, emoji)}
                 />
               </View>
             </View>
@@ -317,7 +331,7 @@ export function MessageRow({
       {(isTurnEnd || message.status) && (
         <Pressable
           disabled={!failed}
-          onPress={onRetry}
+          onPress={retry}
           className={cn(
             "mt-1 flex-row items-center gap-1.5 px-1",
             isMine ? "justify-end" : "pl-11",
@@ -342,7 +356,7 @@ export function MessageRow({
       )}
     </Animated.View>
   );
-}
+});
 
 type MessageBodyProps = {
   message: TimelineMessage;

@@ -21,6 +21,36 @@ export type TimelineItem = {
   isTurnEnd: boolean;
 };
 
+// Rows are only drawn again when they get another object, so a message that
+// looks the same as before keeps the one it had.
+const knownMessages = new WeakMap<ChatMessage, TimelineMessage>();
+const knownItems = new WeakMap<TimelineMessage, TimelineItem>();
+
+function toTimelineMessage(
+  message: ChatMessage,
+  status: MessageStatus | null,
+  localUri: string | undefined,
+): TimelineMessage {
+  const known = knownMessages.get(message);
+  if (known?.status === status && known.localUri === localUri) return known;
+  const next = { ...message, key: String(message.id), status, localUri };
+  knownMessages.set(message, next);
+  return next;
+}
+
+function toTimelineItem(next: TimelineItem): TimelineItem {
+  const known = knownItems.get(next.message);
+  if (
+    known?.dayStart === next.dayStart &&
+    known.isTurnStart === next.isTurnStart &&
+    known.isTurnEnd === next.isTurnEnd
+  ) {
+    return known;
+  }
+  knownItems.set(next.message, next);
+  return next;
+}
+
 function isSameDay(a: ChatMessage, b: ChatMessage) {
   return (
     new Date(a.createdAt).toDateString() ===
@@ -42,34 +72,44 @@ export function buildTimeline(messages: TimelineMessage[]): TimelineItem[] {
     const previous = messages.at(index - 1);
     const next = messages.at(index + 1);
     const isFirst = index === 0 || previous === undefined;
-    return {
+    return toTimelineItem({
       message,
       dayStart:
         isFirst || !isSameDay(previous, message) ? message.createdAt : null,
       isTurnStart: isFirst || !isSameTurn(previous, message),
       isTurnEnd: next === undefined || !isSameTurn(message, next),
-    };
+    });
   });
 }
+
+type StatusOptions = {
+  myUserId: number;
+  partnerReadMessageId: number | null;
+  /** Newer messages are still on their way, and show how that goes instead. */
+  isSending?: boolean;
+  /** Files of messages that this device has just sent. */
+  localUris?: ReadonlyMap<number, string>;
+};
 
 /** Sent and seen are only shown once, below the newest message they fit. */
 export function addStatuses(
   messages: ChatMessage[],
-  myUserId: number,
-  partnerReadMessageId: number | null,
+  {
+    myUserId,
+    partnerReadMessageId,
+    isSending = false,
+    localUris,
+  }: StatusOptions,
 ): TimelineMessage[] {
-  const lastMineId = messages.findLast(
-    (message) => message.senderId === myUserId,
-  )?.id;
-  const isLastMineNewest = messages.at(-1)?.id === lastMineId;
-  return messages.map((message) => ({
-    ...message,
-    key: String(message.id),
-    status:
-      message.id === lastMineId && isLastMineNewest
-        ? (partnerReadMessageId ?? 0) >= message.id
-          ? "seen"
-          : "sent"
-        : null,
-  }));
+  const newest = messages.at(-1);
+  const markedId =
+    !isSending && newest?.senderId === myUserId ? newest.id : null;
+  const mark = (partnerReadMessageId ?? 0) >= (markedId ?? 0) ? "seen" : "sent";
+  return messages.map((message) =>
+    toTimelineMessage(
+      message,
+      message.id === markedId ? mark : null,
+      localUris?.get(message.id),
+    ),
+  );
 }
