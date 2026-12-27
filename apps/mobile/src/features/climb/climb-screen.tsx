@@ -56,11 +56,7 @@ export function ClimbScreen() {
         ]}
       >
         <View
-          onLayout={({ nativeEvent }) => {
-            // On the web a covered screen has no height. Taking that over
-            // would drop the map, and it would start from the top again.
-            setRowHeight((last) => nativeEvent.layout.height || last);
-          }}
+          onLayout={(event) => setRowHeight(event.nativeEvent.layout.height)}
           className="w-full max-w-xl flex-row items-center gap-3 self-center px-4 py-2.5"
           style={{ pointerEvents: "box-none" }}
         >

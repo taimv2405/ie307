@@ -41,6 +41,9 @@ type ClimbMapProps = {
   onOpenMe: () => void;
 };
 
+/** What the map showed, and where the learner was then. */
+type Place = { floor: ClimbFloor; offset: number };
+
 export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
   const { climb, topInset } = props;
   const { t } = useTranslation();
@@ -52,6 +55,8 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
   const [isAway, setIsAway] = useState(false);
   const hasMovedRef = useRef(false);
   const [hasScrolled, setHasScrolled] = useState(false);
+  const placeRef = useRef<Place | null>(null);
+  const [leftAt, setLeftAt] = useState<Place | null>(null);
   const known = useMemo(() => getKnownFloors(climb), [climb]);
   const { bands, tops, mapHeight } = useMemo(() => {
     const bands = getBands(known);
@@ -75,6 +80,9 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
     floorY + FLOOR_BANDS[climb.floor].labelTop * scale - 12 - topInset;
   const cutsLabel = wanted > labelY && wanted < labelY + LABEL_HEIGHT;
   const home = cutsLabel ? labelY : wanted;
+  // The map opens where it was left, unless the learner has moved on.
+  const start = leftAt?.floor === climb.floor ? leftAt.offset : home;
+  const above = tops.filter((top) => topInset + top * scale <= start);
 
   const skyStops = useMemo(
     () => getSkyStops(bands, scale, topInset),
@@ -92,6 +100,15 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
 
   function goHome(animated: boolean) {
     listRef.current?.scrollToOffset({ offset: home, animated });
+  }
+
+  function measure(height: number) {
+    setViewHeight(height);
+    if (height > 0) return;
+    // On the web a covered screen has no height, and its list is gone.
+    hasMovedRef.current = false;
+    setHasScrolled(false);
+    setLeftAt(placeRef.current);
   }
 
   // Tapping the tab again leads back to the learner, not to the top.
@@ -117,10 +134,7 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
     <View
       className="flex-1 items-center"
       style={{ backgroundColor: "#a9676a" }}
-      onLayout={({ nativeEvent }) => {
-        // On the web a covered screen has no height, see the climb screen.
-        setViewHeight((last) => nativeEvent.layout.height || last);
-      }}
+      onLayout={({ nativeEvent }) => measure(nativeEvent.layout.height)}
     >
       {viewHeight > 0 && topInset > 0 && (
         <FlatList
@@ -145,9 +159,7 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
           // Only for the start: with an index set, the list draws nothing new
           // at the very top, which left the highest floors blank.
           initialScrollIndex={
-            hasScrolled
-              ? undefined
-              : bands.findIndex(({ id }) => id === climb.floor)
+            hasScrolled ? undefined : Math.max(0, above.length - 1)
           }
           initialNumToRender={3}
           windowSize={5}
@@ -155,21 +167,25 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
           bounces={false}
           overScrollMode="never"
           style={{ width }}
-          onContentSizeChange={() => {
-            if (hasMovedRef.current) return;
+          onContentSizeChange={(_, height) => {
+            if (hasMovedRef.current || height === 0) return;
             hasMovedRef.current = true;
             // The list has just moved to the top of the band by itself.
             requestAnimationFrame(() => {
-              goHome(false);
-              matchHeader(home);
+              listRef.current?.scrollToOffset({
+                offset: start,
+                animated: false,
+              });
+              matchHeader(start);
             });
           }}
           scrollEventThrottle={16}
           onScroll={({ nativeEvent }) => {
+            const offset = nativeEvent.contentOffset.y;
+            placeRef.current = { floor: climb.floor, offset };
             setHasScrolled(true);
-            matchHeader(nativeEvent.contentOffset.y);
-            const distance = Math.abs(nativeEvent.contentOffset.y - home);
-            setIsAway(distance > viewHeight * 0.6);
+            matchHeader(offset);
+            setIsAway(Math.abs(offset - home) > viewHeight * 0.6);
           }}
         />
       )}
