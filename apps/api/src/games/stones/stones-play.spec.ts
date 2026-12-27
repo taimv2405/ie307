@@ -25,6 +25,8 @@ import { SILENT_AI } from "../../../test/silent-ai.js";
 import { SocialService } from "../../social/social.service.js";
 import { SocialRealtimeHub } from "../../social/ws-hub.js";
 import { GamesService } from "../games.service.js";
+import { KarutaLibrary } from "../karuta/karuta-library.js";
+import { KarutaStore } from "../karuta/karuta-store.js";
 import { NounDictionary } from "../noun-dictionary.js";
 import { ObjectDetector } from "../object-detector.js";
 import { type StonesData, StonesLibrary } from "./stones-library.js";
@@ -76,6 +78,7 @@ beforeAll(async () => {
     dictionary,
     new ObjectDetector(),
     library,
+    new KarutaStore(db, new KarutaLibrary()),
   );
   service.onModuleInit();
 }, 60_000);
