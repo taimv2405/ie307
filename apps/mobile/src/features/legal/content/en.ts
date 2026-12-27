@@ -7,7 +7,7 @@ export const EN: Record<LegalDocument, LegalText> = {
     title: "Terms of use",
     updated: "Updated December 27, 2026",
     intro:
-      "ie307 matches people who want to learn Japanese together. A group of students makes it for a university course. By creating an account you agree to the points below.",
+      "Mizuchi matches people who want to learn Japanese together. A group of students makes it for a university course. By creating an account you agree to the points below.",
     sections: [
       {
         title: "Who can use the app",
