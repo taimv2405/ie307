@@ -1,3 +1,4 @@
+import { useFocusStore } from "@/lib/focus/focus-store";
 import { useMatchFiltersStore } from "@/lib/social/match-filters";
 
 import { useAuthStore } from "./index";
@@ -49,4 +50,31 @@ it("keeps what each account saved to itself", () => {
   expect(getLevels()).toEqual(["N5"]);
   actions.switchAccount("dung");
   expect(getLevels()).toEqual(["N1"]);
+});
+
+it("restores each account's active focus session and journal independently", () => {
+  const focus = useFocusStore.getState().actions;
+  function study(id: string) {
+    focus.start({ level: "N5" });
+    focus.recordWordAnswer("N5", id, false);
+    focus.finish();
+    focus.save(false);
+    focus.start({ level: "N4" });
+    focus.recordWordAnswer("N4", id, true);
+    focus.setNote(id);
+    const { active, journal } = useFocusStore.getState();
+    expect(journal).toHaveLength(1);
+    return { active, journal };
+  }
+
+  signIn("mai");
+  const mai = study("mai");
+  signIn("linh");
+  expect(useFocusStore.getState()).toMatchObject({ active: null, journal: [] });
+  const linh = study("linh");
+
+  actions.switchAccount("mai");
+  expect(useFocusStore.getState()).toMatchObject(mai);
+  actions.switchAccount("linh");
+  expect(useFocusStore.getState()).toMatchObject(linh);
 });
