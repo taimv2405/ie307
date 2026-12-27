@@ -396,6 +396,15 @@
     "usedAll": "Dùng hết cả gói rồi, giỏi quá!"
   },
   "readings": {
+    "delete": {
+      "action": "Xóa bài đọc",
+      "body": "Bài đọc và toàn bộ các câu bên trong sẽ bị xóa vĩnh viễn.",
+      "cancel": "Hủy",
+      "confirm": "Xóa",
+      "error": "Không xóa được bài đọc. Vui lòng thử lại.",
+      "success": "Đã xóa bài đọc",
+      "title": "Xóa bài đọc này?"
+    },
     "empty": {
       "body": "Các bài bạn nhập sẽ xuất hiện ở đây.",
       "title": "Chưa có bài đọc nào"
@@ -404,6 +413,34 @@
       "body": "Đã có lỗi xảy ra. Hãy thử lại.",
       "retry": "Thử lại",
       "title": "Không tải được bài đọc"
+    },
+    "import": {
+      "cancel": "Hủy",
+      "charCount": "{{count}} / {{max}} ký tự",
+      "clearImage": "Xóa",
+      "clearText": "Xóa trắng",
+      "clipboardEmpty": "Clipboard hiện không có văn bản để dán.",
+      "contentLabel": "Nội dung bài đọc (chỉnh sửa lỗi OCR tại đây)",
+      "contentPlaceholder": "Chụp ảnh trang sách, chọn ảnh có sẵn hoặc dán văn bản tiếng Nhật / tiếng Anh vào đây...",
+      "ocrError": "Không nhận diện được chữ từ ảnh này. Hãy thử ảnh rõ nét hơn hoặc sửa tay.",
+      "ocrNoText": "Không tìm thấy chữ trong ảnh. Hãy thử cắt gọn sát vào đoạn chữ.",
+      "ocrReady": "Đã quét OCR xong — rà soát và sửa lỗi chính tả bên dưới",
+      "ocrUnsupported": "OCR trên thiết bị cần chạy bằng bản Android/iOS Development Build.",
+      "openSettings": "Mở cài đặt",
+      "permissionBody": "Hãy cấp quyền trong Cài đặt hệ thống để quét ảnh trang sách.",
+      "permissionCameraTitle": "Cần quyền truy cập Camera",
+      "permissionGalleryTitle": "Cần quyền truy cập Thư viện ảnh",
+      "save": "Lưu bài đọc",
+      "saveErrorBody": "Nội dung bạn vừa sửa vẫn được giữ nguyên. Kiểm tra mạng rồi thử lại nhé.",
+      "saveErrorTitle": "Không lưu được bài đọc",
+      "saving": "Đang lưu...",
+      "scanning": "Đang nhận diện chữ từ ảnh...",
+      "sourceCamera": "Chụp ảnh",
+      "sourceGallery": "Chọn ảnh",
+      "sourcePaste": "Dán chữ",
+      "title": "Nhập bài đọc",
+      "titleLabel": "Tiêu đề (tùy chọn)",
+      "titlePlaceholder": "Ví dụ: Chương 1 — Trang 42"
     },
     "lookup": {
       "close": "Đóng bảng tra",
@@ -472,7 +509,8 @@
       "days_one": "Sau {{count}} ngày",
       "days_other": "Sau {{count}} ngày"
     },
-    "fromClimb": "Nhặt được khi leo: {{floor}}"
+    "fromClimb": "Nhặt được khi leo: {{floor}}",
+    "fromKaruta": "Từ ván karuta"
   },
   "settings": {
     "account": {
@@ -1087,6 +1125,7 @@
     "categories": {
       "grammar": "Ngữ pháp",
       "kanji": "Kanji",
+      "readings": "Bài đọc",
       "vocab": "Từ vựng"
     },
     "clearSearch": "Xoá tìm kiếm",
@@ -1140,6 +1179,12 @@
       "score": "Đúng {{correct}} / {{total}}",
       "seeResult": "Xem kết quả",
       "title": "Kiểm tra {{category}} {{level}}"
+    },
+    "readings": {
+      "importAction": "Nhập bài",
+      "openList": "Mở danh sách bài đọc",
+      "subtitle": "Quét ảnh OCR hoặc dán bài đọc",
+      "title": "Bài đọc của tôi"
     },
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
     "tapToFlip": "Chạm để lật",
@@ -1542,6 +1587,135 @@
       "score_other": "đồ vật tìm được",
       "updateApp": "Bạn cần cài bản app mới nhất để dùng camera ở đây."
     },
+    "karuta": {
+      "name": "Karuta giọng đối thủ",
+      "rules": "Nghe đọc vế trước, chạm ngay thẻ ghi vế sau. Trợ từ quyết định thẻ nào đúng. Ai hết thẻ trước thì thắng.",
+      "score_one": "thẻ còn lại",
+      "score_other": "thẻ còn lại",
+      "left_one": "{{count}} thẻ",
+      "left_other": "{{count}} thẻ",
+      "study": {
+        "title": "Cặp {{index}} trên {{total}}",
+        "body": "Nghe mẫu rồi thu vế trước. Vào trận, {{name}} sẽ nghe giọng bạn.",
+        "alone": "Nghe mẫu rồi đọc to theo cho dễ nhớ.",
+        "listen": "Nghe mẫu",
+        "record": "Thu vế trước",
+        "practise": "Đọc thử vế trước",
+        "again": "Thu lại",
+        "stop": "Thu xong",
+        "say": "Đọc to: {{text}}",
+        "checking": "Đang kiểm tra…",
+        "saved": "Đã thu, nghe rõ lắm",
+        "next": "Cặp tiếp theo",
+        "back": "Cặp trước",
+        "ready": "Vào chiếu",
+        "skip": "Không thu, vào chiếu",
+        "waiting": "Đang chờ {{name}}…",
+        "partnerReady": "{{name}} đã sẵn sàng",
+        "partnerClips_one": "{{name}} đã thu {{count}} câu",
+        "partnerClips_other": "{{name}} đã thu {{count}} câu",
+        "dot": "Cặp {{index}}",
+        "dotSaved": "Cặp {{index}}, đã thu"
+      },
+      "problems": {
+        "denied": "Chưa được dùng micro. Cứ vào chiếu, máy sẽ đọc thay bạn.",
+        "unavailable": "Máy này chưa thu và nhận dạng được tiếng Nhật. Máy sẽ đọc thay bạn.",
+        "notHeard": "Chưa nghe thấy gì. Đọc lại nhé.",
+        "failed": "Chưa gửi được bản thu. Thử lại nhé.",
+        "wrongWord": "Nghe ra từ khác. Đọc lại: {{text}}",
+        "wrongParticle": "Trợ từ chưa rõ. Đọc lại: {{text}}",
+        "tooSlow": "Đọc hơi chậm. Đọc liền một hơi nhé.",
+        "tooQuiet": "Nhỏ quá. Lại gần micro và đọc to hơn nhé."
+      },
+      "look": {
+        "title": "Nhớ chỗ nằm của thẻ",
+        "body": "Chạm vào thẻ để nghe vế trước. Thẻ có chấm đỏ là cặp mới với bạn.",
+        "ready": "Bắt đầu",
+        "waiting": "Đang chờ {{name}}…"
+      },
+      "half": {
+        "title": "Nửa sau: nghe cả tình huống",
+        "body": "Thẻ đã đổi chỗ. Chạm vào thẻ để nhớ lại."
+      },
+      "calm": "Chuẩn bị nghe…",
+      "calmLast_one": "Còn {{count}} câu đọc",
+      "calmLast_other": "Còn {{count}} câu đọc",
+      "listen": {
+        "rival": "Giọng của {{name}}",
+        "machine": "Nghe trợ từ rồi hãy chạm",
+        "loading": "Sắp đọc…",
+        "touched": "Đang so thời gian…",
+        "passed": "Bạn chọn không có thẻ nào",
+        "pass": "Không có thẻ nào khớp",
+        "near": "Thẻ này cũng gần đúng, nhưng còn thẻ hợp hơn. Chọn lại nhé."
+      },
+      "result": {
+        "mine": "Của bạn! {{seconds}} giây",
+        "mineAhead": "Của bạn! Nhanh hơn {{seconds}} giây",
+        "mineHome": "Suýt soát! Thẻ sân nhà, thuộc về bạn",
+        "theirs": "{{name}} lấy được sau {{seconds}} giây",
+        "theirsAhead": "{{name}} nhanh hơn {{seconds}} giây",
+        "theirsHome": "Suýt soát! Thẻ nằm bên sân {{name}}",
+        "wrong": "Chạm nhầm! Bạn nhận thêm 1 thẻ",
+        "early": "Chạm trước khi nghe! Bạn nhận thêm 1 thẻ",
+        "theirWrong": "{{name}} chạm nhầm!",
+        "bothWrong": "Cả hai cùng chạm nhầm",
+        "nobody": "Không ai lấy được thẻ này",
+        "empty": "Câu này không có thẻ trên chiếu",
+        "mineOnly": "Thẻ này của bạn!",
+        "theirsOnly": "{{name}} lấy được thẻ này"
+      },
+      "send": {
+        "mine_one": "Chọn 1 thẻ gửi sang sân {{name}}",
+        "mine_other": "Chọn {{count}} thẻ gửi sang sân {{name}}",
+        "tip": "Gửi thẻ khó, giữ thẻ bạn đã thuộc.",
+        "theirs": "{{name}} đang chọn thẻ gửi cho bạn…"
+      },
+      "card": {
+        "mine": "{{verb}}, sân bạn",
+        "theirs": "{{verb}}, sân {{name}}"
+      },
+      "written": {
+        "on": "Hiện chữ thay vì nghe",
+        "off": "Nghe lại bằng giọng đọc"
+      },
+      "help": {
+        "open": "Xem cách chơi",
+        "title": "Cách chơi",
+        "close": "Đã hiểu",
+        "listen": "Bạn nghe vế trước, ví dụ 電話を. Chạm thẻ ghi vế sau: かける.",
+        "particle": "電話を, 電話に, 電話が dẫn tới ba thẻ khác nhau, nên đợi nghe trợ từ rồi hãy chạm.",
+        "take": "Chạm đúng và nhanh hơn thì lấy thẻ. Lấy thẻ bên sân đối thủ thì bạn gửi sang một thẻ của mình.",
+        "wrong": "Chạm nhầm, hoặc chạm khi không có thẻ nào khớp, thì bạn nhận thêm một thẻ.",
+        "time": "Thời gian tính trên từng máy, từ lúc máy đó phát tiếng. Máy phát tiếng trễ dưới 1 giây thì không bị thiệt.",
+        "home": "Chênh nhau dưới 0,08 giây thì thẻ thuộc về người có thẻ trên sân.",
+        "half": "Nửa sau thẻ đổi chỗ, và máy đọc cả một tình huống mới.",
+        "handicap": "Người trình độ cao hơn bắt đầu với nhiều thẻ hơn."
+      },
+      "review": {
+        "title_one": "{{count}} cặp trong ván này",
+        "title_other": "{{count}} cặp trong ván này",
+        "you": "Bạn lấy",
+        "them": "{{name}} lấy",
+        "nobody": "Chưa ai lấy",
+        "offMat": "Không có trên chiếu",
+        "time": "{{seconds}} giây",
+        "best": "Nhanh nhất {{seconds}} giây",
+        "record": "Kỷ lục mới!",
+        "new": "Mới",
+        "keep": "Lưu {{pair}} để ôn",
+        "kept": "Đã lưu {{pair}}",
+        "keepAll_one": "Lưu {{count}} cặp mới để ôn",
+        "keepAll_other": "Lưu {{count}} cặp mới để ôn",
+        "failed": "Chưa lưu được. Thử lại nhé."
+      },
+      "resultHint": {
+        "won": "Bạn còn ít thẻ hơn {{name}} khi ván kết thúc.",
+        "lost": "{{name}} dọn sạch thẻ nhanh hơn bạn.",
+        "draw": "Hai bạn còn số thẻ bằng nhau."
+      },
+      "offline": "Mất mạng, đang nối lại…"
+    },
     "stones": {
       "name": "Phiến đá hai thứ tiếng",
       "rules": "Lật đá để tìm ra quy luật giữa âm Hán Việt và âm Nhật, rồi đọc những từ bạn chưa từng học.",
@@ -1783,6 +1957,7 @@
     "invite": {
       "shiritori": "Thách bạn chơi nối từ shiritori",
       "hunt": "Thách bạn chơi săn đồ vật",
+      "karuta": "Thách bạn chơi Karuta giọng đối thủ",
       "stones": "Thách bạn giải Phiến đá hai thứ tiếng",
       "rally": "Thách bạn chơi quần vợt câu"
     },

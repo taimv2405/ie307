@@ -24,6 +24,7 @@ function toGame(changes: Partial<GameState>): GameState {
     shiritori: null,
     hunt: null,
     stones: null,
+    karuta: null,
     rally: null,
     ...changes,
   };

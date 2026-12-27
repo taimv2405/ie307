@@ -28,6 +28,8 @@ import { SocialService } from "../social/social.service.js";
 import { SocialRealtimeHub } from "../social/ws-hub.js";
 import { GamesService } from "./games.service.js";
 import { REVEAL_MS, ROUND_MS } from "./hunt.js";
+import { KarutaLibrary } from "./karuta/karuta-library.js";
+import { KarutaStore } from "./karuta/karuta-store.js";
 import { NounDictionary } from "./noun-dictionary.js";
 import type { ObjectDetector } from "./object-detector.js";
 import { TURN_MS } from "./shiritori.js";
@@ -79,6 +81,7 @@ beforeAll(async () => {
     dictionary,
     detector as unknown as ObjectDetector,
     new StonesLibrary(),
+    new KarutaStore(db, new KarutaLibrary()),
   );
   service.onModuleInit();
   await dictionary.load();

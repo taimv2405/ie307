@@ -55,6 +55,7 @@ function toGame(changes: Partial<ShiritoriState> = {}): GameState {
     },
     hunt: null,
     stones: null,
+    karuta: null,
     rally: null,
   };
 }

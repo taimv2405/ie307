@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Shuffle,
 } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable,
@@ -49,6 +49,9 @@ import {
   type Round,
 } from "./round";
 
+const STUDY_TABS = [...STUDY_CATEGORIES, "readings"] as const;
+type StudyTab = (typeof STUDY_TABS)[number];
+
 type Answer = {
   deckKey: string;
   id: string;
@@ -59,7 +62,15 @@ type Answer = {
   undone: boolean;
 };
 
-export function StudyScreen() {
+type StudyScreenProps = {
+  readingsCount?: number;
+  renderReadings?: (query: string) => ReactNode;
+};
+
+export function StudyScreen({
+  readingsCount = 0,
+  renderReadings,
+}: StudyScreenProps = {}) {
   const { t, i18n } = useTranslation();
   const appLang = toAppLanguage(i18n.resolvedLanguage);
   const pronounce = usePronunciation();
@@ -74,7 +85,7 @@ export function StudyScreen() {
   const selectedLevel =
     picked?.base === targetLevel ? picked.level : targetLevel;
 
-  const [category, setCategory] = useState<StudyCategory>("kanji");
+  const [category, setCategory] = useState<StudyTab>("kanji");
   const [query, setQuery] = useState("");
   /** By level and category. */
   const [rounds, setRounds] = useState<Record<string, Round>>({});
@@ -90,9 +101,11 @@ export function StudyScreen() {
   const isSearching = query.trim().length > 0;
   const pack = filterPack(STUDY_BY_LEVEL[selectedLevel], query);
 
-  const deck: readonly StudyItem[] = pack[category];
+  const activeStudyCategory: StudyCategory =
+    category === "readings" ? "kanji" : category;
+  const deck: readonly StudyItem[] = pack[activeStudyCategory];
   const deckIds = deck.map(({ id }) => id);
-  const deckKey = `${selectedLevel}-${category}`;
+  const deckKey = `${selectedLevel}-${activeStudyCategory}`;
   const round = rounds[deckKey] ?? NEW_ROUND;
   const order = round.order ?? deckIds;
   const remaining = getRemaining(order, round, learnedSet);
@@ -137,7 +150,7 @@ export function StudyScreen() {
   }
 
   const leftCount = deckIds.filter((id) => !learnedSet.has(id)).length;
-  const place = STUDY_CATEGORIES.indexOf(category);
+  const place = STUDY_CATEGORIES.indexOf(activeStudyCategory);
   const nextCategory = [
     ...STUDY_CATEGORIES.slice(place + 1),
     ...STUDY_CATEGORIES.slice(0, place),
@@ -216,35 +229,48 @@ export function StudyScreen() {
           className="h-12 border-2 border-outline bg-card"
         />
 
-        <View role="tablist" className="flex-row border-b-2 border-border">
-          {STUDY_CATEGORIES.map((name) => {
-            const active = name === category;
-            return (
-              <Pressable
-                key={name}
-                role="tab"
-                aria-selected={active}
-                testID={`study-cat-${name}`}
-                onPress={() => setCategory(name)}
-                className={cn(
-                  "-mb-0.5 min-h-12 flex-1 items-center justify-center border-b-4 px-1 active:opacity-70",
-                  active ? "border-primary" : "border-transparent",
-                )}
-              >
-                <Text
+        <View
+          role="tablist"
+          className="overflow-hidden border-b-2 border-border"
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="flex-row"
+          >
+            {STUDY_TABS.map((name) => {
+              const active = name === category;
+              const count =
+                name === "readings" ? readingsCount : pack[name].length;
+              return (
+                <Pressable
+                  key={name}
+                  role="tab"
+                  aria-selected={active}
+                  testID={`study-cat-${name}`}
+                  onPress={() => setCategory(name)}
                   className={cn(
-                    "text-center text-sm font-extrabold",
-                    active ? "text-primary" : "text-muted-foreground",
+                    "-mb-0.5 min-h-12 items-center justify-center border-b-4 px-3.5 active:opacity-70",
+                    active ? "border-primary" : "border-transparent",
                   )}
                 >
-                  {t(`study.categories.${name}`)} ({pack[name].length})
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    className={cn(
+                      "text-center text-sm font-extrabold",
+                      active ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
+                    {t(`study.categories.${name}`)} ({count})
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
-        {isSearching ? (
+        {category === "readings" ? (
+          renderReadings?.(query)
+        ) : isSearching ? (
           deck.length === 0 ? (
             <View className="items-center rounded-3xl border-2 border-outline bg-card p-6">
               <Text className="text-sm font-semibold text-muted-foreground">
@@ -330,7 +356,7 @@ export function StudyScreen() {
             ) : (
               <DeckFinished
                 key={deckKey}
-                category={category}
+                category={activeStudyCategory}
                 answers={round.answers}
                 total={deck.length}
                 left={leftCount}
@@ -356,7 +382,10 @@ export function StudyScreen() {
                 onPress={() =>
                   router.push({
                     pathname: "/study-quiz",
-                    params: { level: selectedLevel, category },
+                    params: {
+                      level: selectedLevel,
+                      category: activeStudyCategory,
+                    },
                   })
                 }
               />
@@ -364,7 +393,7 @@ export function StudyScreen() {
 
             <DeckList
               key={`list-${deckKey}`}
-              category={category}
+              category={activeStudyCategory}
               items={deck}
               currentId={current?.id}
               learnedIds={learnedSet}

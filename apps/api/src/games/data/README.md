@@ -23,3 +23,21 @@ node apps/api/src/games/data/build-stones.mjs duong-dan/kanjidic2.xml.gz
 ```
 
 Script kiểm tra âm Hán Việt, âm on, độ chính xác của từng quy luật, rồi ghép sẵn các ván: 3 từ khoá, mỗi từ 5 viên đá và ít nhất 6 từ cho vòng cuối. `stones-data.spec.ts` kiểm tra lại từng ván.
+
+# Cặp từ cho game Karuta giọng đối thủ
+
+`karuta-pairs.tsv` được viết riêng cho app, không lấy từ nguồn nào nên không cần ghi nguồn. API đọc thẳng file này. Mỗi dòng là một cặp, các cột cách nhau bằng tab:
+
+- `id`: không đổi sau khi đã phát hành, vì kỷ lục và thẻ ôn của người chơi lưu theo nó.
+- `noun`, `nounReading`, `particle`: vế trước, phần được đọc lên.
+- `verb`, `verbReading`: vế sau, ghi trên thẻ ở thể từ điển.
+- `vi`, `en`: nghĩa của cả cặp.
+- `level`: từ N5 đến N2.
+- `family`: các cặp cùng danh từ, chỉ phân biệt được nhờ trợ từ.
+- `alsoFits`: id của những cặp khác mà động từ cũng ghép được với vế trước này. Hai cặp như vậy không bao giờ nằm chung một chiếu, nên thiếu một id là có ván không công bằng.
+- `mightFit`: những động từ chỉ ghép được trong vài hoàn cảnh hiếm. Game cố tránh xếp chúng chung chiếu, và chạm nhầm vào thẻ như vậy thì không bị phạt.
+- `situation`, `situationReading`: tình huống được đọc ở nửa sau, kết thúc đúng bằng vế trước.
+- `ending`, `endingReading`: dạng của động từ trong câu đó, ví dụ 出ない cho 電話に出る. Câu hỏi thì `ending` có dấu ？.
+- `situationVi`, `situationEn`: nghĩa của cả câu.
+
+Thêm một cặp thì phải xét lại `alsoFits` của các dòng khác. `karuta-data.spec.ts` kiểm tra từng dòng và hàng trăm ván đấu thử.
