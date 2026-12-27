@@ -18,6 +18,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
   type ActiveSession,
+  type VocabularyGoal,
   GOAL_LIMIT,
   NOTE_LIMIT,
   recentEntries,
@@ -56,6 +57,36 @@ function GoalText({ goal }: { goal: ActiveSession["goal"] }) {
         })}
       </Text>
     </View>
+  );
+}
+
+function ReviewButton({
+  goal,
+  source,
+}: {
+  goal: VocabularyGoal;
+  source: string;
+}) {
+  const { t } = useTranslation();
+  if (!goal.missedIds?.length) return null;
+  return (
+    <Button
+      variant="secondary"
+      testID="focus-review"
+      onPress={() =>
+        router.push({
+          pathname: "/study-quiz",
+          params: { review: source, category: "vocab", level: goal.level },
+        })
+      }
+    >
+      <Text>
+        {t("focus.review", {
+          count: goal.missedIds.length,
+          done: goal.reviewedIds?.length ?? 0,
+        })}
+      </Text>
+    </Button>
   );
 }
 
@@ -115,6 +146,7 @@ function SessionTimer({ session }: { session: ActiveSession }) {
       </View>
       {finished ? (
         <View className="gap-3">
+          {vocab && <ReviewButton goal={vocab} source="active" />}
           <Text className="font-bold">{t("focus.reflection")}</Text>
           <TextInput
             accessibilityLabel={t("focus.reflection")}
@@ -318,6 +350,12 @@ function SessionPlanner() {
                   </View>
                 </View>
                 <GoalText goal={entry.goal} />
+                {typeof entry.goal !== "string" && (
+                  <ReviewButton
+                    goal={entry.goal}
+                    source={String(entry.finishedAt)}
+                  />
+                )}
                 {typeof entry.goal === "string" && (
                   <Text className="text-sm text-muted-foreground">
                     {t("focus.selfReport")}

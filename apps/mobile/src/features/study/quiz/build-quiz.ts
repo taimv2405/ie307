@@ -29,8 +29,10 @@ function getMeanings(item: StudyItem, language: AppLanguage) {
 export function buildQuiz(
   deck: readonly StudyItem[],
   language: AppLanguage,
+  targets: readonly StudyItem[] = deck,
 ): QuizQuestion[] {
-  return shuffle(sample(deck, MAX_QUESTIONS)).map((item, index) => {
+  // A retry can target one word while still drawing distractors from its full deck.
+  return shuffle(sample(targets, MAX_QUESTIONS)).map((item, index) => {
     const asks = index % 2 === 0 ? "meaning" : "word";
     const getOption = (other: StudyItem) =>
       asks === "meaning"

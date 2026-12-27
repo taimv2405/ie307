@@ -24,6 +24,7 @@ import {
 import { getItemMeaning, getItemText } from "../item-text";
 import { buildQuiz } from "./build-quiz";
 import { QuizResult } from "./quiz-result";
+import { VocabularyReview } from "./vocabulary-review";
 
 function close() {
   if (router.canGoBack()) {
@@ -35,11 +36,23 @@ function close() {
 
 export function QuizScreen() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ level?: string; category?: string }>();
+  const params = useLocalSearchParams<{
+    level?: string;
+    category?: string;
+    review?: string;
+  }>();
   const level = jlptLevelSchema.safeParse(params.level).data ?? "N5";
   const category: StudyCategory =
     STUDY_CATEGORIES.find((name) => name === params.category) ?? "kanji";
   const [round, setRound] = useState(0);
+
+  if (params.review) {
+    return (
+      <ScreenContainer edges={["top", "left", "right", "bottom"]}>
+        <VocabularyReview source={params.review} onClose={close} />
+      </ScreenContainer>
+    );
+  }
 
   return (
     <ScreenContainer edges={["top", "left", "right", "bottom"]}>
@@ -79,14 +92,17 @@ function Quiz({ title, deck, onAgain }: QuizProps) {
   function pick(option: number) {
     if (!question || picked !== undefined) return;
     setPicked(option);
-    if (option === question.correctIndex) {
-      if ("word" in question.item) {
-        useFocusStore
-          .getState()
-          .actions.recordCorrectWord(question.item.level, question.item.id);
-      }
-      return;
+    const correct = option === question.correctIndex;
+    if ("word" in question.item) {
+      useFocusStore
+        .getState()
+        .actions.recordWordAnswer(
+          question.item.level,
+          question.item.id,
+          correct,
+        );
     }
+    if (correct) return;
 
     const { item } = question;
     setMissed((items) => [...items, item]);

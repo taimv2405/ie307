@@ -118,18 +118,18 @@ it("opens the selected vocabulary quiz and derives completion from distinct corr
   });
   const { actions } = useFocusStore.getState();
   await act(() => {
-    actions.recordCorrectWord("N5", "wrong-level");
-    actions.recordCorrectWord("N4", "one");
-    actions.recordCorrectWord("N4", "one");
+    actions.recordWordAnswer("N5", "wrong-level", true);
+    actions.recordWordAnswer("N4", "one", true);
+    actions.recordWordAnswer("N4", "one", true);
     actions.pause();
-    actions.recordCorrectWord("N4", "paused");
+    actions.recordWordAnswer("N4", "paused", true);
   });
   expect(screen.getByText("Đúng 1/10 từ")).toBeOnTheScreen();
   await fireEvent.press(screen.getByTestId("focus-toggle"));
   await act(() => {
     for (let i = 1; i < WORD_TARGET; i++)
-      actions.recordCorrectWord("N4", String(i));
-    actions.recordCorrectWord("N4", "extra");
+      actions.recordWordAnswer("N4", String(i), true);
+    actions.recordWordAnswer("N4", "extra", true);
   });
   await fireEvent.press(screen.getByTestId("focus-finish"));
   expect(screen.queryByTestId("focus-complete")).toBeNull();
@@ -142,11 +142,34 @@ it("cannot claim completion by writing a note or answering after the deadline", 
   const { actions } = useFocusStore.getState();
   actions.start({ level: "N4" });
   jest.setSystemTime(start + SESSION_MS);
-  actions.recordCorrectWord("N4", "late");
+  actions.recordWordAnswer("N4", "late", true);
   actions.setNote("Đã học đủ 10 từ");
   actions.save(true);
   expect(useFocusStore.getState().journal[0]).toMatchObject({
     completed: false,
     goal: { level: "N4", correctIds: [] },
+  });
+});
+
+it("opens missed words from the summary and the saved journal", async () => {
+  const { actions } = useFocusStore.getState();
+  actions.start({ level: "N4" });
+  actions.recordWordAnswer("N4", "s-n4-v01", false);
+  actions.recordWordAnswer("N5", "wrong-level", false);
+  actions.pause();
+  actions.recordWordAnswer("N4", "paused", false);
+  actions.finish();
+  await render(<FocusScreen />);
+  expect(screen.getByText("Ôn từ sai · 0/1")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("focus-review"));
+  expect(mockPush).toHaveBeenLastCalledWith({
+    pathname: "/study-quiz",
+    params: { review: "active", category: "vocab", level: "N4" },
+  });
+  await fireEvent.press(screen.getByTestId("focus-save"));
+  await fireEvent.press(screen.getByTestId("focus-review"));
+  expect(mockPush).toHaveBeenLastCalledWith({
+    pathname: "/study-quiz",
+    params: { review: String(start), category: "vocab", level: "N4" },
   });
 });

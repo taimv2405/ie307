@@ -96,11 +96,13 @@ describe("QuizScreen", () => {
     expect(useFocusStore.getState().active?.goal).toEqual({
       level: "N5",
       correctIds: [word!.id],
+      missedIds: [other!.id],
     });
     await answer(0);
     expect(useFocusStore.getState().active?.goal).toEqual({
       level: "N5",
       correctIds: [word!.id, other!.id],
+      missedIds: [],
     });
   });
 

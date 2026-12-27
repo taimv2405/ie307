@@ -12,7 +12,11 @@ export const WORD_TARGET = 10;
 const vocabularyGoal = z.object({
   level: jlptLevelSchema,
   correctIds: z.array(z.string()).max(WORD_TARGET),
+  // Older sessions only stored correctIds.
+  missedIds: z.array(z.string()).optional(),
+  reviewedIds: z.array(z.string()).optional(),
 });
+export type VocabularyGoal = z.infer<typeof vocabularyGoal>;
 const details = z.object({
   goal: z.union([z.string().min(1).max(GOAL_LIMIT), vocabularyGoal]),
   note: z.string().max(NOTE_LIMIT),
@@ -46,6 +50,15 @@ export function recentEntries(journal: JournalEntry[], now: number) {
   return journal.filter(({ finishedAt }) => finishedAt >= start.getTime());
 }
 
+export function reviewGoal(state: z.infer<typeof schema>, source: string) {
+  const session =
+    source === "active"
+      ? state.active
+      : state.journal.find((entry) => String(entry.finishedAt) === source);
+  const goal = session?.goal;
+  return goal && typeof goal !== "string" ? goal : undefined;
+}
+
 export const useFocusStore = createPersistedStore({
   name: "jlptFocus",
   version: 1,
@@ -70,24 +83,64 @@ export const useFocusStore = createPersistedStore({
         },
       });
     },
-    recordCorrectWord(level: JlptLevel, id: string) {
+    recordWordAnswer(level: JlptLevel, id: string, correct: boolean) {
       const { active } = get();
       if (!active || active.deadline === null || active.deadline <= Date.now())
         return;
       const { goal } = active;
-      if (
-        typeof goal === "string" ||
-        goal.level !== level ||
-        goal.correctIds.length >= WORD_TARGET ||
-        goal.correctIds.includes(id)
-      )
+      if (typeof goal === "string" || goal.level !== level) return;
+      const missed = goal.missedIds ?? [];
+      if (!correct) {
+        if (!missed.includes(id)) {
+          set({
+            active: {
+              ...active,
+              goal: { ...goal, missedIds: [...missed, id] },
+            },
+          });
+        }
         return;
+      }
+      const countWord =
+        !goal.correctIds.includes(id) && goal.correctIds.length < WORD_TARGET;
+      if (!countWord && !missed.includes(id)) return;
       set({
         active: {
           ...active,
-          goal: { ...goal, correctIds: [...goal.correctIds, id] },
+          goal: {
+            ...goal,
+            correctIds: countWord ? [...goal.correctIds, id] : goal.correctIds,
+            missedIds: missed.filter((word) => word !== id),
+          },
         },
       });
+    },
+    markReviewed(source: string, id: string) {
+      const state = get();
+      const goal = reviewGoal(state, source);
+      if (!goal?.missedIds?.includes(id) || goal.reviewedIds?.includes(id))
+        return;
+      const updated = {
+        ...goal,
+        reviewedIds: [...(goal.reviewedIds ?? []), id],
+      };
+      if (source === "active") {
+        const { active } = state;
+        if (
+          !active ||
+          (active.finishedAt === null && remainingTime(active, Date.now()) > 0)
+        )
+          return;
+        set({ active: { ...active, goal: updated } });
+      } else {
+        set({
+          journal: state.journal.map((entry) =>
+            String(entry.finishedAt) === source
+              ? { ...entry, goal: updated }
+              : entry,
+          ),
+        });
+      }
     },
     pause() {
       const { active } = get();
