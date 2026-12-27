@@ -7,7 +7,7 @@ export const VI: Record<LegalDocument, LegalText> = {
     title: "Điều khoản sử dụng",
     updated: "Cập nhật ngày 27/12/2026",
     intro:
-      "ie307 là app ghép đôi để cùng học tiếng Nhật, do một nhóm sinh viên làm cho môn học. Khi tạo tài khoản, bạn đồng ý với các điều dưới đây.",
+      "Mizuchi là app ghép đôi để cùng học tiếng Nhật, do một nhóm sinh viên làm cho môn học. Khi tạo tài khoản, bạn đồng ý với các điều dưới đây.",
     sections: [
       {
         title: "Ai dùng được app",
