@@ -48,7 +48,8 @@ function open(target: NotificationTarget) {
     const { roomId } = target;
     router.push({ pathname: "/chat/[roomId]", params: { roomId } });
   } else if (target.screen === "climb") {
-    router.navigate("/");
+    // "/" is also the sign-in screen, which is closed to a learner.
+    router.dismissTo("/(tabs)");
   } else {
     router.push("/chats");
   }

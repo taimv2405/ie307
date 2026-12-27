@@ -30,13 +30,25 @@ export async function hasVoice(language: LearningLanguage) {
 
 let latestRequest = 0;
 
+/** Stops what is being read, or still waits for the voices to be known. */
+export function stopPronunciation() {
+  latestRequest += 1;
+  return Speech.stop();
+}
+
+type PronunciationEvents = {
+  onStart?: () => void;
+  /** Also after it was stopped, or when it could not be read at all. */
+  onEnd?: () => void;
+};
+
 /** Reads a word or sentence of the current learning language aloud. */
 export function usePronunciation() {
   const { t } = useTranslation();
   const language = useLearningLanguage();
 
-  return async (text: string) => {
-    latestRequest += 1;
+  return async (text: string, { onStart, onEnd }: PronunciationEvents = {}) => {
+    const stopped = stopPronunciation();
     const request = latestRequest;
 
     function fail() {
@@ -49,18 +61,22 @@ export function usePronunciation() {
           t("speech.noVoice.body"),
         );
       }
+      onEnd?.();
     }
 
-    await Speech.stop();
+    await stopped;
     if (!(await hasVoice(language))) {
       fail();
-      return;
-    }
-    if (request === latestRequest) {
+    } else if (request === latestRequest) {
       Speech.speak(text, {
         language: LOCALES[language],
+        onStart,
+        onDone: onEnd,
+        onStopped: onEnd,
         onError: fail,
       });
+    } else {
+      onEnd?.();
     }
   };
 }

@@ -2,9 +2,8 @@ import type { Sentence } from "@ie307/contracts";
 import * as Speech from "expo-speech";
 import { useEffect, useState } from "react";
 
+import { LOCALES } from "@/hooks/use-pronunciation";
 import { logger } from "@/lib/logger";
-
-const SPEECH_LANGUAGE = "ja-JP";
 
 type Session = {
   startIndex: number;
@@ -24,7 +23,7 @@ export function useSentenceSpeech(sentences: Sentence[]) {
     sentences.slice(session.startIndex).forEach((sentence, offset) => {
       const index = session.startIndex + offset;
       Speech.speak(sentence.text, {
-        language: SPEECH_LANGUAGE,
+        language: LOCALES.ja,
         onStart: () => {
           if (isCurrent) {
             setCurrentIndex(index);

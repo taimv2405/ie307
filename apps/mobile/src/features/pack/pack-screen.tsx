@@ -63,7 +63,7 @@ function goHome() {
   if (router.canGoBack()) {
     router.back();
   } else {
-    router.replace("/");
+    router.replace("/(tabs)");
   }
 }
 

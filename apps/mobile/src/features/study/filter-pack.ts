@@ -1,3 +1,5 @@
+import { createTextMatcher } from "@/lib/search-text";
+
 import type { LevelStudyPack } from "./data";
 
 /** Keeps the items that contain the query in Japanese or in either meaning. */
@@ -5,12 +7,11 @@ export function filterPack(
   pack: LevelStudyPack,
   query: string,
 ): LevelStudyPack {
-  const wanted = query.trim().toLowerCase();
-  if (!wanted) {
+  if (!query.trim()) {
     return pack;
   }
-  const matches = (...texts: string[]) =>
-    texts.some((text) => text.toLowerCase().includes(wanted));
+  const isMatch = createTextMatcher(query);
+  const matches = (...texts: string[]) => texts.some(isMatch);
 
   return {
     ...pack,
