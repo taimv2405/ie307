@@ -1,7 +1,7 @@
 import type { CreateReading } from "@ie307/contracts";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { readings, sentences } from "../db/schema.js";
 import { splitSentences } from "./split-sentences.js";
@@ -87,5 +87,13 @@ export class ReadingsService {
         sentences: insertedSentences,
       };
     });
+  }
+
+  async remove(userId: number, id: number): Promise<boolean> {
+    const deleted = await this.db
+      .delete(readings)
+      .where(and(eq(readings.id, id), eq(readings.userId, userId)))
+      .returning({ id: readings.id });
+    return deleted.length > 0;
   }
 }

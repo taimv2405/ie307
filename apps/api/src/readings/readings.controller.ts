@@ -7,7 +7,10 @@ import {
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   ParseIntPipe,
@@ -57,5 +60,17 @@ export class ReadingsController {
   ): Promise<Reading> {
     const reading = await this.readingsService.create(user.sub, body);
     return { ...reading, createdAt: reading.createdAt.toISOString() };
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id", ParseIntPipe) id: number,
+  ): Promise<void> {
+    const deleted = await this.readingsService.remove(user.sub, id);
+    if (!deleted) {
+      throw new NotFoundException(`Reading ${id} not found`);
+    }
   }
 }

@@ -186,59 +186,60 @@ export function StudyScreen({
         </View>
 
         {/* Horizontal Scrollable Category Tabs: Kanji / Vocab / Grammar / Readings */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="-mx-4"
-          contentContainerClassName="flex-row gap-2 px-4"
-        >
-          {STUDY_TABS.map((cat) => {
-            const active = cat === category;
-            const count =
-              cat === "kanji"
-                ? pack.kanji.length
-                : cat === "vocab"
-                  ? pack.vocab.length
-                  : cat === "grammar"
-                    ? pack.grammar.length
-                    : readingsCount;
-            return (
-              <Pressable
-                key={cat}
-                role="tab"
-                aria-selected={active}
-                testID={`study-cat-${cat}`}
-                onPress={() => setCategory(cat)}
-                className={cn(
-                  "flex-row items-center justify-center gap-1.5 rounded-2xl border-2 px-4 py-2.5",
-                  active
-                    ? "border-primary bg-primary-container"
-                    : "border-outline bg-card active:opacity-80",
-                )}
-              >
-                <Icon
-                  as={CATEGORY_ICON[cat]}
-                  size={15}
-                  className={
-                    active
-                      ? "text-primary-container-foreground"
-                      : "text-muted-foreground"
-                  }
-                />
-                <Text
+        <View className="overflow-hidden rounded-2xl">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="flex-row gap-2"
+          >
+            {STUDY_TABS.map((cat) => {
+              const active = cat === category;
+              const count =
+                cat === "kanji"
+                  ? pack.kanji.length
+                  : cat === "vocab"
+                    ? pack.vocab.length
+                    : cat === "grammar"
+                      ? pack.grammar.length
+                      : readingsCount;
+              return (
+                <Pressable
+                  key={cat}
+                  role="tab"
+                  aria-selected={active}
+                  testID={`study-cat-${cat}`}
+                  onPress={() => setCategory(cat)}
                   className={cn(
-                    "text-xs font-extrabold",
+                    "flex-row items-center justify-center gap-1.5 rounded-2xl border-2 px-4 py-2.5",
                     active
-                      ? "text-primary-container-foreground"
-                      : "text-muted-foreground",
+                      ? "border-primary bg-primary-container"
+                      : "border-outline bg-card active:opacity-80",
                   )}
                 >
-                  {t(`study.categories.${cat}`)} ({count})
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <Icon
+                    as={CATEGORY_ICON[cat]}
+                    size={15}
+                    className={
+                      active
+                        ? "text-primary-container-foreground"
+                        : "text-muted-foreground"
+                    }
+                  />
+                  <Text
+                    className={cn(
+                      "text-xs font-extrabold",
+                      active
+                        ? "text-primary-container-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {t(`study.categories.${cat}`)} ({count})
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {/* Search Input */}
         <View className="flex-row items-center gap-2 rounded-2xl border-2 border-outline bg-card px-3.5 py-2.5">

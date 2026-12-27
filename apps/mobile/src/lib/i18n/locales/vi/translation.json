@@ -300,6 +300,15 @@
     "usedAll": "Dùng hết cả gói rồi, giỏi quá!"
   },
   "readings": {
+    "delete": {
+      "action": "Xóa bài đọc",
+      "body": "Bài đọc và toàn bộ các câu bên trong sẽ bị xóa vĩnh viễn.",
+      "cancel": "Hủy",
+      "confirm": "Xóa",
+      "error": "Không xóa được bài đọc. Vui lòng thử lại.",
+      "success": "Đã xóa bài đọc",
+      "title": "Xóa bài đọc này?"
+    },
     "empty": {
       "body": "Các bài bạn nhập sẽ xuất hiện ở đây.",
       "title": "Chưa có bài đọc nào"

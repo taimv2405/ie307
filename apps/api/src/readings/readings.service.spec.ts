@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import type { ConfigService } from "@nestjs/config";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDrizzleConfig } from "../config/database.config.js";
@@ -78,5 +79,24 @@ describe("readings", () => {
     await expect(
       service.create(learner, { title: null, text: "   \n  " }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it("deletes only a reading belonging to the learner and cascades its sentences", async () => {
+    const owner = await addUser("owner-del@example.com");
+    const stranger = await addUser("stranger-del@example.com");
+    const readingId = await addReading(owner, "To delete");
+
+    expect(await service.remove(stranger, readingId)).toBe(false);
+    expect(await service.findOne(owner, readingId)).toBeDefined();
+
+    expect(await service.remove(owner, readingId)).toBe(true);
+    expect(await service.remove(owner, readingId)).toBe(false);
+    expect(await service.findOne(owner, readingId)).toBeUndefined();
+
+    const remainingSentences = await db
+      .select({ id: sentences.id })
+      .from(sentences)
+      .where(eq(sentences.readingId, readingId));
+    expect(remainingSentences).toHaveLength(0);
   });
 });

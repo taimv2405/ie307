@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
+import { authorizedFetch } from "@/lib/auth/auth-api";
 import { authorizedRequest } from "@/lib/auth/authorized-request";
 
 export function useReadings() {
@@ -67,6 +68,29 @@ export function useCreateReading() {
       }),
     onSuccess: (reading) => {
       queryClient.setQueryData(["readings", userId, reading.id], reading);
+      void queryClient.invalidateQueries({ queryKey: ["readings", userId] });
+    },
+  });
+}
+
+export function useDeleteReading() {
+  const userId = useAuthUser()?.id;
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const response = await authorizedFetch(`/readings/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          `DELETE /readings/${id} failed with ${response.status}`,
+        );
+      }
+    },
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: ["readings", userId, id] });
       void queryClient.invalidateQueries({ queryKey: ["readings", userId] });
     },
   });

@@ -300,6 +300,15 @@
     "usedAll": "You used the whole pack, amazing!"
   },
   "readings": {
+    "delete": {
+      "action": "Delete reading",
+      "body": "This reading and all of its sentences will be permanently removed.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "error": "Couldn't delete reading. Please try again.",
+      "success": "Reading deleted",
+      "title": "Delete this reading?"
+    },
     "empty": {
       "body": "Texts you import will show up here.",
       "title": "No readings yet"
