@@ -15,6 +15,7 @@ export * from "./rally.js";
 export * from "./readings.js";
 export * from "./review-schedule.js";
 export * from "./safety.js";
+export * from "./shadowing.js";
 export * from "./social.js";
 export * from "./speaking.js";
 export * from "./stamps.js";

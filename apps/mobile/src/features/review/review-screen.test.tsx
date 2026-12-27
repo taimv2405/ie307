@@ -27,6 +27,7 @@ jest.mock("./components/review-card", () => ({
     <MockText>{card.id}</MockText>
   ),
 }));
+jest.mock("./shadowing/use-sample", () => ({ usePreloadSample: jest.fn() }));
 jest.mock("./components/review-top-bar", () => ({
   ReviewTopBar: ({ done, total }: { done: number; total: number }) => (
     <MockText>{`${done}/${total}`}</MockText>
