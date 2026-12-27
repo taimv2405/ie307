@@ -173,3 +173,40 @@ it("opens missed words from the summary and the saved journal", async () => {
     params: { review: String(start), category: "vocab", level: "N4" },
   });
 });
+
+it("restores a running session from storage and counts time spent outside the app", async () => {
+  const { actions } = useFocusStore.getState();
+  actions.start({ level: "N4" });
+  actions.recordWordAnswer("N4", "known", true);
+  actions.recordWordAnswer("N4", "missed", false);
+  actions.setNote("Ôn lại");
+
+  const { name, storage } = useFocusStore.persist.getOptions();
+  const saved = await storage!.getItem(name!);
+  expect(saved).not.toBeNull();
+  // Resetting the live store also writes to storage. Restore the snapshot from before shutdown.
+  useFocusStore.setState({ active: null, journal: [] });
+  await storage!.setItem(name!, saved!);
+  jest.setSystemTime(start + 90_000);
+  await useFocusStore.persist.rehydrate();
+
+  expect(useFocusStore.getState().active).toMatchObject({
+    deadline: start + SESSION_MS,
+    note: "Ôn lại",
+    goal: { level: "N4", correctIds: ["known"], missedIds: ["missed"] },
+  });
+  await render(<FocusScreen />);
+  expect(screen.getByText("13:30")).toBeOnTheScreen();
+  await screen.unmount();
+
+  jest.setSystemTime(start + SESSION_MS + 60_000);
+  await render(<FocusScreen />);
+  expect(screen.getByText("Tổng kết phiên học")).toBeOnTheScreen();
+  expect(screen.getByDisplayValue("Ôn lại")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("focus-save"));
+  expect(useFocusStore.getState().journal[0]).toMatchObject({
+    elapsedMs: SESSION_MS,
+    finishedAt: start + SESSION_MS,
+    completed: false,
+  });
+});
