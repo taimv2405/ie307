@@ -58,6 +58,7 @@ export const karutaCallSchema = z.object({
     .nullable(),
   text: z.string().min(1),
   reading: z.string().min(1),
+  particle: z.string().min(1),
   clipId: z.string().min(1).nullable(),
 });
 export type KarutaCall = z.infer<typeof karutaCallSchema>;
@@ -123,6 +124,7 @@ export const karutaStateSchema = z.object({
   clipIds: z.array(z.string().min(1)),
   call: karutaCallSchema.nullable(),
   myTouch: z.object({ cardId: cardIdSchema.nullable() }).nullable(),
+  nearIds: z.array(cardIdSchema),
   outcome: karutaOutcomeSchema.nullable(),
   sending: z
     .object({ playerId: playerIdSchema, count: z.number().int().positive() })

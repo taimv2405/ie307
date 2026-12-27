@@ -3,6 +3,7 @@ import {
   type JlptLevel,
   KARUTA_CARDS,
   KARUTA_PAIRS_EACH,
+  toHiragana,
 } from "@ie307/contracts";
 import type { KarutaRow } from "./karuta-library.js";
 
@@ -24,25 +25,60 @@ const LEVEL_WEIGHTS: Record<string, number> = {
 };
 const FAMILY_CARDS = 3;
 const CARDS_FROM_FAMILIES = 14;
-const ATTEMPTS = 8;
+const ENOUGH_FAMILY_CARDS = 10;
+const ATTEMPTS = 40;
 const MISSED_WEIGHT = 1.5;
 const TAKEN_WEIGHT = 0.4;
 
 export const toLevelIndex = (level: JlptLevel) => JLPT_LEVELS.indexOf(level);
 
+const toHeard = ({ nounReading, particle }: KarutaRow) =>
+  toHiragana(nounReading) + particle;
+
 export function fitsCall(call: KarutaRow, card: KarutaRow): boolean {
   return (
-    call.id === card.id ||
+    toHeard(call) === toHeard(card) ||
     call.verb === card.verb ||
     call.verbReading === card.verbReading ||
     call.alsoFits.includes(card.id)
   );
 }
 
-export function canShareMat(row: KarutaRow, others: readonly KarutaRow[]) {
-  return others.every(
-    (other) => !fitsCall(row, other) && !fitsCall(other, row),
+export function mightFitCall(call: KarutaRow, card: KarutaRow): boolean {
+  return !fitsCall(call, card) && call.mightFit.includes(card.id);
+}
+
+const APART = 0;
+const WEAK_CLASH = 1;
+const CLASH = 2;
+
+function getClash(a: KarutaRow, b: KarutaRow): number {
+  if (fitsCall(a, b) || fitsCall(b, a)) return CLASH;
+  return mightFitCall(a, b) || mightFitCall(b, a) ? WEAK_CLASH : APART;
+}
+
+export const canShareMat = (row: KarutaRow, others: readonly KarutaRow[]) =>
+  others.every((other) => getClash(row, other) !== CLASH);
+
+export const canShareWell = (row: KarutaRow, others: readonly KarutaRow[]) =>
+  others.every((other) => getClash(row, other) === APART);
+
+const clashTables = new WeakMap<
+  readonly KarutaRow[],
+  Map<KarutaRow, Map<KarutaRow, number>>
+>();
+
+function getClashTable(rows: readonly KarutaRow[]) {
+  const known = clashTables.get(rows);
+  if (known) return known;
+  const table = new Map(
+    rows.map((row) => [
+      row,
+      new Map(rows.map((other) => [other, getClash(row, other)])),
+    ]),
   );
+  clashTables.set(rows, table);
+  return table;
 }
 
 export function shuffle<T>(items: readonly T[], random: Random): T[] {
@@ -108,20 +144,36 @@ function orderByWeight<T>(
     .map(({ item }) => item);
 }
 
+type Deal = {
+  rows: readonly KarutaRow[];
+  weigh: (row: KarutaRow) => number;
+  allowed: number;
+  random: Random;
+};
+
 function drawMat(
-  rows: readonly KarutaRow[],
-  weigh: (row: KarutaRow) => number,
+  { rows, weigh, allowed, random }: Deal,
   cardsFromFamilies: number,
-  random: Random,
 ): KarutaRow[][] | null {
+  const table = getClashTable(rows);
+  let free = new Set(rows);
+  let count = 0;
+  function take(row: KarutaRow) {
+    const clashes = table.get(row)!;
+    count += 1;
+    free = new Set(
+      [...free].filter(
+        (other) => other !== row && clashes.get(other)! <= allowed,
+      ),
+    );
+  }
+
   const known = rows.filter((row) => weigh(row) > 0);
   const families = new Map<string, KarutaRow[]>();
   for (const row of known) {
     families.set(row.family, [...(families.get(row.family) ?? []), row]);
   }
   const groups: KarutaRow[][] = [];
-  const count = () => groups.reduce((sum, group) => sum + group.length, 0);
-
   const ordered = orderByWeight(
     [...families.values()],
     (members) =>
@@ -129,14 +181,21 @@ function drawMat(
     random,
   );
   for (const members of ordered) {
-    if (count() >= cardsFromFamilies) break;
-    const group: KarutaRow[] = [];
-    for (const row of orderByWeight(members, weigh, random)) {
-      const room = KARUTA_CARDS - count() - group.length;
-      if (group.length === FAMILY_CARDS || room === 0) break;
-      if (canShareMat(row, [...groups.flat(), ...group])) group.push(row);
+    if (count >= cardsFromFamilies) break;
+    const [first, ...more] = orderByWeight(members, weigh, random).filter(
+      (row) => free.has(row),
+    );
+    const isGroup = more.some((row) => table.get(first)!.get(row)! <= allowed);
+    if (!isGroup || count > KARUTA_CARDS - 2) continue;
+    const group = [first];
+    take(first);
+    for (const row of more) {
+      if (group.length === FAMILY_CARDS || count === KARUTA_CARDS) break;
+      if (!free.has(row)) continue;
+      group.push(row);
+      take(row);
     }
-    if (group.length > 1) groups.push(group);
+    groups.push(group);
   }
 
   const others = [
@@ -144,22 +203,30 @@ function drawMat(
     ...shuffle(rows, random),
   ];
   for (const row of others) {
-    if (count() === KARUTA_CARDS) break;
-    if (canShareMat(row, groups.flat())) groups.push([row]);
+    if (count === KARUTA_CARDS || free.size + count < KARUTA_CARDS) break;
+    if (!free.has(row)) continue;
+    groups.push([row]);
+    take(row);
   }
-  return count() === KARUTA_CARDS ? groups : null;
+  return count === KARUTA_CARDS ? groups : null;
 }
 
-function drawGroups(
-  rows: readonly KarutaRow[],
-  weigh: (row: KarutaRow) => number,
-  random: Random,
-): KarutaRow[][] {
-  for (let cards = CARDS_FROM_FAMILIES; cards >= 0; cards -= 1) {
+const countFamilyCards = (groups: KarutaRow[][]) =>
+  groups.reduce((sum, group) => sum + (group.length > 1 ? group.length : 0), 0);
+
+function drawGroups(deal: Omit<Deal, "allowed">): KarutaRow[][] {
+  for (const allowed of [APART, WEAK_CLASH]) {
+    let best: KarutaRow[][] | null = null;
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-      const groups = drawMat(rows, weigh, cards, random);
-      if (groups) return groups;
+      const target = CARDS_FROM_FAMILIES - (attempt % 4) * 2;
+      const groups = drawMat({ ...deal, allowed }, target);
+      if (!groups) continue;
+      if (countFamilyCards(groups) >= ENOUGH_FAMILY_CARDS) return groups;
+      if (!best || countFamilyCards(groups) > countFamilyCards(best)) {
+        best = groups;
+      }
     }
+    if (best) return best;
   }
   throw new Error("There are not enough karuta pairs for a mat");
 }
@@ -173,11 +240,11 @@ export function drawPack(
   random: Random,
 ): KarutaPack {
   const base = toLevelIndex(level);
-  const groups = drawGroups(
+  const groups = drawGroups({
     rows,
-    (row) => getWeight(row, base, records),
+    weigh: (row) => getWeight(row, base, records),
     random,
-  );
+  });
 
   const pack: KarutaPack = [[], []];
   for (const group of groups.sort((a, b) => b.length - a.length)) {

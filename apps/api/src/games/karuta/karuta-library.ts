@@ -6,6 +6,7 @@ export type KarutaRow = KarutaPair & {
   level: JlptLevel;
   family: string;
   alsoFits: string[];
+  mightFit: string[];
   situation: string;
   situationReading: string;
   ending: string;
@@ -24,9 +25,11 @@ export function readKarutaRows(text: string): KarutaRow[] {
     const row = Object.fromEntries(
       names.map((name, index) => [name, cells[index]?.trim() ?? ""]),
     );
+    const toIds = (ids: string) => (ids ? ids.split("|") : []);
     return {
       ...row,
-      alsoFits: row.alsoFits ? row.alsoFits.split("|") : [],
+      alsoFits: toIds(row.alsoFits),
+      mightFit: toIds(row.mightFit),
     } as unknown as KarutaRow;
   });
 }

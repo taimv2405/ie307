@@ -14,7 +14,7 @@ let library: Promise<Library["ExpoSpeechRecognitionModule"] | null> | null =
  * Loaded on demand: importing it throws in an app that was built before it was
  * added. Expo Go does not have it.
  */
-function loadModule() {
+export function loadModule() {
   if (isRunningInExpoGo()) return Promise.resolve(null);
   library ??= import("expo-speech-recognition").then(
     ({ ExpoSpeechRecognitionModule }) => ExpoSpeechRecognitionModule,

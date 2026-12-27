@@ -179,9 +179,12 @@ function PlayerBadge({
           >
             <Text
               testID={`score-${playerId}`}
+              numberOfLines={1}
               className="text-xl font-black leading-7 text-primary"
             >
-              {player.score}
+              {game.kind === "karuta"
+                ? t("games.karuta.left", { count: player.score })
+                : player.score}
               {goal && (
                 <Text className="text-sm font-extrabold text-muted-foreground">
                   {`/${goal}`}

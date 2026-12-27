@@ -47,6 +47,7 @@ export function toLearningCards(
         activityId: phrase.activityId,
         readingTitle: phrase.readingTitle,
         isFromChat: phrase.isFromChat,
+        isFromKaruta: phraseId.startsWith("karuta-"),
         climbFloor: getClimbFloor(phraseId),
       },
     };

@@ -15,6 +15,7 @@ import {
 import { getCall, getMat, startKaruta } from "./karuta.js";
 import { planTouch } from "./karuta-bot.js";
 import { KarutaLibrary, type KarutaRow } from "./karuta-library.js";
+import { canShareWell, drawPack } from "./karuta-pack.js";
 
 let rows: KarutaRow[];
 
@@ -41,14 +42,18 @@ describe("the pairs", () => {
     expect(
       rows.filter(({ level }) => level === "N5" || level === "N4").length,
     ).toBeGreaterThanOrEqual(60);
-    for (const { alsoFits, ...row } of rows) {
+    for (const { alsoFits, mightFit, ...row } of rows) {
       expect(row.id, row.id).toMatch(/^[a-z]+(-[a-z]+)+$/);
       for (const [name, value] of Object.entries(row)) {
         expect(value, `${row.id} ${name}`).toBeTruthy();
       }
       expect(JLPT_LEVELS, row.id).toContain(row.level);
       expect(alsoFits, row.id).not.toContain(row.id);
-      for (const other of alsoFits) {
+      expect(mightFit, row.id).not.toContain(row.id);
+      expect(new Set([...alsoFits, ...mightFit]).size, row.id).toBe(
+        alsoFits.length + mightFit.length,
+      );
+      for (const other of [...alsoFits, ...mightFit]) {
         expect(
           rows.some(({ id }) => id === other),
           `${row.id} ${other}`,
@@ -62,7 +67,7 @@ describe("the pairs", () => {
       const halves = [
         [row.noun, row.nounReading],
         [row.verb, row.verbReading],
-        [row.ending, row.endingReading],
+        [row.ending.replace(/？$/, ""), row.endingReading],
       ];
       for (const [text, reading] of halves) {
         expect(reading, row.id).toMatch(/^[ぁ-ゖァ-ヺー]+$/);
@@ -118,7 +123,15 @@ describe("a mat", () => {
         for (const key of ["verb", "verbReading"] as const) {
           expect(new Set(mat.map(({ row }) => row[key])).size).toBe(mat.length);
         }
+        const heard = mat.map(
+          ({ row }) => toHiragana(row.nounReading) + row.particle,
+        );
+        expect(new Set(heard).size).toBe(mat.length);
         const { row, cardId } = reading;
+        expect(
+          heard.includes(toHiragana(row.nounReading) + row.particle),
+          `${seed}: ${row.id}`,
+        ).toBe(cardId !== null);
         const fitting = mat.filter(
           (card) =>
             card.row.id === row.id || row.alsoFits.includes(card.row.id),
@@ -132,6 +145,25 @@ describe("a mat", () => {
           reading.isSituation ? row.situation : row.noun + row.particle,
         );
       });
+    }
+  });
+
+  it("keeps weaker fits apart too, also when most pairs are known", () => {
+    for (const level of JLPT_LEVELS) {
+      for (let seed = 0; seed < 60; seed += 1) {
+        const random = toRandom(seed);
+        const known = new Map(
+          rows
+            .filter(() => random() < 0.85)
+            .map(({ id }) => [id, { reads: 5, takes: 3, bestMs: 900 }]),
+        );
+        const mat = drawPack(rows, level, [known, new Map()], random).flat();
+        expect(mat).toHaveLength(KARUTA_CARDS);
+        for (const row of mat) {
+          const others = mat.filter((other) => other !== row);
+          expect(canShareWell(row, others), `${level} ${row.id}`).toBe(true);
+        }
+      }
     }
   });
 
@@ -156,7 +188,7 @@ describe("a mat", () => {
       });
       expect(new Set(heard).size).toBe(heard.length);
     }
-    expect(mats.size).toBeGreaterThan(190);
+    expect(mats.size).toBeGreaterThan(185);
   });
 });
 

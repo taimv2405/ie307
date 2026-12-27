@@ -17,6 +17,7 @@ import { type KarutaRow, toKarutaPair } from "./karuta-library.js";
 import {
   drawPack,
   fitsCall,
+  mightFitCall,
   type KarutaRecord,
   type KarutaRecords,
   pick,
@@ -63,6 +64,7 @@ export type KarutaReading = {
   cardId: number | null;
   isSituation: boolean;
   touches: KarutaTouch[];
+  near: { playerId: number; cardId: number }[];
 };
 
 export type PairLog = {
@@ -273,7 +275,7 @@ function getEmptyCalls(match: KarutaMatch): KarutaRow[] {
   const families = new Set(mat.map(({ family }) => family));
   const levels = match.players.map(({ level }) => toLevelIndex(level));
   const highest = Math.min(...levels) + 1;
-  return match.rows.filter((row) => {
+  const empty = match.rows.filter((row) => {
     const isTaken = match.log.get(row.id)?.takenById != null;
     const isTrap = nouns.has(row.noun) || families.has(row.family);
     return (
@@ -283,6 +285,10 @@ function getEmptyCalls(match: KarutaMatch): KarutaRow[] {
       (match.lastRead.get(row.id) ?? -Infinity) < match.turn - 4
     );
   });
+  const clear = empty.filter((row) =>
+    mat.every((card) => !mightFitCall(row, card)),
+  );
+  return clear.length > 0 ? clear : empty;
 }
 
 export function drawReading(match: KarutaMatch): KarutaReading {
@@ -330,7 +336,7 @@ export function drawReading(match: KarutaMatch): KarutaReading {
   log.reads += 1;
   match.log.set(row.id, log);
   if (cardId === null) match.lastEmptyTurn = turn;
-  match.reading = { row, cardId, isSituation, touches: [] };
+  match.reading = { row, cardId, isSituation, touches: [], near: [] };
   match.arrivedIds = [];
   match.phase = "listen";
   return match.reading;
@@ -360,6 +366,7 @@ export function getCall(match: KarutaMatch, listenerId: number): KarutaCall {
     lead: lead?.text ? lead : null,
     text: row.noun + row.particle,
     reading: row.nounReading + row.particle,
+    particle: row.particle,
     clipId: clip?.id ?? null,
   };
 }
@@ -415,6 +422,11 @@ export function touchCard(
       isRight: false,
       isEarly: false,
     });
+    return;
+  }
+  const { row } = getMat(match).find(({ id }) => id === cardId)!;
+  if (mightFitCall(reading.row, row)) {
+    reading.near.push({ playerId, cardId });
     return;
   }
   const isEarly = reactionMs < KARUTA_GUESS_MS;
@@ -646,6 +658,12 @@ export function toKarutaView(
     clipIds: isFinished ? [] : theirs.map(({ id }) => id),
     call: phase === "listen" ? getCall(match, viewerId) : null,
     myTouch: phase === "listen" && myTouch ? { cardId: myTouch.cardId } : null,
+    nearIds:
+      phase === "listen"
+        ? reading!.near
+            .filter(({ playerId }) => playerId === viewerId)
+            .map(({ cardId }) => cardId)
+        : [],
     outcome: match.outcome,
     sending: phase === "send" || phase === "result" ? match.sending : null,
     arrivedIds: match.arrivedIds,

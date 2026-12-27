@@ -35,8 +35,9 @@ Script kiểm tra âm Hán Việt, âm on, độ chính xác của từng quy lu
 - `level`: từ N5 đến N2.
 - `family`: các cặp cùng danh từ, chỉ phân biệt được nhờ trợ từ.
 - `alsoFits`: id của những cặp khác mà động từ cũng ghép được với vế trước này. Hai cặp như vậy không bao giờ nằm chung một chiếu, nên thiếu một id là có ván không công bằng.
+- `mightFit`: những động từ chỉ ghép được trong vài hoàn cảnh hiếm. Game cố tránh xếp chúng chung chiếu, và chạm nhầm vào thẻ như vậy thì không bị phạt.
 - `situation`, `situationReading`: tình huống được đọc ở nửa sau, kết thúc đúng bằng vế trước.
-- `ending`, `endingReading`: dạng của động từ trong câu đó, ví dụ 出ない cho 電話に出る.
+- `ending`, `endingReading`: dạng của động từ trong câu đó, ví dụ 出ない cho 電話に出る. Câu hỏi thì `ending` có dấu ？.
 - `situationVi`, `situationEn`: nghĩa của cả câu.
 
 Thêm một cặp thì phải xét lại `alsoFits` của các dòng khác. `karuta-data.spec.ts` kiểm tra từng dòng và hàng trăm ván đấu thử.

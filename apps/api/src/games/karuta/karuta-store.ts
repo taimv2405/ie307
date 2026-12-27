@@ -76,7 +76,8 @@ export class KarutaStore {
     const row = (await this.library.load()).find(({ id }) => id === pairId);
     if (!row) throw new NotFoundException(`There is no pair ${pairId}`);
     const text = row.noun + row.particle + row.verb;
-    const exampleText = `${row.situation}${row.ending}。`;
+    const mark = row.ending.endsWith("？") ? "" : "。";
+    const exampleText = `${row.situation}${row.ending}${mark}`;
     const half = row.noun + row.particle;
     const phrase = {
       meaning: row[meaningIn],
@@ -86,7 +87,7 @@ export class KarutaStore {
       exampleSpans: [
         {
           start: row.situation.length - half.length,
-          end: exampleText.length - 1,
+          end: row.situation.length + row.ending.replace(/？$/, "").length,
         },
       ],
     };

@@ -8,6 +8,7 @@ Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fon
 The Card*.ttf files are cut down to the characters that the name cards use:
 CardMincho is Shippori Mincho Bold, CardBrush is Yuji Syuku, CardMarker is
 Yusei Magic, CardPoster is Dela Gothic One and CardPixel is DotGothic16.
+KarutaBrush.ttf is Yuji Syuku, cut down to the characters of the karuta pairs.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

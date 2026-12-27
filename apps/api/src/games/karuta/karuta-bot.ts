@@ -1,6 +1,12 @@
 import type { GamePlayer, JlptLevel } from "@ie307/contracts";
 import { getCallMs, getMat, type KarutaMatch, type MatCard } from "./karuta.js";
-import { fitsCall, pick, type Random, toLevelIndex } from "./karuta-pack.js";
+import {
+  fitsCall,
+  mightFitCall,
+  pick,
+  type Random,
+  toLevelIndex,
+} from "./karuta-pack.js";
 
 type Skill = {
   thinkMs: number;
@@ -40,7 +46,10 @@ export function planTouch(match: KarutaMatch, bot: GamePlayer): BotTouch {
   const mat = getMat(match);
   const skill = SKILLS[bot.level];
   const rivals = mat.filter(
-    (card) => isRival(card, reading) && !fitsCall(reading.row, card.row),
+    (card) =>
+      isRival(card, reading) &&
+      !fitsCall(reading.row, card.row) &&
+      !mightFitCall(reading.row, card.row),
   );
   const harder = Math.max(
     0,

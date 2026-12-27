@@ -149,7 +149,7 @@ describe("the start", () => {
     )
       .flat(2)
       .filter(({ id }) => known.has(id)).length;
-    expect(count).toBeLessThan(usual * 0.6);
+    expect(count).toBeLessThan(usual * 0.75);
   });
 });
 
@@ -271,6 +271,25 @@ describe("a reading", () => {
     touch(BOB, cardId, 1_700, { voice: "clip" });
     touch(ALICE, cardId, 1_400);
     expect(judgeReading(match)).toMatchObject({ takenById: BOB, aheadMs: 200 });
+  });
+
+  it("lets a player go on after a card that nearly fits", () => {
+    const { cardId, row } = read(ALICE);
+    const near = getMat(match).find(({ id }) => id !== cardId)!;
+    match.reading!.row = { ...row, mightFit: [near.row.id] };
+    touch(ALICE, near.id, 900);
+    expect(match.reading!.touches).toEqual([]);
+    expect(toKarutaView(match, ALICE, false)).toMatchObject({
+      nearIds: [near.id],
+      myTouch: null,
+    });
+    expect(toKarutaView(match, BOB, false).nearIds).toEqual([]);
+    touch(ALICE, cardId, 1_600);
+    touch(BOB, null, 0);
+    expect(judgeReading(match)).toMatchObject({
+      takenById: ALICE,
+      faultIds: [],
+    });
   });
 
   it("accepts one touch each, of a card that is there, in time", () => {

@@ -351,6 +351,15 @@ describe("a pair that is kept", () => {
     });
     const [{ start, end }] = phrase.example.spans;
     expect(phrase.example.text.slice(start, end)).toBe("電話に出ない");
+    const asked = await store.keep(aliceId, {
+      pairId: "osake-ni-you",
+      meaningIn: "vi",
+    });
+    expect(asked.example.text).toBe("顔が真っ赤だよ。もうお酒に酔ったの？");
+    const [span] = asked.example.spans;
+    expect(asked.example.text.slice(span.start, span.end)).toBe(
+      "お酒に酔ったの",
+    );
     await expect(
       store.keep(aliceId, { pairId: "nothing", meaningIn: "en" }),
     ).rejects.toThrow(NotFoundException);
