@@ -9,14 +9,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
+import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { useBuildBridge } from "@/lib/climb/use-climb";
 import { useFriends, useOpenFriendChat } from "@/lib/social/use-friends";
-
-import { BottomSheet } from "../components/bottom-sheet";
 
 type BridgeCardProps = {
   bridge: ClimbBridge | null;

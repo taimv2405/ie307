@@ -103,6 +103,10 @@ export const examAttemptRecordSchema = z.object({
 export type ExamAttemptRecord = z.infer<typeof examAttemptRecordSchema>;
 
 export const createExamAttemptRequestSchema = z.object({
+  /** The same every time an attempt is sent again, so it only counts once. */
+  requestId: z.string().min(1).max(64).optional(),
+  /** When it was finished, for one that is sent later. */
+  completedAt: z.iso.datetime().optional(),
   paperId: z.string().min(1).nullable().optional(),
   level: jlptLevelSchema,
   mode: examModeSchema,
@@ -116,8 +120,18 @@ export type CreateExamAttemptRequest = z.infer<
   typeof createExamAttemptRequestSchema
 >;
 
+/** The questions of a skill the learner has answered, by their last answer. */
+export const examSkillScoreSchema = z.object({
+  section: jlptSectionSchema,
+  correct: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+});
+export type ExamSkillScore = z.infer<typeof examSkillScoreSchema>;
+
 export const examAttemptsResponseSchema = z.object({
   attempts: z.array(examAttemptRecordSchema),
   mistakeIds: z.array(z.string()),
+  /** Leaves out skills without answers. A server from before this has none. */
+  skills: z.array(examSkillScoreSchema).default([]),
 });
 export type ExamAttemptsResponse = z.infer<typeof examAttemptsResponseSchema>;

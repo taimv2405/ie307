@@ -10,7 +10,7 @@ import { Illustration } from "@/components/illustration";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useDueCards, useLearningCards, useStreak } from "@/lib/learning";
+import { useLearningCards, useStreak, useTodayCards } from "@/lib/learning";
 import { useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ const DIGIT_HEIGHT = 44;
 /** Reviewing is what keeps the streak alive, so both share one card. */
 export function DailyReviewCard() {
   const { t } = useTranslation();
-  const dueCount = useDueCards().length;
+  const dueCount = useTodayCards().length;
   const hasCards = useLearningCards().length > 0;
   const streak = useStreak();
   const reviewedToday = useWhileFocused(streak.reviewedToday);

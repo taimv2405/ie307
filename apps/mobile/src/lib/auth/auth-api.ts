@@ -5,6 +5,8 @@ import type {
   ProfileLook,
 } from "@ie307/contracts";
 
+import { API_URL } from "@/lib/api";
+
 import {
   useAuthStore,
   type AuthSessionInput,
@@ -49,6 +51,9 @@ export type UpdateProfilePayload = {
   city?: CityId | null;
   look?: ProfileLook | null;
   interests?: InterestId[];
+  hideCity?: boolean;
+  hideOnline?: boolean;
+  finishSetup?: true;
 };
 
 export type ChangePasswordPayload = {
@@ -66,7 +71,16 @@ export type GoogleAuthPayload = {
 
 type ApiAuthUser = Omit<
   AuthUser,
-  "id" | "bio" | "jlptLevel" | "city" | "look" | "interests"
+  | "id"
+  | "bio"
+  | "jlptLevel"
+  | "city"
+  | "look"
+  | "interests"
+  | "hideCity"
+  | "hideOnline"
+  | "hasPassword"
+  | "needsSetup"
 > & {
   id: string | number;
   bio?: string | null;
@@ -74,6 +88,10 @@ type ApiAuthUser = Omit<
   city?: CityId | null;
   look?: ProfileLook | null;
   interests?: InterestId[];
+  hideCity?: boolean;
+  hideOnline?: boolean;
+  hasPassword?: boolean;
+  needsSetup?: boolean;
 };
 
 type ApiAuthPayload = {
@@ -93,17 +111,11 @@ function mapApiUser(user: ApiAuthUser): AuthUser {
     city: user.city ?? null,
     look: user.look ?? null,
     interests: user.interests ?? [],
+    hideCity: user.hideCity ?? false,
+    hideOnline: user.hideOnline ?? false,
+    hasPassword: user.hasPassword ?? user.provider === "email",
+    needsSetup: user.needsSetup ?? false,
   };
-}
-
-function getApiBaseUrl(): string {
-  const url = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, "") ?? "";
-  if (!url) {
-    throw new Error(
-      "API server is not configured (set EXPO_PUBLIC_API_URL in apps/mobile/.env).",
-    );
-  }
-  return url;
 }
 
 function mapApiSession(data: ApiAuthPayload): AuthSessionInput {
@@ -133,10 +145,9 @@ async function parseErrorMessage(response: Response): Promise<string> {
 }
 
 async function apiJsonFetch<T>(path: string, init: RequestInit): Promise<T> {
-  const baseUrl = getApiBaseUrl();
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, init);
+    response = await fetch(`${API_URL}${path}`, init);
   } catch {
     throw new Error(
       "Không thể kết nối tới máy chủ API. Hãy kiểm tra backend đang chạy.",
@@ -253,8 +264,7 @@ export async function refreshAuthSession(): Promise<AuthSessionInput> {
   }
 
   const run = async (): Promise<AuthSessionInput> => {
-    const baseUrl = getApiBaseUrl();
-    const response = await fetch(`${baseUrl}/auth/refresh`, {
+    const response = await fetch(`${API_URL}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken: state.refreshToken }),
@@ -284,11 +294,9 @@ export async function logoutAccount(userId?: string): Promise<void> {
           ?.refreshToken;
   state.actions.signOut(userId);
 
-  const baseUrl =
-    process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, "") ?? "";
-  if (baseUrl && refreshToken) {
+  if (refreshToken) {
     try {
-      await fetch(`${baseUrl}/auth/logout`, {
+      await fetch(`${API_URL}/auth/logout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
@@ -303,8 +311,6 @@ export async function authorizedFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  const baseUrl = getApiBaseUrl();
-
   let state = useAuthStore.getState();
   const userId = state.user?.id;
   const assertSameAccount = () => {
@@ -330,7 +336,7 @@ export async function authorizedFetch(
     return headers;
   };
 
-  const url = `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  const url = `${API_URL}${path.startsWith("/") ? path : `/${path}`}`;
   let response = await fetch(url, {
     ...init,
     headers: buildHeaders(state.accessToken),
@@ -389,5 +395,6 @@ export async function changePassword(
   if (!response.ok) {
     throw new Error(await parseErrorMessage(response));
   }
+  useAuthStore.getState().actions.updateUser({ hasPassword: true });
   return (await response.json()) as { updated: boolean };
 }

@@ -13,6 +13,10 @@ export const useStudyProgressStore = createPersistedStore({
   schema: studyProgressSchema,
   initialState: { learnedIds: [] as string[] },
   actions: (set, get) => ({
+    setLearned(id: string, learned: boolean) {
+      const others = get().learnedIds.filter((learnedId) => learnedId !== id);
+      set({ learnedIds: learned ? [...others, id] : others });
+    },
     toggleLearned(id: string) {
       const current = new Set(get().learnedIds);
       if (current.has(id)) {

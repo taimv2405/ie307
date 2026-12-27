@@ -259,6 +259,8 @@ export function ForgotPasswordCard({
     }
   }
 
+  const isCodeLocked = busy || otpStatus === "busy" || otpStatus === "verified";
+
   const cardShakeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: cardShakeX.value }],
   }));
@@ -285,6 +287,7 @@ export function ForgotPasswordCard({
           testID="reset-back-login"
           onPress={() => onBackToLogin(email.trim() || undefined)}
           hitSlop={8}
+          cssInterop={false}
           style={({ pressed }) => [
             styles.backBtn,
             pressed && styles.backBtnPressed,
@@ -395,6 +398,7 @@ export function ForgotPasswordCard({
             onPress={() => {
               void handleSendCode(false);
             }}
+            cssInterop={false}
             style={({ pressed }) => [
               styles.primaryBtn,
               pressed && !busy && styles.pressedScale,
@@ -454,7 +458,7 @@ export function ForgotPasswordCard({
           <View style={styles.otpFooterRow}>
             <Pressable
               role="button"
-              disabled={resendLeft > 0 || busy || otpStatus === "verified"}
+              disabled={resendLeft > 0 || isCodeLocked}
               onPress={() => {
                 void handleSendCode(true);
               }}
@@ -463,7 +467,7 @@ export function ForgotPasswordCard({
               <Text
                 style={[
                   styles.linkAccent,
-                  (resendLeft > 0 || busy) && styles.linkDisabled,
+                  (resendLeft > 0 || isCodeLocked) && styles.linkDisabled,
                 ]}
               >
                 {resendLeft > 0
@@ -474,7 +478,7 @@ export function ForgotPasswordCard({
 
             <Pressable
               role="button"
-              disabled={busy || otpStatus === "verified"}
+              disabled={isCodeLocked}
               onPress={() => {
                 setStep("email");
                 setErrorText("");
@@ -607,6 +611,7 @@ export function ForgotPasswordCard({
             onPress={() => {
               void handleResetPassword();
             }}
+            cssInterop={false}
             style={({ pressed }) => [
               styles.saveBtnOuter,
               pressed && !busy && !done && styles.pressedScale,

@@ -124,6 +124,11 @@ export function MyProfileFields({
             ? getCityName(user.city, toAppLanguage(i18n.resolvedLanguage)).full
             : t("social.place.add")}
         </Text>
+        {user.city && user.hideCity && (
+          <Text className="text-xs font-semibold text-muted-foreground">
+            · {t("settings.privacy.onlyYou")}
+          </Text>
+        )}
         <Icon as={Pencil} size={12} className="text-primary" />
       </Pressable>
 

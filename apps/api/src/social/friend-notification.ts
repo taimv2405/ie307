@@ -5,6 +5,7 @@ export function toFriendNotification(
   friendship: "received" | "friends",
 ): PushContent {
   return {
+    kind: "friends",
     title: name,
     body:
       friendship === "received"

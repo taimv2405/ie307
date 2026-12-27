@@ -3,11 +3,14 @@ import type {
   ChatMessageKind,
   CityId,
   GameKind,
+  NotificationKind,
   VoiceClip,
 } from "@ie307/contracts";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   bytea,
+  date,
   index,
   integer,
   jsonb,
@@ -21,7 +24,7 @@ import {
 import { users } from "./auth.schema.js";
 import { jlptLevelEnum } from "./exam.schema.js";
 
-/** 1-on-1 Japanese learning chat room created when two learners match. */
+/** The 1-on-1 chat of two learners. Meeting again goes on in the same one. */
 export const chatRooms = pgTable(
   "chat_rooms",
   {
@@ -39,6 +42,11 @@ export const chatRooms = pgTable(
     status: text("status").notNull().default("active"),
     userALastReadId: bigint("user_a_last_read_id", { mode: "number" }),
     userBLastReadId: bigint("user_b_last_read_id", { mode: "number" }),
+    /** Days in a row on which both wrote, up to and including streakOn. */
+    streakDays: integer("streak_days").notNull().default(0),
+    streakOn: date("streak_on", { mode: "string" }),
+    userAWroteOn: date("user_a_wrote_on", { mode: "string" }),
+    userBWroteOn: date("user_b_wrote_on", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -49,6 +57,10 @@ export const chatRooms = pgTable(
   (t) => [
     index("chat_room_user_a_idx").on(t.userAId, t.updatedAt),
     index("chat_room_user_b_idx").on(t.userBId, t.updatedAt),
+    uniqueIndex("chat_room_pair_idx").on(
+      sql`least(${t.userAId}, ${t.userBId})`,
+      sql`greatest(${t.userAId}, ${t.userBId})`,
+    ),
   ],
 );
 
@@ -195,6 +207,7 @@ export const pushTokens = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     language: text("language").$type<"en" | "vi">().notNull(),
+    muted: jsonb("muted").$type<NotificationKind[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

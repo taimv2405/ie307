@@ -21,6 +21,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { SILENT_AI } from "../../test/silent-ai.js";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { users } from "../db/schema.js";
@@ -58,7 +59,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   push = new PushService(db);
-  social = new SocialService(db, hub, push);
+  social = new SocialService(db, hub, push, SILENT_AI);
   social.onModuleInit();
   service = new FriendsService(db, hub, push, social);
 }, 60_000);
@@ -245,14 +246,17 @@ describe("saying no", () => {
 });
 
 describe("what friends can do", () => {
-  it("opens the same chat again, and a new one after it ended", async () => {
+  it("opens the same chat again, even after it ended", async () => {
     await befriend();
     const room = await service.openChat(aliceId, bobId);
     expect(room.partner.id).toBe(bobId);
     expect((await service.openChat(bobId, aliceId)).id).toBe(room.id);
 
     await social.closeRoom(aliceId, room.id);
-    expect((await service.openChat(aliceId, bobId)).id).not.toBe(room.id);
+    expect(await service.openChat(aliceId, bobId)).toMatchObject({
+      id: room.id,
+      status: "active",
+    });
   });
 
   it("does not open a chat for anyone else", async () => {
@@ -270,6 +274,6 @@ describe("what friends can do", () => {
       await social.previewMatch(aliceId, { filters: NO_MATCH_FILTERS }),
     );
     expect(preview.friendIds).toEqual([bobId]);
-    expect(preview.fitCount).toBeGreaterThan(2);
+    expect(preview.fitCount).toBe(2);
   });
 });

@@ -1,14 +1,11 @@
-import { JLPT_LEVELS, type JlptLevel } from "@ie307/contracts";
-import { useScrollToTop } from "expo-router";
+import type { JlptLevel } from "@ie307/contracts";
+import { router, useScrollToTop } from "expo-router";
 import {
-  BookA,
-  BookOpenText,
   Check,
-  Languages,
-  Layers,
-  Search,
-  Volume2,
-  X,
+  ListChecks,
+  type LucideIcon,
+  RotateCcw,
+  Shuffle,
 } from "lucide-react-native";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,37 +13,54 @@ import {
   Pressable,
   ScrollView,
   type ScrollViewInstance,
-  TextInput,
   View,
 } from "react-native";
+import { shuffle } from "remeda";
 
+import { LevelPicker } from "@/components/level-picker";
 import { ScreenContainer } from "@/components/screen-container";
+import { SearchField } from "@/components/search-field";
+import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
 import { toAppLanguage } from "@/lib/i18n";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 import { useStudyProgressStore } from "@/lib/study/study-store";
 import { cn } from "@/lib/utils";
 
+import { DeckFinished } from "./components/deck-finished";
+import { DeckList } from "./components/deck-list";
+import { FlashCard } from "./components/flash-card";
+import { GrammarCard, KanjiCard, VocabCard } from "./components/item-cards";
 import {
   getLevelStudyItemIds,
-  type GrammarItem,
-  type KanjiItem,
   STUDY_BY_LEVEL,
   STUDY_CATEGORIES,
-  type VocabItem,
+  type StudyCategory,
+  type StudyItem,
 } from "./data";
+import { filterPack } from "./filter-pack";
+import {
+  findNextId,
+  getPosition,
+  getRemaining,
+  NEW_ROUND,
+  type Round,
+} from "./round";
 
 const STUDY_TABS = [...STUDY_CATEGORIES, "readings"] as const;
 type StudyTab = (typeof STUDY_TABS)[number];
 
-const CATEGORY_ICON = {
-  kanji: Languages,
-  vocab: BookA,
-  grammar: Layers,
-  readings: BookOpenText,
-} as const;
+type Answer = {
+  deckKey: string;
+  id: string;
+  learned: boolean;
+  /** How things were before it. */
+  wasLearned: boolean;
+  round: Round;
+  undone: boolean;
+};
 
 type StudyScreenProps = {
   readingsCount?: number;
@@ -63,7 +77,7 @@ export function StudyScreen({
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
 
-  const { level: targetLevel } = useLearningPreferences();
+  const targetLevel = useLearningLevel();
   const [picked, setPicked] = useState<{
     base: JlptLevel;
     level: JlptLevel;
@@ -73,49 +87,96 @@ export function StudyScreen({
 
   const [category, setCategory] = useState<StudyTab>("kanji");
   const [query, setQuery] = useState("");
+  /** By level and category. */
+  const [rounds, setRounds] = useState<Record<string, Round>>({});
+  const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
-  const toggleLearned = useStudyProgressStore((s) => s.actions.toggleLearned);
+  const { setLearned, toggleLearned } = useStudyProgressStore((s) => s.actions);
   const learnedSet = new Set(learnedIds);
 
-  const pack = STUDY_BY_LEVEL[selectedLevel];
   const levelIds = getLevelStudyItemIds(selectedLevel);
   const learnedCount = levelIds.filter((id) => learnedSet.has(id)).length;
-  const progressPct =
-    levelIds.length > 0
-      ? Math.round((learnedCount / levelIds.length) * 100)
-      : 0;
 
-  const q = query.trim().toLowerCase();
+  const isSearching = query.trim().length > 0;
+  const pack = filterPack(STUDY_BY_LEVEL[selectedLevel], query);
 
-  const filteredKanji = pack.kanji.filter(
-    (item) =>
-      !q ||
-      item.character.includes(q) ||
-      item.hanViet.toLowerCase().includes(q) ||
-      item.onyomi.toLowerCase().includes(q) ||
-      item.kunyomi.toLowerCase().includes(q) ||
-      item.meaningVi.toLowerCase().includes(q) ||
-      item.meaningEn.toLowerCase().includes(q),
-  );
+  const activeStudyCategory: StudyCategory =
+    category === "readings" ? "kanji" : category;
+  const deck: readonly StudyItem[] = pack[activeStudyCategory];
+  const deckIds = deck.map(({ id }) => id);
+  const deckKey = `${selectedLevel}-${activeStudyCategory}`;
+  const round = rounds[deckKey] ?? NEW_ROUND;
+  const order = round.order ?? deckIds;
+  const remaining = getRemaining(order, round, learnedSet);
+  const currentId = round.openId ?? remaining[0];
+  const current = deck.find(({ id }) => id === currentId);
 
-  const filteredVocab = pack.vocab.filter(
-    (item) =>
-      !q ||
-      item.word.includes(q) ||
-      item.reading.includes(q) ||
-      item.meaningVi.toLowerCase().includes(q) ||
-      item.meaningEn.toLowerCase().includes(q),
-  );
+  function setRound(next: Round) {
+    setRounds((all) => ({ ...all, [deckKey]: next }));
+  }
 
-  const filteredGrammar = pack.grammar.filter(
-    (item) =>
-      !q ||
-      item.pattern.includes(q) ||
-      item.formation.toLowerCase().includes(q) ||
-      item.meaningVi.toLowerCase().includes(q) ||
-      item.meaningEn.toLowerCase().includes(q),
-  );
+  function answer(learned: boolean) {
+    if (current) {
+      setRound({
+        ...round,
+        answers: { ...round.answers, [current.id]: learned },
+        openId: findNextId(order, current.id, remaining),
+      });
+      setLastAnswer({
+        deckKey,
+        id: current.id,
+        learned,
+        wasLearned: learnedSet.has(current.id),
+        round,
+        undone: false,
+      });
+      setLearned(current.id, learned);
+    }
+  }
+
+  const canUndo = lastAnswer?.deckKey === deckKey && !lastAnswer.undone;
+
+  function undo() {
+    if (lastAnswer) {
+      setRound({
+        ...lastAnswer.round,
+        order: round.order,
+        openId: lastAnswer.id,
+      });
+      setLastAnswer({ ...lastAnswer, undone: true });
+      setLearned(lastAnswer.id, lastAnswer.wasLearned);
+    }
+  }
+
+  const leftCount = deckIds.filter((id) => !learnedSet.has(id)).length;
+  const place = STUDY_CATEGORIES.indexOf(activeStudyCategory);
+  const nextCategory = [
+    ...STUDY_CATEGORIES.slice(place + 1),
+    ...STUDY_CATEGORIES.slice(0, place),
+  ].find((name) => pack[name].some(({ id }) => !learnedSet.has(id)));
+
+  function restart() {
+    setRound({
+      ...NEW_ROUND,
+      all: leftCount === 0,
+      order: round.order && shuffle(deckIds),
+    });
+    setLastAnswer(null);
+  }
+
+  function toggleShuffle() {
+    // The card on screen goes last, so a new one always comes up.
+    const others = deckIds.filter((id) => id !== currentId);
+    const last = deckIds.filter((id) => id === currentId);
+    setRound({
+      ...round,
+      order: round.order ? undefined : [...shuffle(others), ...last],
+      openId: undefined,
+    });
+  }
+
+  const speak = (text: string) => void pronounce(text);
 
   return (
     <ScreenContainer edges={["top", "left", "right"]}>
@@ -124,116 +185,82 @@ export function StudyScreen({
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="w-full max-w-xl gap-4 self-center px-4 pb-16 pt-4"
       >
-        {/* Title */}
-        <Text role="heading" className="text-3xl font-extrabold">
-          {t("study.title")}
-        </Text>
-
-        {/* JLPT Level Picker N5 -> N1 */}
-        <View
-          role="radiogroup"
-          aria-label={t("exam.levelPickerLabel")}
-          className="flex-row gap-1 rounded-2xl bg-primary-container p-1"
-        >
-          {JLPT_LEVELS.map((lvl) => {
-            const active = lvl === selectedLevel;
-            return (
-              <Pressable
-                key={lvl}
-                role="radio"
-                aria-checked={active}
-                testID={`study-level-${lvl}`}
-                onPress={() => setPicked({ base: targetLevel, level: lvl })}
-                className={cn(
-                  "min-h-11 flex-1 items-center justify-center rounded-xl py-2",
-                  active ? "bg-card shadow-sm" : "active:opacity-75",
-                )}
-              >
-                <Text
-                  className={cn(
-                    "text-sm font-extrabold",
-                    active
-                      ? "text-primary"
-                      : "text-primary-container-foreground",
-                  )}
-                >
-                  {lvl}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Level Progress Card */}
-        <View className="gap-2 rounded-2xl border-2 border-outline bg-card px-4 py-3.5">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-extrabold text-foreground">
-              {t(`settings.learning.levels.${selectedLevel}`)}
+        <View className="gap-3">
+          <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
+            <Text role="heading" className="text-3xl font-extrabold">
+              {t("study.title")}
             </Text>
-            <Text className="text-xs font-extrabold text-primary">
-              {t("study.progress", {
+            <Text
+              aria-label={t("study.progress", {
                 done: learnedCount,
                 total: levelIds.length,
               })}
+              className="font-bold text-muted-foreground"
+            >
+              {t("study.learnedLabel")}{" "}
+              <Text className="text-2xl font-black text-primary">
+                {learnedCount}/{levelIds.length}
+              </Text>
             </Text>
           </View>
-          <View className="h-2 overflow-hidden rounded-full bg-muted">
+          <View
+            aria-hidden
+            className="h-2 overflow-hidden rounded-full bg-muted"
+          >
             <View
               className="h-full rounded-full bg-primary"
-              style={{ width: `${progressPct}%` }}
+              style={{ width: `${(learnedCount / levelIds.length) * 100}%` }}
             />
           </View>
         </View>
 
-        {/* Horizontal Scrollable Category Tabs: Kanji / Vocab / Grammar / Readings */}
-        <View className="overflow-hidden rounded-2xl">
+        <LevelPicker
+          value={selectedLevel}
+          testIDPrefix="study-level"
+          onValueChange={(level) => setPicked({ base: targetLevel, level })}
+        />
+
+        <SearchField
+          testID="study-search"
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t("study.searchPlaceholder")}
+          clearLabel={t("study.clearSearch")}
+          className="h-12 border-2 border-outline bg-card"
+        />
+
+        <View
+          role="tablist"
+          className="overflow-hidden border-b-2 border-border"
+        >
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerClassName="flex-row gap-2"
+            contentContainerClassName="flex-row"
           >
-            {STUDY_TABS.map((cat) => {
-              const active = cat === category;
+            {STUDY_TABS.map((name) => {
+              const active = name === category;
               const count =
-                cat === "kanji"
-                  ? pack.kanji.length
-                  : cat === "vocab"
-                    ? pack.vocab.length
-                    : cat === "grammar"
-                      ? pack.grammar.length
-                      : readingsCount;
+                name === "readings" ? readingsCount : pack[name].length;
               return (
                 <Pressable
-                  key={cat}
+                  key={name}
                   role="tab"
                   aria-selected={active}
-                  testID={`study-cat-${cat}`}
-                  onPress={() => setCategory(cat)}
+                  testID={`study-cat-${name}`}
+                  onPress={() => setCategory(name)}
                   className={cn(
-                    "flex-row items-center justify-center gap-1.5 rounded-2xl border-2 px-4 py-2.5",
-                    active
-                      ? "border-primary bg-primary-container"
-                      : "border-outline bg-card active:opacity-80",
+                    "-mb-0.5 min-h-12 items-center justify-center border-b-4 px-3.5 active:opacity-70",
+                    active ? "border-primary" : "border-transparent",
                   )}
                 >
-                  <Icon
-                    as={CATEGORY_ICON[cat]}
-                    size={15}
-                    className={
-                      active
-                        ? "text-primary-container-foreground"
-                        : "text-muted-foreground"
-                    }
-                  />
                   <Text
                     className={cn(
-                      "text-xs font-extrabold",
-                      active
-                        ? "text-primary-container-foreground"
-                        : "text-muted-foreground",
+                      "text-center text-sm font-extrabold",
+                      active ? "text-primary" : "text-muted-foreground",
                     )}
                   >
-                    {t(`study.categories.${cat}`)} ({count})
+                    {t(`study.categories.${name}`)} ({count})
                   </Text>
                 </Pressable>
               );
@@ -241,331 +268,183 @@ export function StudyScreen({
           </ScrollView>
         </View>
 
-        {/* Search Input */}
-        <View className="flex-row items-center gap-2 rounded-2xl border-2 border-outline bg-card px-3.5 py-2.5">
-          <Icon as={Search} size={17} className="text-muted-foreground" />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t("study.searchPlaceholder")}
-            placeholderTextColor="#8B9BB4"
-            className="flex-1 text-sm font-semibold text-foreground"
-            autoCorrect={false}
-          />
-          {query.length > 0 && (
-            <Pressable
-              role="button"
-              hitSlop={8}
-              onPress={() => setQuery("")}
-              className="p-0.5 active:opacity-70"
-            >
-              <Icon as={X} size={16} className="text-muted-foreground" />
-            </Pressable>
-          )}
-        </View>
-
-        {/* Content list */}
-        {category === "kanji" && (
-          <View className="gap-3">
-            {filteredKanji.length === 0 ? (
-              <EmptySearch text={t("study.emptySearch")} />
-            ) : (
-              filteredKanji.map((item) => (
-                <KanjiCard
-                  key={item.id}
-                  item={item}
+        {category === "readings" ? (
+          renderReadings?.(query)
+        ) : isSearching ? (
+          deck.length === 0 ? (
+            <View className="items-center rounded-3xl border-2 border-outline bg-card p-6">
+              <Text className="text-sm font-semibold text-muted-foreground">
+                {t("study.emptySearch")}
+              </Text>
+            </View>
+          ) : (
+            <View className="gap-3">
+              {deck.map((item) => {
+                const props = {
+                  appLang,
+                  learned: learnedSet.has(item.id),
+                  onToggleLearned: () => toggleLearned(item.id),
+                  onSpeak: speak,
+                };
+                if ("character" in item) {
+                  return <KanjiCard key={item.id} item={item} {...props} />;
+                }
+                return "word" in item ? (
+                  <VocabCard key={item.id} item={item} {...props} />
+                ) : (
+                  <GrammarCard key={item.id} item={item} {...props} />
+                );
+              })}
+            </View>
+          )
+        ) : (
+          <>
+            {current ? (
+              <>
+                <FlashCard
+                  key={current.id}
+                  item={current}
+                  position={getPosition(round, current.id, remaining)}
+                  learned={learnedSet.has(current.id)}
                   appLang={appLang}
-                  learned={learnedSet.has(item.id)}
-                  onToggleLearned={() => toggleLearned(item.id)}
-                  onSpeak={(txt) => void pronounce(txt)}
+                  cameBackFrom={
+                    lastAnswer?.undone && lastAnswer.id === current.id
+                      ? lastAnswer.learned
+                        ? "right"
+                        : "left"
+                      : undefined
+                  }
+                  onAnswer={answer}
+                  onUndo={canUndo ? undo : undefined}
+                  onSpeak={speak}
                 />
-              ))
-            )}
-          </View>
-        )}
-
-        {category === "vocab" && (
-          <View className="gap-3">
-            {filteredVocab.length === 0 ? (
-              <EmptySearch text={t("study.emptySearch")} />
+                <View className="flex-row gap-3">
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    testID="study-again"
+                    className="flex-1 bg-warm-container px-3 shadow-none active:bg-warm-container/80"
+                    onPress={() => answer(false)}
+                  >
+                    <Icon
+                      as={RotateCcw}
+                      size={20}
+                      strokeWidth={2.5}
+                      className="text-warm"
+                    />
+                    <Text className="font-extrabold text-warm">
+                      {t("study.again")}
+                    </Text>
+                  </Button>
+                  <Button
+                    size="lg"
+                    testID="study-mark-learned"
+                    className="flex-1 px-3"
+                    onPress={() => answer(true)}
+                  >
+                    {learnedSet.has(current.id) && (
+                      <Icon as={Check} size={20} strokeWidth={3} />
+                    )}
+                    <Text className="font-extrabold">
+                      {learnedSet.has(current.id)
+                        ? t("study.learned")
+                        : t("study.markLearned")}
+                    </Text>
+                  </Button>
+                </View>
+              </>
             ) : (
-              filteredVocab.map((item) => (
-                <VocabCard
-                  key={item.id}
-                  item={item}
-                  appLang={appLang}
-                  learned={learnedSet.has(item.id)}
-                  onToggleLearned={() => toggleLearned(item.id)}
-                  onSpeak={(txt) => void pronounce(txt)}
-                />
-              ))
+              <DeckFinished
+                key={deckKey}
+                category={activeStudyCategory}
+                answers={round.answers}
+                total={deck.length}
+                left={leftCount}
+                nextCategory={nextCategory}
+                onRestart={restart}
+                onNextCategory={setCategory}
+                onUndo={canUndo ? undo : undefined}
+              />
             )}
-          </View>
-        )}
 
-        {category === "grammar" && (
-          <View className="gap-3">
-            {filteredGrammar.length === 0 ? (
-              <EmptySearch text={t("study.emptySearch")} />
-            ) : (
-              filteredGrammar.map((item) => (
-                <GrammarCard
-                  key={item.id}
-                  item={item}
-                  appLang={appLang}
-                  learned={learnedSet.has(item.id)}
-                  onToggleLearned={() => toggleLearned(item.id)}
-                  onSpeak={(txt) => void pronounce(txt)}
-                />
-              ))
-            )}
-          </View>
-        )}
+            <View className="flex-row gap-3">
+              <DeckButton
+                icon={Shuffle}
+                label={t("study.deck.shuffle")}
+                testID="study-shuffle"
+                on={round.order !== undefined}
+                onPress={toggleShuffle}
+              />
+              <DeckButton
+                icon={ListChecks}
+                label={t("study.deck.quiz")}
+                testID="study-quiz"
+                onPress={() =>
+                  router.push({
+                    pathname: "/study-quiz",
+                    params: {
+                      level: selectedLevel,
+                      category: activeStudyCategory,
+                    },
+                  })
+                }
+              />
+            </View>
 
-        {category === "readings" && renderReadings?.(query)}
+            <DeckList
+              key={`list-${deckKey}`}
+              category={activeStudyCategory}
+              items={deck}
+              currentId={current?.id}
+              learnedIds={learnedSet}
+              onPick={(id) => {
+                setRound({ ...round, openId: id });
+                scrollRef.current?.scrollTo({ y: 0, animated: true });
+              }}
+            />
+          </>
+        )}
       </ScrollView>
     </ScreenContainer>
   );
 }
 
-function EmptySearch({ text }: { text: string }) {
-  return (
-    <View className="items-center rounded-3xl border-2 border-outline bg-card p-6">
-      <Text className="text-sm font-semibold text-muted-foreground">
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-function LearnedToggle({
-  learned,
-  onPress,
-}: {
-  learned: boolean;
+type DeckButtonProps = {
+  icon: LucideIcon;
+  label: string;
+  testID: string;
+  /** Only for a button that stays on. */
+  on?: boolean;
   onPress: () => void;
-}) {
-  const { t } = useTranslation();
+};
+
+function DeckButton({ icon, label, testID, on, onPress }: DeckButtonProps) {
   return (
     <Pressable
-      role="button"
-      hitSlop={6}
+      role={on === undefined ? "button" : "switch"}
+      testID={testID}
+      aria-checked={on}
+      aria-label={label}
       onPress={onPress}
       className={cn(
-        "flex-row items-center gap-1 rounded-full px-2.5 py-1 active:opacity-75",
-        learned ? "bg-success-container" : "bg-muted",
+        "min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-3 active:opacity-75",
+        on ? "border-primary bg-primary-container" : "border-outline bg-card",
       )}
     >
       <Icon
-        as={Check}
-        size={13}
-        className={learned ? "text-success" : "text-muted-foreground"}
+        as={icon}
+        size={18}
+        strokeWidth={2.5}
+        className={on ? "text-primary-container-foreground" : "text-primary"}
       />
       <Text
         className={cn(
-          "text-[11px] font-extrabold",
-          learned ? "text-success" : "text-muted-foreground",
+          "shrink text-sm font-extrabold",
+          on && "text-primary-container-foreground",
         )}
       >
-        {learned ? t("study.learned") : t("study.markLearned")}
+        {label}
       </Text>
     </Pressable>
-  );
-}
-
-function KanjiCard({
-  item,
-  appLang,
-  learned,
-  onToggleLearned,
-  onSpeak,
-}: {
-  item: KanjiItem;
-  appLang: "vi" | "en";
-  learned: boolean;
-  onToggleLearned: () => void;
-  onSpeak: (text: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View className="gap-3 rounded-3xl border-2 border-outline bg-card p-4">
-      <View className="flex-row items-start gap-3.5">
-        <Pressable
-          role="button"
-          onPress={() => onSpeak(item.examples[0]?.word ?? item.character)}
-          className="h-16 w-16 items-center justify-center rounded-2xl bg-primary-container active:opacity-80"
-        >
-          <Text className="text-3xl font-black text-primary-container-foreground">
-            {item.character}
-          </Text>
-        </Pressable>
-
-        <View className="min-w-0 flex-1 gap-1">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-base font-extrabold text-primary">
-              {item.hanViet}
-            </Text>
-            <LearnedToggle learned={learned} onPress={onToggleLearned} />
-          </View>
-          <Text className="text-sm font-bold text-foreground">
-            {appLang === "vi" ? item.meaningVi : item.meaningEn}
-          </Text>
-          <Text className="text-xs text-muted-foreground">
-            {t("study.onyomi")}: {item.onyomi} · {t("study.kunyomi")}:{" "}
-            {item.kunyomi}
-          </Text>
-        </View>
-      </View>
-
-      <View className="gap-1.5 border-t border-border pt-2.5">
-        {item.examples.map((ex) => (
-          <Pressable
-            key={ex.word}
-            role="button"
-            onPress={() => onSpeak(ex.word)}
-            className="flex-row items-center justify-between rounded-xl bg-muted/60 px-3 py-2 active:opacity-80"
-          >
-            <View className="flex-row items-center gap-2">
-              <Text className="text-sm font-extrabold text-foreground">
-                {ex.word}
-              </Text>
-              <Text className="text-xs text-muted-foreground">
-                ({ex.reading})
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-2">
-              <Text className="text-xs font-semibold text-foreground">
-                {appLang === "vi" ? ex.meaningVi : ex.meaningEn}
-              </Text>
-              <Icon as={Volume2} size={14} className="text-primary" />
-            </View>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function VocabCard({
-  item,
-  appLang,
-  learned,
-  onToggleLearned,
-  onSpeak,
-}: {
-  item: VocabItem;
-  appLang: "vi" | "en";
-  learned: boolean;
-  onToggleLearned: () => void;
-  onSpeak: (text: string) => void;
-}) {
-  return (
-    <View className="gap-2.5 rounded-3xl border-2 border-outline bg-card p-4">
-      <View className="flex-row items-start justify-between gap-2">
-        <View className="min-w-0 flex-1 gap-0.5">
-          <View className="flex-row items-baseline gap-2">
-            <Text className="text-xl font-black text-foreground">
-              {item.word}
-            </Text>
-            <Text className="text-xs font-bold text-primary">
-              {item.reading}
-            </Text>
-          </View>
-          <Text className="text-xs text-muted-foreground">
-            {appLang === "vi" ? item.partOfSpeechVi : item.partOfSpeechEn}
-          </Text>
-        </View>
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            role="button"
-            hitSlop={6}
-            onPress={() => onSpeak(item.word)}
-            className="h-8 w-8 items-center justify-center rounded-full bg-primary-container active:opacity-75"
-          >
-            <Icon
-              as={Volume2}
-              size={15}
-              className="text-primary-container-foreground"
-            />
-          </Pressable>
-          <LearnedToggle learned={learned} onPress={onToggleLearned} />
-        </View>
-      </View>
-
-      <Text className="text-sm font-bold text-foreground">
-        {appLang === "vi" ? item.meaningVi : item.meaningEn}
-      </Text>
-
-      <Pressable
-        role="button"
-        onPress={() => onSpeak(item.exampleJp)}
-        className="gap-1 rounded-2xl bg-muted/60 p-3 active:opacity-80"
-      >
-        <View className="flex-row items-center justify-between gap-2">
-          <Text className="flex-1 text-sm font-bold text-foreground">
-            {item.exampleJp}
-          </Text>
-          <Icon as={Volume2} size={14} className="text-primary" />
-        </View>
-        <Text className="text-xs text-muted-foreground">
-          {appLang === "vi" ? item.exampleVi : item.exampleEn}
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function GrammarCard({
-  item,
-  appLang,
-  learned,
-  onToggleLearned,
-  onSpeak,
-}: {
-  item: GrammarItem;
-  appLang: "vi" | "en";
-  learned: boolean;
-  onToggleLearned: () => void;
-  onSpeak: (text: string) => void;
-}) {
-  return (
-    <View className="gap-2.5 rounded-3xl border-2 border-outline bg-card p-4">
-      <View className="flex-row items-start justify-between gap-2">
-        <View className="min-w-0 flex-1 gap-1">
-          <Text className="text-lg font-black text-primary">
-            {item.pattern}
-          </Text>
-          <View className="self-start rounded-lg bg-primary-container/70 px-2.5 py-0.5">
-            <Text className="text-xs font-bold text-primary-container-foreground">
-              {item.formation}
-            </Text>
-          </View>
-        </View>
-        <LearnedToggle learned={learned} onPress={onToggleLearned} />
-      </View>
-
-      <Text className="text-sm font-extrabold text-foreground">
-        {appLang === "vi" ? item.meaningVi : item.meaningEn}
-      </Text>
-      <Text className="text-xs leading-5 text-muted-foreground">
-        {appLang === "vi" ? item.noteVi : item.noteEn}
-      </Text>
-
-      <Pressable
-        role="button"
-        onPress={() => onSpeak(item.exampleJp)}
-        className="gap-1 rounded-2xl bg-muted/60 p-3 active:opacity-80"
-      >
-        <View className="flex-row items-center justify-between gap-2">
-          <Text className="flex-1 text-sm font-bold text-foreground">
-            {item.exampleJp}
-          </Text>
-          <Icon as={Volume2} size={14} className="text-primary" />
-        </View>
-        <Text className="text-xs text-muted-foreground">
-          {appLang === "vi" ? item.exampleVi : item.exampleEn}
-        </Text>
-      </Pressable>
-    </View>
   );
 }

@@ -10,6 +10,7 @@ type SearchFieldProps = {
   placeholder: string;
   clearLabel: string;
   testID?: string;
+  className?: string;
 };
 
 export function SearchField({
@@ -18,9 +19,15 @@ export function SearchField({
   placeholder,
   clearLabel,
   testID,
+  className,
 }: SearchFieldProps) {
   return (
-    <View className="h-11 flex-row items-center gap-2 rounded-2xl bg-muted px-3.5">
+    <View
+      className={cn(
+        "h-11 flex-row items-center gap-2 rounded-2xl bg-muted px-3.5",
+        className,
+      )}
+    >
       <Icon as={Search} size={16} className="text-muted-foreground" />
       <TextInput
         testID={testID}

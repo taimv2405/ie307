@@ -61,6 +61,10 @@ export interface UpdateProfileDto {
   city?: string | null;
   look?: unknown;
   interests?: unknown;
+  hideCity?: unknown;
+  hideOnline?: unknown;
+  /** Ends the first few questions, answered or not. */
+  finishSetup?: unknown;
 }
 
 export interface ChangePasswordDto {

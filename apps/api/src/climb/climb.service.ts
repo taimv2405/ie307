@@ -39,6 +39,7 @@ import {
   type PushContent,
   PushService,
 } from "../notifications/push.service.js";
+import { getHiddenIds } from "../social/blocks.js";
 import { getFriendIds, getFriendship } from "../social/friendships.js";
 import { SocialService } from "../social/social.service.js";
 import { SocialRealtimeHub } from "../social/ws-hub.js";
@@ -192,16 +193,22 @@ export class ClimbService implements OnModuleInit {
       scope === "friends"
         ? [userId, ...(await getFriendIds(this.db, userId))]
         : undefined;
-    const [places, lastPlaces] = await Promise.all([
+    const [places, lastPlaces, hidden] = await Promise.all([
       getWeekPlaces(this.db, startsAt, among),
       getWeekPlaces(this.db, addDays(startsAt, -7), among),
+      getHiddenIds(this.db, userId),
     ]);
     const mine = places.find((place) => place.userId === userId);
-    const shown = places.slice(0, MAX_WEEK_ENTRIES);
+    // The others keep the place they really have.
+    const isShown = (place: WeekPlace) => !hidden.has(place.userId);
+    const shown = places.filter(isShown).slice(0, MAX_WEEK_ENTRIES);
     const [entries, me, winners] = await Promise.all([
       this.toWeekEntries(shown, userId),
       this.toWeekEntries(mine ? [mine] : [], userId),
-      this.toWeekEntries(lastPlaces.slice(0, MAX_WINNERS), userId),
+      this.toWeekEntries(
+        lastPlaces.slice(0, MAX_WINNERS).filter(isShown),
+        userId,
+      ),
     ]);
     return {
       scope,
@@ -245,13 +252,18 @@ export class ClimbService implements OnModuleInit {
   async getWishes(userId: number): Promise<ClimbWishesResponse> {
     await this.assertAtRiver(userId);
     const virtual = await this.social.getVirtualPartners();
-    const { mine, others } = await getWishes(this.db, userId);
-    const simulated = [...virtual].map(([id, { wish }]): Wish => ({
-      ...wish,
-      // Not in the database, and never the id of one that is.
-      id: -id,
-      userId: id,
-    }));
+    const [{ mine, others }, hidden] = await Promise.all([
+      getWishes(this.db, userId),
+      getHiddenIds(this.db, userId),
+    ]);
+    const simulated = [...virtual]
+      .filter(([id]) => !hidden.has(id))
+      .map(([id, { wish }]): Wish => ({
+        ...wish,
+        // Not in the database, and never the id of one that is.
+        id: -id,
+        userId: id,
+      }));
     const wishes = await this.toWishes([
       ...others,
       ...simulated.slice(0, Math.max(0, ENOUGH_WISHES - others.length)),
@@ -443,6 +455,8 @@ export class ClimbService implements OnModuleInit {
     { userId, floor, points }: FloorRow,
     friendIds: number[],
   ): Promise<Map<number, ClimbSpot>> {
+    const hidden = await getHiddenIds(this.db, userId);
+    const leftOut = new Set([userId, ...friendIds, ...hidden]);
     const rows = await this.db
       .select({ id: climbers.userId, points: climbFloors.points })
       .from(climbers)
@@ -456,7 +470,7 @@ export class ClimbService implements OnModuleInit {
       .where(
         and(
           eq(climbers.floor, floor),
-          notInArray(climbers.userId, [userId, ...friendIds]),
+          notInArray(climbers.userId, [...leftOut]),
           // Someone who never earned anything is not climbing.
           sql`${climbFloors.points} > 0`,
         ),
@@ -465,9 +479,7 @@ export class ClimbService implements OnModuleInit {
       .limit(MAX_NEIGHBOURS);
     const virtual = await this.social.getVirtualPartners();
     const simulated = [...virtual]
-      .filter(
-        ([id, seed]) => seed.climb.floor === floor && !friendIds.includes(id),
-      )
+      .filter(([id, seed]) => seed.climb.floor === floor && !leftOut.has(id))
       .map(([id, seed]) => ({ id, points: seed.climb.points }));
     return new Map(
       [...rows, ...simulated]

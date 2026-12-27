@@ -14,6 +14,8 @@ import {
 export type MatchLearner = {
   level: JlptLevel;
   city: CityId | null;
+  /** Counts for their own filters, but not for the filters of others. */
+  hidesCity?: boolean;
   interests: readonly InterestId[];
   /** Null while it is unknown what they want to do, which fits any goal. */
   goals: readonly MatchGoal[] | null;
@@ -32,7 +34,7 @@ function fitsPlace(
 ): boolean {
   if (place === "anywhere") return true;
   // Someone who hides where they live can't be promised to be nearby.
-  if (other.city === null) return false;
+  if (other.city === null || other.hidesCity) return false;
   if (place === "japan") return getCountry(other.city) === "JP";
   if (place === "city") return other.city === me.city;
   if (place === "country") {
@@ -83,7 +85,6 @@ export type NearMiss = {
   id: number;
   learner: MatchLearner;
   missed: MatchCondition[];
-  isSimulated: boolean;
   /** They have already said yes to this learner. */
   hasAgreed: boolean;
 };
@@ -96,15 +97,9 @@ export function pickNearMiss(
   filters: MatchFilters,
   candidates: readonly NearMiss[],
 ): NearMiss | undefined {
-  const getCosts = ({
-    learner,
-    missed,
-    isSimulated,
-    hasAgreed,
-  }: NearMiss): number[] => [
+  const getCosts = ({ learner, missed, hasAgreed }: NearMiss): number[] => [
     hasAgreed ? 0 : 1,
     missed.filter((condition) => condition !== "levels").length,
-    isSimulated ? 1 : 0,
     getLevelGap(filters.levels, learner.level),
     Math.random(),
   ];

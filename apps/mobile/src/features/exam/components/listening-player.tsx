@@ -6,7 +6,6 @@ import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useLearningPreferences } from "@/lib/learning/preferences";
 import { cn } from "@/lib/utils";
 
 type ListeningPlayerProps = {
@@ -21,7 +20,6 @@ export function ListeningPlayer({
   canRevealTranscript,
 }: ListeningPlayerProps) {
   const { t } = useTranslation();
-  const { ttsSpeed } = useLearningPreferences();
   const [isPlaying, setIsPlaying] = useState(false);
   const [playCount, setPlayCount] = useState(0);
   const [showTranscript, setShowTranscript] = useState(false);
@@ -44,7 +42,6 @@ export function ListeningPlayer({
     setPlayCount((c) => c + 1);
     Speech.speak(audioText, {
       language: "ja-JP",
-      rate: ttsSpeed,
       onDone: () => setIsPlaying(false),
       onStopped: () => setIsPlaying(false),
       onError: () => setIsPlaying(false),
@@ -74,9 +71,6 @@ export function ListeningPlayer({
         </Pressable>
 
         <View className="items-end">
-          <Text className="text-xs font-extrabold text-primary-container-foreground">
-            {ttsSpeed}×
-          </Text>
           <Text className="text-[11px] font-semibold text-muted-foreground">
             {t("exam.audio.playedCount", { count: playCount })}
           </Text>

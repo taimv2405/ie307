@@ -8,7 +8,7 @@ import {
 
 import { useAuthUser } from "@/lib/auth";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
-import { useLearningPreferences } from "@/lib/learning/preferences";
+import { useLearningLevel } from "@/lib/learning/level";
 
 import { applyAction, EMPTY_TODAY } from "./apply-action";
 import { getTodayKey } from "./dates";
@@ -55,7 +55,7 @@ export function useTodayDispatch() {
 export function useCreateActivity() {
   const key = useAccountKey();
   const language = useLearningLanguage();
-  const { level } = useLearningPreferences();
+  const level = useLearningLevel();
   const addPhrases = usePhraseStore((state) => state.actions.add);
   const addActivity = useTodayStore((state) => state.actions.addActivity);
 
@@ -84,6 +84,19 @@ export function useSaveWord() {
 export function useUnsaveWord() {
   const dispatch = useTodayDispatch();
   return (phraseId: string) => dispatch({ type: "unsaveWord", phraseId });
+}
+
+export function useMarkKnown() {
+  const dispatch = useTodayDispatch();
+  return (phraseId: string) =>
+    dispatch({ type: "markKnown", phraseId, date: getTodayKey() });
+}
+
+/** Makes it a new word again. */
+export function useRelearnWord() {
+  const dispatch = useTodayDispatch();
+  return (phraseId: string) =>
+    dispatch({ type: "relearn", phraseId, date: getTodayKey() });
 }
 
 /** Keeps the saved data up to date while a screen that needs it is open. */

@@ -2,17 +2,17 @@ import type {
   ChatMessage,
   ChatPartner,
   ChatRoomDetailResponse,
+  ChatStreak,
 } from "@ie307/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
-import { ChevronDown } from "lucide-react-native";
+import { Bot, ChevronDown } from "lucide-react-native";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   KeyboardAvoidingView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Platform,
   Pressable,
   ScrollView,
   type ScrollViewInstance,
@@ -25,6 +25,10 @@ import { FriendActions } from "@/components/friend-actions";
 import { GameInviteCard } from "@/components/games/game-invite-card";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
+import {
+  SafetyDialog,
+  type SafetyStep,
+} from "@/components/safety/safety-dialog";
 import { ScreenContainer } from "@/components/screen-container";
 import { showErrorToast } from "@/components/toast";
 import { Icon } from "@/components/ui/icon";
@@ -58,7 +62,11 @@ import { MessageActions } from "./components/message-actions";
 import { MessageRow } from "./components/message-row";
 import { EmojiPickerSheet } from "./components/tray/emoji-picker-sheet";
 import { TypingDots } from "./components/typing-dots";
+import { LookupSheet } from "./lookup/lookup-sheet";
 import { PhotoViewer } from "./photos/photo-viewer";
+import { StreakBar } from "./streak/streak-bar";
+import { StreakCelebration } from "./streak/streak-celebration";
+import { StreakSheet } from "./streak/streak-sheet";
 
 /** Still counts as reading the newest message, even as a sticker comes in. */
 const NEAR_BOTTOM_PX = 160;
@@ -97,9 +105,14 @@ function ChatRoom({ roomId }: { roomId: string }) {
     startIndex: number;
     anchor: Anchor;
   } | null>(null);
+  const [lookup, setLookup] = useState<{ text: string; at: number } | null>(
+    null,
+  );
   const [profileOpen, setProfileOpen] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [safetyStep, setSafetyStep] = useState<SafetyStep | null>(null);
   const [pickingGame, setPickingGame] = useState(false);
+  const [showsStreak, setShowsStreak] = useState(false);
   useOpenRoom(roomId);
 
   const games = useRoomGames(roomId);
@@ -225,7 +238,7 @@ function ChatRoom({ roomId }: { roomId: string }) {
   return (
     <ScreenContainer edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         className="w-full max-w-xl flex-1 self-center"
       >
         <ChatHeader
@@ -234,7 +247,10 @@ function ChatRoom({ roomId }: { roomId: string }) {
           onBack={leaveChat}
           onOpenProfile={() => setProfileOpen(true)}
           onEndChat={() => setEnding(true)}
+          onReport={() => setSafetyStep("report")}
+          onBlock={() => setSafetyStep("block")}
           onOpenGames={() => setPickingGame(true)}
+          onOpenStreak={() => setShowsStreak(true)}
         />
         {game?.status === "invited" && room && (
           <View className="border-b border-border bg-card px-3 py-2.5">
@@ -249,7 +265,11 @@ function ChatRoom({ roomId }: { roomId: string }) {
 
         {room ? (
           <>
-            <MessageList sentKey={outbox.pending.at(-1)?.key ?? null}>
+            <StreakBar room={room} onPress={() => setShowsStreak(true)} />
+            <MessageList
+              sentKey={outbox.pending.at(-1)?.key ?? null}
+              streak={room.streak}
+            >
               <ChatIntro
                 partner={room.partner}
                 onOpenProfile={() => setProfileOpen(true)}
@@ -282,6 +302,7 @@ function ChatRoom({ roomId }: { roomId: string }) {
                         }
                       }}
                       onOpenPhoto={(anchor) => openPhoto(message, anchor)}
+                      onLookUp={(text, at) => setLookup({ text, at })}
                       onToggleReaction={(emoji) => {
                         if (canAnswer) void react(message, emoji);
                       }}
@@ -352,9 +373,16 @@ function ChatRoom({ roomId }: { roomId: string }) {
             setTarget({ message: actions.message, mode: "correct" })
           }
           onListen={() => void pronounce(actions.message.content)}
+          onLookUp={() =>
+            setLookup({
+              text: actions.message.correction ?? actions.message.content,
+              at: 0,
+            })
+          }
           onClose={() => setActions(null)}
         />
       )}
+      {lookup && <LookupSheet {...lookup} onClose={() => setLookup(null)} />}
       {viewing && room && (
         <PhotoViewer
           {...viewing}
@@ -380,6 +408,9 @@ function ChatRoom({ roomId }: { roomId: string }) {
           onClose={() => setPickingGame(false)}
         />
       )}
+      {showsStreak && room && (
+        <StreakSheet room={room} onClose={() => setShowsStreak(false)} />
+      )}
       {ending && (
         <EndChatDialog
           roomId={roomId}
@@ -391,8 +422,20 @@ function ChatRoom({ roomId }: { roomId: string }) {
         visible={profileOpen}
         userId={room?.partner.id ?? null}
         fallback={room?.partner}
+        roomId={roomId}
         onClose={() => setProfileOpen(false)}
+        onBlocked={leaveChat}
       />
+      {room && (
+        <SafetyDialog
+          step={safetyStep}
+          userId={room.partner.id}
+          name={room.partner.name}
+          roomId={roomId}
+          onClose={() => setSafetyStep(null)}
+          onBlocked={leaveChat}
+        />
+      )}
     </ScreenContainer>
   );
 }
@@ -400,11 +443,12 @@ function ChatRoom({ roomId }: { roomId: string }) {
 type MessageListProps = {
   /** Changes with each message the learner sends. */
   sentKey: string | null;
+  streak: ChatStreak;
   children: ReactNode;
 };
 
 /** Follows the newest message, unless the learner scrolled up to read. */
-function MessageList({ sentKey, children }: MessageListProps) {
+function MessageList({ sentKey, streak, children }: MessageListProps) {
   const { t } = useTranslation();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const hasOpenedRef = useRef(false);
@@ -432,6 +476,7 @@ function MessageList({ sentKey, children }: MessageListProps) {
 
   return (
     <View className="flex-1">
+      <StreakCelebration streak={streak} />
       <ScrollView
         ref={scrollRef}
         testID="chat-messages"
@@ -491,6 +536,17 @@ function ChatIntro({ partner, onOpenProfile }: ChatIntroProps) {
           showDistance
           className="text-[13px] text-foreground"
         />
+      )}
+      {partner.isAi && (
+        <View
+          testID="chat-ai-notice"
+          className="my-1 max-w-[320px] flex-row items-center gap-3 rounded-2xl bg-muted px-4 py-2.5"
+        >
+          <Icon as={Bot} size={20} className="text-primary" />
+          <Text className="shrink text-[13px] font-semibold leading-[18px]">
+            {t("social.ai.notice", { name: partner.name })}
+          </Text>
+        </View>
       )}
       <Text className="text-center text-[13px] text-muted-foreground">
         {t("social.chat.intro", { name: partner.name })}

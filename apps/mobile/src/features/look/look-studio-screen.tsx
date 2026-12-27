@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { toast } from "sonner-native";
 
+import { CreditsSheet } from "@/components/credits-sheet";
 import { LOOK_TABS } from "@/components/look/look-tab";
 import { NameCard } from "@/components/name-card/name-card";
 import { ScreenContainer } from "@/components/screen-container";
@@ -31,7 +32,6 @@ import { getNameCard, getPaper } from "@/lib/name-card/resolve-card";
 import { useStampBook } from "@/lib/stamps/use-stamp-book";
 
 import { CardEditor } from "./components/card-editor";
-import { CreditsSheet } from "./components/credits-sheet";
 import { DiscardDialog } from "./components/discard-dialog";
 import { DrawingEditor } from "./components/drawing-editor";
 import { FramePicker } from "./components/frame-picker";

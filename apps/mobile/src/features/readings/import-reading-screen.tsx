@@ -5,7 +5,6 @@ import {
 import { Image } from "expo-image";
 import { router, Stack } from "expo-router";
 import { Check, CheckCircle2, Trash2, X } from "lucide-react-native";
-import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -24,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { logger } from "@/lib/logger";
-import { THEME } from "@/lib/theme";
+import { useAppColors } from "@/lib/theme/app-theme";
 
 import { ImportSourceBar } from "./components/import-source-bar";
 import { useOcrImport } from "./use-ocr-import";
@@ -43,8 +42,7 @@ function estimateSentenceCount(rawText: string): number {
 
 export function ImportReadingScreen() {
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
-  const palette = THEME[colorScheme ?? "light"];
+  const palette = useAppColors();
 
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");

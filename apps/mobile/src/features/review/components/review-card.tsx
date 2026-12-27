@@ -74,9 +74,11 @@ export function ReviewCard({
               <Text className="text-xl font-bold text-primary">
                 {card.translation}
               </Text>
-              <Text className="text-muted-foreground">
-                {card.context.translation}
-              </Text>
+              {card.context.translation && (
+                <Text className="text-muted-foreground">
+                  {card.context.translation}
+                </Text>
+              )}
             </View>
           </View>
         </Animated.View>

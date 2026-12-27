@@ -1,15 +1,20 @@
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 import type { z } from "zod";
 
 const API_PORT = 3000;
 
 function resolveApiUrl(): string {
-  const configured = process.env.EXPO_PUBLIC_API_URL;
-  if (configured) {
-    return configured.replace(/\/+$/, "");
-  }
+  const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   const devHost = Constants.expoConfig?.hostUri?.split(":")[0];
-  return `http://${devHost ?? "localhost"}:${API_PORT}`;
+  if (!configured) {
+    return `http://${devHost ?? "localhost"}:${API_PORT}`;
+  }
+  const url = configured.replace(/\/+$/, "");
+  // On a phone localhost is the phone, not the computer that runs the API.
+  return Platform.OS !== "web" && devHost
+    ? url.replace(/\/\/localhost\b/, `//${devHost}`)
+    : url;
 }
 
 export const API_URL = resolveApiUrl();

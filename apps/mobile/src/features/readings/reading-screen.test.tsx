@@ -65,6 +65,10 @@ it("ignores the answer for a word that is no longer selected", async () => {
       city: null,
       look: null,
       interests: [],
+      hideCity: false,
+      hideOnline: false,
+      hasPassword: true,
+      needsSetup: false,
     },
   });
   const answers = new Map<number, (lookup: WordLookup) => void>();

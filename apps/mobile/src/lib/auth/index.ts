@@ -31,6 +31,13 @@ export const authUserSchema = z.object({
   city: shownCitySchema,
   look: shownLookSchema,
   interests: shownInterestsSchema,
+  // Defaults for sessions saved before these existed.
+  hideCity: z.boolean().default(false),
+  hideOnline: z.boolean().default(false),
+  /** False for accounts that only sign in with Google. */
+  hasPassword: z.boolean().default(true),
+  /** A new account that was not asked the first questions yet. */
+  needsSetup: z.boolean().default(false),
 });
 
 export type AuthUser = z.infer<typeof authUserSchema>;

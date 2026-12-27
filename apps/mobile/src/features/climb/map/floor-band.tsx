@@ -24,6 +24,8 @@ import {
   FLOOR_SIGNS,
   MOON_SIGNS,
 } from "@/lib/climb/floor-names";
+import { THEMES } from "@/lib/theme";
+import { useAppThemeStore } from "@/lib/theme/app-theme";
 
 import {
   type Band,
@@ -36,10 +38,9 @@ import {
 } from "./bands";
 import { getChipName } from "./chip-name";
 import { type Placed, placeClimbers } from "./place-climbers";
-import { Scene, SKIES } from "./scenes";
+import { Scene } from "./scenes";
+import { DARK_INK, SKIES } from "./sky";
 
-const DARK_INK = "#172840";
-const TRAIL = "#0e6dd8";
 const CHIP_HEIGHT = 38;
 const CHIP_WIDTH = 112;
 const CHIP_INSET = 8;
@@ -60,6 +61,8 @@ type FloorBandProps = {
   band: Band;
   /** Pixels for each unit of the drawing. */
   scale: number;
+  /** Pixels of sky behind the header, above the highest floor. */
+  topInset: number;
   climb: ClimbResponse;
   hasFont: boolean;
   onOpenFloor: (floor: ClimbFloor) => void;
@@ -68,9 +71,9 @@ type FloorBandProps = {
 };
 
 /** Goes a pixel under the next band, so that no line shows between the two. */
-function getBandStyle({ id, height }: Band, scale: number) {
+function getBandStyle({ id, height }: Band, scale: number, above = 0) {
   return {
-    height: height * scale + 1,
+    height: height * scale + above + 1,
     marginBottom: -1,
     // Fuji ends in the sea, all others in the last color of their sky.
     backgroundColor: id === "fuji" ? SKIES.reef[0] : SKIES[id].at(-1),
@@ -90,24 +93,33 @@ function LockedBand({
   id,
   band,
   scale,
+  topInset,
   hasFont,
 }: FloorBandProps & { id: "secret" | "moon" }) {
   const { t } = useTranslation();
   const isMoon = id === "moon";
+  const inset = isMoon ? 0 : topInset;
+  const above = inset / scale;
   return (
-    <View style={getBandStyle(band, scale)}>
+    <View style={getBandStyle(band, scale, inset)}>
       <Svg
         width={MAP_WIDTH * scale}
-        height={band.height * scale}
-        viewBox={`0 0 ${MAP_WIDTH} ${band.height}`}
+        height={band.height * scale + inset}
+        viewBox={`0 ${-above} ${MAP_WIDTH} ${band.height + above}`}
       >
-        <Scene id={id} />
+        <Scene id={id} above={above} />
         <DottedTrail
           d={getTrailPath(id, isMoon ? 0 : 96, band.height)}
           opacity={0.7}
         />
       </Svg>
-      <View style={{ position: "absolute", left: 20 * scale, top: 44 * scale }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 20 * scale,
+          top: inset + (isMoon ? 44 : 22) * scale,
+        }}
+      >
         <FloorName
           signs={isMoon ? MOON_SIGNS : "？？？"}
           name={isMoon ? t("climb.moon.name") : t("climb.secret.name")}
@@ -121,7 +133,7 @@ function LockedBand({
         style={
           isMoon
             ? { left: 318 * scale, top: 172 * scale }
-            : { left: (MAP_WIDTH / 2) * scale - 18, top: 62 * scale }
+            : { left: (MAP_WIDTH / 2) * scale - 18, top: inset + 62 * scale }
         }
       >
         <Icon as={Lock} size={17} color={DARK_INK} />
@@ -141,6 +153,8 @@ function OpenBand({
   onOpenMe,
 }: FloorBandProps & { floor: ClimbFloor }) {
   const { t } = useTranslation();
+  // It is always day on the map, so it takes the color for light mode.
+  const myColor = useAppThemeStore(({ theme }) => THEMES[theme].light.primary);
   const user = useAuthUser();
   const { labelTop, stations } = FLOOR_BANDS[floor];
   const state = getFloorState(climb, floor);
@@ -200,7 +214,7 @@ function OpenBand({
                 floor === "fuji" ? stations[0] : start,
                 isBehind && floor !== "fuji" ? end : mySpot.y,
               )}
-              stroke={TRAIL}
+              stroke={myColor}
               strokeWidth={5.5}
               strokeLinecap="round"
               fill="none"
@@ -295,7 +309,7 @@ function OpenBand({
           <View
             className="rounded-full p-1"
             style={{
-              backgroundColor: TRAIL,
+              backgroundColor: myColor,
               boxShadow: "0px 4px 12px rgba(10, 20, 45, 0.35)",
             }}
           >
@@ -308,7 +322,7 @@ function OpenBand({
           </View>
           <View
             className="-mt-1.5 rounded-full px-2.5 py-0.5"
-            style={{ backgroundColor: TRAIL }}
+            style={{ backgroundColor: myColor }}
           >
             <Text className="text-xs font-extrabold text-white">
               {t("climb.map.you")}
@@ -422,10 +436,10 @@ function ClimberChip({ entry, scale, onPress }: ClimberChipProps) {
     <Pressable
       role="button"
       testID={`climber-${partner.id}`}
-      aria-label={t("climb.map.climber", {
-        name: partner.name,
-        count: points,
-      })}
+      aria-label={[
+        t("climb.map.climber", { name: partner.name, count: points }),
+        ...(partner.isAi ? [t("social.ai.name")] : []),
+      ].join(". ")}
       onPress={onPress}
       className="absolute flex-row items-center gap-2.5 rounded-full pl-2 pr-2.5 active:opacity-75"
       style={{
@@ -444,8 +458,16 @@ function ClimberChip({ entry, scale, onPress }: ClimberChipProps) {
           look={partner.look}
           size={25}
         />
-        {partner.isOnline && (
-          <View className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#17a06d]" />
+        {partner.isAi ? (
+          <View className="absolute -bottom-1 -right-1.5 rounded-full border border-white bg-[#33415f] px-1">
+            <Text className="text-[8px] font-black leading-[11px] text-white">
+              AI
+            </Text>
+          </View>
+        ) : (
+          partner.isOnline && (
+            <View className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#17a06d]" />
+          )
         )}
       </View>
       <Text

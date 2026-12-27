@@ -7,8 +7,6 @@ import {
   type ChatRoomDetailResponse,
   type ChatRoomsResponse,
   type ChatRoomSummary,
-  type CityId,
-  cityIdSchema,
   type CountryCode,
   JLPT_LEVELS,
   type JlptLevel,
@@ -26,6 +24,7 @@ import {
   type ProfileLikes,
   type SendChatMessageRequest,
   type SocialWsEvent,
+  STRICT_MATCH_MS,
   type StampBookResponse,
   type VoiceClip,
   shownInterestsSchema,
@@ -70,6 +69,15 @@ import { getPointsUpTo } from "../climb/climb-order.js";
 import { getStanding } from "../climb/climb-week.js";
 import { PushService } from "../notifications/push.service.js";
 import { getLatestRun } from "../today/review-schedule.js";
+import {
+  blockLearner,
+  getHiddenIds,
+  isBetween,
+  isBlockedBetween,
+  isVisibleTo,
+} from "./blocks.js";
+import { AiPartnerService } from "./ai-partner.service.js";
+import { recordWriting, toChatStreak } from "./chat-streak.js";
 import { toChatPhoto } from "./chat-photo.js";
 import { collectStamps, getStampBook, pickShownStamps } from "./city-stamps.js";
 import { pickConversationStarter } from "./conversation-starters.js";
@@ -83,7 +91,9 @@ import {
   type NearMiss,
   pickNearMiss,
 } from "./matching.js";
+import { toMatchNotification } from "./match-notification.js";
 import { toMessageNotification } from "./message-notification.js";
+import { SHOWN_CITY, toCityId } from "./shown-city.js";
 import { toShownPicture } from "./shown-picture.js";
 import {
   generateVirtualReply,
@@ -97,7 +107,13 @@ type QueueEntry = {
   userId: number;
   filters: MatchFilters;
   learner: MatchLearner;
+  /** Who blocked the learner, or was blocked by them. */
+  hidden: Set<number>;
   joinedAt: number;
+  /** When their app last asked how the search is going. */
+  lastSeenAt: number;
+  /** Matched, while the chat is still being opened. */
+  isTaken: boolean;
   /** Who was offered in this search and turned down, by either side. */
   declined: Set<number>;
   offer: MatchOffer | null;
@@ -108,15 +124,17 @@ type RoomRow = typeof chatRooms.$inferSelect;
 type MessageRow = typeof chatMessages.$inferSelect;
 type PartnerRow = Pick<
   typeof users.$inferSelect,
-  "id" | "name" | "avatarUrl" | "jlptLevel" | "city" | "look"
+  "id" | "name" | "avatarUrl" | "jlptLevel" | "city" | "hideOnline" | "look"
 >;
+type OnlineLearner = MatchLearner & { hidesOnline?: boolean };
 
 const PARTNER_COLUMNS = {
   id: users.id,
   name: users.name,
   avatarUrl: users.avatarUrl,
   jlptLevel: users.jlptLevel,
-  city: users.city,
+  city: SHOWN_CITY,
+  hideOnline: users.hideOnline,
   look: users.look,
 };
 
@@ -135,11 +153,13 @@ type RecentMatch = {
 };
 
 const MAX_ROOM_MESSAGES = 100;
-const AUTO_MATCH_DELAY_MS = 950;
-/** How long someone who fits has to turn up before anyone else is offered. */
-const OFFER_DELAY_MS = 2_500;
+const REPLY_DELAY_MS = 950;
+/** What an AI partner reads of a chat before it answers. */
+const AI_HISTORY_LENGTH = 16;
 const NEXT_OFFER_DELAY_MS = 600;
 const LOOK_AGAIN_MS = 3_000;
+/** Without a connection, whoever is silent for this long has left. */
+const ABSENT_AFTER_MS = 15_000;
 const RECENT_MATCH_TTL_MS = 30_000;
 const VALID_JLPT_LEVELS = new Set<string>(JLPT_LEVELS);
 
@@ -150,10 +170,6 @@ function toJlptLevel(raw: string | null | undefined): JlptLevel {
 /** Emoji only, so a reaction can't carry text. */
 const EMOJI_PATTERN =
   /^(?=.*[\p{Extended_Pictographic}\p{Regional_Indicator}])[\p{Extended_Pictographic}\p{Emoji_Component}]+$/u;
-
-function toCityId(raw: string | null): CityId | null {
-  return cityIdSchema.safeParse(raw).data ?? null;
-}
 
 function groupBy<T, K>(items: T[], getKey: (item: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
@@ -201,6 +217,12 @@ function toChatMessage(
 function isCompatible(a: QueueEntry, b: QueueEntry): boolean {
   return (
     a.userId !== b.userId &&
+    !a.isTaken &&
+    !b.isTaken &&
+    !a.hidden.has(b.userId) &&
+    !b.hidden.has(a.userId) &&
+    !a.declined.has(b.userId) &&
+    !b.declined.has(a.userId) &&
     accepts(a.filters, a.learner, b.learner) &&
     accepts(b.filters, b.learner, a.learner)
   );
@@ -227,7 +249,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     number,
     ReturnType<typeof setTimeout>
   >();
-  private readonly pendingReplyTimers = new Set<
+  /** The answers AI partners are about to give, by chat. */
+  private readonly pendingReplies = new Map<
+    string,
     ReturnType<typeof setTimeout>
   >();
   private readonly recentMatches = new Map<number, RecentMatch>();
@@ -242,6 +266,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     @InjectDrizzle() private readonly db: Database,
     private readonly hub: SocialRealtimeHub,
     private readonly pushService: PushService,
+    private readonly aiPartner: AiPartnerService,
   ) {}
 
   onModuleInit() {
@@ -263,10 +288,10 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       clearTimeout(timer);
     }
     this.pendingMatchTimers.clear();
-    for (const timer of this.pendingReplyTimers) {
+    for (const timer of this.pendingReplies.values()) {
       clearTimeout(timer);
     }
-    this.pendingReplyTimers.clear();
+    this.pendingReplies.clear();
   }
 
   private cancelPendingMatch(userId: number) {
@@ -354,17 +379,13 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     this.virtualSeeded = this.virtualPartners.size > 0;
   }
 
-  private isPartnerOnline(userId: number): boolean {
-    if (this.hub.isUserOnline(userId)) return true;
-    return this.virtualPartners.get(userId)?.isOnline ?? false;
-  }
-
-  private getEffectiveOnlineCount(): number {
-    let virtualOnline = 0;
-    for (const p of this.virtualPartners.values()) {
-      if (p.isOnline) virtualOnline += 1;
-    }
-    return this.hub.getOnlineCount() + virtualOnline;
+  private isShownOnline({
+    id,
+    hideOnline,
+  }: Pick<PartnerRow, "id" | "hideOnline">): boolean {
+    if (hideOnline) return false;
+    if (this.hub.isUserOnline(id)) return true;
+    return this.virtualPartners.get(id)?.isOnline ?? false;
   }
 
   async getLearnerProfile(
@@ -380,13 +401,20 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         avatarUrl: users.avatarUrl,
         bio: users.bio,
         jlptLevel: users.jlptLevel,
-        city: users.city,
+        // Learners still see their own.
+        city: viewerId === targetUserId ? users.city : SHOWN_CITY,
+        hideOnline: users.hideOnline,
         look: users.look,
         interests: users.interests,
         createdAt: users.createdAt,
       })
       .from(users)
-      .where(eq(users.id, targetUserId))
+      .where(
+        and(
+          eq(users.id, targetUserId),
+          isVisibleTo(this.db, viewerId, users.id),
+        ),
+      )
       .limit(1);
 
     if (!target) {
@@ -434,8 +462,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       name: target.name,
       ...picture,
       level,
-      isOnline: this.isPartnerOnline(target.id),
+      isOnline: this.isShownOnline(target),
       city: this.getPartnerCity(target.id, target.city),
+      isAi: virtualSeed !== undefined,
       bio:
         target.bio?.trim() ||
         virtualSeed?.bio ||
@@ -503,7 +532,12 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     const [target] = await this.db
       .select({ id: users.id })
       .from(users)
-      .where(eq(users.id, targetUserId))
+      .where(
+        and(
+          eq(users.id, targetUserId),
+          isVisibleTo(this.db, viewerId, users.id),
+        ),
+      )
       .limit(1);
     if (!target) {
       throw new NotFoundException("Learner profile not found");
@@ -543,6 +577,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
   }
 
   getMatchStatus(userId: number): MatchStatusResponse {
+    const entry = this.queue.get(userId);
+    if (entry) entry.lastSeenAt = Date.now();
+
     const recent = this.recentMatches.get(userId);
     if (recent) {
       this.recentMatches.delete(userId);
@@ -550,7 +587,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         return {
           status: "matched",
           waitingCount: this.queue.size,
-          onlineCount: this.getEffectiveOnlineCount(),
+          onlineCount: this.hub.getOnlineCount(),
           room: recent.room,
         };
       }
@@ -565,6 +602,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     { filters }: MatchRequest,
   ): Promise<MatchPreviewResponse> {
     await this.ensureVirtualPartners();
+    this.dropAbsent();
     const [me, others, friendIds] = await Promise.all([
       this.getMatchLearner(userId),
       this.getOnlineLearners(userId),
@@ -582,17 +620,24 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         })
         .map(([id]) => id);
 
+    // AI partners are never searching, but can be friends on the map.
+    const countPeople = (ids: number[]) =>
+      ids.filter((id) => !this.virtualPartners.has(id)).length;
+
     const fitIds = findFits(filters);
     return {
-      fitCount: fitIds.length,
-      friendIds: fitIds.filter((id) => friendIds.includes(id)),
+      fitCount: countPeople(fitIds),
+      searchingCount: fitIds.filter((id) => this.queue.has(id)).length,
+      friendIds: fitIds.filter(
+        (id) => friendIds.includes(id) && !others.get(id)?.hidesOnline,
+      ),
       countries: getBusiestCountries([...others.values()]),
       fitCountWithout: Object.fromEntries(
         MATCH_CONDITIONS.filter((condition) =>
           isMatchConditionSet(filters, condition),
         ).map((condition) => [
           condition,
-          findFits(clearMatchCondition(filters, condition)).length,
+          countPeople(findFits(clearMatchCondition(filters, condition))),
         ]),
       ),
     };
@@ -606,6 +651,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       .select({
         jlptLevel: users.jlptLevel,
         city: users.city,
+        hideCity: users.hideCity,
         interests: users.interests,
       })
       .from(users)
@@ -614,34 +660,44 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return {
       level: toJlptLevel(row?.jlptLevel),
       city: toCityId(row?.city ?? null),
+      hidesCity: row?.hideCity,
       interests: shownInterestsSchema.parse(row?.interests),
       goals: goal === "any" ? null : [goal],
     };
   }
 
+  /** Everyone else online whom the learner may meet. */
   private async getOnlineLearners(
-    exceptId: number,
-  ): Promise<Map<number, MatchLearner>> {
-    const online = new Map<number, MatchLearner>();
+    learnerId: number,
+  ): Promise<Map<number, OnlineLearner>> {
+    const hidden = await getHiddenIds(this.db, learnerId);
+    const online = new Map<number, OnlineLearner>();
     for (const [id, seed] of this.virtualPartners) {
-      if (seed.isOnline && id !== exceptId) online.set(id, seed);
+      if (seed.isOnline && !hidden.has(id)) online.set(id, seed);
     }
 
     const realIds = this.hub
       .getOnlineUserIds()
-      .filter((id) => id !== exceptId && !this.virtualPartners.has(id));
+      .filter(
+        (id) =>
+          id !== learnerId && !hidden.has(id) && !this.virtualPartners.has(id),
+      );
     if (realIds.length > 0) {
       const rows = await this.db
         .select({
           id: users.id,
           jlptLevel: users.jlptLevel,
-          city: users.city,
+          city: SHOWN_CITY,
+          hideOnline: users.hideOnline,
           interests: users.interests,
         })
         .from(users)
         .where(inArray(users.id, realIds));
-      for (const { id, jlptLevel, city, interests } of rows) {
+      for (const { id, jlptLevel, city, hideOnline, interests } of rows) {
+        // Whoever searches can be met, even if they hide that they are here.
+        if (hideOnline && !this.queue.has(id)) continue;
         online.set(id, {
+          hidesOnline: hideOnline,
           level: toJlptLevel(jlptLevel),
           city: toCityId(city),
           interests: shownInterestsSchema.parse(interests),
@@ -652,38 +708,59 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return online;
   }
 
+  /** Only matches people who are both searching. */
   async joinMatch(
     userId: number,
     { filters }: MatchRequest,
   ): Promise<MatchStatusResponse> {
-    await this.ensureVirtualPartners();
-    const learner = await this.getMatchLearner(userId, filters.goal);
+    const [learner, hidden] = await Promise.all([
+      this.getMatchLearner(userId, filters.goal),
+      getHiddenIds(this.db, userId),
+    ]);
+    this.dropAbsent();
+    const previous = this.queue.get(userId);
+    if (previous?.isTaken) return this.getWaitingStatus(userId);
     this.recentMatches.delete(userId);
     this.cancelPendingMatch(userId);
 
-    const selfEntry: QueueEntry = {
+    const now = Date.now();
+    const entry: QueueEntry = {
       userId,
       filters,
       learner,
-      joinedAt: Date.now(),
-      declined: new Set(),
+      hidden,
+      // Changing the filters is still the same search.
+      joinedAt: previous?.joinedAt ?? now,
+      lastSeenAt: now,
+      isTaken: false,
+      declined: previous?.declined ?? new Set(),
       offer: null,
     };
+    this.queue.set(userId, entry);
+    const partner = this.findPartner(entry);
+    if (partner) return this.startRoom(entry, partner);
 
-    // 1. Randomly pick among already-waiting compatible real learners first
-    const compatibleHumans = [...this.queue.values()].filter((candidate) =>
-      isCompatible(selfEntry, candidate),
-    );
-    if (compatibleHumans.length > 0) {
-      const partnerEntry =
-        compatibleHumans[Math.floor(Math.random() * compatibleHumans.length)];
-      return this.startRoom(selfEntry, partnerEntry.userId);
-    }
-
-    // 2. Otherwise wait, and keep looking among everyone who is online
-    this.queue.set(userId, selfEntry);
-    this.scheduleLook(selfEntry, AUTO_MATCH_DELAY_MS);
+    this.scheduleLook(entry);
     return this.getWaitingStatus(userId);
+  }
+
+  /** Whoever fits and has been searching the longest. */
+  private findPartner(entry: QueueEntry): QueueEntry | undefined {
+    return [...this.queue.values()]
+      .filter((other) => isCompatible(entry, other))
+      .sort((a, b) => a.joinedAt - b.joinedAt)[0];
+  }
+
+  /** So that nobody is matched with someone who has closed the app. */
+  private dropAbsent() {
+    const limit = Date.now() - ABSENT_AFTER_MS;
+    for (const { userId, lastSeenAt, isTaken } of this.queue.values()) {
+      if (isTaken || lastSeenAt >= limit || this.hub.isUserOnline(userId)) {
+        continue;
+      }
+      this.cancelPendingMatch(userId);
+      this.queue.delete(userId);
+    }
   }
 
   leaveMatch(userId: number): MatchStatusResponse {
@@ -699,24 +776,28 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     { partnerId, accept }: MatchOfferAnswer,
   ): Promise<MatchStatusResponse> {
     const entry = this.queue.get(userId);
+    const partnerEntry = this.queue.get(partnerId);
     const offer = entry && this.getLiveOffer(entry);
-    // The partner can be gone by the time the learner decides.
-    if (!entry || offer?.partner.id !== partnerId) {
+    // Either of them can be gone by the time the learner decides.
+    if (
+      !entry ||
+      entry.isTaken ||
+      !partnerEntry ||
+      offer?.partner.id !== partnerId
+    ) {
       return this.getMatchStatus(userId);
     }
-    const partnerEntry = this.queue.get(partnerId);
 
     if (!accept) {
       this.declineOffer(entry, partnerId);
-      if (partnerEntry) this.declineOffer(partnerEntry, userId);
+      this.declineOffer(partnerEntry, userId);
       return this.getWaitingStatus(userId);
     }
 
     const partnerAgrees =
-      !partnerEntry ||
       accepts(partnerEntry.filters, partnerEntry.learner, entry.learner) ||
       hasConfirmed(partnerEntry, userId);
-    if (partnerAgrees) return this.startRoom(entry, partnerId);
+    if (partnerAgrees) return this.startRoom(entry, partnerEntry);
 
     offer.confirmed = true;
     if (!this.getLiveOffer(partnerEntry)) this.scheduleLook(partnerEntry, 0);
@@ -731,16 +812,13 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
   }
 
   private isWaiting(entry: QueueEntry): boolean {
-    return this.queue.get(entry.userId) === entry;
+    return this.queue.get(entry.userId) === entry && !entry.isTaken;
   }
 
   /** The offer, unless the partner has found someone else or has left. */
   private getLiveOffer({ offer }: QueueEntry): MatchOffer | undefined {
-    if (!offer) return undefined;
-    const partnerId = offer.partner.id;
-    return this.virtualPartners.has(partnerId) || this.queue.has(partnerId)
-      ? offer
-      : undefined;
+    const partner = offer && this.queue.get(offer.partner.id);
+    return partner && !partner.isTaken ? offer : undefined;
   }
 
   private getWaitingStatus(userId: number): MatchStatusResponse {
@@ -748,39 +826,64 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     return {
       status: entry ? "waiting" : "idle",
       waitingCount: this.queue.size,
-      onlineCount: this.getEffectiveOnlineCount(),
+      waitedMs: entry && Date.now() - entry.joinedAt,
+      onlineCount: this.hub.getOnlineCount(),
       offer: entry && this.getLiveOffer(entry),
     };
   }
 
-  /** Takes both learners out of the queue and into a room of their own. */
+  /** Takes both learners out of the queue and into their chat. */
   private async startRoom(
-    { userId, learner }: QueueEntry,
-    partnerId: number,
+    entry: QueueEntry,
+    partner: QueueEntry,
   ): Promise<MatchStatusResponse> {
-    const seed = this.virtualPartners.get(partnerId);
-    const partnerLevel = (seed ?? this.queue.get(partnerId)?.learner)?.level;
-    for (const id of [userId, partnerId]) {
-      this.cancelPendingMatch(id);
-      this.queue.delete(id);
+    const pair = [entry, partner];
+    // They stay in the queue until then, or their apps would search again.
+    for (const one of pair) {
+      one.isTaken = true;
+      this.cancelPendingMatch(one.userId);
     }
 
-    const room = await this.createMatchedRoom(
-      partnerId,
-      userId,
-      getEasierLevel(learner.level, partnerLevel ?? learner.level),
-      seed?.greetingJp,
-    );
-    return {
-      status: "matched",
-      waitingCount: this.queue.size,
-      onlineCount: this.getEffectiveOnlineCount(),
-      room: room ?? undefined,
-    };
+    try {
+      const { id } = await this.openRoom(
+        partner.userId,
+        entry.userId,
+        getEasierLevel(entry.learner.level, partner.learner.level),
+      );
+      const rooms = await Promise.all(
+        pair.map(({ userId }) => this.buildRoomSummary(id, userId)),
+      );
+      pair.forEach(({ userId }, index) => {
+        this.queue.delete(userId);
+        const room = rooms[index];
+        if (room) this.announceMatch(userId, room);
+      });
+      return {
+        status: "matched",
+        waitingCount: this.queue.size,
+        onlineCount: this.hub.getOnlineCount(),
+        room: rooms[0] ?? undefined,
+      };
+    } catch (error) {
+      for (const one of pair) {
+        one.isTaken = false;
+        if (this.isWaiting(one)) this.scheduleLook(one);
+      }
+      throw error;
+    }
+  }
+
+  private announceMatch(userId: number, room: ChatRoomSummary) {
+    // For whoever's connection is down right now.
+    this.recentMatches.set(userId, { room, matchedAt: Date.now() });
+    this.hub.sendToUser(userId, { type: "matched", room });
+    if (!this.hub.isUserLooking(userId)) {
+      void this.pushService.send(userId, toMatchNotification(room));
+    }
   }
 
   /** Looks again and again until the learner is matched or stops waiting. */
-  private scheduleLook(entry: QueueEntry, delayMs: number) {
+  private scheduleLook(entry: QueueEntry, delayMs = this.getLookDelay(entry)) {
     this.cancelPendingMatch(entry.userId);
     const timer = setTimeout(() => {
       this.pendingMatchTimers.delete(entry.userId);
@@ -788,94 +891,57 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         .catch((error: unknown) => this.logger.error("Matching failed", error))
         .finally(() => {
           if (
-            !this.isWaiting(entry) ||
-            this.pendingMatchTimers.has(entry.userId)
+            this.isWaiting(entry) &&
+            !this.pendingMatchTimers.has(entry.userId)
           ) {
-            return;
+            this.scheduleLook(entry);
           }
-          const untilOffer = entry.joinedAt + OFFER_DELAY_MS - Date.now();
-          this.scheduleLook(entry, untilOffer > 0 ? untilOffer : LOOK_AGAIN_MS);
         });
     }, delayMs);
     this.pendingMatchTimers.set(entry.userId, timer);
   }
 
-  private async look(entry: QueueEntry) {
-    if (!this.isWaiting(entry)) return;
-    await this.matchWithVirtualPartner(entry);
-    if (Date.now() - entry.joinedAt >= OFFER_DELAY_MS) {
-      await this.makeOffer(entry);
-    }
+  private getLookDelay({ joinedAt }: QueueEntry): number {
+    const strictMsLeft = joinedAt + STRICT_MATCH_MS - Date.now();
+    return strictMsLeft > 0 ? strictMsLeft : LOOK_AGAIN_MS;
   }
 
-  private async matchWithVirtualPartner(entry: QueueEntry) {
-    const fitting = [...this.virtualPartners]
-      .filter(
-        ([id, seed]) =>
-          seed.isOnline &&
-          id !== entry.userId &&
-          accepts(entry.filters, entry.learner, seed),
-      )
-      .map(([id]) => id);
-    if (fitting.length === 0) return;
-
-    // Avoid repeating the exact same partner twice in a row when multiple are online
-    let pool = fitting;
-    if (fitting.length > 1) {
-      const [latestRoom] = await this.db
-        .select({ userAId: chatRooms.userAId, userBId: chatRooms.userBId })
-        .from(chatRooms)
-        .where(
-          or(
-            eq(chatRooms.userAId, entry.userId),
-            eq(chatRooms.userBId, entry.userId),
-          ),
-        )
-        .orderBy(desc(chatRooms.updatedAt))
-        .limit(1);
-      if (latestRoom) {
-        pool = fitting.filter(
-          (id) => id !== latestRoom.userAId && id !== latestRoom.userBId,
-        );
-      }
+  private async look(entry: QueueEntry) {
+    this.dropAbsent();
+    if (!this.isWaiting(entry)) return;
+    // Whoever joins looks first, but a block can be lifted during a search.
+    const partner = this.findPartner(entry);
+    if (partner) {
+      await this.startRoom(entry, partner);
+      return;
     }
 
-    // Someone else can have matched with them during that read.
-    if (!this.isWaiting(entry)) return;
-    const { room } = await this.startRoom(
-      entry,
-      pool[Math.floor(Math.random() * pool.length)],
+    const isAsked = [...this.queue.values()].some((other) =>
+      hasConfirmed(other, entry.userId),
     );
-    if (room) {
-      this.recentMatches.set(entry.userId, { room, matchedAt: Date.now() });
+    if (isAsked || Date.now() - entry.joinedAt >= STRICT_MATCH_MS) {
+      await this.makeOffer(entry);
     }
   }
 
   /** Nobody meets every condition, so asks about the closest one instead. */
   private async makeOffer(entry: QueueEntry) {
-    if (!this.isWaiting(entry) || this.getLiveOffer(entry)) return;
+    if (this.getLiveOffer(entry)) return;
     entry.offer = null;
 
-    const candidates: NearMiss[] = [
-      ...[...this.queue.values()].map((other) => ({
+    const candidates: NearMiss[] = [...this.queue.values()]
+      .filter(
+        ({ userId, isTaken }) =>
+          userId !== entry.userId &&
+          !isTaken &&
+          !entry.hidden.has(userId) &&
+          !entry.declined.has(userId),
+      )
+      .map((other) => ({
         id: other.userId,
         learner: other.learner,
-        isSimulated: false,
-        hasAgreed: hasConfirmed(other, entry.userId),
-      })),
-      ...[...this.virtualPartners]
-        .filter(([, { isOnline }]) => isOnline)
-        .map(([id, seed]) => ({
-          id,
-          learner: seed,
-          isSimulated: true,
-          hasAgreed: false,
-        })),
-    ]
-      .filter(({ id }) => id !== entry.userId && !entry.declined.has(id))
-      .map((other) => ({
-        ...other,
         missed: getMissed(entry.filters, entry.learner, other.learner),
+        hasAgreed: hasConfirmed(other, entry.userId),
       }))
       // Whoever does fit is being asked about this learner.
       .filter(({ missed }) => missed.length > 0);
@@ -896,7 +962,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** The chat that two learners have open, or a new one. */
+  /** The chat of two learners, opened again if it had ended. */
   async openRoomWith(
     userId: number,
     partnerId: number,
@@ -907,96 +973,57 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       .where(
         and(
           eq(chatRooms.status, "active"),
-          or(
-            and(
-              eq(chatRooms.userAId, userId),
-              eq(chatRooms.userBId, partnerId),
-            ),
-            and(
-              eq(chatRooms.userAId, partnerId),
-              eq(chatRooms.userBId, userId),
-            ),
-          ),
+          isBetween(chatRooms.userAId, chatRooms.userBId, userId, partnerId),
         ),
-      )
-      .orderBy(desc(chatRooms.updatedAt))
-      .limit(1);
+      );
     const [me, partner] = await this.getChatPartners([userId, partnerId]);
     if (!me || !partner) throw new NotFoundException("Learner not found");
 
-    const roomId =
-      open?.id ??
-      (await this.insertRoom(
+    const { id } =
+      open ??
+      (await this.openRoom(
         partnerId,
         userId,
         getEasierLevel(me.level, partner.level),
       ));
-    const summary = await this.buildRoomSummary(roomId, userId);
+    const summary = await this.buildRoomSummary(id, userId);
     if (!summary) throw new NotFoundException("Chat room not found");
     return summary;
   }
 
-  private async insertRoom(
+  /** Learners who have met before go on in the chat they already have. */
+  private async openRoom(
     userAId: number,
     userBId: number,
     level: JlptLevel,
-  ): Promise<string> {
+  ): Promise<{ id: string }> {
     const starter = pickConversationStarter(level);
-    const id = randomUUID();
     const now = new Date();
-    await this.db.insert(chatRooms).values({
-      id,
-      userAId,
-      userBId,
-      level,
-      topicPromptJp: starter.jp,
-      topicPromptVi: starter.vi,
-      topicPromptEn: starter.en,
-      status: "active",
-      createdAt: now,
-      updatedAt: now,
-    });
-    return id;
-  }
+    const [created] = await this.db
+      .insert(chatRooms)
+      .values({
+        id: randomUUID(),
+        userAId,
+        userBId,
+        level,
+        topicPromptJp: starter.jp,
+        topicPromptVi: starter.vi,
+        topicPromptEn: starter.en,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .returning({ id: chatRooms.id });
+    if (created) return created;
 
-  private async createMatchedRoom(
-    userAId: number,
-    userBId: number,
-    roomLevel: JlptLevel,
-    initialPartnerGreeting?: string,
-  ): Promise<ChatRoomSummary | null> {
-    const roomId = await this.insertRoom(userAId, userBId, roomLevel);
-
-    if (initialPartnerGreeting) {
-      await this.db.insert(chatMessages).values({
-        roomId,
-        senderId: userAId,
-        content: initialPartnerGreeting,
-        correction: null,
-        replyToMessageId: null,
-        createdAt: new Date(),
-      });
-    }
-
-    const [summaryForA, summaryForB] = await Promise.all([
-      this.buildRoomSummary(roomId, userAId),
-      this.buildRoomSummary(roomId, userBId),
-    ]);
-
-    if (summaryForA) {
-      this.hub.sendToUser(userAId, {
-        type: "matched",
-        room: summaryForA,
-      });
-    }
-    if (summaryForB) {
-      this.hub.sendToUser(userBId, {
-        type: "matched",
-        room: summaryForB,
-      });
-    }
-
-    return summaryForB;
+    const [known] = await this.db
+      .update(chatRooms)
+      .set({ status: "active", level, updatedAt: now })
+      .where(isBetween(chatRooms.userAId, chatRooms.userBId, userAId, userBId))
+      .returning({ id: chatRooms.id });
+    if (!known) throw new NotFoundException("Chat room not found");
+    return known;
   }
 
   async getRooms(userId: number): Promise<ChatRoomsResponse> {
@@ -1009,7 +1036,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       .orderBy(desc(chatRooms.updatedAt));
 
     if (roomRows.length === 0) {
-      return { rooms: [], onlineCount: this.getEffectiveOnlineCount() };
+      return { rooms: [], onlineCount: this.hub.getOnlineCount() };
     }
 
     const partnerIds = [
@@ -1021,7 +1048,12 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       this.db
         .select(PARTNER_COLUMNS)
         .from(users)
-        .where(inArray(users.id, partnerIds)),
+        .where(
+          and(
+            inArray(users.id, partnerIds),
+            isVisibleTo(this.db, userId, users.id),
+          ),
+        ),
       this.db
         .select()
         .from(chatMessages)
@@ -1045,7 +1077,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
 
     return {
       rooms,
-      onlineCount: this.getEffectiveOnlineCount(),
+      onlineCount: this.hub.getOnlineCount(),
     };
   }
 
@@ -1213,10 +1245,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         })
         .returning();
       await saveFile?.(tx, row.id);
-      await tx
-        .update(chatRooms)
-        .set({ updatedAt: now })
-        .where(eq(chatRooms.id, room.id));
+      await recordWriting(tx, room.id, userId, now);
       return row;
     });
 
@@ -1229,13 +1258,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     const partnerId = getPartnerId(room, userId);
     if (this.virtualPartners.has(partnerId)) {
       await this.markReadUpTo(room, partnerId, message.id);
-      this.scheduleVirtualPartnerReply(
-        room.id,
-        partnerId,
-        userId,
-        message.content,
-        message.kind,
-      );
+      this.scheduleVirtualPartnerReply(room.id, partnerId, userId);
     } else if (!this.hub.isUserLooking(partnerId)) {
       void this.pushService.send(partnerId, toMessageNotification(message));
     }
@@ -1351,103 +1374,107 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     this.hub.sendToUser(room.userBId, event);
   }
 
+  /** Someone who writes several messages in a row gets one answer to them. */
   private scheduleVirtualPartnerReply(
     roomId: string,
     partnerId: number,
     learnerId: number,
-    learnerContent: string,
-    learnerKind: ChatMessageKind,
   ) {
-    this.hub.sendToUser(learnerId, {
-      type: "typing",
-      roomId,
-      userId: partnerId,
-      isTyping: true,
-    });
-
+    clearTimeout(this.pendingReplies.get(roomId));
     const timer = setTimeout(() => {
-      this.pendingReplyTimers.delete(timer);
-      void this.deliverVirtualPartnerReply(
-        roomId,
-        partnerId,
-        learnerId,
-        learnerContent,
-        learnerKind,
-      );
-    }, 950);
-    this.pendingReplyTimers.add(timer);
+      const isLatest = () => this.pendingReplies.get(roomId) === timer;
+      void this.replyAsVirtualPartner(roomId, partnerId, learnerId, isLatest)
+        .catch((error: unknown) =>
+          this.logger.error("An AI partner could not answer", error),
+        )
+        .finally(() => {
+          if (!isLatest()) return;
+          this.pendingReplies.delete(roomId);
+          this.sendTyping(learnerId, roomId, partnerId, false);
+        });
+    }, REPLY_DELAY_MS);
+    this.pendingReplies.set(roomId, timer);
+    this.sendTyping(learnerId, roomId, partnerId, true);
   }
 
-  private async deliverVirtualPartnerReply(
+  private sendTyping(
+    toId: number,
+    roomId: string,
+    userId: number,
+    isTyping: boolean,
+  ) {
+    this.hub.sendToUser(toId, { type: "typing", roomId, userId, isTyping });
+  }
+
+  private async replyAsVirtualPartner(
     roomId: string,
     partnerId: number,
     learnerId: number,
-    learnerContent: string,
-    learnerKind: ChatMessageKind,
+    isLatest: () => boolean,
   ) {
-    try {
-      const [room] = await this.db
-        .select()
-        .from(chatRooms)
-        .where(eq(chatRooms.id, roomId))
-        .limit(1);
-      if (!room || room.status === "closed") return;
-
-      const existing = await this.db
-        .select({ id: chatMessages.id })
+    const partner = this.virtualPartners.get(partnerId);
+    const [[room], rows, [learner]] = await Promise.all([
+      this.db.select().from(chatRooms).where(eq(chatRooms.id, roomId)),
+      this.db
+        .select({
+          id: chatMessages.id,
+          senderId: chatMessages.senderId,
+          kind: chatMessages.kind,
+          content: chatMessages.content,
+        })
         .from(chatMessages)
-        .where(eq(chatMessages.roomId, roomId));
+        .where(eq(chatMessages.roomId, roomId))
+        .orderBy(desc(chatMessages.id))
+        .limit(AI_HISTORY_LENGTH),
+      this.getChatPartners([learnerId]),
+    ]);
+    const [newest] = rows;
+    if (!partner || !learner || !newest || room?.status !== "active") return;
 
-      const partnerSeed = this.virtualPartners.get(partnerId);
-      const reply = generateVirtualReply(
-        learnerContent,
-        existing.length,
-        partnerSeed?.shortJpName ?? "ユキ",
-        learnerKind,
+    const answer =
+      newest.kind === "text"
+        ? await this.aiPartner.reply({
+            partner,
+            learnerId,
+            learnerLevel: learner.level,
+            topic: room.topicPromptJp,
+            history: rows.reverse().map(({ senderId, kind, content }) => ({
+              isLearner: senderId === learnerId,
+              kind,
+              content,
+            })),
+          })
+        : null;
+    if (!isLatest()) return;
+
+    const { content, correction } =
+      answer ??
+      generateVirtualReply(
+        newest.content,
+        newest.id,
+        partner.shortJpName,
+        newest.kind,
       );
-      const partnerName = partnerSeed?.name ?? "Yuki Tanaka (ユキ)";
-      const now = new Date();
-
-      const [inserted] = await this.db
+    const now = new Date();
+    const inserted = await this.db.transaction(async (tx) => {
+      const [row] = await tx
         .insert(chatMessages)
         .values({
           roomId,
           senderId: partnerId,
-          content: reply.content,
-          correction: reply.correction,
-          replyToMessageId: null,
+          content,
+          correction,
           createdAt: now,
         })
         .returning();
+      await recordWriting(tx, roomId, partnerId, now);
+      return row;
+    });
 
-      await this.db
-        .update(chatRooms)
-        .set({ updatedAt: now })
-        .where(eq(chatRooms.id, roomId));
-
-      const message = toChatMessage(inserted, partnerName);
-      await this.markReadUpTo(room, partnerId, message.id);
-
-      this.hub.sendToUser(learnerId, {
-        type: "typing",
-        roomId,
-        userId: partnerId,
-        isTyping: false,
-      });
-      this.hub.sendToUser(learnerId, {
-        type: "message",
-        roomId,
-        message,
-      });
-      this.rewardMessage(room);
-    } catch {
-      this.hub.sendToUser(learnerId, {
-        type: "typing",
-        roomId,
-        userId: partnerId,
-        isTyping: false,
-      });
-    }
+    const message = toChatMessage(inserted, partner.name);
+    await this.markReadUpTo(room, partnerId, message.id);
+    this.hub.sendToUser(learnerId, { type: "message", roomId, message });
+    this.rewardMessage(room);
   }
 
   async rotateTopic(userId: number, roomId: string) {
@@ -1488,11 +1515,64 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       .set({ status: "closed", updatedAt: new Date() })
       .where(eq(chatRooms.id, room.id));
 
+    this.announceClosed(room, userId);
+    return { ok: true };
+  }
+
+  private announceClosed(room: RoomRow, closedById: number) {
     this.sendToRoom(room, { type: "roomClosed", roomId: room.id });
     for (const listener of this.roomClosedListeners) {
-      listener(room.id, userId);
+      listener(room.id, closedById);
     }
-    return { ok: true };
+  }
+
+  /** From here on neither of the two sees the other anywhere. */
+  async blockLearner(userId: number, otherId: number) {
+    const [me, other] = await this.getChatPartners([userId, otherId]);
+    if (!me || !other) throw new NotFoundException("Learner not found");
+
+    const { closedRooms, hadFriendship } = await blockLearner(
+      this.db,
+      userId,
+      otherId,
+    );
+    this.stopMatching(userId, otherId);
+    this.stopMatching(otherId, userId);
+    for (const room of closedRooms) this.announceClosed(room, userId);
+    if (hadFriendship) {
+      this.hub.sendToUser(otherId, {
+        type: "friend",
+        partner: me,
+        friendship: "none",
+      });
+    }
+  }
+
+  /** For a search that was already going on. */
+  private stopMatching(userId: number, otherId: number) {
+    if (this.recentMatches.get(userId)?.room.partner.id === otherId) {
+      this.recentMatches.delete(userId);
+    }
+    const entry = this.queue.get(userId);
+    if (!entry) return;
+    entry.hidden.add(otherId);
+    this.declineOffer(entry, otherId);
+  }
+
+  /** Before an account is deleted, while its chats are still known. */
+  async leaveEverything(userId: number) {
+    this.leaveMatch(userId);
+    const rooms = await this.db
+      .update(chatRooms)
+      .set({ status: "closed" })
+      .where(
+        and(
+          eq(chatRooms.status, "active"),
+          or(eq(chatRooms.userAId, userId), eq(chatRooms.userBId, userId)),
+        ),
+      )
+      .returning();
+    for (const room of rooms) this.announceClosed(room, userId);
   }
 
   onRoomClosed(listener: (roomId: string, closedById: number) => void) {
@@ -1592,6 +1672,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
     if (room.userAId !== userId && room.userBId !== userId) {
       throw new ForbiddenException("You do not belong to this chat room");
     }
+    if (await isBlockedBetween(this.db, userId, getPartnerId(room, userId))) {
+      throw new NotFoundException("Chat room not found");
+    }
     return room;
   }
 
@@ -1642,8 +1725,9 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
       name: row.name,
       ...toShownPicture(row.avatarUrl, row.look ?? virtualSeed?.look),
       level: virtualSeed?.level ?? toJlptLevel(row.jlptLevel),
-      isOnline: this.isPartnerOnline(row.id),
+      isOnline: this.isShownOnline(row),
       city: this.getPartnerCity(row.id, row.city),
+      isAi: virtualSeed !== undefined,
     };
   }
 
@@ -1670,6 +1754,7 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         : null,
       unreadCount,
       partnerReadMessageId: getLastReadId(room, partner.id),
+      streak: toChatStreak(room, getPartnerId(room, partner.id)),
       status: room.status === "closed" ? "closed" : "active",
       updatedAt: room.updatedAt.toISOString(),
     };

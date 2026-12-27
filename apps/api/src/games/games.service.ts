@@ -6,6 +6,9 @@ import {
   type HuntObjectId,
   type HuntPhotoResponse,
   type HuntState,
+  type RallyActRequest,
+  type RallyHitRequest,
+  type RallyState,
   type RoomGamesResponse,
   type SayWordResponse,
   SHIRITORI_HINTS,
@@ -43,8 +46,22 @@ import {
   startNextRound,
   voteToSkip,
 } from "./hunt.js";
-import { NounDictionary } from "./noun-dictionary.js";
+import { NounDictionary, type NounSource } from "./noun-dictionary.js";
 import { ObjectDetector } from "./object-detector.js";
+import { planBotAct, planBotHit } from "./rally/bot.js";
+import {
+  act,
+  ATTACH_MS,
+  getActMs,
+  getRallyResult,
+  getReady,
+  hit,
+  hitAnything,
+  REVEAL_MS as RALLY_REVEAL_MS,
+  startNextPoint,
+  startRally,
+  viewRally,
+} from "./rally/rally.js";
 import {
   getHint,
   getShiritoriResult,
@@ -54,6 +71,9 @@ import {
   thinkOfWord,
   TURN_MS,
 } from "./shiritori.js";
+import { StonesLibrary } from "./stones/stones-library.js";
+import { StonesPlay } from "./stones/stones-play.js";
+import { startStones } from "./stones/stones.js";
 
 const INVITE_MS = 60_000;
 const BOT_ACCEPT_MS = 1_600;
@@ -74,6 +94,14 @@ const INVITE_TEXTS: Record<GameKind, PushContent["body"]> = {
     en: "Challenges you to an object hunt",
     vi: "Thách bạn chơi săn đồ vật",
   },
+  stones: {
+    en: "Challenges you to Stone tablets",
+    vi: "Thách bạn giải Phiến đá hai thứ tiếng",
+  },
+  rally: {
+    en: "Challenges you to a sentence rally",
+    vi: "Thách bạn chơi quần vợt câu",
+  },
 };
 
 type Game = {
@@ -90,6 +118,8 @@ type Game = {
   endReason: GameState["endReason"];
   shiritori: ShiritoriState | null;
   hunt: HuntState | null;
+  stones: StonesPlay | null;
+  rally: RallyState | null;
   targets: HuntObjectId[];
   /** Photos that arrived in time and are still being looked at. */
   photos: Map<number, Promise<unknown>>;
@@ -97,7 +127,7 @@ type Game = {
   botTimer: NodeJS.Timeout | null;
 };
 
-function toState(game: Game): GameState {
+function toState(game: Game, viewerId: number | null = null): GameState {
   return {
     id: game.id,
     roomId: game.roomId,
@@ -113,6 +143,11 @@ function toState(game: Game): GameState {
     endReason: game.endReason,
     shiritori: game.shiritori,
     hunt: game.hunt,
+    stones:
+      viewerId === null || !game.stones
+        ? null
+        : game.stones.view(viewerId, game.status === "finished"),
+    rally: game.rally && viewRally(game.rally, viewerId),
   };
 }
 
@@ -131,6 +166,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     private readonly push: PushService,
     private readonly dictionary: NounDictionary,
     private readonly detector: ObjectDetector,
+    private readonly stonesLibrary: StonesLibrary,
   ) {}
 
   onModuleInit() {
@@ -175,7 +211,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     const draws = results.filter(({ winnerId }) => winnerId === null).length;
     const game = this.games.get(roomId);
     return {
-      game: game ? toState(game) : null,
+      game: game ? toState(game, userId) : null,
       record: { wins, draws, losses: results.length - wins - draws },
     };
   }
@@ -218,6 +254,8 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       endReason: null,
       shiritori: null,
       hunt: null,
+      stones: null,
+      rally: null,
       targets: [],
       photos: new Map(),
       timer: null,
@@ -239,6 +277,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       });
     } else if (!this.hub.isUserLooking(partner.id)) {
       void this.push.send(partner.id, {
+        kind: "games",
         title: player.name,
         body: INVITE_TEXTS[kind],
         data: { roomId },
@@ -266,13 +305,14 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     if (game.status !== "invited") {
       throw new ConflictException("The invitation is no longer open");
     }
-    return this.start(game);
+    this.start(game);
+    return toState(game, userId);
   }
 
   async leave(userId: number, roomId: string): Promise<GameState> {
     const game = await this.getGame(userId, roomId);
     this.endByLeaving(game, userId);
-    return toState(game);
+    return toState(game, userId);
   }
 
   /** Gives up a turn of shiritori, or asks for another object to find. */
@@ -293,7 +333,59 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
         this.publish(game);
       }
     }
-    return toState(game);
+    return toState(game, userId);
+  }
+
+  async actInRally(
+    userId: number,
+    roomId: string,
+    request: RallyActRequest,
+  ): Promise<GameState> {
+    return this.playRally(userId, roomId, (game, state) => {
+      if (!act({ players: game.players, state }, userId, request)) return false;
+      this.continueRally(game);
+      return true;
+    });
+  }
+
+  async hitInRally(
+    userId: number,
+    roomId: string,
+    request: RallyHitRequest,
+  ): Promise<GameState> {
+    return this.playRally(userId, roomId, (game, state) => {
+      if (!hit({ players: game.players, state }, userId, request)) return false;
+      this.continueRally(game);
+      return true;
+    });
+  }
+
+  async nextInRally(
+    userId: number,
+    roomId: string,
+    turn: number,
+  ): Promise<GameState> {
+    return this.playRally(userId, roomId, (game, state) => {
+      if (state.phase !== "reveal" || state.turn !== turn) return false;
+      if (getReady({ players: game.players, state }, userId, turn)) {
+        this.endReveal(game);
+      } else {
+        this.publish(game);
+      }
+      return true;
+    });
+  }
+
+  private async playRally(
+    userId: number,
+    roomId: string,
+    play: (game: Game, state: RallyState) => boolean,
+  ): Promise<GameState> {
+    const game = await this.getPlaying(userId, roomId);
+    if (!game.rally || !play(game, game.rally)) {
+      throw new ConflictException("This move is not possible now");
+    }
+    return toState(game, userId);
   }
 
   async say(
@@ -310,7 +402,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
 
     const result = sayWord({ players, state }, userId, candidates, dictionary);
     if (result.problem === null) this.continueShiritori(game);
-    return { ...result, game: toState(game) };
+    return { ...result, game: toState(game, userId) };
   }
 
   async getHint(
@@ -340,7 +432,8 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       game.status === "playing" &&
       game.hunt?.round === round &&
       game.hunt.phase === "searching";
-    if (!isOpen()) return { found: false, seenIds: [], game: toState(game) };
+    if (!isOpen())
+      return { found: false, seenIds: [], game: toState(game, userId) };
     if (game.photos.has(userId)) {
       throw new ConflictException("Your last photo is still being checked");
     }
@@ -359,8 +452,21 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     return {
       found,
       seenIds: seen.filter((id) => id !== targetId),
-      game: toState(game),
+      game: toState(game, userId),
     };
+  }
+
+  async playStones(
+    userId: number,
+    roomId: string,
+    act: (stones: StonesPlay, find: NounSource["find"]) => void,
+  ): Promise<GameState> {
+    await this.getPlaying(userId, roomId);
+    const dictionary = await this.dictionary.load();
+    const game = await this.getPlaying(userId, roomId);
+    if (!game.stones) throw new ConflictException("This is not Stone tablets");
+    act(game.stones, (text) => dictionary.find(text));
+    return toState(game, userId);
   }
 
   private async getGame(userId: number, roomId: string): Promise<Game> {
@@ -379,21 +485,21 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async prepare(kind: GameKind): Promise<void> {
+    if (kind === "stones") await this.stonesLibrary.load();
     if (kind === "hunt") await this.detector.prepare();
-    else await this.dictionary.load();
+    else if (kind === "shiritori") await this.dictionary.load();
   }
 
   private publish(game: Game): GameState {
     game.revision += 1;
-    const state = toState(game);
     for (const { id } of game.players) {
       this.hub.sendToUser(id, {
         type: "game",
         roomId: game.roomId,
-        game: state,
+        game: toState(game, id),
       });
     }
-    return state;
+    return toState(game);
   }
 
   private clearTimers(game: Game) {
@@ -419,7 +525,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private cancel(game: Game): GameState {
-    if (game.status !== "invited") return toState(game);
+    if (game.status !== "invited") return toState(game, null);
     this.clearTimers(game);
     game.status = "cancelled";
     game.endsAt = null;
@@ -438,9 +544,19 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       );
       return this.startTurn(game);
     }
+    if (game.kind === "stones") return this.startStones(game);
+    if (game.kind === "rally") {
+      game.rally = startRally(game.players, this.getStarterId(game));
+      return this.continueRally(game);
+    }
     game.targets = drawTargets();
     game.hunt = startHunt(game.targets);
     return this.startSearch(game);
+  }
+
+  private getStarterId(game: Game): number {
+    const invited = game.players.find(({ id }) => id !== game.invitedById)!;
+    return this.getBot(game) ? game.invitedById : invited.id;
   }
 
   private finish(game: Game, result: number | "draw", left = false) {
@@ -539,6 +655,34 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  private startStones(game: Game): GameState {
+    const bot = this.getBot(game);
+    const invited = game.players.find(({ id }) => id !== game.invitedById)!;
+    const data = this.stonesLibrary.loaded;
+    const pack = this.stonesLibrary.drawPack(
+      data,
+      game.players.map(({ id }) => id).filter((id) => id !== bot?.id),
+    );
+    game.stones = new StonesPlay(
+      startStones(
+        game.players,
+        bot ? game.invitedById : invited.id,
+        data,
+        pack,
+      ),
+      {
+        setClock: (ms, onEnd, hasGrace) =>
+          this.setClock(game, ms, onEnd, hasGrace ? GRACE_MS : 0),
+        setBotTimer: (ms, act) => this.setBotTimer(game, ms, act),
+        publish: () => this.publish(game),
+        finish: (result) => this.finish(game, result),
+      },
+      bot,
+    );
+    game.stones.begin();
+    return toState(game, null);
+  }
+
   private startSearch(game: Game): GameState {
     this.setClock(
       game,
@@ -586,5 +730,65 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       this.startSearch(game);
     });
     this.publish(game);
+  }
+
+  private continueRally(game: Game): GameState {
+    const { players } = game;
+    const state = game.rally!;
+    const { activeId, turn, phase, sentence } = state;
+    const match = { players, state };
+    const bot = this.getBot(game);
+    const isBotUp = bot?.id === activeId;
+    const { level } = players.find(({ id }) => id === activeId)!;
+
+    if (phase === "reveal") {
+      this.setClock(game, RALLY_REVEAL_MS, () => this.endReveal(game));
+      if (bot) getReady(match, bot.id, turn);
+    } else if (phase === "act") {
+      const actMs = getActMs(level, state.hits);
+      const answer = (arrows: RallyActRequest["arrows"], isTimeUp: boolean) => {
+        if (act(match, activeId, { turn, arrows, isTimeUp })) {
+          this.continueRally(game);
+        }
+      };
+      this.setClock(game, actMs, () => answer([], true), GRACE_MS);
+      if (isBotUp) {
+        const { owned } = state.sides.find(
+          ({ playerId }) => playerId === activeId,
+        )!;
+        const { arrows, ms } = planBotAct(sentence, level, owned, actMs);
+        this.setBotTimer(game, ms, () => answer(arrows, false));
+      }
+    } else {
+      this.setClock(
+        game,
+        ATTACH_MS,
+        () => {
+          hitAnything(match);
+          this.continueRally(game);
+        },
+        GRACE_MS,
+      );
+      if (isBotUp) {
+        const { ms, ...choice } = planBotHit(state);
+        this.setBotTimer(game, ms, () => {
+          if (hit(match, activeId, { turn, ...choice })) {
+            this.continueRally(game);
+          }
+        });
+      }
+    }
+    return this.publish(game);
+  }
+
+  private endReveal(game: Game) {
+    const match = { players: game.players, state: game.rally! };
+    const winnerId = getRallyResult(match);
+    if (winnerId !== null) {
+      this.finish(game, winnerId);
+      return;
+    }
+    startNextPoint(match, this.getStarterId(game));
+    this.continueRally(game);
   }
 }

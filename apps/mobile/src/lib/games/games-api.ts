@@ -4,6 +4,9 @@ import {
   gameStateSchema,
   type HuntPhotoResponse,
   huntPhotoResponseSchema,
+  type RallyActRequest,
+  type RallyHitRequest,
+  type RallyNextRequest,
   type RoomGamesResponse,
   roomGamesResponseSchema,
   type SayWordResponse,
@@ -78,6 +81,39 @@ export function askForHint(roomId: string): Promise<ShiritoriHintResponse> {
     getPath(roomId, "/hint"),
     shiritoriHintResponseSchema,
     post(),
+  );
+}
+
+export function actInRally(
+  roomId: string,
+  request: RallyActRequest,
+): Promise<GameState> {
+  return authorizedRequest(
+    getPath(roomId, "/rally/act"),
+    gameStateSchema,
+    post(request),
+  );
+}
+
+export function hitInRally(
+  roomId: string,
+  request: RallyHitRequest,
+): Promise<GameState> {
+  return authorizedRequest(
+    getPath(roomId, "/rally/hit"),
+    gameStateSchema,
+    post(request),
+  );
+}
+
+export function nextInRally(
+  roomId: string,
+  request: RallyNextRequest,
+): Promise<GameState> {
+  return authorizedRequest(
+    getPath(roomId, "/rally/next"),
+    gameStateSchema,
+    post(request),
   );
 }
 

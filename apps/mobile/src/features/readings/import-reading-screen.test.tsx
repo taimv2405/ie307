@@ -61,6 +61,7 @@ jest.mock("react-i18next", () => ({
 jest.mock("nativewind", () => ({
   cssInterop: jest.fn(),
   useColorScheme: () => ({ colorScheme: "light" }),
+  vars: jest.fn(),
 }));
 
 jest.mock("@/components/toast", () => ({

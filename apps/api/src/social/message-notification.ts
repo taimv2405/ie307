@@ -18,6 +18,7 @@ export function toMessageNotification(message: ChatMessage): PushContent {
   const text =
     content.length > MAX_LENGTH ? `${content.slice(0, MAX_LENGTH)}…` : content;
   return {
+    kind: "messages",
     title: senderName,
     body: kind === "text" ? { en: text, vi: text } : KIND_TEXTS[kind],
     data: { roomId },

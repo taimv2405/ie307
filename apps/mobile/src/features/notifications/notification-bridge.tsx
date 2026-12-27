@@ -1,6 +1,7 @@
 import {
   type ChatPartner,
   getStation,
+  type NotificationKind,
   type SocialWsEvent,
 } from "@ie307/contracts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,7 +21,11 @@ import {
   type NotificationTarget,
   toTargetKey,
 } from "@/lib/notifications/notification-target";
-import { getOpenRoomId, useOpenRoomId } from "@/lib/notifications/open-room";
+import {
+  getOpenRoomId,
+  isMatchScreenOpen,
+  useOpenRoomId,
+} from "@/lib/notifications/open-room";
 import {
   forgetPushToken,
   hasPushToken,
@@ -36,6 +41,7 @@ import { subscribeSocialEvents } from "@/lib/social/social-ws";
 
 import { findPartner } from "./find-partner";
 import { NotificationBanner } from "./notification-banner";
+import { useStreakReminders } from "./use-streak-reminders";
 
 function open(target: NotificationTarget) {
   if ("roomId" in target) {
@@ -53,7 +59,10 @@ function isAbout(target: NotificationTarget, roomId: string | null) {
   return "roomId" in target && target.roomId === roomId;
 }
 
-type News = AppNotification & { partner?: ChatPartner };
+type News = AppNotification & {
+  kind: NotificationKind;
+  partner?: ChatPartner;
+};
 
 /** Tells the learner about other chats, invitations and friend requests. */
 export function NotificationBridge() {
@@ -63,6 +72,7 @@ export function NotificationBridge() {
   const myUserId = Number(userId ?? -1);
   const canEnterApp = useCanEnterApp();
   const isEnabled = useNotificationSettings((s) => s.isEnabled);
+  const muted = useNotificationSettings((s) => s.muted);
   const permission = useNotificationPermission((s) => s.permission);
   const language = toAppLanguage(i18n.resolvedLanguage);
   const openRoomId = useOpenRoomId();
@@ -96,10 +106,11 @@ export function NotificationBridge() {
     userId !== undefined &&
     isEnabled &&
     permission === "granted";
+  useStreakReminders(wantsPush);
   useEffect(() => {
     if (!wantsPush) return;
-    void registerPushToken(language);
-  }, [language, userId, wantsPush]);
+    void registerPushToken(language, muted);
+  }, [language, muted, userId, wantsPush]);
   useEffect(() => {
     if (!isEnabled) void forgetPushToken();
   }, [isEnabled]);
@@ -110,10 +121,21 @@ export function NotificationBridge() {
     function describe(event: SocialWsEvent): News | null {
       if (event.type === "message" && event.message.senderId !== myUserId) {
         return {
+          kind: "messages",
           title: event.message.senderName,
           body: previewMessage(event.message, t),
           target: { roomId: event.roomId },
           partner: findPartner(queryClient, event.roomId),
+        };
+      }
+      if (event.type === "matched") {
+        const { id, partner } = event.room;
+        return {
+          kind: "messages",
+          title: partner.name,
+          body: t("notifications.matched"),
+          target: { roomId: id },
+          partner,
         };
       }
       if (
@@ -123,6 +145,7 @@ export function NotificationBridge() {
       ) {
         const partner = findPartner(queryClient, event.roomId);
         return {
+          kind: "games",
           title: partner?.name ?? t("games.title"),
           body: t(`notifications.invite.${event.game.kind}`),
           target: { roomId: event.roomId },
@@ -134,6 +157,7 @@ export function NotificationBridge() {
         (event.friendship === "received" || event.friendship === "friends")
       ) {
         return {
+          kind: "friends",
           title: event.partner.name,
           body: t(`notifications.friend.${event.friendship}`),
           target: { screen: "friends" },
@@ -143,6 +167,7 @@ export function NotificationBridge() {
       if (event.type === "overtaken") {
         const { partner, spot, isNextFloor } = event;
         return {
+          kind: "climb",
           title: partner.name,
           body: isNextFloor
             ? t("climb.news.nextFloor", {
@@ -157,6 +182,7 @@ export function NotificationBridge() {
       }
       if (event.type === "bridge") {
         return {
+          kind: "climb",
           title: event.partner.name,
           body: t("climb.news.bridge"),
           target: { screen: "climb" },
@@ -169,9 +195,10 @@ export function NotificationBridge() {
     let count = 0;
     return subscribeSocialEvents((event) => {
       const news = describe(event);
-      if (!news) return;
+      if (!news || muted.includes(news.kind)) return;
       if (AppState.currentState === "active") {
         if (isAbout(news.target, getOpenRoomId())) return;
+        if (event.type === "matched" && isMatchScreenOpen()) return;
         count += 1;
         setBanner({ ...news, key: `${toTargetKey(news.target)}-${count}` });
       } else if (!hasPushToken()) {
@@ -180,7 +207,7 @@ export function NotificationBridge() {
         void showSystemNotification({ title, body, target });
       }
     });
-  }, [canEnterApp, isEnabled, myUserId, queryClient, t]);
+  }, [canEnterApp, isEnabled, muted, myUserId, queryClient, t]);
 
   if (!banner || !canEnterApp || isAbout(banner.target, openRoomId)) {
     return null;

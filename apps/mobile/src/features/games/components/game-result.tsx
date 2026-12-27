@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { Confetti } from "@/components/confetti";
 import { GameInviteCard } from "@/components/games/game-invite-card";
 import { showErrorToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,8 @@ import { toAppLanguage } from "@/lib/i18n";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { Confetti } from "./confetti";
+import { RallyRecap } from "../rally/rally-recap";
+import { StonesReview } from "../stones/stones-review";
 
 const pop = {
   "0%": { opacity: 0, transform: [{ scale: 0.3 }, { rotate: "-18deg" }] },
@@ -142,7 +144,17 @@ export function GameResult({
           {t("games.record", { name: partner.name, ...record })}
         </Text>
 
-        <WordList game={game} myUserId={myUserId} />
+        {game.stones ? (
+          <StonesReview
+            state={game.stones}
+            myUserId={myUserId}
+            partnerName={partner.name}
+          />
+        ) : game.rally ? (
+          <RallyRecap state={game.rally} myUserId={myUserId} />
+        ) : (
+          <WordList game={game} myUserId={myUserId} />
+        )}
       </ScrollView>
 
       <View className="gap-2.5 border-t border-border bg-card px-4 pb-3 pt-3">

@@ -146,6 +146,36 @@ describe("interests", () => {
   });
 });
 
+describe("privacy", () => {
+  it("shows everything at first, then keeps each switch", async () => {
+    const id = await addUser("privacy@example.com");
+    expect(await service.getProfile(id)).toMatchObject({
+      hideCity: false,
+      hideOnline: false,
+      hasPassword: false,
+    });
+
+    await service.updateProfile(id, { hideCity: true });
+    await service.updateProfile(id, { hideOnline: true });
+    expect(await service.getProfile(id)).toMatchObject({
+      hideCity: true,
+      hideOnline: true,
+    });
+    await service.updateProfile(id, { hideCity: false });
+    expect(await service.getProfile(id)).toMatchObject({
+      hideCity: false,
+      hideOnline: true,
+    });
+  });
+
+  it("rejects anything but true or false", async () => {
+    const id = await addUser("privacy-invalid@example.com");
+    await expect(
+      service.updateProfile(id, { hideCity: "yes" }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
 describe("Google sign-in", () => {
   const googlePhoto = "https://example.com/google.jpg";
 

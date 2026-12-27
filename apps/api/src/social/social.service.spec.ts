@@ -8,6 +8,7 @@ import {
   NO_MATCH_FILTERS,
   type ProfileLook,
   sendChatMessageRequestSchema,
+  STRICT_MATCH_MS,
 } from "@ie307/contracts";
 import {
   BadRequestException,
@@ -27,6 +28,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { SILENT_AI } from "../../test/silent-ai.js";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { users } from "../db/schema.js";
@@ -63,7 +65,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   push = new PushService(db);
-  service = new SocialService(db, hub, push);
+  service = new SocialService(db, hub, push, SILENT_AI);
   service.onModuleInit();
 }, 60_000);
 
@@ -120,6 +122,8 @@ describe("1-on-1 matchmaking & chat", () => {
     );
     expect(detail.messages).toHaveLength(2);
     expect(detail.room.partner.name).toBe("Bob");
+    // Both have written today.
+    expect(detail.room.streak.days).toBe(1);
 
     // Non-member cannot read the private 1-on-1 room
     await expect(service.getRoomDetail(charlieId, roomId)).rejects.toThrow(
@@ -127,28 +131,9 @@ describe("1-on-1 matchmaking & chat", () => {
     );
   });
 
-  it("auto-matches randomly with an online partner and replies in Japanese", async () => {
-    const waitRes = matchStatusResponseSchema.parse(
-      await service.joinMatch(aliceId, {
-        filters: NO_MATCH_FILTERS,
-      }),
-    );
-    expect(waitRes.status).toBe("waiting");
-
-    // Wait for automatic random online match (~950ms)
-    await new Promise((resolve) => setTimeout(resolve, 1150));
-
-    const status = matchStatusResponseSchema.parse(
-      service.getMatchStatus(aliceId),
-    );
-    expect(status.status).toBe("matched");
-    expect(status.room).toBeDefined();
-
-    const roomId = status.room!.id;
-    const beforeDetail = chatRoomDetailResponseSchema.parse(
-      await service.getRoomDetail(aliceId, roomId),
-    );
-    expect(beforeDetail.messages.length).toBe(1);
+  it("gets an answer in Japanese from a simulated learner", async () => {
+    const [simulatedId] = [...(await service.getVirtualPartners()).keys()];
+    const { id: roomId } = await service.openRoomWith(aliceId, simulatedId);
 
     const sendSpy = vi.spyOn(hub, "sendToUser");
     await service.sendMessage(aliceId, roomId, {
@@ -169,12 +154,12 @@ describe("1-on-1 matchmaking & chat", () => {
     const afterDetail = chatRoomDetailResponseSchema.parse(
       await service.getRoomDetail(aliceId, roomId),
     );
-    expect(afterDetail.messages.length).toBe(3);
+    expect(afterDetail.messages.length).toBe(2);
 
     const profile = learnerProfileResponseSchema.parse(
-      await service.getLearnerProfile(aliceId, status.room!.partner.id),
+      await service.getLearnerProfile(aliceId, simulatedId),
     );
-    expect(profile.id).toBe(status.room!.partner.id);
+    expect(profile.id).toBe(simulatedId);
     expect(profile.bio.length).toBeGreaterThan(0);
     expect(profile.interests.length).toBeGreaterThan(0);
   });
@@ -421,6 +406,44 @@ describe("stickers, GIFs, reactions, read state and places", () => {
   });
 });
 
+describe("learners who meet again", () => {
+  async function match(firstId: number, secondId: number) {
+    await service.joinMatch(firstId, { filters: NO_MATCH_FILTERS });
+    const { room } = await service.joinMatch(secondId, {
+      filters: NO_MATCH_FILTERS,
+    });
+    return room!;
+  }
+
+  it("go on in the chat they had, whoever searched first", async () => {
+    const { id } = await match(aliceId, bobId);
+    await service.sendMessage(aliceId, id, { content: "またね！" });
+
+    const again = await match(bobId, aliceId);
+    expect(again).toMatchObject({
+      id,
+      partner: { id: bobId },
+      lastMessage: { content: "またね！" },
+    });
+    expect((await service.getRooms(aliceId)).rooms).toHaveLength(1);
+    expect((await match(aliceId, charlieId)).id).not.toBe(id);
+  });
+
+  it("open a chat again that had ended", async () => {
+    const { id } = await match(aliceId, bobId);
+    await service.sendMessage(aliceId, id, { content: "またね！" });
+    await service.closeRoom(bobId, id);
+
+    expect(await match(aliceId, bobId)).toMatchObject({ id, status: "active" });
+    await service.sendMessage(bobId, id, { content: "久しぶり！" });
+    const { messages } = await service.getRoomDetail(aliceId, id);
+    expect(messages.map(({ content }) => content)).toEqual([
+      "またね！",
+      "久しぶり！",
+    ]);
+  });
+});
+
 describe("match filters", () => {
   const photo = "https://example.com/alice.jpg";
 
@@ -459,14 +482,20 @@ describe("match filters", () => {
   });
 
   it("previews who fits and which condition to drop when nobody does", async () => {
-    goOnline(aliceId);
+    goOnline(aliceId, charlieId);
     expect((await preview({ place: "city" })).fitCount).toBe(1);
 
     const nobody = await preview({ place: "city", levels: ["N5"] });
     expect(nobody.fitCount).toBe(0);
-    expect(nobody.fitCountWithout.levels).toBe(1);
-    expect(nobody.fitCountWithout.place).toBeGreaterThan(0);
-    expect(nobody.fitCountWithout).not.toHaveProperty("goal");
+    expect(nobody.fitCountWithout).toEqual({ levels: 1, place: 1 });
+  });
+
+  it("counts people only, and those who are searching apart", async () => {
+    expect(await preview({})).toMatchObject({ fitCount: 0, searchingCount: 0 });
+    goOnline(aliceId, charlieId);
+    expect(await preview({})).toMatchObject({ fitCount: 2, searchingCount: 0 });
+    await service.joinMatch(aliceId, { filters: NO_MATCH_FILTERS });
+    expect(await preview({})).toMatchObject({ fitCount: 2, searchingCount: 1 });
   });
 
   it("lists the countries where learners are online, the busiest first", async () => {
@@ -486,7 +515,6 @@ describe("match filters", () => {
   });
 
   it("only matches when both sides accept each other", async () => {
-    // Nobody simulated lives in Cần Thơ, so Alice keeps waiting.
     const place = { ...NO_MATCH_FILTERS, place: "city" as const };
     await service.joinMatch(aliceId, {
       filters: { ...place, interests: ["fashion"] },
@@ -528,7 +556,15 @@ describe("match filters", () => {
   });
 
   describe("when nobody meets every condition", () => {
-    const TIMEOUT_MS = 20_000;
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      vi.spyOn(hub, "isUserOnline").mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      service.leaveMatch(charlieId);
+      vi.useRealTimers();
+    });
 
     async function wait(userId: number, filters: Partial<MatchFilters>) {
       const { status } = await service.joinMatch(userId, {
@@ -536,6 +572,9 @@ describe("match filters", () => {
       });
       expect(status).toBe("waiting");
     }
+
+    const passStrictSearch = () =>
+      vi.advanceTimersByTimeAsync(STRICT_MATCH_MS - 1_000);
 
     /** Resolves with the next offer, which is not from one of these people. */
     function getOffer(userId: number, ...except: number[]) {
@@ -550,110 +589,197 @@ describe("match filters", () => {
           }
           return status.offer;
         },
-        { timeout: 8_000, interval: 50 },
+        { timeout: 5_000, interval: 50 },
       );
     }
 
     const answer = (userId: number, partnerId: number, accept: boolean) =>
       service.answerOffer(userId, { partnerId, accept });
 
-    it(
-      "asks about the closest level first, and opens no room unasked",
-      async () => {
-        // Nobody in Japan who corrects others is N5: Haruka is N4, Aoi is N1.
-        await wait(bobId, {
-          levels: ["N5"],
-          place: "japan",
-          goal: "correction",
-        });
-        const haruka = await getOffer(bobId);
-        expect(haruka).toMatchObject({
-          partner: { level: "N4", city: "kyoto" },
-          missed: ["levels"],
-          confirmed: false,
-        });
-        expect((await service.getRooms(bobId)).rooms).toEqual([]);
+    it("asks about the closest level first, and opens no room unasked", async () => {
+      await db
+        .update(users)
+        .set({ jlptLevel: "N2" })
+        .where(eq(users.id, charlieId));
+      // Bob fits both of them, but they do not fit each other.
+      await wait(aliceId, { levels: ["N5"] });
+      await wait(charlieId, { levels: ["N5"] });
+      await wait(bobId, { levels: ["N3"] });
+      expect(service.getMatchStatus(bobId).offer).toBeUndefined();
 
-        const declined = await answer(bobId, haruka.partner.id, false);
-        expect(declined).toMatchObject({ status: "waiting", offer: undefined });
-        const aoi = await getOffer(bobId, haruka.partner.id);
-        expect(aoi).toMatchObject({ partner: { level: "N1" } });
+      await passStrictSearch();
+      const closest = await getOffer(bobId);
+      expect(closest).toMatchObject({
+        partner: { id: charlieId, level: "N2" },
+        missed: ["levels"],
+        confirmed: false,
+      });
+      expect((await service.getRooms(bobId)).rooms).toEqual([]);
 
-        const accepted = await answer(bobId, aoi.partner.id, true);
-        expect(accepted.status).toBe("matched");
-        expect(accepted.room?.partner.id).toBe(aoi.partner.id);
-        expect((await service.getRooms(bobId)).rooms).toHaveLength(1);
-        expect(service.getMatchStatus(bobId).status).toBe("idle");
-      },
-      TIMEOUT_MS,
+      const declined = await answer(bobId, charlieId, false);
+      expect(declined).toMatchObject({ status: "waiting", offer: undefined });
+      const next = await getOffer(bobId, charlieId);
+      expect(next).toMatchObject({ partner: { id: aliceId, level: "N1" } });
+
+      const accepted = await answer(bobId, aliceId, true);
+      expect(accepted.status).toBe("matched");
+      expect(accepted.room?.partner.id).toBe(aliceId);
+      expect((await service.getRooms(bobId)).rooms).toHaveLength(1);
+    });
+
+    it("asks both learners when neither meets the other's conditions", async () => {
+      await wait(aliceId, { place: "city", levels: ["N1"] });
+      await passStrictSearch();
+      await wait(bobId, { place: "city", levels: ["N5"] });
+      expect((await getOffer(aliceId)).partner.id).toBe(bobId);
+      expect(service.getMatchStatus(bobId).offer).toBeUndefined();
+
+      const first = await answer(aliceId, bobId, true);
+      expect(first).toMatchObject({
+        status: "waiting",
+        offer: { confirmed: true },
+      });
+      expect((await service.getRooms(aliceId)).rooms).toEqual([]);
+
+      // Bob has only just started, but someone is waiting for his answer.
+      expect((await getOffer(bobId)).partner.id).toBe(aliceId);
+      expect(service.getMatchStatus(bobId).waitedMs).toBeLessThan(
+        STRICT_MATCH_MS,
+      );
+      const sendSpy = vi.spyOn(hub, "sendToUser");
+      const second = await answer(bobId, aliceId, true);
+      expect(second.status).toBe("matched");
+      expect(sendSpy).toHaveBeenCalledWith(
+        aliceId,
+        expect.objectContaining({ type: "matched" }),
+      );
+    });
+
+    it("lets the other one go when a learner says no", async () => {
+      await wait(aliceId, { place: "city", levels: ["N1"] });
+      await wait(bobId, { place: "city", levels: ["N5"] });
+      await passStrictSearch();
+      await getOffer(aliceId);
+      await getOffer(bobId);
+      await answer(aliceId, bobId, true);
+      await answer(bobId, aliceId, false);
+      expect(service.getMatchStatus(aliceId).offer).toBeUndefined();
+
+      // Not even with other filters, as it is still the same search.
+      await wait(aliceId, {});
+      await wait(bobId, {});
+      await vi.advanceTimersByTimeAsync(2 * STRICT_MATCH_MS);
+      expect(service.getMatchStatus(aliceId)).toMatchObject({
+        status: "waiting",
+        offer: undefined,
+      });
+    });
+
+    it("asks only the learner whose conditions are not met", async () => {
+      await wait(aliceId, { place: "city", levels: ["N3"] });
+      await wait(bobId, { place: "city" });
+      await passStrictSearch();
+      expect((await getOffer(aliceId)).partner.id).toBe(bobId);
+      expect((await answer(aliceId, bobId, true)).status).toBe("matched");
+    });
+
+    it("keeps searching when the partner has left in the meantime", async () => {
+      await wait(aliceId, { place: "city", levels: ["N3"] });
+      await wait(bobId, { place: "city" });
+      await passStrictSearch();
+      await getOffer(aliceId);
+      service.leaveMatch(bobId);
+      expect(await answer(aliceId, bobId, true)).toMatchObject({
+        status: "waiting",
+        offer: undefined,
+      });
+    });
+  });
+});
+
+describe("searching at the same time", () => {
+  const search = async (userId: number) =>
+    matchStatusResponseSchema.parse(
+      await service.joinMatch(userId, { filters: NO_MATCH_FILTERS }),
     );
+  const getStatus = (userId: number) =>
+    matchStatusResponseSchema.parse(service.getMatchStatus(userId));
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
-    it(
-      "asks both learners when neither meets the other's conditions",
-      async () => {
-        await wait(aliceId, { place: "city", levels: ["N1"] });
-        await wait(bobId, { place: "city", levels: ["N5"] });
-        expect((await getOffer(aliceId)).partner.id).toBe(bobId);
-        expect((await getOffer(bobId)).partner.id).toBe(aliceId);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  });
 
-        const first = await answer(aliceId, bobId, true);
-        expect(first).toMatchObject({
-          status: "waiting",
-          offer: { confirmed: true },
-        });
-        expect((await service.getRooms(aliceId)).rooms).toEqual([]);
+  afterEach(() => {
+    for (const id of [aliceId, bobId, charlieId]) service.leaveMatch(id);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
-        const sendSpy = vi.spyOn(hub, "sendToUser");
-        const second = await answer(bobId, aliceId, true);
-        expect(second.status).toBe("matched");
-        expect(sendSpy).toHaveBeenCalledWith(
-          aliceId,
-          expect.objectContaining({ type: "matched" }),
-        );
-      },
-      TIMEOUT_MS,
-    );
+  it("matches nobody while the others only have the app open", async () => {
+    vi.spyOn(hub, "getOnlineUserIds").mockReturnValue([aliceId, bobId]);
+    vi.spyOn(hub, "isUserOnline").mockReturnValue(true);
+    await search(aliceId);
+    await pass(5 * 60_000);
+    expect(getStatus(aliceId)).toMatchObject({
+      status: "waiting",
+      offer: undefined,
+      waitedMs: 5 * 60_000,
+    });
+    expect((await service.getRooms(aliceId)).rooms).toEqual([]);
 
-    it(
-      "lets the other one go when a learner says no",
-      async () => {
-        await wait(aliceId, { place: "city", levels: ["N1"] });
-        await wait(bobId, { place: "city", levels: ["N5"] });
-        await getOffer(aliceId);
-        await getOffer(bobId);
-        await answer(aliceId, bobId, true);
-        await answer(bobId, aliceId, false);
-        expect(service.getMatchStatus(aliceId).offer).toBeUndefined();
-        expect((await getOffer(aliceId)).partner.id).not.toBe(bobId);
-      },
-      TIMEOUT_MS,
-    );
+    expect((await search(bobId)).room?.partner.id).toBe(aliceId);
+  });
 
-    it(
-      "asks only the learner whose conditions are not met",
-      async () => {
-        await wait(aliceId, { place: "city", levels: ["N3"] });
-        await wait(bobId, { place: "city" });
-        expect((await getOffer(aliceId)).partner.id).toBe(bobId);
-        expect((await answer(aliceId, bobId, true)).status).toBe("matched");
-      },
-      TIMEOUT_MS,
-    );
+  it("matches whoever has waited the longest", async () => {
+    vi.spyOn(hub, "isUserOnline").mockReturnValue(true);
+    const oneWay = { ...NO_MATCH_FILTERS, levels: ["N1" as const] };
+    await db.update(users).set({ jlptLevel: "N1" }).where(eq(users.id, bobId));
+    await service.joinMatch(charlieId, { filters: oneWay });
+    await pass(1_000);
+    await service.joinMatch(aliceId, { filters: oneWay });
+    await pass(1_000);
+    // Alice changes her filters, which does not start a new search.
+    const changed = await service.joinMatch(aliceId, {
+      filters: { ...oneWay, goal: "chat" },
+    });
+    expect(changed.waitedMs).toBe(1_000);
+    expect((await search(bobId)).room?.partner.id).toBe(charlieId);
+  });
 
-    it(
-      "keeps searching when the partner has left in the meantime",
-      async () => {
-        await wait(aliceId, { place: "city", levels: ["N3"] });
-        await wait(bobId, { place: "city" });
-        await getOffer(aliceId);
-        service.leaveMatch(bobId);
-        expect(await answer(aliceId, bobId, true)).toMatchObject({
-          status: "waiting",
-          offer: undefined,
-        });
-      },
-      TIMEOUT_MS,
-    );
+  it("does not match with someone who has closed the app", async () => {
+    await search(aliceId);
+    await pass(14_000);
+    expect(getStatus(aliceId).status).toBe("waiting");
+    await pass(16_000);
+    expect(await search(bobId)).toMatchObject({
+      status: "waiting",
+      waitingCount: 1,
+    });
+    // Alice is back, and her app starts to search again.
+    expect(getStatus(aliceId).status).toBe("idle");
+    expect((await search(aliceId)).room?.partner.id).toBe(bobId);
+  });
+
+  it("tells whoever missed the message the next time they ask, once", async () => {
+    await search(aliceId);
+    const { room } = await search(bobId);
+    expect(getStatus(aliceId)).toMatchObject({
+      status: "matched",
+      room: { id: room!.id, partner: { id: bobId } },
+    });
+    expect(getStatus(aliceId).status).toBe("idle");
+  });
+
+  it("goes on when the chat can't be opened", async () => {
+    await search(aliceId);
+    vi.spyOn(db, "insert").mockImplementationOnce(() => {
+      throw new Error("Down");
+    });
+    await expect(search(bobId)).rejects.toThrow("Down");
+    expect(getStatus(aliceId).status).toBe("waiting");
+    await pass(STRICT_MATCH_MS);
+    await vi.waitFor(() => expect(getStatus(aliceId).status).toBe("matched"));
   });
 });
 
@@ -751,6 +877,7 @@ describe("voice messages and notifications", () => {
     isLooking.mockReturnValue(false);
     await service.sendMessage(aliceId, roomId, { content: "元気？" });
     expect(sendPush).toHaveBeenLastCalledWith(bobId, {
+      kind: "messages",
       title: "Alice",
       body: { en: "元気？", vi: "元気？" },
       data: { roomId },
@@ -762,5 +889,47 @@ describe("voice messages and notifications", () => {
         body: expect.objectContaining({ vi: "Đã gửi một tin nhắn thoại" }),
       }),
     );
+  });
+
+  it("calls an AI partner an AI and lets it answer the last message once", async () => {
+    const reply = vi
+      .spyOn(SILENT_AI, "reply")
+      .mockResolvedValue({ content: "私はラーメンです！", correction: null });
+    try {
+      const partners = await service.getVirtualPartners();
+      const [partnerId] = [...partners.keys()];
+      const room = await service.openRoomWith(aliceId, partnerId);
+      expect(room.partner.isAi).toBe(true);
+
+      await service.sendMessage(aliceId, room.id, { content: "こんばんは" });
+      await service.sendMessage(aliceId, room.id, {
+        content: "好きな食べ物は何ですか？",
+      });
+      await vi.waitFor(
+        async () => {
+          const { messages, room: now } = await service.getRoomDetail(
+            aliceId,
+            room.id,
+          );
+          expect(messages.map(({ content }) => content)).toEqual([
+            "こんばんは",
+            "好きな食べ物は何ですか？",
+            "私はラーメンです！",
+          ]);
+          expect(now.streak.days).toBe(1);
+        },
+        { timeout: 5000 },
+      );
+      expect(reply).toHaveBeenCalledOnce();
+      expect(reply.mock.calls[0][0]).toMatchObject({
+        learnerId: aliceId,
+        history: [
+          { isLearner: true, content: "こんばんは" },
+          { isLearner: true, content: "好きな食べ物は何ですか？" },
+        ],
+      });
+    } finally {
+      reply.mockRestore();
+    }
   });
 });

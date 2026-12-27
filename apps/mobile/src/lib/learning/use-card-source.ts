@@ -8,10 +8,15 @@ export function useCardSource() {
   const { t } = useTranslation();
   const { getTitle } = useActivities();
 
-  return ({ activityId, readingTitle }: CardContext) =>
-    activityId
-      ? t("review.from", { title: getTitle(activityId) })
-      : t("review.fromReading", {
-          title: readingTitle ?? t("readings.untitled"),
-        });
+  return (context: CardContext) => {
+    const { activityId, climbFloor, isFromChat, readingTitle } = context;
+    if (activityId) return t("review.from", { title: getTitle(activityId) });
+    if (isFromChat) return t("review.fromChat");
+    if (climbFloor) {
+      return t("review.fromClimb", { floor: t(`climb.floors.${climbFloor}`) });
+    }
+    return t("review.fromReading", {
+      title: readingTitle ?? t("readings.untitled"),
+    });
+  };
 }

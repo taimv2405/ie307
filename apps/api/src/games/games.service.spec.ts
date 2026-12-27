@@ -19,6 +19,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { SILENT_AI } from "../../test/silent-ai.js";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import { users } from "../db/schema.js";
@@ -30,6 +31,7 @@ import { REVEAL_MS, ROUND_MS } from "./hunt.js";
 import { NounDictionary } from "./noun-dictionary.js";
 import type { ObjectDetector } from "./object-detector.js";
 import { TURN_MS } from "./shiritori.js";
+import { StonesLibrary } from "./stones/stones-library.js";
 
 let db: Database;
 let hub: SocialRealtimeHub;
@@ -67,7 +69,7 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
   hub = new SocialRealtimeHub(config);
   push = new PushService(db);
-  social = new SocialService(db, hub, push);
+  social = new SocialService(db, hub, push, SILENT_AI);
   social.onModuleInit();
   service = new GamesService(
     db,
@@ -76,6 +78,7 @@ beforeAll(async () => {
     push,
     dictionary,
     detector as unknown as ObjectDetector,
+    new StonesLibrary(),
   );
   service.onModuleInit();
   await dictionary.load();
@@ -296,15 +299,9 @@ describe("object hunt", () => {
 describe("simulated learners", () => {
   it("accept, play their turns and never block the game", async () => {
     vi.useRealTimers();
-    // Nobody else is waiting, so a simulated learner turns up.
     const loneId = await addUser("Lone");
-    await social.getRooms(loneId);
-    await social.joinMatch(loneId, { filters: NO_MATCH_FILTERS });
-    await vi.waitFor(
-      async () => expect((await social.getRooms(loneId)).rooms).toHaveLength(1),
-      { timeout: 6_000, interval: 100 },
-    );
-    const [{ id, partner }] = (await social.getRooms(loneId)).rooms;
+    const [simulatedId] = [...(await social.getVirtualPartners()).keys()];
+    const { id, partner } = await social.openRoomWith(loneId, simulatedId);
 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     await service.invite(loneId, id, "shiritori");

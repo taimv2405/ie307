@@ -34,20 +34,10 @@ import {
   Torii,
   Turtle,
 } from "./shapes";
+import { SKIES } from "./sky";
 
 const W = MAP_WIDTH;
 const C = MAP_WIDTH / 2;
-
-/** Each one starts in the color that the one above it ends in. */
-export const SKIES: Record<BandId, readonly string[]> = {
-  secret: ["#eeb04a", "#a9676a", "#2a2a5e"],
-  moon: ["#2a2a5e", "#151d4a", "#1a2560"],
-  river: ["#1a2560", "#2c3a86", "#5a4f9f"],
-  clouds: ["#5a4f9f", "#c98aa8", "#f6bd9f", "#ffe5c8", "#cfe8fa"],
-  fuji: ["#cfe8fa", "#a9d8f6", "#d9effb", "#fdf0dc"],
-  reef: ["#8fe3dc", "#3fb9cf", "#1a78ab"],
-  palace: ["#1a78ab", "#165c9e", "#0e2f66"],
-};
 
 export function getSkyId(id: BandId) {
   return `climb-sky-${id}`;
@@ -93,18 +83,41 @@ function Fade({ id, color, from, to }: FadeProps) {
   );
 }
 
-function Secret() {
+type ArtProps = {
+  /** How much of the sky lies above the drawing, behind the header. */
+  above: number;
+};
+
+const SECRET_HEIGHT = 190;
+
+/** The light comes from the top edge of the screen, whatever its height. */
+function Secret({ above }: ArtProps) {
+  const reach = SECRET_HEIGHT + above;
   const rays = Array.from({ length: 11 }, (_, index) => {
     const angle = Math.PI * (0.1 + index * 0.08);
     const at = (turn: number) =>
-      `${(C + 460 * Math.cos(angle + turn)).toFixed(0)} ${(20 + 300 * Math.sin(angle + turn)).toFixed(0)}`;
-    return `M${C} 20L${at(-0.055)}L${at(0.055)}Z`;
+      `${(C + 460 * Math.cos(angle + turn)).toFixed(0)} ${(reach * 1.5 * Math.sin(angle + turn) - above).toFixed(0)}`;
+    return `M${C} ${-above}L${at(-0.055)}L${at(0.055)}Z`;
   }).join("");
   return (
     <>
-      <Path d={rays} fill="#ffe9b0" opacity={0.13} />
+      <Defs>
+        <Fade
+          id="climb-secret-rays"
+          color="#ffe9b0"
+          from={SECRET_HEIGHT * 0.3}
+          to={SECRET_HEIGHT}
+        />
+      </Defs>
+      <Path d={rays} fill="url(#climb-secret-rays)" opacity={0.16} />
       <Path
-        d={makeDots(3, 26, W, 190, [0.6, 1.5])}
+        d={makeDots(3, 26, W, SECRET_HEIGHT, [0.6, 1.5])}
+        fill="#ffffff"
+        opacity={0.6}
+      />
+      <Path
+        d={makeDots(5, 12, W, 120, [0.6, 1.4])}
+        transform="translate(0 -120)"
         fill="#ffffff"
         opacity={0.6}
       />
@@ -350,7 +363,7 @@ function Palace() {
   );
 }
 
-const SCENES: Record<BandId, () => React.JSX.Element> = {
+const SCENES: Record<BandId, (props: ArtProps) => React.JSX.Element> = {
   secret: Secret,
   moon: Moon,
   river: River,
@@ -360,8 +373,10 @@ const SCENES: Record<BandId, () => React.JSX.Element> = {
   palace: Palace,
 };
 
+type SceneProps = { id: BandId } & Partial<ArtProps>;
+
 /** The landscape of one band, `MAP_WIDTH` wide. */
-export const Scene = memo(function Scene({ id }: { id: BandId }) {
+export const Scene = memo(function Scene({ id, above = 0 }: SceneProps) {
   const Art = SCENES[id];
   const { height } = BANDS.find((band) => band.id === id)!;
   return (
@@ -369,8 +384,13 @@ export const Scene = memo(function Scene({ id }: { id: BandId }) {
       <Defs>
         <SkyGradient id={id} />
       </Defs>
-      <Rect width={W} height={height} fill={`url(#${getSkyId(id)})`} />
-      <Art />
+      <Rect
+        y={-above}
+        width={W}
+        height={height + above}
+        fill={`url(#${getSkyId(id)})`}
+      />
+      <Art above={above} />
     </G>
   );
 });

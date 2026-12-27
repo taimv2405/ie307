@@ -79,7 +79,6 @@ describe("pickNearMiss", () => {
     id,
     learner: { ...me, level: "N1" },
     missed: ["levels"],
-    isSimulated: true,
     hasAgreed: false,
     ...changes,
   });
@@ -100,12 +99,10 @@ describe("pickNearMiss", () => {
     expect(pick(at(1, "N1"), at(2, "N4"), at(3, "N5"))).toBe(2);
   });
 
-  it("puts real learners first, and whoever already said yes before them", () => {
-    const simulated = near(1, { learner: { ...me, level: "N2" } });
-    const real = near(2, { isSimulated: false });
-    const agreed = near(3, { missed: ["place"], hasAgreed: true });
-    expect(pick(simulated, real)).toBe(2);
-    expect(pick(simulated, real, agreed)).toBe(3);
+  it("puts whoever already said yes first", () => {
+    const closest = near(1, { learner: { ...me, level: "N2" } });
+    const agreed = near(2, { missed: ["place"], hasAgreed: true });
+    expect(pick(closest, agreed)).toBe(2);
   });
 
   it("has nobody to offer when nobody is there", () => {

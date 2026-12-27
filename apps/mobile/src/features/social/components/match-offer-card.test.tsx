@@ -42,6 +42,7 @@ async function show(
           level,
           isOnline: true,
           city: "kyoto",
+          isAi: false,
         },
       }}
     />,

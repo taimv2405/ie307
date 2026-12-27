@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
@@ -30,6 +30,7 @@ import { z } from "zod";
 
 import type { AuthSessionInput } from "@/lib/auth";
 import { registerAccount } from "@/lib/auth/auth-api";
+import { openLegal } from "@/lib/open-legal";
 
 import {
   LUCIAN_CARD_SHADOW,
@@ -229,6 +230,7 @@ export function SignUpCard({
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const toggleAgreed = () => setAgreed((prev) => !prev);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [tried, setTried] = useState(false);
@@ -573,15 +575,15 @@ export function SignUpCard({
           fieldPositionsRef.current.terms = event.nativeEvent.layout.y;
         }}
       >
-        <Pressable
-          testID="signup-terms"
-          role="checkbox"
-          accessibilityState={{ checked: agreed }}
-          onPress={() => setAgreed((prev) => !prev)}
-          disabled={isDone || submitting}
-          style={styles.termsBtn}
-        >
-          <View
+        <View style={styles.termsBtn}>
+          <Pressable
+            testID="signup-terms"
+            role="checkbox"
+            aria-label={t("auth.termsLabel").replace(/<[^>]+>/g, "")}
+            aria-checked={agreed}
+            onPress={toggleAgreed}
+            disabled={isDone || submitting}
+            hitSlop={12}
             style={[
               styles.checkbox,
               agreed && styles.checkboxChecked,
@@ -599,9 +601,34 @@ export function SignUpCard({
                 />
               </Svg>
             )}
-          </View>
-          <Text style={styles.termsText}>{t("auth.termsLabel")}</Text>
-        </Pressable>
+          </Pressable>
+          <Text
+            style={styles.termsText}
+            onPress={isDone || submitting ? undefined : toggleAgreed}
+          >
+            <Trans
+              i18nKey="auth.termsLabel"
+              components={{
+                terms: (
+                  <Text
+                    role="link"
+                    testID="signup-open-terms"
+                    style={styles.termsLink}
+                    onPress={() => openLegal("terms")}
+                  />
+                ),
+                privacy: (
+                  <Text
+                    role="link"
+                    testID="signup-open-privacy"
+                    style={styles.termsLink}
+                    onPress={() => openLegal("privacy")}
+                  />
+                ),
+              }}
+            />
+          </Text>
+        </View>
       </Animated.View>
 
       {/* Submit button (u244-go) */}
@@ -612,6 +639,7 @@ export function SignUpCard({
         onPress={() => {
           void handleSubmit();
         }}
+        cssInterop={false}
         style={({ pressed }) => [
           styles.submitWrap,
           pressed && !isDone && styles.pressedScale,
@@ -832,6 +860,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: LUCIAN_LIGHT.ink,
     lineHeight: 17,
+  },
+  termsLink: {
+    fontWeight: "800",
+    color: LUCIAN_LIGHT.accent,
+    textDecorationLine: "underline",
   },
   submitWrap: {
     marginTop: 20,
