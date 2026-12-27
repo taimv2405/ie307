@@ -480,11 +480,19 @@
       "stop": "Dừng ghi",
       "checking": "Đang so…",
       "playSentence": "Nghe câu",
-      "compare": "{{word}}, nghe giọng mẫu rồi giọng bạn",
+      "compare": "{{word}}, {{score}} điểm, nghe giọng mẫu rồi giọng bạn",
+      "sample": "Mẫu",
+      "mine": "Bạn",
+      "playMine": "Nghe lại câu bạn đọc",
+      "scores": {
+        "total": "Điểm",
+        "accuracy": "Phát âm",
+        "fluency": "Trôi chảy",
+        "completeness": "Đủ câu"
+      },
       "hints": {
-        "clear": "Rõ cả câu!",
-        "again": "Chạm từ màu cam để nghe hai giọng.",
-        "missed": "Từ gạch chân là từ chưa nghe thấy.",
+        "pick": "Chạm vào từ để nghe hai giọng và xem điểm.",
+        "picked": "{{word}}: {{score}} điểm",
         "nothingHeard": "Chưa nghe ra câu này. Bạn nói lại nhé."
       },
       "problems": {

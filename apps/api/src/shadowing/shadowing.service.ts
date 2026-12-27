@@ -1,4 +1,5 @@
 import type {
+  ShadowedWord,
   ShadowingResult,
   ShadowingSample,
   SpokenWord,
@@ -6,10 +7,9 @@ import type {
 import { Injectable } from "@nestjs/common";
 import { AzureSpeechClient } from "./azure-speech.client.js";
 import { locateWords } from "./locate-words.js";
+import { CLEAR_SCORE, scoreSentence, toRelativeScore } from "./score.js";
 
 const MAX_SAMPLES = 200;
-const CLEAR_ACCURACY = 70;
-const BASELINE_MARGIN = 10;
 
 type AssessedSample = {
   audio: string;
@@ -40,28 +40,32 @@ export class ShadowingService {
       this.loadSample(text),
       this.speech.assess(recording, text),
     ]);
-    const words = locateWords(text, assessed);
-    if (words.every(({ missed }) => missed)) return { words: [] };
+    const located = locateWords(text, assessed.words);
+    if (located.every(({ missed }) => missed)) {
+      return { scores: null, words: [] };
+    }
 
-    return {
-      words: words.map(({ start, end, fromMs, toMs, accuracy, missed }) => {
-        if (missed) return { start, end, result: "missed", heardAt: null };
+    const words = located.map(
+      ({ start, end, fromMs, toMs, accuracy, missed }): ShadowedWord => {
+        if (missed) {
+          return { start, end, result: "missed", score: 0, heardAt: null };
+        }
         const baseline = sample.words.find(
           (word) => word.start === start && word.end === end,
         );
-        // Azure scores some words of its own voice below 50, so a fixed limit
+        // Azure scores some words of its own voice below 50, so its score alone
         // would blame the learner for them.
-        const limit = baseline
-          ? Math.min(CLEAR_ACCURACY, baseline.accuracy - BASELINE_MARGIN)
-          : CLEAR_ACCURACY;
+        const score = toRelativeScore(accuracy, baseline?.accuracy);
         return {
           start,
           end,
-          result: accuracy < limit ? "again" : "clear",
+          result: score < CLEAR_SCORE ? "again" : "clear",
+          score,
           heardAt: { fromMs, toMs },
         };
-      }),
-    };
+      },
+    );
+    return { scores: scoreSentence(words, assessed.fluency), words };
   }
 
   private loadSample(text: string): Promise<AssessedSample> {
@@ -84,7 +88,8 @@ export class ShadowingService {
 
   private async createSample(text: string): Promise<AssessedSample> {
     const wav = await this.speech.synthesize(text);
-    const words = locateWords(text, await this.speech.assess(wav, text));
+    const assessed = await this.speech.assess(wav, text);
+    const words = locateWords(text, assessed.words);
     return {
       audio: wav.toString("base64"),
       words: words.filter(({ missed }) => !missed),

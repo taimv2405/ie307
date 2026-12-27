@@ -22,7 +22,10 @@ function assessment(scores: Record<string, number | null>) {
     AccuracyScore: score ?? 0,
     ErrorType: score === null ? "Omission" : "None",
   }));
-  return { RecognitionStatus: "Success", NBest: [{ Words }] };
+  return {
+    RecognitionStatus: "Success",
+    NBest: [{ FluencyScore: 90, Words }],
+  };
 }
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -126,32 +129,50 @@ describe("assess", () => {
 
   it("compares each word with the sample", async () => {
     learnerAnswer = assessment({
-      京都: 70,
-      に: 68,
+      京都: 72,
+      に: 55,
       止まり: 40,
       ます: 69,
       か: 94,
     });
-    expect((await assess()).map(({ result }) => result)).toEqual([
-      "clear",
-      "again",
-      "clear",
-      "again",
-      "clear",
+    expect((await assess()).map((word) => [word.result, word.score])).toEqual([
+      ["clear", 77],
+      ["again", 70],
+      ["clear", 80],
+      ["again", 73],
+      ["clear", 100],
     ]);
   });
 
   it("marks words that were left out", async () => {
     learnerAnswer = assessment({ ...SAMPLE_SCORES, 京都: null });
     expect((await assess()).slice(0, 2)).toEqual([
-      { start: 0, end: 2, result: "missed", heardAt: null },
+      { start: 0, end: 2, result: "missed", score: 0, heardAt: null },
       {
         start: 2,
         end: 3,
         result: "clear",
+        score: 100,
         heardAt: { fromMs: 500, toMs: 900 },
       },
     ]);
+  });
+
+  it("scores the sentence, mostly by its weakest side", async () => {
+    learnerAnswer = assessment({ ...SAMPLE_SCORES, 京都: null });
+    const { scores } = await createReadyService().assess(TEXT, LEARNER_WAV);
+    expect(scores).toEqual({
+      total: 85,
+      accuracy: 100,
+      fluency: 90,
+      completeness: 78,
+    });
+  });
+
+  it("does not let the other words hide one that went wrong", async () => {
+    learnerAnswer = assessment({ ...SAMPLE_SCORES, 止まり: 15 });
+    const { scores } = await createReadyService().assess(TEXT, LEARNER_WAV);
+    expect(scores).toMatchObject({ total: 74, accuracy: 60 });
   });
 
   it("ignores words that are not in the text", async () => {
@@ -167,6 +188,9 @@ describe("assess", () => {
     ["only missed words", assessment({ 京都: null, に: null })],
   ])("returns no words for %s", async (_, answer) => {
     learnerAnswer = answer;
-    expect(await assess()).toEqual([]);
+    expect(await createReadyService().assess(TEXT, LEARNER_WAV)).toEqual({
+      scores: null,
+      words: [],
+    });
   });
 });

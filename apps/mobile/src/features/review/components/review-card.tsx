@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import type { LearningCard } from "@/lib/learning/types";
 import { useCardSource } from "@/lib/learning/use-card-source";
+import { cn } from "@/lib/utils";
 import { stopVoice } from "@/lib/voice/voice-player";
 
 import { ShadowedSentence } from "./shadowed-sentence";
@@ -33,7 +34,7 @@ export function ReviewCard({
   const getSource = useCardSource();
   const { text, spans } = card.context;
   const shadowing = useShadowing(text, revealed);
-  const { words } = shadowing;
+  const words = shadowing.result?.words;
 
   return (
     <Pressable
@@ -42,7 +43,10 @@ export function ReviewCard({
       accessible={!revealed}
       aria-label={text}
       accessibilityHint={t("review.tapHint")}
-      className="grow justify-center gap-6 rounded-3xl border-2 border-outline bg-card p-6"
+      className={cn(
+        "grow gap-6 rounded-3xl border-2 border-outline bg-card p-6",
+        !revealed && "justify-center",
+      )}
       onPress={onReveal}
     >
       <View className="gap-3">
@@ -53,6 +57,7 @@ export function ReviewCard({
           <ShadowedSentence
             text={text}
             words={words}
+            picked={shadowing.picked}
             className={SENTENCE_CLASS}
             onCompare={shadowing.compare}
           />
@@ -63,7 +68,9 @@ export function ReviewCard({
             className={SENTENCE_CLASS}
           />
         )}
-        {shadowing.isReady && <ShadowingControls shadowing={shadowing} />}
+        {shadowing.isReady && (
+          <ShadowingControls text={text} shadowing={shadowing} />
+        )}
       </View>
       {revealed ? (
         <Animated.View entering={FadeIn.duration(200)}>

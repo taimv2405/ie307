@@ -1,4 +1,3 @@
-import type { ShadowedWord } from "@ie307/contracts";
 import { Mic, Play, Square } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
@@ -6,49 +5,75 @@ import { ActivityIndicator, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
+import { ShadowingScores } from "./shadowing-scores";
 import type { Shadowing } from "../shadowing/use-shadowing";
 
-function getHint(words: ShadowedWord[]) {
-  if (words.length === 0) return "nothingHeard";
-  if (words.some(({ result }) => result === "again")) return "again";
-  if (words.some(({ result }) => result === "missed")) return "missed";
-  return "clear";
-}
-
 type ShadowingControlsProps = {
+  text: string;
   shadowing: Shadowing;
 };
 
 export function ShadowingControls({
-  shadowing: { phase, words, playSentence, press },
+  text,
+  shadowing: { phase, result, picked, playSentence, playMine, press },
 }: ShadowingControlsProps) {
   const { t } = useTranslation();
   const isRecording = phase === "recording";
+  const padding = result && "px-2";
   const label = {
-    idle: words ? t("review.shadowing.retry") : t("review.shadowing.start"),
+    idle: result ? t("review.shadowing.retry") : t("review.shadowing.start"),
     recording: t("review.shadowing.recording"),
     checking: t("review.shadowing.checking"),
   }[phase];
 
+  function getHint() {
+    if (!result?.scores) return t("review.shadowing.hints.nothingHeard");
+    if (!picked) return t("review.shadowing.hints.pick");
+    return t("review.shadowing.hints.picked", {
+      word: text.slice(picked.start, picked.end),
+      score: picked.score,
+    });
+  }
+
   return (
-    <View className="gap-2">
+    <View className="gap-3">
       <View className="flex-row flex-wrap justify-center gap-2">
         <Button
           testID="shadowing-play"
           size="sm"
           variant="secondary"
+          className={cn(padding)}
+          aria-label={t("review.shadowing.playSentence")}
           disabled={isRecording}
           onPress={playSentence}
         >
           <Icon as={Play} size={16} strokeWidth={2.5} />
-          <Text>{t("review.shadowing.playSentence")}</Text>
+          <Text>
+            {result
+              ? t("review.shadowing.sample")
+              : t("review.shadowing.playSentence")}
+          </Text>
         </Button>
+        {result && (
+          <Button
+            testID="shadowing-play-mine"
+            size="sm"
+            variant="secondary"
+            className={cn(padding)}
+            aria-label={t("review.shadowing.playMine")}
+            onPress={playMine}
+          >
+            <Icon as={Play} size={16} strokeWidth={2.5} />
+            <Text>{t("review.shadowing.mine")}</Text>
+          </Button>
+        )}
         <Button
           testID="shadowing-record"
           size="sm"
           variant={isRecording ? "destructive" : "default"}
-          className="border-b-0"
+          className={cn("border-b-0", padding)}
           aria-label={isRecording ? t("review.shadowing.stop") : undefined}
           disabled={phase === "checking"}
           onPress={press}
@@ -61,17 +86,18 @@ export function ShadowingControls({
           <Text accessibilityLiveRegion="polite">{label}</Text>
         </Button>
       </View>
-      <View className="min-h-5 justify-center">
-        {words && (
+      {result && (
+        <>
+          {result.scores && <ShadowingScores scores={result.scores} />}
           <Text
             testID="shadowing-hint"
             accessibilityLiveRegion="polite"
             className="text-center text-sm font-semibold text-muted-foreground"
           >
-            {t(`review.shadowing.hints.${getHint(words)}`)}
+            {getHint()}
           </Text>
-        )}
-      </View>
+        </>
+      )}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import type { ShadowedWord } from "@ie307/contracts";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { showErrorToast } from "@/components/toast";
@@ -17,6 +17,7 @@ export function useShadowing(text: string, revealed: boolean) {
   const { t } = useTranslation();
   const sample = useSample(text);
   const abortRef = useRef<AbortController | null>(null);
+  const [picked, setPicked] = useState<ShadowedWord | null>(null);
 
   const check = useMutation({
     networkMode: "always",
@@ -25,8 +26,8 @@ export function useShadowing(text: string, revealed: boolean) {
       const controller = new AbortController();
       abortRef.current = controller;
       const uri = await saveWav("shadowing-take", wav);
-      const { words } = await assessShadowing(text, uri, controller.signal);
-      return { words, pcm: readPcm(wav) };
+      const result = await assessShadowing(text, uri, controller.signal);
+      return { result, wav, pcm: readPcm(wav) };
     },
     onError: () => {
       if (abortRef.current?.signal.aborted) return;
@@ -56,16 +57,25 @@ export function useShadowing(text: string, revealed: boolean) {
   return {
     isReady: revealed && sample !== undefined,
     phase,
-    words: phase === "idle" ? check.data?.words : undefined,
+    result: phase === "idle" ? check.data?.result : undefined,
+    picked,
     playSentence: () => {
       if (sample) void playWav(sample.wav);
     },
     press: () => {
       if (phase === "recording") recorder.finish();
-      else if (phase === "idle") recorder.start();
+      else if (phase === "idle") {
+        setPicked(null);
+        recorder.start();
+      }
     },
-    compare: ({ start, heardAt }: ShadowedWord) => {
-      const native = sample?.words.find((word) => word.start === start);
+    playMine: () => {
+      if (check.data) void playWav(check.data.wav);
+    },
+    compare: (word: ShadowedWord) => {
+      const { start, heardAt } = word;
+      setPicked(word);
+      const native = sample?.words.find((other) => other.start === start);
       if (!sample || !native || !heardAt || !check.data) return;
       void playWav(
         joinClips([

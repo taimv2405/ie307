@@ -28,13 +28,25 @@ export const SHADOWED_WORD_RESULTS = ["clear", "again", "missed"] as const;
 export const shadowedWordResultSchema = z.enum(SHADOWED_WORD_RESULTS);
 export type ShadowedWordResult = z.infer<typeof shadowedWordResultSchema>;
 
+const scoreSchema = z.number().int().min(0).max(100);
+
 export const shadowedWordSchema = textSpanSchema.extend({
   result: shadowedWordResultSchema,
+  score: scoreSchema,
   heardAt: spokenWordSchema.pick({ fromMs: true, toMs: true }).nullable(),
 });
 export type ShadowedWord = z.infer<typeof shadowedWordSchema>;
 
+export const shadowingScoresSchema = z.object({
+  total: scoreSchema,
+  accuracy: scoreSchema,
+  fluency: scoreSchema,
+  completeness: scoreSchema,
+});
+export type ShadowingScores = z.infer<typeof shadowingScoresSchema>;
+
 export const shadowingResultSchema = z.object({
+  scores: shadowingScoresSchema.nullable(),
   words: z.array(shadowedWordSchema),
 });
 export type ShadowingResult = z.infer<typeof shadowingResultSchema>;

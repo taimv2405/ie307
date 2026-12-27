@@ -106,12 +106,14 @@ afterEach(() => client.clear());
 it("compares what the learner repeats with the sample", async () => {
   jest.mocked(fetchSample).mockResolvedValue(SAMPLE);
   jest.mocked(assessShadowing).mockResolvedValue({
+    scores: { total: 62, accuracy: 54, fluency: 90, completeness: 60 },
     words: [
-      { start: 0, end: 2, result: "missed", heardAt: null },
+      { start: 0, end: 2, result: "missed", score: 0, heardAt: null },
       {
         start: 3,
         end: 6,
         result: "again",
+        score: 54,
         heardAt: { fromMs: 200, toMs: 500 },
       },
     ],
@@ -138,6 +140,12 @@ it("compares what the learner repeats with the sample", async () => {
   );
   const played = readPcm(jest.mocked(playWav).mock.lastCall![0]);
   expect(played.length / 32).toBe(520 + 350 + 420);
+  expect(screen.getByText("62")).toBeTruthy();
+  expect(screen.getByTestId("shadowing-hint")).toHaveTextContent(/54/);
+
+  await fireEvent.press(screen.getByTestId("shadowing-play-mine"));
+  const mine = readPcm(jest.mocked(playWav).mock.lastCall![0]);
+  expect(mine.length / 32).toBe(2400);
 });
 
 it("stays a normal card without a sample", async () => {

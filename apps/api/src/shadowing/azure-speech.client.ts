@@ -16,6 +16,7 @@ const assessmentSchema = z.object({
   NBest: z
     .array(
       z.object({
+        FluencyScore: z.number(),
         Words: z
           .array(
             z.object({
@@ -40,6 +41,8 @@ export type AssessedWord = {
   missed: boolean;
 };
 
+export type Assessment = { fluency: number; words: AssessedWord[] };
+
 function escapeXml(text: string) {
   return text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
@@ -63,7 +66,7 @@ export class AzureSpeechClient {
     );
   }
 
-  assess(wav: Buffer, text: string): Promise<AssessedWord[]> {
+  assess(wav: Buffer, text: string): Promise<Assessment> {
     const options = {
       ReferenceText: text,
       GradingSystem: "HundredMark",
@@ -86,8 +89,11 @@ export class AzureSpeechClient {
         const { RecognitionStatus, NBest } = assessmentSchema.parse(
           await response.json(),
         );
-        if (RecognitionStatus !== "Success") return [];
-        return (NBest?.at(0)?.Words ?? [])
+        const best = NBest?.at(0);
+        if (RecognitionStatus !== "Success" || !best) {
+          return { fluency: 0, words: [] };
+        }
+        const words = (best.Words ?? [])
           .filter(({ ErrorType }) => ErrorType !== "Insertion")
           .map((word) => ({
             text: word.Word,
@@ -96,6 +102,7 @@ export class AzureSpeechClient {
             accuracy: word.AccuracyScore,
             missed: word.ErrorType === "Omission",
           }));
+        return { fluency: best.FluencyScore, words };
       },
     );
   }

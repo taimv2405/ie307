@@ -475,16 +475,24 @@
     "fromClimb": "Found on the climb: {{floor}}",
     "shadowing": {
       "start": "Repeat it",
-      "retry": "Say it again",
+      "retry": "Retry",
       "recording": "Listening…",
       "stop": "Stop recording",
       "checking": "Comparing…",
       "playSentence": "Listen",
-      "compare": "{{word}}, hear the sample, then yourself",
+      "compare": "{{word}}, {{score}} points, hear the sample, then yourself",
+      "sample": "Sample",
+      "mine": "You",
+      "playMine": "Play your sentence",
+      "scores": {
+        "total": "Score",
+        "accuracy": "Pronunciation",
+        "fluency": "Fluency",
+        "completeness": "Completeness"
+      },
       "hints": {
-        "clear": "Every word was clear!",
-        "again": "Tap orange words to hear both voices.",
-        "missed": "Underlined words were not heard.",
+        "pick": "Tap a word to hear both voices and its score.",
+        "picked": "{{word}}: {{score}} points",
         "nothingHeard": "That was not clear. Try again."
       },
       "problems": {
