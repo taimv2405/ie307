@@ -18,6 +18,7 @@ import { GameHeader } from "./components/game-header";
 import { GameResult } from "./components/game-result";
 import { LeaveGameDialog } from "./components/leave-game-dialog";
 import { HuntBoard } from "./hunt/hunt-board";
+import { KarutaBoard } from "./karuta/karuta-board";
 import { RallyBoard } from "./rally/rally-board";
 import { ShiritoriBoard } from "./shiritori/shiritori-board";
 import { StonesBoard } from "./stones/stones-board";
@@ -86,7 +87,7 @@ function Game({ roomId }: { roomId: string }) {
     );
   }
 
-  if (games.isError || room.isError) {
+  if (games.isLoadingError || room.isLoadingError) {
     return (
       <ScreenContainer edges={["top", "left", "right", "bottom"]}>
         <ErrorState
@@ -136,6 +137,14 @@ function Game({ roomId }: { roomId: string }) {
                 endsAt={games.data.endsAt}
                 myUserId={myUserId}
                 partnerName={partner.name}
+              />
+            ) : game.karuta ? (
+              <KarutaBoard
+                key={game.id}
+                game={game}
+                state={game.karuta}
+                myUserId={myUserId}
+                partner={partner}
               />
             ) : game.stones ? (
               <StonesBoard

@@ -54,6 +54,7 @@ function toGame(changes: Partial<HuntState> = {}): GameState {
     endReason: null,
     shiritori: null,
     stones: null,
+    karuta: null,
     rally: null,
     hunt: {
       round: 2,

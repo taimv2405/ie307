@@ -4,6 +4,7 @@ const EXTENSIONS: Record<string, string> = {
   "audio/mp4": "m4a",
   "audio/webm": "webm",
   "audio/ogg": "ogg",
+  "audio/wav": "wav",
   "image/webp": "webp",
 };
 

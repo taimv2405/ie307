@@ -9,9 +9,11 @@ export function useCardSource() {
   const { getTitle } = useActivities();
 
   return (context: CardContext) => {
-    const { activityId, climbFloor, isFromChat, readingTitle } = context;
+    const { activityId, climbFloor, isFromChat, isFromKaruta, readingTitle } =
+      context;
     if (activityId) return t("review.from", { title: getTitle(activityId) });
     if (isFromChat) return t("review.fromChat");
+    if (isFromKaruta) return t("review.fromKaruta");
     if (climbFloor) {
       return t("review.fromClimb", { floor: t(`climb.floors.${climbFloor}`) });
     }
