@@ -1,8 +1,4 @@
-import {
-  type ClimbSpot,
-  getStation,
-  type LearnerProfileResponse,
-} from "@ie307/contracts";
+import type { ClimbSpot, LearnerProfileResponse } from "@ie307/contracts";
 import {
   Award,
   Heart,
@@ -19,6 +15,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePressed } from "@/hooks/use-pressed";
 import { FLOOR_SIGNS } from "@/lib/climb/floor-names";
+import { usePlaceText } from "@/lib/climb/use-known-floors";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 import { useLikeProfile } from "@/lib/social/use-like-profile";
@@ -70,7 +67,7 @@ export function ProfileStats({ userId, profile, isMine }: ProfileStatsProps) {
           />
         )}
       </View>
-      {profile?.climb && <ClimbRow spot={profile.climb} />}
+      {profile?.climb && <ClimbRow spot={profile.climb} isMine={isMine} />}
       {like.isError && (
         <Text
           role="alert"
@@ -83,9 +80,9 @@ export function ProfileStats({ userId, profile, isMine }: ProfileStatsProps) {
   );
 }
 
-function ClimbRow({ spot }: { spot: ClimbSpot }) {
-  const { t } = useTranslation();
+function ClimbRow({ spot, isMine }: { spot: ClimbSpot; isMine: boolean }) {
   const hasFont = useCardFonts();
+  const place = usePlaceText()(spot, { isMine });
   return (
     <View
       testID="profile-climb"
@@ -93,23 +90,22 @@ function ClimbRow({ spot }: { spot: ClimbSpot }) {
     >
       <Icon as={MountainSnow} size={18} className="text-primary" />
       <Text numberOfLines={1} className="min-w-0 flex-1 text-sm font-extrabold">
-        {t("climb.panel.place", {
-          floor: t(`climb.floors.${spot.floor}`),
-          station: getStation(spot.floor, spot.points),
-        })}
+        {place.text}
       </Text>
-      <RNText
-        aria-hidden
-        allowFontScaling={false}
-        className="text-muted-foreground"
-        style={{
-          fontFamily: hasFont ? CARD_FONT_FAMILY.brush : undefined,
-          fontSize: 19,
-          lineHeight: 26,
-        }}
-      >
-        {FLOOR_SIGNS[spot.floor]}
-      </RNText>
+      {place.isKnown && (
+        <RNText
+          aria-hidden
+          allowFontScaling={false}
+          className="text-muted-foreground"
+          style={{
+            fontFamily: hasFont ? CARD_FONT_FAMILY.brush : undefined,
+            fontSize: 19,
+            lineHeight: 26,
+          }}
+        >
+          {FLOOR_SIGNS[spot.floor]}
+        </RNText>
+      )}
     </View>
   );
 }

@@ -1,5 +1,22 @@
-import type { ClimbSpot } from "@ie307/contracts";
-import { and, desc, eq, gte, inArray, lt, max, sql, sum } from "drizzle-orm";
+import {
+  type ClimbFloor,
+  type ClimbSpot,
+  getFloorBefore,
+  isHiddenFloor,
+} from "@ie307/contracts";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  max,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { climbers, climbFloors, climbPoints } from "../db/schema.js";
 import { addDays, getWeekStart } from "./climb-calendar.js";
@@ -56,6 +73,31 @@ export async function getSpots(
   return new Map(
     rows.map(({ userId, floor, points }) => [userId, { floor, points }]),
   );
+}
+
+/** Which of them may hear of this floor: everyone, unless it is hidden. */
+export async function getWhoKnows(
+  db: Database,
+  userIds: readonly number[],
+  floor: ClimbFloor,
+): Promise<Set<number>> {
+  if (!isHiddenFloor(floor)) return new Set(userIds);
+  const rows = await db
+    .select({ userId: climbFloors.userId })
+    .from(climbFloors)
+    .where(
+      and(
+        inArray(climbFloors.userId, [...userIds]),
+        or(
+          eq(climbFloors.floor, floor),
+          and(
+            eq(climbFloors.floor, getFloorBefore(floor)!),
+            isNotNull(climbFloors.clearedAt),
+          ),
+        ),
+      ),
+    );
+  return new Set(rows.map(({ userId }) => userId));
 }
 
 export async function getTotal(db: Database, userId: number): Promise<number> {

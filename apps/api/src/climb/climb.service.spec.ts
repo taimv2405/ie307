@@ -26,6 +26,8 @@ import { SILENT_AI } from "../../test/silent-ai.js";
 import { createDrizzleConfig } from "../config/database.config.js";
 import type { Database } from "../db/relations.js";
 import {
+  chatMessages,
+  chatRooms,
   climbers,
   climbFloors,
   climbPoints,
@@ -103,6 +105,27 @@ async function passExam(completedAt = new Date(), passed = true) {
     correctQuestionIds: [],
     completedAt,
   });
+}
+
+/** Alice and someone she has no chat with yet write to each other. */
+async function talkTo(partnerId: number, createdAt = new Date()) {
+  const id = randomUUID();
+  await db.insert(chatRooms).values({
+    id,
+    userAId: aliceId,
+    userBId: partnerId,
+    topicPromptJp: "",
+    topicPromptVi: "",
+    topicPromptEn: "",
+  });
+  await db.insert(chatMessages).values(
+    [aliceId, partnerId].map((senderId) => ({
+      roomId: id,
+      senderId,
+      content: "こんにちは",
+      createdAt,
+    })),
+  );
 }
 
 const getClimb = async (userId = aliceId) =>
@@ -356,13 +379,50 @@ describe("gates", () => {
   });
 
   it("clear the last floor without another step", async () => {
-    await putAt("palace", 410, { duel: 7, study: 3, bond: 3 });
+    await putAt("terminus", 810, { duel: 12, study: 6 });
+    for (let i = 0; i < 5; i++) await talkTo(await addUser("Friend"));
     const isCleared = async () =>
-      (await getClimb()).floors.find(({ floor }) => floor === "palace")
+      (await getClimb()).floors.find(({ floor }) => floor === "terminus")
         ?.isCleared;
     expect(await isCleared()).toBe(false);
-    await putAt("palace", 410, { bond: 1 });
+    await talkTo(await addUser("Friend"));
     expect(await isCleared()).toBe(true);
+  });
+
+  it("let points come along that were waiting on a cleared floor", async () => {
+    await putAt("palace", 430);
+    const clearedAt = addDays(new Date(), -3);
+    await db
+      .update(climbFloors)
+      .set({ clearedAt })
+      .where(eq(climbFloors.floor, "palace"));
+    expect(await service.goToFloor(aliceId, "ship")).toMatchObject({
+      floor: "ship",
+      points: 30,
+      floors: expect.arrayContaining([
+        { floor: "palace", points: 400, isCleared: true },
+      ]),
+    });
+  });
+
+  it("count people met before again below the palace", async () => {
+    const [oldFriend, sameFriend] = [
+      await addUser("Friend"),
+      await addUser("Friend"),
+    ];
+    await talkTo(oldFriend, addDays(new Date(), -40));
+    await talkTo(sameFriend, addDays(new Date(), -40));
+    await putAt("ship", 0);
+    expect((await getClimb()).lanterns.bond).toBe(0);
+
+    const [room] = await db
+      .select({ id: chatRooms.id })
+      .from(chatRooms)
+      .where(eq(chatRooms.userBId, oldFriend));
+    await social.sendMessage(aliceId, room.id, { content: "元気？" });
+    expect((await getClimb()).lanterns.bond).toBe(0);
+    await social.sendMessage(oldFriend, room.id, { content: "元気です" });
+    expect((await getClimb()).lanterns.bond).toBe(1);
   });
 });
 
@@ -448,6 +508,7 @@ describe("friends who pass", () => {
         partner: { id: aliceId },
         spot: { floor: "fuji", points: 20 },
         isNextFloor: false,
+        knowsFloor: true,
       },
     ]);
     expect(pushed).toHaveBeenCalledWith(bobId, {
@@ -467,6 +528,43 @@ describe("friends who pass", () => {
     await play("win", carolId);
     await getClimb();
     expect(sent("overtaken", bobId)).toHaveLength(1);
+  });
+
+  it.each([
+    ["without its name", false, "một tầng bạn chưa mở"],
+    ["by name once it is open", true, "Tàu đắm"],
+  ])("tell of a hidden floor %s", async (_, hasCleared, place) => {
+    await befriend();
+    await putAt("palace", 400, { duel: 7, study: 3, bond: 4 });
+    await getClimb(bobId);
+    await db
+      .update(climbers)
+      .set({ floor: "palace" })
+      .where(eq(climbers.userId, bobId));
+    await db.insert(climbFloors).values({
+      userId: bobId,
+      floor: "palace",
+      points: 400,
+      enteredAt: new Date(),
+      clearedAt: hasCleared ? new Date() : null,
+    });
+    const sent = spyOnEvents();
+    const pushed = vi.spyOn(push, "send").mockResolvedValue();
+
+    await service.goToFloor(aliceId, "ship");
+    await vi.waitFor(() => {
+      expect(pushed).toHaveBeenCalledWith(
+        bobId,
+        expect.objectContaining({
+          body: expect.objectContaining({
+            vi: `Vừa vượt bạn, đã tới ${place}`,
+          }),
+        }),
+      );
+    });
+    expect(sent("overtaken", bobId)).toMatchObject([
+      { isNextFloor: true, knowsFloor: hasCleared },
+    ]);
   });
 });
 
