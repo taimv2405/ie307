@@ -1,16 +1,11 @@
 import { dragonMood } from "./dragon-mood";
 
-const password = { focused: false, visible: false, typed: false };
-
-test("the dragon covers its eyes while a hidden password is typed", () => {
-  expect(dragonMood(password)).toBe("watching");
-  expect(dragonMood({ ...password, focused: true })).toBe("hiding");
-  expect(dragonMood({ ...password, typed: true })).toBe("watching");
+test("the dragon covers its eyes unless the password is shown", () => {
+  expect(dragonMood({ active: true, visible: false })).toBe("hiding");
+  expect(dragonMood({ active: true, visible: true })).toBe("peeking");
 });
 
-test("the dragon looks out when the password is shown", () => {
-  const shown = { ...password, visible: true };
-  expect(dragonMood({ ...shown, focused: true })).toBe("peeking");
-  expect(dragonMood({ ...shown, typed: true })).toBe("peeking");
-  expect(dragonMood(shown)).toBe("watching");
+test("the dragon watches while the password is left alone", () => {
+  expect(dragonMood({ active: false, visible: false })).toBe("watching");
+  expect(dragonMood({ active: false, visible: true })).toBe("watching");
 });

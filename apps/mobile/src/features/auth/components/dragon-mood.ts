@@ -2,13 +2,10 @@
 export type DragonMood = "watching" | "hiding" | "peeking";
 
 export function dragonMood(password: {
-  focused: boolean;
+  /** In the password field, or on its eye button. */
+  active: boolean;
   visible: boolean;
-  typed: boolean;
 }): DragonMood {
-  if (password.visible) {
-    // On the web the field loses focus when the eye button is clicked.
-    return password.focused || password.typed ? "peeking" : "watching";
-  }
-  return password.focused ? "hiding" : "watching";
+  if (!password.active) return "watching";
+  return password.visible ? "peeking" : "hiding";
 }

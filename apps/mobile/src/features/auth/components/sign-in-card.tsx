@@ -76,6 +76,9 @@ export function SignInCard({
   const [focusedField, setFocusedField] = useState<"email" | "password" | null>(
     null,
   );
+  // The eye button takes the focus away on the web, but it is still about the
+  // password.
+  const [atPassword, setAtPassword] = useState(false);
   const [emailBad, setEmailBad] = useState(false);
   const [passwordBad, setPasswordBad] = useState(false);
   const [errorText, setErrorText] = useState("");
@@ -140,11 +143,7 @@ export function SignInCard({
     });
   }, [capsLockOn, reducedMotion, capsOpacity]);
 
-  const mood = dragonMood({
-    focused: focusedField === "password",
-    visible: showPassword,
-    typed: password.length > 0,
-  });
+  const mood = dragonMood({ active: atPassword, visible: showPassword });
   const hasError = (emailBad || passwordBad) && errorText.length > 0;
 
   useEffect(() => {
@@ -433,7 +432,10 @@ export function SignInCard({
                         setErrorText("");
                       }
                     }}
-                    onFocus={() => setFocusedField("email")}
+                    onFocus={() => {
+                      setFocusedField("email");
+                      setAtPassword(false);
+                    }}
                     onBlur={() =>
                       setFocusedField((prev) =>
                         prev === "email" ? null : prev,
@@ -489,10 +491,16 @@ export function SignInCard({
                     setErrorText("");
                   }
                 }}
-                onFocus={() => setFocusedField("password")}
-                onBlur={() =>
-                  setFocusedField((prev) => (prev === "password" ? null : prev))
-                }
+                onFocus={() => {
+                  setFocusedField("password");
+                  setAtPassword(true);
+                }}
+                onBlur={() => {
+                  setFocusedField((prev) =>
+                    prev === "password" ? null : prev,
+                  );
+                  setAtPassword(false);
+                }}
                 onKeyPress={handlePasswordKeyPress}
                 placeholder={t("auth.placeholders.password")}
                 placeholderTextColor={LUCIAN_LIGHT.ink3}
@@ -514,7 +522,10 @@ export function SignInCard({
               <PasswordEyeButton
                 testID="signin-toggle-password"
                 visible={showPassword}
-                onToggle={() => setShowPassword((prev) => !prev)}
+                onToggle={() => {
+                  setShowPassword((prev) => !prev);
+                  setAtPassword(true);
+                }}
                 accessibilityLabel={
                   showPassword ? t("auth.hidePassword") : t("auth.showPassword")
                 }
