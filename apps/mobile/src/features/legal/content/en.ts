@@ -78,7 +78,7 @@ export const EN: Record<LegalDocument, LegalText> = {
         title: "Location, microphone and camera",
         points: [
           "Your location is only used to find the nearest city, right on your device. Only the name of the city is sent, never your coordinates.",
-          "The microphone is only on while you record a voice message, say a word in a game, repeat the sentence of a review card, or practice speaking. The server scores speaking practice and drops the recording; only the scores are stored. A repeated sentence is compared with the sample and dropped, and nothing about it is stored.",
+          "The microphone is only on while you record a voice message, say a word in a game, or repeat the sentence of a review card. A repeated sentence is compared with the sample and dropped, and nothing about it is stored.",
           "The camera is only on while you take a photo to send or play the object hunt. The server looks at hunt photos and drops them right away.",
           "The location and device details inside a photo are removed before it is stored.",
         ],
@@ -99,7 +99,7 @@ export const EN: Record<LegalDocument, LegalText> = {
           "Microsoft Azure: where the server and the data are.",
           "Azure AI Speech by Microsoft: gets the sentence of a card to read it aloud, and your voice when you repeat it.",
           "Google: signing in with Google, and the emails with codes to reset a password.",
-          "Google Gemini: gets the text when you look up a word in a reading or ask the app to write sentences about your day, and the latest messages when you chat with an AI practice partner.",
+          "Google Gemini: gets the text when you look up a word in a reading, and the latest messages when you chat with an AI practice partner.",
           "GIPHY and OtakuGIFs: get the words you search for, and your network address when a GIF loads.",
           "Expo, Google and Apple: deliver notifications to your phone, with the sender's name and a preview.",
           "The speech recognition of your phone or browser: gets your voice when you say a word in a game.",
@@ -111,7 +111,7 @@ export const EN: Record<LegalDocument, LegalText> = {
           "Your data is kept until you delete your account at the bottom of Settings.",
           "Your profile, messages, photos, voice messages, friends and points are then deleted from the server, also for the people you chatted with.",
           "Reports and feedback you sent are kept, but no longer linked to you.",
-          "Review cards and speaking practice recordings are only on your device, and go away when you remove the app.",
+          "Saved words and their review schedule are stored with your account, and deleted with it.",
         ],
       },
       {

@@ -27,7 +27,7 @@ export type IntroHighlight = {
     | "intro.slides.match.highlights.bridge.label"
     | "intro.slides.exam.highlights.jlpt.label"
     | "intro.slides.exam.highlights.skills.label"
-    | "intro.slides.exam.highlights.speaking.label"
+    | "intro.slides.exam.highlights.shadowing.label"
     | "intro.slides.study.highlights.ocr.label"
     | "intro.slides.study.highlights.lookup.label"
     | "intro.slides.study.highlights.cards.label";
@@ -40,7 +40,7 @@ export type IntroHighlight = {
     | "intro.slides.match.highlights.bridge.tip"
     | "intro.slides.exam.highlights.jlpt.tip"
     | "intro.slides.exam.highlights.skills.tip"
-    | "intro.slides.exam.highlights.speaking.tip"
+    | "intro.slides.exam.highlights.shadowing.tip"
     | "intro.slides.study.highlights.ocr.tip"
     | "intro.slides.study.highlights.lookup.tip"
     | "intro.slides.study.highlights.cards.tip";
@@ -147,10 +147,10 @@ export const INTRO_SLIDES: readonly IntroSlide[] = [
         tipKey: "intro.slides.exam.highlights.skills.tip",
       },
       {
-        id: "speaking",
+        id: "shadowing",
         icon: Volume2,
-        labelKey: "intro.slides.exam.highlights.speaking.label",
-        tipKey: "intro.slides.exam.highlights.speaking.tip",
+        labelKey: "intro.slides.exam.highlights.shadowing.label",
+        tipKey: "intro.slides.exam.highlights.shadowing.tip",
       },
     ],
   },
