@@ -396,6 +396,15 @@
     "usedAll": "You used the whole pack, amazing!"
   },
   "readings": {
+    "delete": {
+      "action": "Delete reading",
+      "body": "This reading and all of its sentences will be permanently removed.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "error": "Couldn't delete reading. Please try again.",
+      "success": "Reading deleted",
+      "title": "Delete this reading?"
+    },
     "empty": {
       "body": "Texts you import will show up here.",
       "title": "No readings yet"
@@ -404,6 +413,34 @@
       "body": "Something went wrong. Please try again.",
       "retry": "Try again",
       "title": "Couldn't load readings"
+    },
+    "import": {
+      "cancel": "Cancel",
+      "charCount": "{{count}} / {{max}} chars",
+      "clearImage": "Remove",
+      "clearText": "Clear",
+      "clipboardEmpty": "Clipboard has no text to paste.",
+      "contentLabel": "Reading text (edit OCR mistakes here)",
+      "contentPlaceholder": "Take a photo of a book page, pick an image, or paste Japanese or English text here...",
+      "ocrError": "Couldn't read text from this image. Try a clearer photo or type manually.",
+      "ocrNoText": "No text was detected in this photo. Try cropping closer to the text.",
+      "ocrReady": "OCR complete — review and fix any typos below",
+      "ocrUnsupported": "On-device OCR requires an Android or iOS development build.",
+      "openSettings": "Open settings",
+      "permissionBody": "Please grant access in system settings to scan book pages.",
+      "permissionCameraTitle": "Camera permission needed",
+      "permissionGalleryTitle": "Photo library permission needed",
+      "save": "Save reading",
+      "saveErrorBody": "Your edited text is safe. Check your connection and try again.",
+      "saveErrorTitle": "Couldn't save reading",
+      "saving": "Saving...",
+      "scanning": "Scanning text from photo...",
+      "sourceCamera": "Camera",
+      "sourceGallery": "Photos",
+      "sourcePaste": "Paste",
+      "title": "Import reading",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "e.g. Chapter 1 — Page 42"
     },
     "lookup": {
       "close": "Close",
@@ -1088,6 +1125,7 @@
     "categories": {
       "grammar": "Grammar",
       "kanji": "Kanji",
+      "readings": "Readings",
       "vocab": "Vocab"
     },
     "clearSearch": "Clear search",
@@ -1141,6 +1179,12 @@
       "score": "{{correct}} / {{total}} right",
       "seeResult": "See result",
       "title": "{{level}} {{category}} quiz"
+    },
+    "readings": {
+      "importAction": "Import",
+      "openList": "Open my readings",
+      "subtitle": "Scan photos (OCR) or paste text",
+      "title": "My readings"
     },
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
     "tapToFlip": "Tap to flip",

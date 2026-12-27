@@ -396,6 +396,15 @@
     "usedAll": "Dùng hết cả gói rồi, giỏi quá!"
   },
   "readings": {
+    "delete": {
+      "action": "Xóa bài đọc",
+      "body": "Bài đọc và toàn bộ các câu bên trong sẽ bị xóa vĩnh viễn.",
+      "cancel": "Hủy",
+      "confirm": "Xóa",
+      "error": "Không xóa được bài đọc. Vui lòng thử lại.",
+      "success": "Đã xóa bài đọc",
+      "title": "Xóa bài đọc này?"
+    },
     "empty": {
       "body": "Các bài bạn nhập sẽ xuất hiện ở đây.",
       "title": "Chưa có bài đọc nào"
@@ -404,6 +413,34 @@
       "body": "Đã có lỗi xảy ra. Hãy thử lại.",
       "retry": "Thử lại",
       "title": "Không tải được bài đọc"
+    },
+    "import": {
+      "cancel": "Hủy",
+      "charCount": "{{count}} / {{max}} ký tự",
+      "clearImage": "Xóa",
+      "clearText": "Xóa trắng",
+      "clipboardEmpty": "Clipboard hiện không có văn bản để dán.",
+      "contentLabel": "Nội dung bài đọc (chỉnh sửa lỗi OCR tại đây)",
+      "contentPlaceholder": "Chụp ảnh trang sách, chọn ảnh có sẵn hoặc dán văn bản tiếng Nhật / tiếng Anh vào đây...",
+      "ocrError": "Không nhận diện được chữ từ ảnh này. Hãy thử ảnh rõ nét hơn hoặc sửa tay.",
+      "ocrNoText": "Không tìm thấy chữ trong ảnh. Hãy thử cắt gọn sát vào đoạn chữ.",
+      "ocrReady": "Đã quét OCR xong — rà soát và sửa lỗi chính tả bên dưới",
+      "ocrUnsupported": "OCR trên thiết bị cần chạy bằng bản Android/iOS Development Build.",
+      "openSettings": "Mở cài đặt",
+      "permissionBody": "Hãy cấp quyền trong Cài đặt hệ thống để quét ảnh trang sách.",
+      "permissionCameraTitle": "Cần quyền truy cập Camera",
+      "permissionGalleryTitle": "Cần quyền truy cập Thư viện ảnh",
+      "save": "Lưu bài đọc",
+      "saveErrorBody": "Nội dung bạn vừa sửa vẫn được giữ nguyên. Kiểm tra mạng rồi thử lại nhé.",
+      "saveErrorTitle": "Không lưu được bài đọc",
+      "saving": "Đang lưu...",
+      "scanning": "Đang nhận diện chữ từ ảnh...",
+      "sourceCamera": "Chụp ảnh",
+      "sourceGallery": "Chọn ảnh",
+      "sourcePaste": "Dán chữ",
+      "title": "Nhập bài đọc",
+      "titleLabel": "Tiêu đề (tùy chọn)",
+      "titlePlaceholder": "Ví dụ: Chương 1 — Trang 42"
     },
     "lookup": {
       "close": "Đóng bảng tra",
@@ -1088,6 +1125,7 @@
     "categories": {
       "grammar": "Ngữ pháp",
       "kanji": "Kanji",
+      "readings": "Bài đọc",
       "vocab": "Từ vựng"
     },
     "clearSearch": "Xoá tìm kiếm",
@@ -1141,6 +1179,12 @@
       "score": "Đúng {{correct}} / {{total}}",
       "seeResult": "Xem kết quả",
       "title": "Kiểm tra {{category}} {{level}}"
+    },
+    "readings": {
+      "importAction": "Nhập bài",
+      "openList": "Mở danh sách bài đọc",
+      "subtitle": "Quét ảnh OCR hoặc dán bài đọc",
+      "title": "Bài đọc của tôi"
     },
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
     "tapToFlip": "Chạm để lật",
