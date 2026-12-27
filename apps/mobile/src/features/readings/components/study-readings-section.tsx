@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { createTextMatcher } from "@/lib/search-text";
 
 import { useReadings } from "../use-readings";
 import { ReadingListItem } from "./reading-list-item";
@@ -21,12 +22,9 @@ export function StudyReadingsSection({ query }: StudyReadingsSectionProps) {
   const { data, isPending, isError, refetch } = useReadings();
 
   const readings = data ?? [];
-  const q = query.trim().toLowerCase();
+  const isMatch = createTextMatcher(query);
   const filtered = readings.filter(
-    (item) =>
-      !q ||
-      (item.title ?? "").toLowerCase().includes(q) ||
-      (item.preview ?? "").toLowerCase().includes(q),
+    ({ title, preview }) => isMatch(title ?? "") || isMatch(preview ?? ""),
   );
 
   return (

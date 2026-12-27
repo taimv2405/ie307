@@ -18,7 +18,6 @@ const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
   router: { canGoBack: () => true, back: () => mockBack() },
 }));
-jest.mock("expo-speech", () => ({ stop: jest.fn(), speak: jest.fn() }));
 jest.mock(
   "lucide-react-native",
   () => new Proxy({}, { get: () => () => null }),
@@ -33,6 +32,7 @@ jest.mock("react-native-safe-area-context", () => {
 });
 jest.mock("@/hooks/use-pronunciation", () => ({
   usePronunciation: () => jest.fn(),
+  stopPronunciation: jest.fn(),
 }));
 
 const questions = getQuestionsBySection("N5", "vocab").slice(0, 3);
@@ -142,6 +142,18 @@ describe("leaving an exam", () => {
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(getDrafts()).toEqual([]);
+  });
+
+  it("stays on screen while it closes", async () => {
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(screen.getByTestId("exam-option-1"));
+    await fireEvent.press(screen.getByTestId("exam-close"));
+    await fireEvent.press(screen.getByTestId("exam-leave-save"));
+
+    expect(useActiveExamSessionStore.getState().session).toBeNull();
+    expect(screen.getByText("Question 1 / 3")).toBeOnTheScreen();
+    expect(screen.queryByText("Leave this exam?")).toBeNull();
   });
 
   it("keeps the answers and the time, and goes on from there", async () => {
@@ -265,6 +277,35 @@ describe("handing in a mock exam", () => {
       }),
     ]);
     expect(screen.getByText("33%")).toBeOnTheScreen();
+  });
+});
+
+describe("the result", () => {
+  async function handIn() {
+    start();
+    await render(<ExamSessionScreen />);
+    await fireEvent.press(
+      screen.getByTestId(`exam-option-${questions[0]!.correctIndex}`),
+    );
+    await fireEvent.press(screen.getByTestId("exam-open-overview"));
+    await fireEvent.press(screen.getByTestId("exam-submit"));
+  }
+
+  it("keeps the numbers of the questions when only mistakes are shown", async () => {
+    await handIn();
+    expect(screen.getByText(/^#1 /)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Wrong (2)"));
+    expect(screen.queryByText(/^#1 /)).toBeNull();
+    expect(screen.getByText(/^#2 /)).toBeOnTheScreen();
+    expect(screen.getByText(/^#3 /)).toBeOnTheScreen();
+  });
+
+  it("starts again with the mistakes or with everything", async () => {
+    await handIn();
+    await fireEvent.press(screen.getByTestId("exam-retry-mistakes"));
+    expect(screen.getByText("Question 1 / 2")).toBeOnTheScreen();
+    expect(useActiveExamSessionStore.getState().session?.mode).toBe("mistakes");
   });
 });
 

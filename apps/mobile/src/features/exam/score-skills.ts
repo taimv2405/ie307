@@ -1,4 +1,5 @@
 import {
+  type ExamAttemptRecord,
   type ExamSkillScore,
   JLPT_SECTIONS,
   type JlptSection,
@@ -9,6 +10,16 @@ const MIN_ANSWERS = 3;
 
 export function toPercent({ correct, total }: ExamSkillScore) {
   return Math.round((correct / total) * 100);
+}
+
+/** Leaves out rounds of old mistakes, which say little about the level. */
+export function findBestScore(
+  attempts: readonly Pick<ExamAttemptRecord, "mode" | "percentage">[],
+): number | null {
+  const scores = attempts
+    .filter(({ mode }) => mode !== "mistakes")
+    .map(({ percentage }) => percentage);
+  return scores.length > 0 ? Math.max(...scores) : null;
 }
 
 /** Scores the questions this device knows, as the server does with its own. */

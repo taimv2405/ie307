@@ -1,6 +1,5 @@
 import type { ExamQuestion } from "@ie307/contracts";
 import { router } from "expo-router";
-import * as Speech from "expo-speech";
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import {
   BackHandler,
   type LayoutChangeEvent,
+  Platform,
   Pressable,
   ScrollView,
   type ScrollViewInstance,
@@ -26,7 +26,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { usePronunciation } from "@/hooks/use-pronunciation";
+import { stopPronunciation, usePronunciation } from "@/hooks/use-pronunciation";
 import {
   type ActiveExamSession,
   type ExamProgress,
@@ -50,13 +50,19 @@ const PILLS_BEFORE = 96;
 
 export function ExamSessionScreen() {
   const { t } = useTranslation();
-  const session = useActiveExamSessionStore((s) => s.session);
-  const progress = useActiveExamSessionStore((s) => s.progress);
-  const clearSession = useActiveExamSessionStore((s) => s.clearSession);
+  // Its own copy, or there would be nothing to show while the screen closes.
+  const [{ session, progress }, setCurrent] = useState(
+    useActiveExamSessionStore.getState,
+  );
+
+  function restart(next: Omit<ActiveExamSession, "id">) {
+    useActiveExamSessionStore.getState().startSession(next);
+    setCurrent(useActiveExamSessionStore.getState());
+  }
 
   function handleExit() {
-    void Speech.stop();
-    clearSession();
+    void stopPronunciation();
+    useActiveExamSessionStore.getState().clearSession();
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -84,6 +90,7 @@ export function ExamSessionScreen() {
       key={session.id}
       session={session}
       progress={progress}
+      onRestart={restart}
       onExit={handleExit}
     />
   );
@@ -93,18 +100,19 @@ type ActiveExamSessionRunnerProps = {
   session: ActiveExamSession;
   /** Where to start from. */
   progress: ExamProgress;
+  onRestart: (session: Omit<ActiveExamSession, "id">) => void;
   onExit: () => void;
 };
 
 function ActiveExamSessionRunner({
   session,
   progress,
+  onRestart,
   onExit,
 }: ActiveExamSessionRunnerProps) {
   const { t, i18n } = useTranslation();
   const appLang = toAppLanguage(i18n.resolvedLanguage);
   const pronounce = usePronunciation();
-  const startSession = useActiveExamSessionStore((s) => s.startSession);
   const recordResult = useExamProgressStore((s) => s.actions.recordResult);
 
   const { save: saveDraft, remove: removeDraft } = useExamDraftStore(
@@ -137,7 +145,7 @@ function ActiveExamSessionRunner({
   function finishExam() {
     if (submittedRef.current) return;
     submittedRef.current = true;
-    void Speech.stop();
+    void stopPronunciation();
 
     const durationSec = Math.max(1, getSpentSec());
     const isRight = (q: ExamQuestion) => answers[q.id] === q.correctIndex;
@@ -199,6 +207,7 @@ function ActiveExamSessionRunner({
     return true;
   });
   useEffect(() => {
+    if (Platform.OS !== "android") return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () =>
       onHardwareBack(),
     );
@@ -208,7 +217,7 @@ function ActiveExamSessionRunner({
   // Cleanup TTS on leave
   useEffect(() => {
     return () => {
-      void Speech.stop();
+      void stopPronunciation();
     };
   }, []);
 
@@ -221,7 +230,7 @@ function ActiveExamSessionRunner({
           answers={answers}
           durationSec={elapsedSec}
           onRetryAll={() => {
-            startSession({
+            onRestart({
               paperId: session.paperId ?? null,
               paperTitle: session.paperTitle ?? null,
               level: session.level,
@@ -231,7 +240,7 @@ function ActiveExamSessionRunner({
             });
           }}
           onRetryMistakes={(wrongQuestions: ExamQuestion[]) => {
-            startSession({
+            onRestart({
               level: session.level,
               mode: "mistakes",
               questions: wrongQuestions,
@@ -274,14 +283,14 @@ function ActiveExamSessionRunner({
   }
 
   function goTo(next: number) {
-    void Speech.stop();
+    void stopPronunciation();
     showPill(next, true);
     setIndex(next);
     setIsOverviewOpen(false);
   }
 
   function openOverview() {
-    void Speech.stop();
+    void stopPronunciation();
     setIsOverviewOpen(true);
   }
 
@@ -618,10 +627,12 @@ function ActiveExamSessionRunner({
           onStay={() => setIsLeaving(false)}
           onSave={() => {
             keepProgress();
+            setIsLeaving(false);
             onExit();
           }}
           onDiscard={() => {
             removeDraft(session.id);
+            setIsLeaving(false);
             onExit();
           }}
         />

@@ -5,13 +5,15 @@ import { createPersistedStore } from "@/lib/persisted-store";
 
 const studyProgressSchema = z.object({
   learnedIds: z.array(z.string()),
+  /** Kanji that were written from memory. Not saved by older versions. */
+  writtenIds: z.array(z.string()).default([]),
 });
 
 export const useStudyProgressStore = createPersistedStore({
   name: "jlptStudyProgress",
   version: 1,
   schema: studyProgressSchema,
-  initialState: { learnedIds: [] as string[] },
+  initialState: { learnedIds: [] as string[], writtenIds: [] as string[] },
   actions: (set, get) => ({
     setLearned(id: string, learned: boolean) {
       const others = get().learnedIds.filter((learnedId) => learnedId !== id);
@@ -25,6 +27,10 @@ export const useStudyProgressStore = createPersistedStore({
         current.add(id);
       }
       set({ learnedIds: [...current] });
+    },
+    addWritten(id: string) {
+      const { writtenIds } = get();
+      if (!writtenIds.includes(id)) set({ writtenIds: [...writtenIds, id] });
     },
   }),
 });

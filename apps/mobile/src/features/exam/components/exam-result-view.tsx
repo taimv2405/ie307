@@ -234,7 +234,7 @@ export function ExamResultView({
           </Text>
         </View>
       ) : (
-        visibleQuestions.map((q, idx) => {
+        visibleQuestions.map((q) => {
           const picked = answers[q.id];
           const isRight = picked === q.correctIndex;
           const explanation =
@@ -253,8 +253,8 @@ export function ExamResultView({
                     className={isRight ? "text-success" : "text-destructive"}
                   />
                   <Text className="text-xs font-extrabold text-muted-foreground">
-                    #{idx + 1} · {t(`exam.sections.${q.section}.short`)} ·{" "}
-                    {q.paperLabel}
+                    #{questions.indexOf(q) + 1} ·{" "}
+                    {t(`exam.sections.${q.section}.short`)} · {q.paperLabel}
                   </Text>
                 </View>
               </View>

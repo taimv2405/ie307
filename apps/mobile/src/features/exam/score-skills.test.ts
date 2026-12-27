@@ -1,6 +1,6 @@
 import type { JlptSection } from "@ie307/contracts";
 
-import { findWeakestSkill, scoreSkills } from "./score-skills";
+import { findBestScore, findWeakestSkill, scoreSkills } from "./score-skills";
 
 const SECTIONS: Record<string, JlptSection> = {
   v1: "vocab",
@@ -16,6 +16,23 @@ describe("scoreSkills", () => {
       { section: "vocab", correct: 1, total: 2 },
       { section: "grammar", correct: 0, total: 1 },
     ]);
+  });
+});
+
+describe("findBestScore", () => {
+  it("leaves out rounds of old mistakes", () => {
+    expect(
+      findBestScore([
+        { mode: "mistakes", percentage: 100 },
+        { mode: "mock", percentage: 40 },
+        { mode: "vocab", percentage: 60 },
+      ]),
+    ).toBe(60);
+  });
+
+  it("has no score before the first exam", () => {
+    expect(findBestScore([])).toBeNull();
+    expect(findBestScore([{ mode: "mistakes", percentage: 100 }])).toBeNull();
   });
 });
 

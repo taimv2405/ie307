@@ -1266,7 +1266,48 @@
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
     "tapToFlip": "Tap to flip",
     "title": "JLPT Study",
-    "undo": "Undo"
+    "undo": "Undo",
+    "writing": {
+      "clear": "Start over",
+      "close": "Close writing practice",
+      "count": "{{done}}/{{total}} written",
+      "finished": {
+        "complete": "You can write all {{count}} {{level}} kanji now!",
+        "helped": "Done! Write it once more without a hint to know it.",
+        "known_one": "You know it! {{count}} try was not right.",
+        "known_other": "You know it! {{count}} tries were not right.",
+        "perfect": "Every stroke right, you know this one!",
+        "traced": "Nice! Now write it without looking."
+      },
+      "hint": "Follow the model stroke.",
+      "known": "written from memory",
+      "mistakes": {
+        "backwards": "That is stroke {{next}}, but the other way round.",
+        "tooSoon": "That one comes later, now it is stroke {{next}}.",
+        "wrong": "Not quite stroke {{next}}, try again."
+      },
+      "modeLabel": "How to write",
+      "modes": {
+        "recall": "From memory",
+        "trace": "Follow the model"
+      },
+      "next": "Next kanji",
+      "open": "Practice writing",
+      "openOne": "Practice writing {{kanji}}",
+      "pad": "Square to write on, {{done}} of {{total}} strokes are there",
+      "start": {
+        "recall": "Remember the kanji and write it in the square.",
+        "trace": "Start at the dot and follow the model stroke."
+      },
+      "stop": "Stop",
+      "stroke": "Stroke {{at}}/{{total}}",
+      "strokes_one": "{{count}} stroke",
+      "strokes_other": "{{count}} strokes",
+      "title": "Write {{level}} kanji",
+      "toRecall": "Write from memory",
+      "watch": "Watch the strokes",
+      "watching": "Watch the strokes in order."
+    }
   },
   "today": {
     "addAnother": "Add something else",
