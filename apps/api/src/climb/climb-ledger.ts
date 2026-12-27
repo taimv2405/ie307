@@ -10,6 +10,7 @@ import {
   getFloorsAfter,
   getStation,
   isGateOpen,
+  isHiddenFloor,
   type LanternCounts,
   MAX_GAMES_WITH_ONE,
   MAX_TALKS_PER_DAY,
@@ -49,6 +50,14 @@ const FOREVER_AGO = new Date(0);
 const WORD_TITLES: Partial<Record<ClimbFloor, string>> = {
   clouds: "Biển mây 雲海",
   reef: "Rạn san hô 珊瑚の海",
+  ship: "Tàu đắm 沈没船",
+  ruins: "Thành cổ chìm 海底遺跡",
+  deep: "Biển sâu 深海",
+  volcano: "Núi lửa đáy biển 海底火山",
+  trench: "Rãnh Nhật Bản 日本海溝",
+  catfish: "Cá trê động đất 大鯰",
+  roots: "Cõi Rễ 根の国",
+  terminus: "Ga đáy biển 海底駅",
 };
 
 type Entry = {
@@ -346,7 +355,7 @@ export async function collectPoints(
           ...(await getPassedExams(tx, userId, getWeekStart(now))),
         ];
     if (chat && !(await hasTalked(tx, userId, chat.partnerId))) {
-      const talks = await getFirstTalks(tx, userId, chat.roomId);
+      const talks = await getFirstTalks(tx, userId, { roomId: chat.roomId });
       if (talks.has(chat.partnerId)) entries.push(toTalk(chat.partnerId, now));
     }
 
@@ -378,11 +387,18 @@ export async function countLanterns(
     .groupBy(climbPoints.source);
   const of = (source: ClimbSource) =>
     rows.find((row) => row.source === source)?.total ?? 0;
+  async function countBonds() {
+    if (floor === "river") return countSpans(tx, userId, isVirtual);
+    // Nobody has new people to meet for that long, so old friends count too.
+    if (isHiddenFloor(floor)) {
+      return (await getFirstTalks(tx, userId, { since: enteredAt })).size;
+    }
+    return of("talk");
+  }
   return {
     duel: of("win"),
     study: of("exam"),
-    bond:
-      floor === "river" ? await countSpans(tx, userId, isVirtual) : of("talk"),
+    bond: await countBonds(),
   };
 }
 
@@ -415,14 +431,13 @@ export async function goToFloor(
       const gate = below && (await getFloorRow(tx, userId, below));
       if (!gate) return { status: "locked" };
 
-      let extra = 0;
       if (!gate.clearedAt) {
         const lanterns = await countLanterns(tx, gate, isVirtual);
         if (!isGateOpen(gate, lanterns)) return { status: "locked" };
-        const { points } = CLIMB_RULES[below];
-        extra = gate.points - points;
-        await clearFloor(tx, gate, points);
       }
+      const { points } = CLIMB_RULES[below];
+      const extra = Math.max(0, gate.points - points);
+      await clearFloor(tx, gate, gate.points - extra);
       [target] = await tx
         .insert(climbFloors)
         .values({ userId, floor, points: extra, enteredAt: new Date() })
@@ -436,12 +451,12 @@ export async function goToFloor(
 
 async function clearFloor(
   tx: Database | Transaction,
-  { userId, floor }: FloorRow,
+  { userId, floor, clearedAt }: FloorRow,
   points: number,
 ) {
   await tx
     .update(climbFloors)
-    .set({ points, clearedAt: new Date() })
+    .set({ points, clearedAt: clearedAt ?? new Date() })
     .where(and(eq(climbFloors.userId, userId), eq(climbFloors.floor, floor)));
 }
 

@@ -17,15 +17,26 @@ import { getFloorState } from "@/lib/climb/climb-steps";
 import { FLOOR_SIGNS } from "@/lib/climb/floor-names";
 import { cn } from "@/lib/utils";
 
-import { getBandTop, MAP_WIDTH } from "../map/bands";
-import { Scene } from "../map/scenes";
+import { getBandTop } from "../map/bands";
+import { Scene, SceneFront } from "../map/scenes";
+import { MAP_WIDTH } from "../map/trails";
 
 /** The corner of the scenery that is on the card. */
-const VIEW: Partial<Record<ClimbFloor, { x: number; y: number }>> = {
+const VIEW: Record<ClimbFloor, { x: number; y: number }> = {
+  fuji: { x: 110, y: 40 },
   clouds: { x: 172, y: 196 },
   river: { x: 86, y: 190 },
   reef: { x: 0, y: 376 },
   palace: { x: 86, y: 400 },
+  ship: { x: 160, y: 338 },
+  ruins: { x: 88, y: 552 },
+  deep: { x: 0, y: 416 },
+  volcano: { x: 172, y: 336 },
+  trench: { x: 88, y: 452 },
+  dragon: { x: 110, y: 430 },
+  catfish: { x: 88, y: 424 },
+  roots: { x: 88, y: 590 },
+  terminus: { x: 96, y: 520 },
 };
 const CARD_HEIGHT = 148;
 
@@ -89,7 +100,7 @@ function WayCard({
         ? t("climb.floor.ways.on")
         : t(isUp ? "climb.floor.ways.sky" : "climb.floor.ways.sea");
   const viewWidth = isWide ? MAP_WIDTH : MAP_WIDTH * 0.56;
-  const view = VIEW[floor] ?? { x: 0, y: 0 };
+  const view = VIEW[floor];
 
   return (
     <Pressable
@@ -114,6 +125,7 @@ function WayCard({
           preserveAspectRatio="xMidYMid slice"
         >
           <Scene id={floor} />
+          <SceneFront floor={floor} />
         </Svg>
         <View className="absolute left-2.5 top-2.5 rounded-xl bg-white/90 px-2.5 py-0.5">
           <RNText

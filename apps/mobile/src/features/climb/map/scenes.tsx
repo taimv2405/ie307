@@ -1,10 +1,10 @@
 // Lucian UX/UI Prompt #309 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#309
 
+import type { ClimbFloor, HiddenFloor } from "@ie307/contracts";
 import { memo } from "react";
 import {
   Circle,
   Defs,
-  Ellipse,
   G,
   LinearGradient,
   Path,
@@ -13,13 +13,25 @@ import {
   Stop,
 } from "react-native-svg";
 
+import { fadeOut, Ramp } from "@/components/svg-paint";
+
 import {
-  BANDS,
-  type BandId,
   FUJI_SUMMIT,
+  getBandHeight,
+  getFloorAbove,
+  getFloorBelow,
   getFujiHalfWidth,
-  MAP_WIDTH,
 } from "./bands";
+import { CATFISH } from "./hidden/catfish";
+import { DEEP } from "./hidden/deep";
+import { DRAGON } from "./hidden/dragon";
+import type { ArtProps, FloorArt } from "./hidden/floor-art";
+import { ROOTS } from "./hidden/roots";
+import { RUINS } from "./hidden/ruins";
+import { SHIP } from "./hidden/ship";
+import { TERMINUS } from "./hidden/terminus";
+import { TRENCH } from "./hidden/trench";
+import { VOLCANO } from "./hidden/volcano";
 import {
   Cloud,
   Coral,
@@ -34,16 +46,17 @@ import {
   Torii,
   Turtle,
 } from "./shapes";
-import { SKIES } from "./sky";
+import { DARK, getLastColor, SKIES } from "./sky";
+import { ease, getShipX, MAP_WIDTH } from "./trails";
 
 const W = MAP_WIDTH;
 const C = MAP_WIDTH / 2;
 
-export function getSkyId(id: BandId) {
+function getSkyId(id: keyof typeof SKIES) {
   return `climb-sky-${id}`;
 }
 
-export function SkyGradient({ id }: { id: BandId }) {
+function SkyGradient({ id }: { id: keyof typeof SKIES }) {
   const colors = SKIES[id];
   return (
     <LinearGradient id={getSkyId(id)} x1="0" y1="0" x2="0" y2="1">
@@ -83,12 +96,7 @@ function Fade({ id, color, from, to }: FadeProps) {
   );
 }
 
-type ArtProps = {
-  /** How much of the sky lies above the drawing, behind the header. */
-  above: number;
-};
-
-const SECRET_HEIGHT = 190;
+const SECRET_HEIGHT = getBandHeight("secret");
 
 /** The light comes from the top edge of the screen, whatever its height. */
 function Secret({ above }: ArtProps) {
@@ -265,14 +273,14 @@ function Fuji() {
       <Cloud x={-80} y={478} width={190} opacity={0.85} />
       <Cloud x={290} y={490} width={190} opacity={0.85} />
       <Path d={FOREST} fill="#2f6d5b" />
-      <Path d="M0 580C90 566 300 570 390 584V650H0Z" fill="#4c8f6d" />
-      <Path d="M0 606C110 590 250 604 390 596V650H0Z" fill="#f8e6ba" />
+      <Path d="M0 580C90 566 300 570 390 584V656H0Z" fill="#4c8f6d" />
+      <Path d="M0 606C110 590 250 604 390 596V656H0Z" fill="#f8e6ba" />
       <Path
-        d="M0 640C60 630 120 646 195 638C270 630 330 646 390 636V650H0Z"
+        d="M0 640C60 630 120 646 195 638C270 630 330 646 390 636V656H0Z"
         fill="#ffffff"
         opacity={0.9}
       />
-      <Path d="M0 646C90 640 270 650 390 643V650H0Z" fill="#8fe3dc" />
+      <Path d="M0 646C90 640 270 650 390 643V656H0Z" fill="#8fe3dc" />
     </>
   );
 }
@@ -328,6 +336,44 @@ function Reef() {
   );
 }
 
+/** Steps that shine less and less, down to where the ship lies. */
+const PALACE_STEPS = Array.from({ length: 9 }, (_, index) => {
+  const y = 566 + index * 15;
+  const width = 54 + index * 3;
+  return { x: getShipX(Math.max(0, y - 595)) - width / 2, y, width };
+});
+
+function PalaceFoot() {
+  return (
+    <>
+      <Defs>
+        <Ramp
+          id="climb-palace-ground"
+          from={554}
+          to={792}
+          stops={fadeOut("#0a2450")}
+        />
+      </Defs>
+      <Path
+        d="M-6 800V546C40 530 90 542 130 552H260C300 540 350 528 396 546V800Z"
+        fill="url(#climb-palace-ground)"
+      />
+      {PALACE_STEPS.map(({ x, y, width }, index) => (
+        <Rect
+          key={y}
+          x={x}
+          y={y}
+          width={width}
+          height={5}
+          rx={2.5}
+          fill="#ffe0b0"
+          opacity={0.62 - index * 0.065}
+        />
+      ))}
+    </>
+  );
+}
+
 function Palace() {
   return (
     <>
@@ -349,48 +395,132 @@ function Palace() {
       <Jellyfish x={52} y={330} color="#c9d4ff" scale={0.8} />
       <Turtle x={318} y={318} scale={0.92} />
       <Circle cx={C} cy={480} r={170} fill="url(#climb-palace-glow)" />
-      <Path
-        d="M0 600V548C40 530 90 542 130 552H260C300 540 350 528 390 546V600Z"
-        fill="#0a2450"
-      />
+      <PalaceFoot />
       <DragonPalace x={C} y={562} scale={0.94} />
       <Coral x={46} y={552} color="#ff8fa3" scale={0.8} />
-      <Coral x={344} y={550} color="#ffb06b" scale={0.86} />
+      <Coral x={372} y={552} color="#ffb06b" scale={0.6} />
       <Seaweed x={84} y={560} color="#2b8f8a" scale={0.72} />
-      <Seaweed x={306} y={562} color="#2b8f8a" scale={0.66} />
-      <Ellipse cx={C} cy={584} rx={130} ry={10} fill="#143a72" />
     </>
   );
 }
 
-const SCENES: Record<BandId, (props: ArtProps) => React.JSX.Element> = {
-  secret: Secret,
-  moon: Moon,
-  river: River,
-  clouds: Clouds,
-  fuji: Fuji,
-  reef: Reef,
-  palace: Palace,
+const HIDDEN_ART: Record<HiddenFloor, FloorArt> = {
+  ship: SHIP,
+  ruins: RUINS,
+  deep: DEEP,
+  volcano: VOLCANO,
+  trench: TRENCH,
+  dragon: DRAGON,
+  catfish: CATFISH,
+  roots: ROOTS,
+  terminus: TERMINUS,
+};
+const ART: Record<keyof typeof SKIES, FloorArt> = {
+  secret: { Back: Secret },
+  moon: { Back: Moon },
+  river: { Back: River },
+  clouds: { Back: Clouds },
+  fuji: { Back: Fuji },
+  reef: { Back: Reef },
+  palace: { Back: Palace, Foot: PalaceFoot },
+  ...HIDDEN_ART,
 };
 
-type SceneProps = { id: BandId } & Partial<ArtProps>;
+/** The lower end of the floor above, as far as it reaches into this one. */
+function FootOf({ floor }: { floor: ClimbFloor | null }) {
+  const Foot = floor && ART[floor].Foot;
+  return Foot ? (
+    <G transform={`translate(0 ${-getBandHeight(floor)})`}>
+      <Foot />
+    </G>
+  ) : null;
+}
+
+/** The upper end of the floor below, as far as it reaches into this one. */
+function HeadOf({ floor, y }: { floor: ClimbFloor | null; y: number }) {
+  const Head = floor && ART[floor].Head;
+  return Head ? (
+    <G transform={`translate(0 ${y})`}>
+      <Head />
+    </G>
+  ) : null;
+}
+
+/** Each picture goes on for a bit at both ends, or a line shows between two. */
+const OVERLAP = 2;
+
+type SceneProps = {
+  id: keyof typeof SKIES;
+  /** The floor below is on the map too, so what reaches up from it shows. */
+  hasNext?: boolean;
+} & Partial<ArtProps>;
 
 /** The landscape of one band, `MAP_WIDTH` wide. */
-export const Scene = memo(function Scene({ id, above = 0 }: SceneProps) {
-  const Art = SCENES[id];
-  const { height } = BANDS.find((band) => band.id === id)!;
+export const Scene = memo(function Scene({
+  id,
+  hasNext = false,
+  above = 0,
+}: SceneProps) {
+  const { Back } = ART[id];
+  const height = getBandHeight(id);
+  const floor = id === "secret" || id === "moon" ? null : id;
   return (
     <G>
       <Defs>
         <SkyGradient id={id} />
       </Defs>
       <Rect
-        y={-above}
+        y={-above - OVERLAP}
         width={W}
-        height={height + above}
+        height={above + height + 2 * OVERLAP}
         fill={`url(#${getSkyId(id)})`}
       />
-      <Art above={above} />
+      <FootOf floor={floor && getFloorAbove(floor)} />
+      <Back above={above} />
+      {hasNext && <HeadOf floor={floor && getFloorBelow(floor)} y={height} />}
+    </G>
+  );
+});
+
+/** What hides the trail of a floor. */
+export const SceneFront = memo(function SceneFront({
+  floor,
+}: {
+  floor: ClimbFloor;
+}) {
+  const Front = ART[floor].Front;
+  return Front ? <Front /> : null;
+});
+
+/** Below the last floor that someone knows it is too dark to see more. */
+export const DepthsScene = memo(function DepthsScene({
+  under,
+}: {
+  under: ClimbFloor;
+}) {
+  const height = getBandHeight("depths");
+  return (
+    <G>
+      <Defs>
+        <Ramp
+          id="climb-depths"
+          from={0}
+          to={170}
+          stops={[0, 0.2, 0.4, 0.6, 0.8, 1].map((offset) => [
+            offset,
+            DARK,
+            ease(0, 1, offset),
+          ])}
+        />
+      </Defs>
+      <Rect
+        y={-OVERLAP}
+        width={W}
+        height={height + 2 * OVERLAP}
+        fill={getLastColor(under)}
+      />
+      <FootOf floor={under} />
+      <Rect width={W} height={height + OVERLAP} fill="url(#climb-depths)" />
     </G>
   );
 });

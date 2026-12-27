@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import {
   Circle,
   Defs,
@@ -10,26 +10,18 @@ import {
   Svg,
 } from "react-native-svg";
 
+import {
+  CatfishRing,
+  CrustRing,
+  DragonRing,
+  PortholeRing,
+  RailsRing,
+  RootsRing,
+} from "./climb-rings";
 import type { FrameExtra, FrameRing } from "./frames";
+import { at, EDGE, every, FRAME_REACH, xy } from "./ring-points";
 
-/** The avatar is 100 wide in these units, so its edge is at 50. */
-const EDGE = 50;
 const RING = 52;
-/** Half of the drawn area; leaves room for ears and petals. */
-export const FRAME_REACH = 76;
-
-type Point = { x: number; y: number };
-
-function at(angle: number, reach: number): Point {
-  const radians = ((angle - 90) * Math.PI) / 180;
-  return { x: Math.cos(radians) * reach, y: Math.sin(radians) * reach };
-}
-
-const xy = ({ x, y }: Point) => `${x.toFixed(2)} ${y.toFixed(2)}`;
-
-function every(count: number) {
-  return Array.from({ length: count }, (_, i) => (i * 360) / count);
-}
 
 const PETALS = 14;
 /** A flower-shaped outline with the avatar's circle cut out of it. */
@@ -204,6 +196,18 @@ function RingShape({ ring, paint }: { ring: FrameRing; paint: string }) {
           />
         </>
       );
+    case "crust":
+      return <CrustRing paint={paint} />;
+    case "porthole":
+      return <PortholeRing paint={paint} />;
+    case "dragon":
+      return <DragonRing paint={paint} />;
+    case "catfish":
+      return <CatfishRing paint={paint} />;
+    case "roots":
+      return <RootsRing />;
+    case "rails":
+      return <RailsRing paint={paint} />;
   }
 }
 
@@ -264,6 +268,21 @@ function Extra({ extra }: { extra: FrameExtra }) {
   }
 }
 
+type RingSvgProps = { size: number; children: ReactNode };
+
+/** 0 0 is the middle of the avatar, which is 100 wide in here. */
+export function RingSvg({ size, children }: RingSvgProps) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox={`${-FRAME_REACH} ${-FRAME_REACH} ${FRAME_REACH * 2} ${FRAME_REACH * 2}`}
+    >
+      {children}
+    </Svg>
+  );
+}
+
 type FrameRingProps = { ring: FrameRing; size: number; extra?: FrameExtra };
 
 export function FrameRingArt({ ring, size, extra }: FrameRingProps) {
@@ -273,11 +292,7 @@ export function FrameRingArt({ ring, size, extra }: FrameRingProps) {
   const isHanging = extra === "paperStrips";
 
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox={`${-FRAME_REACH} ${-FRAME_REACH} ${FRAME_REACH * 2} ${FRAME_REACH * 2}`}
-    >
+    <RingSvg size={size}>
       <Defs>
         <LinearGradient
           id={paintId}
@@ -299,9 +314,6 @@ export function FrameRingArt({ ring, size, extra }: FrameRingProps) {
       {extra && !isHanging && <Extra extra={extra} />}
       <RingShape ring={ring} paint={`url(#${paintId})`} />
       {extra && isHanging && <Extra extra={extra} />}
-    </Svg>
+    </RingSvg>
   );
 }
-
-/** Where an ornament's middle goes, in the ring's units. */
-export const placeOrnament = at;
