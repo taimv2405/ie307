@@ -5,7 +5,7 @@ import {
   MAX_CARD_STAMPS,
   type ShownStamps,
 } from "@ie307/contracts";
-import { and, desc, eq, inArray, min, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, min, or } from "drizzle-orm";
 import type { Database } from "../db/relations.js";
 import { chatMessages, chatRooms, cityStamps, users } from "../db/schema.js";
 import { isVisibleTo } from "./blocks.js";
@@ -20,11 +20,14 @@ type Options = {
   only?: { roomId: string; partnerId: number };
 };
 
-/** When each learner answered `userId` for the first time, or the reverse. */
+/**
+ * When each learner answered `userId` for the first time, or the reverse, in
+ * all their chats or in one, ever or since a moment.
+ */
 export async function getFirstTalks(
   db: Database,
   userId: number,
-  roomId?: string,
+  { roomId, since }: { roomId?: string; since?: Date } = {},
 ) {
   const myRooms = db
     .select({ id: chatRooms.id })
@@ -38,9 +41,12 @@ export async function getFirstTalks(
     })
     .from(chatMessages)
     .where(
-      roomId
-        ? eq(chatMessages.roomId, roomId)
-        : inArray(chatMessages.roomId, myRooms),
+      and(
+        roomId
+          ? eq(chatMessages.roomId, roomId)
+          : inArray(chatMessages.roomId, myRooms),
+        since && gte(chatMessages.createdAt, since),
+      ),
     )
     .groupBy(chatMessages.roomId, chatMessages.senderId);
 
@@ -74,7 +80,7 @@ export async function collectStamps(
   const givers = new Set(owned.map((stamp) => stamp.partnerId));
   if (only && givers.has(only.partnerId)) return [];
 
-  const talks = await getFirstTalks(db, userId, only?.roomId);
+  const talks = await getFirstTalks(db, userId, only);
   const partnerIds = [...talks.keys()].filter((id) => !givers.has(id));
   if (partnerIds.length === 0) return [];
 

@@ -510,7 +510,37 @@
       "days_other": "Sau {{count}} ngày"
     },
     "fromClimb": "Nhặt được khi leo: {{floor}}",
-    "fromKaruta": "Từ ván karuta"
+    "fromKaruta": "Từ ván karuta",
+    "shadowing": {
+      "start": "Nói theo",
+      "retry": "Nói lại",
+      "recording": "Đang nghe…",
+      "stop": "Dừng ghi",
+      "checking": "Đang so…",
+      "playSentence": "Nghe câu",
+      "compare": "{{word}}, {{score}} điểm, nghe giọng mẫu rồi giọng bạn",
+      "sample": "Mẫu",
+      "mine": "Bạn",
+      "playMine": "Nghe lại câu bạn đọc",
+      "scores": {
+        "total": "Điểm",
+        "accuracy": "Phát âm",
+        "fluency": "Trôi chảy",
+        "completeness": "Đủ câu"
+      },
+      "hints": {
+        "pick": "Chạm vào từ để nghe hai giọng và xem điểm.",
+        "picked": "{{word}}: {{score}} điểm",
+        "nothingHeard": "Chưa nghe ra câu này. Bạn nói lại nhé."
+      },
+      "problems": {
+        "denied": "Hãy cho phép dùng micro để nói theo.",
+        "blocked": "Micro đang bị chặn. Bạn mở lại trong cài đặt của máy nhé.",
+        "failed": "Ghi âm chưa được. Thử lại nhé.",
+        "nothing": "Chưa nghe thấy bạn nói. Thử lại nhé.",
+        "unchecked": "Chưa so được với giọng mẫu. Kiểm tra mạng rồi nói lại nhé."
+      }
+    }
   },
   "settings": {
     "account": {
@@ -1398,7 +1428,14 @@
       "sushi": "Sushi",
       "tanabata": "Tanabata",
       "torii": "Cổng torii",
-      "tsukimi": "Ngắm trăng"
+      "tsukimi": "Ngắm trăng",
+      "jellyfish": "Sứa phát sáng",
+      "volcano": "Núi lửa ngầm",
+      "diver": "Thợ lặn",
+      "ryujin": "Long Thần",
+      "namazu": "Cá trê động đất",
+      "nenokuni": "Cõi Rễ",
+      "densha": "Chuyến tàu cuối"
     },
     "groups": {
       "creatures": "Thú & robot",
@@ -2066,7 +2103,16 @@
       "holo": "Hologram",
       "unkai": "Biển mây",
       "amanogawa": "Sông Ngân",
-      "ryugu": "Long Cung"
+      "ryugu": "Long Cung",
+      "kaizu": "Hải đồ",
+      "ishibumi": "Bia đá",
+      "shinkai": "Biển sâu",
+      "yogan": "Dung nham",
+      "naraku": "Đáy vực",
+      "ryurin": "Vảy rồng",
+      "kaname": "Đá trấn",
+      "koke": "Rêu",
+      "kippu": "Vé tàu"
     },
     "patterns": {
       "seigaiha": "Sóng biển",
@@ -2077,7 +2123,13 @@
       "kikko": "Mai rùa",
       "uroko": "Vảy rồng",
       "hoshi": "Sao trời",
-      "awa": "Bong bóng"
+      "awa": "Bong bóng",
+      "ami": "Lưới cá",
+      "raimon": "Hồi văn",
+      "unryu": "Vân long",
+      "jishin": "Địa chấn",
+      "karakusa": "Dây leo",
+      "senro": "Đường ray"
     },
     "fonts": {
       "mincho": "Mincho",
@@ -2129,7 +2181,8 @@
       "sakura": "Hoa anh đào",
       "hotaru": "Đom đóm",
       "momiji": "Lá đỏ",
-      "yuki": "Tuyết rơi"
+      "yuki": "Tuyết rơi",
+      "umiyuki": "Tuyết biển"
     }
   },
   "climb": {
@@ -2146,19 +2199,38 @@
       "clouds": "Biển mây",
       "river": "Sông Ngân",
       "reef": "Rạn san hô",
-      "palace": "Long Cung"
+      "palace": "Long Cung",
+      "ship": "Tàu đắm",
+      "ruins": "Thành cổ chìm",
+      "deep": "Biển sâu",
+      "volcano": "Núi lửa đáy biển",
+      "trench": "Rãnh Nhật Bản",
+      "dragon": "Vực Long Thần",
+      "catfish": "Cá trê động đất",
+      "roots": "Cõi Rễ",
+      "terminus": "Ga đáy biển"
     },
     "about": {
       "fuji": "Ai cũng bắt đầu từ đây. Lên tới đỉnh thì bạn chọn đi tiếp lên trời hoặc xuống biển.",
-      "clouds": "Mỗi trạm giấu một từ về thời tiết. Bạn tới trạm nào thì từ ở đó vào bộ thẻ ôn.",
+      "clouds": "Mỗi trạm giấu một từ về thời tiết. Bạn tới trạm nào thì từ ở đó vào Sổ từ.",
       "river": "Tầng này phải đi hai người: bạn và một người bạn xây cầu từ hai bờ, như Ngưu Lang và Chức Nữ.",
-      "reef": "Mỗi trạm giấu một từ về biển. Bạn tới trạm nào thì từ ở đó vào bộ thẻ ôn.",
-      "palace": "Long Cung kể chuyện chàng Urashima Tarō cưỡi rùa xuống biển, mỗi trạm một câu."
+      "reef": "Mỗi trạm giấu một từ về biển. Bạn tới trạm nào thì từ ở đó vào Sổ từ.",
+      "palace": "Long Cung kể chuyện chàng Urashima Tarō cưỡi rùa xuống biển, mỗi trạm một câu.",
+      "ship": "Một con tàu buôn cũ nằm trên cát. Mỗi trạm bạn vớt được một món, và học cách đếm món đó.",
+      "ruins": "Chữ trên bia đá ở đây ghép từ nhiều chữ nhỏ. Mỗi trạm bạn ghép lại được một chữ.",
+      "deep": "Ánh mặt trời không xuống tới đây. Mỗi trạm bạn soi thấy một sinh vật, tên của nó vào Sổ từ.",
+      "volcano": "Dưới này lúc nào cũng có tiếng động. Mỗi trạm là một từ tượng thanh, tượng hình mà người Nhật dùng hằng ngày.",
+      "trench": "Rãnh sâu hơn 8.000 mét, đủ chỗ cho hai ngọn Phú Sĩ chồng lên nhau. Mỗi trạm là một từ để so sánh.",
+      "dragon": "Bạn đi trên lưng Long Thần. Mỗi trạm kể thêm một câu trong chuyện cổ về lưỡi câu bị mất.",
+      "catfish": "Người xưa tin rằng con cá trê này cựa mình là có động đất. Mỗi trạm là một từ nên biết khi đất rung.",
+      "roots": "Cây nào cũng mọc lên từ đây, và chữ Hán cũng có gốc. Mỗi trạm treo một bộ thủ có trong rất nhiều chữ.",
+      "terminus": "Hết đường rồi, tàu đang chờ. Mỗi trạm là một từ bạn sẽ gặp ở nhà ga Nhật."
     },
     "state": {
       "current": "Bạn ở trạm {{station}}",
       "cleared": "Đã qua",
       "visited": "Đang dừng ở trạm {{station}}",
+      "open": "Cổng đã mở",
       "next": "Tầng kế tiếp",
       "locked": "Chưa mở"
     },
@@ -2169,6 +2241,13 @@
     "secret": {
       "name": "Tầng bí mật",
       "status": "Chưa ai tới"
+    },
+    "depths": {
+      "name": "Tầng chưa mở",
+      "status": "Mở cổng ở {{floor}} thì bạn mới biết dưới này có gì",
+      "deeper_one": "{{count}} người đã xuống sâu hơn bạn",
+      "deeper_other": "{{count}} người đã xuống sâu hơn bạn",
+      "place": "Ở một tầng bạn chưa mở"
     },
     "map": {
       "you": "Bạn",
@@ -2196,6 +2275,7 @@
       "duel": "Đấu",
       "study": "Học",
       "bond": "Kết nối",
+      "chat": "Kết nối",
       "bridge": "Xây cầu"
     },
     "needs": {
@@ -2205,6 +2285,8 @@
       "study_other": "Đậu {{count}} đề thi thử",
       "bond_one": "Trò chuyện với {{count}} người mới",
       "bond_other": "Trò chuyện với {{count}} người mới",
+      "chat_one": "Trò chuyện với {{count}} người, bạn cũ cũng được tính",
+      "chat_other": "Trò chuyện với {{count}} người, bạn cũ cũng được tính",
       "bridge_one": "Nối đủ {{count}} nhịp cầu",
       "bridge_other": "Nối đủ {{count}} nhịp cầu"
     },
@@ -2215,6 +2297,8 @@
       "study_other": "Đậu thêm {{count}} đề là đèn Học sáng",
       "bond_one": "Trò chuyện với thêm {{count}} người mới là đèn Kết nối sáng",
       "bond_other": "Trò chuyện với thêm {{count}} người mới là đèn Kết nối sáng",
+      "chat_one": "Trò chuyện với thêm {{count}} người là đèn Kết nối sáng",
+      "chat_other": "Trò chuyện với thêm {{count}} người là đèn Kết nối sáng",
       "bridge_one": "Thêm {{count}} nhịp là cầu nối liền",
       "bridge_other": "Thêm {{count}} nhịp là cầu nối liền",
       "points_one": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
@@ -2226,6 +2310,7 @@
       "duel": "Tìm đối thủ",
       "study": "Làm đề thi",
       "bond": "Tìm người mới",
+      "chat": "Mở tin nhắn",
       "bridge": "Xây cầu",
       "points": "Tìm đối thủ",
       "gate": "Tới cổng",
@@ -2238,13 +2323,26 @@
       "lit": "đã sáng",
       "count": "{{have}}/{{need}}",
       "reward": {
-        "paper": "Qua tầng này bạn nhận giấy danh thiếp {{name}}",
-        "pattern": "Qua tầng này bạn nhận hoa văn danh thiếp {{name}}",
-        "hasPaper": "Giấy danh thiếp {{name}} đã là của bạn",
-        "hasPattern": "Hoa văn danh thiếp {{name}} đã là của bạn",
-        "use": "Dùng thử"
+        "title": "Quà khi qua tầng này",
+        "mine": "Quà của bạn ở tầng này",
+        "won": "Quà mới của bạn: {{names}}",
+        "use": "Dùng thử",
+        "kinds": {
+          "paper": "Giấy danh thiếp",
+          "pattern": "Hoa văn danh thiếp",
+          "frame": "Khung avatar",
+          "season": "Hiệu ứng cả trang hồ sơ"
+        },
+        "rarity": {
+          "common": "Thường",
+          "rare": "Hiếm",
+          "epic": "Cực hiếm",
+          "legendary": "Huyền thoại"
+        }
       },
       "locked": "Qua cổng ở {{floor}} là tới đây",
+      "open": "Cổng tới tầng này đã mở",
+      "enter": "Đi tới tầng này",
       "resume": "Leo tiếp ở đây",
       "paused": "Bạn đang dừng ở trạm {{station}}. Điểm mới đang tính cho {{floor}}.",
       "ways": {
@@ -2259,7 +2357,7 @@
       "moveFailed": "Chưa đi được. Bạn thử lại nhé.",
       "end": {
         "river": "Bạn đã qua Sông Ngân. Cung trăng sẽ mở sau, giờ bạn thử đường xuống biển nhé.",
-        "palace": "Bạn đã tới đáy biển. Trên kia còn một đường lên trời đang chờ.",
+        "terminus": "Bạn đã xuống tới ga cuối. Trên kia còn một đường lên trời đang chờ.",
         "both": "Bạn đã đi hết cả đường lên trời lẫn đường xuống biển. Cung trăng sẽ mở sau."
       }
     },
@@ -2270,9 +2368,28 @@
       "listen": "Nghe {{text}}",
       "review": "Ôn các từ này"
     },
+    "creatures": {
+      "title": "Sinh vật trong bóng tối",
+      "found": "Đã soi thấy {{found}}/{{all}}, có trong Sổ từ của bạn",
+      "first": "Tới trạm 1 để soi thấy hình đầu tiên"
+    },
+    "treasures": {
+      "title": "Khoang báu",
+      "found": "Mỗi trạm một món, kèm cách đếm. Đã vớt {{found}}/{{all}}, có trong Sổ từ của bạn",
+      "next_one": "Còn {{count}} món, tới trạm {{station}} để vớt món kế tiếp",
+      "next_other": "Còn {{count}} món, tới trạm {{station}} để vớt món kế tiếp"
+    },
     "tale": {
-      "title": "Chuyện Urashima Tarō",
-      "hidden": "Tới trạm {{station}} để đọc câu này"
+      "title": {
+        "palace": "Chuyện Urashima Tarō",
+        "dragon": "Chuyện lưỡi câu bị mất"
+      },
+      "hidden": "Tới trạm {{station}} để đọc câu này",
+      "opened": "Mỗi trạm mở một khung tranh, đã mở {{found}}/{{all}}",
+      "first": "Tới trạm 1 để mở khung tranh đầu tiên",
+      "line": "Câu {{line}}/{{all}}",
+      "previous": "Câu trước",
+      "next": "Câu sau"
     },
     "bridge": {
       "title": "Cầu qua Sông Ngân",
@@ -2367,6 +2484,7 @@
       "word": "Tìm thấy từ {{text}} ({{reading}}): {{meaning}}",
       "overtaken": "Vừa vượt bạn ở trạm {{station}}",
       "nextFloor": "Vừa vượt bạn, đã tới {{floor}}",
+      "deeper": "Vừa vượt bạn, đã xuống một tầng bạn chưa mở",
       "bridge": "Đang xây cầu Sông Ngân cùng bạn"
     },
     "card": {

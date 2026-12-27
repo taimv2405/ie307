@@ -31,6 +31,7 @@ import {
   hasReviewedElsewhere,
   reviewReducer,
 } from "./review-session";
+import { usePreloadSample } from "./shadowing/use-sample";
 
 export function ReviewScreen() {
   return (
@@ -63,6 +64,7 @@ function ReviewSession() {
   );
   const [openedId, setOpenedId] = useState<string>();
   const card = session.queue.at(0);
+  usePreloadSample(session.queue.at(1)?.context.text);
 
   if (hasReviewedElsewhere(session, dueCards)) {
     dispatch({ type: "dropReviewed", dueCards });

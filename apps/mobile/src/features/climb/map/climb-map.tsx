@@ -1,7 +1,7 @@
 import type { Climber, ClimbFloor, ClimbResponse } from "@ie307/contracts";
-import { useScrollToTop } from "expo-router";
+import { useFocusEffect, useScrollToTop } from "expo-router";
 import { LocateFixed } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -13,20 +13,14 @@ import {
 import { useSharedValue } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icon";
+import { getKnownFloors } from "@/lib/climb/climb-steps";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 
-import {
-  type BandId,
-  BANDS,
-  FLOOR_BANDS,
-  getBandTop,
-  getSpotPoint,
-  MAP_HEIGHT,
-  MAP_WIDTH,
-} from "./bands";
+import { FLOOR_BANDS, getBands, getBandTop, getSpotPoint } from "./bands";
 import { FloorBand } from "./floor-band";
 import { getSky, getSkyStops, type Ink } from "./sky";
 import { SkyVeil } from "./sky-veil";
+import { MAP_WIDTH } from "./trails";
 
 const MAX_WIDTH = 560;
 /** Where the learner is on screen at first, from the top. */
@@ -47,6 +41,9 @@ type ClimbMapProps = {
   onOpenMe: () => void;
 };
 
+/** What the map showed, and where the learner was then. */
+type Place = { floor: ClimbFloor; offset: number };
+
 export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
   const { climb, topInset } = props;
   const { t } = useTranslation();
@@ -58,21 +55,39 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
   const [isAway, setIsAway] = useState(false);
   const hasMovedRef = useRef(false);
   const [hasScrolled, setHasScrolled] = useState(false);
+  const placeRef = useRef<Place | null>(null);
+  const [leftAt, setLeftAt] = useState<Place | null>(null);
+  const known = useMemo(() => getKnownFloors(climb), [climb]);
+  const { bands, tops, mapHeight } = useMemo(() => {
+    const bands = getBands(known);
+    const tops: number[] = [];
+    let mapHeight = 0;
+    for (const { height } of bands) {
+      tops.push(mapHeight);
+      mapHeight += height;
+    }
+    return { bands, tops, mapHeight };
+  }, [known]);
 
   // The highest sky also fills the room behind the header.
-  const getY = (id: BandId, y: number) =>
-    getBandTop(id) * scale + (id === "secret" ? 0 : topInset) + y * scale;
-  const myY = getY(climb.floor, getSpotPoint(climb).y);
-  const furthest = Math.max(0, MAP_HEIGHT * scale + topInset - viewHeight);
+  const floorY = topInset + getBandTop(climb.floor) * scale;
+  const myY = floorY + getSpotPoint(climb).y * scale;
+  const furthest = Math.max(0, topInset + mapHeight * scale - viewHeight);
   const myPlace = topInset + (viewHeight - topInset) * MY_PLACE;
   const wanted = Math.min(furthest, Math.max(0, myY - myPlace));
   // The name of the floor is shown as a whole, not cut by the header.
   const labelY =
-    getY(climb.floor, FLOOR_BANDS[climb.floor].labelTop) - 12 - topInset;
+    floorY + FLOOR_BANDS[climb.floor].labelTop * scale - 12 - topInset;
   const cutsLabel = wanted > labelY && wanted < labelY + LABEL_HEIGHT;
   const home = cutsLabel ? labelY : wanted;
+  // The map opens where it was left, unless the learner has moved on.
+  const start = leftAt?.floor === climb.floor ? leftAt.offset : home;
+  const above = tops.filter((top) => topInset + top * scale <= start);
 
-  const skyStops = getSkyStops(scale, topInset);
+  const skyStops = useMemo(
+    () => getSkyStops(bands, scale, topInset),
+    [bands, scale, topInset],
+  );
   const scrollY = useSharedValue(0);
   const skyColor = useSharedValue(getSky(skyStops, 0).color);
 
@@ -87,6 +102,15 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
     listRef.current?.scrollToOffset({ offset: home, animated });
   }
 
+  function measure(height: number) {
+    setViewHeight(height);
+    if (height > 0) return;
+    // On the web a covered screen has no height, and its list is gone.
+    hasMovedRef.current = false;
+    setHasScrolled(false);
+    setLeftAt(placeRef.current);
+  }
+
   // Tapping the tab again leads back to the learner, not to the top.
   const tabRef = useRef({ scrollToTop: () => {} });
   useScrollToTop(tabRef);
@@ -94,32 +118,48 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
     tabRef.current.scrollToTop = () => goHome(true);
   });
 
+  // The way through a gate starts on another screen. Back here, the map
+  // follows the learner to their new floor.
+  const shownFloorRef = useRef(climb.floor);
+  useFocusEffect(
+    useCallback(() => {
+      if (shownFloorRef.current === climb.floor) return;
+      shownFloorRef.current = climb.floor;
+      const frame = requestAnimationFrame(() => tabRef.current.scrollToTop());
+      return () => cancelAnimationFrame(frame);
+    }, [climb.floor]),
+  );
+
   return (
     <View
       className="flex-1 items-center"
       style={{ backgroundColor: "#a9676a" }}
-      onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
+      onLayout={({ nativeEvent }) => measure(nativeEvent.layout.height)}
     >
       {viewHeight > 0 && topInset > 0 && (
         <FlatList
           ref={listRef}
           testID="climb-map"
-          data={BANDS}
+          data={bands}
           keyExtractor={({ id }) => id}
           renderItem={({ item }) => (
-            <FloorBand band={item} scale={scale} hasFont={hasFont} {...props} />
+            <FloorBand
+              band={item}
+              scale={scale}
+              known={known}
+              hasFont={hasFont}
+              {...props}
+            />
           )}
           getItemLayout={(_, index) => ({
             index,
-            length: BANDS[index].height * scale + (index === 0 ? topInset : 0),
-            offset: getY(BANDS[index].id, 0),
+            length: bands[index].height * scale + (index === 0 ? topInset : 0),
+            offset: tops[index] * scale + (index === 0 ? 0 : topInset),
           })}
           // Only for the start: with an index set, the list draws nothing new
           // at the very top, which left the highest floors blank.
           initialScrollIndex={
-            hasScrolled
-              ? undefined
-              : BANDS.findIndex(({ id }) => id === climb.floor)
+            hasScrolled ? undefined : Math.max(0, above.length - 1)
           }
           initialNumToRender={3}
           windowSize={5}
@@ -127,21 +167,25 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
           bounces={false}
           overScrollMode="never"
           style={{ width }}
-          onContentSizeChange={() => {
-            if (hasMovedRef.current) return;
+          onContentSizeChange={(_, height) => {
+            if (hasMovedRef.current || height === 0) return;
             hasMovedRef.current = true;
             // The list has just moved to the top of the band by itself.
             requestAnimationFrame(() => {
-              goHome(false);
-              matchHeader(home);
+              listRef.current?.scrollToOffset({
+                offset: start,
+                animated: false,
+              });
+              matchHeader(start);
             });
           }}
           scrollEventThrottle={16}
           onScroll={({ nativeEvent }) => {
+            const offset = nativeEvent.contentOffset.y;
+            placeRef.current = { floor: climb.floor, offset };
             setHasScrolled(true);
-            matchHeader(nativeEvent.contentOffset.y);
-            const distance = Math.abs(nativeEvent.contentOffset.y - home);
-            setIsAway(distance > viewHeight * 0.6);
+            matchHeader(offset);
+            setIsAway(Math.abs(offset - home) > viewHeight * 0.6);
           }}
         />
       )}

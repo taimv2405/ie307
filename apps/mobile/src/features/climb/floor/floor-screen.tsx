@@ -26,9 +26,11 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
   getFloorState,
+  getKnownFloors,
   getNextStep,
   getOpenFloors,
   getStationProgress,
+  isCleared as isFloorCleared,
 } from "@/lib/climb/climb-steps";
 import { useClimb, useGoToFloor, useWishes } from "@/lib/climb/use-climb";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
@@ -37,19 +39,21 @@ import { ProgressBar } from "../components/progress-bar";
 import { useNextStep } from "../use-next-step";
 import { BridgeCard } from "./bridge-card";
 import { BridgeScene } from "./bridge-scene";
+import { Finds } from "./finds/finds";
 import { GateScene } from "./gate-scene";
 import { LanternList } from "./lantern-list";
-import { RewardRow } from "./reward-row";
-import { Tale } from "./tale";
+import { RewardList, useRewardName } from "./reward-list";
 import { Ways } from "./ways";
-import { WordList } from "./word-list";
 import { WishComposer } from "../wishes/wish-composer";
 import { WishRow } from "../wishes/wish-row";
 import { WishSheet } from "../wishes/wish-sheet";
 
+/** Only "/" would be the sign-in screen, which is closed by now. */
+const MAP_ROUTE = "/(tabs)";
+
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace("/");
+  else router.replace(MAP_ROUTE);
 }
 
 export function FloorScreen() {
@@ -59,8 +63,15 @@ export function FloorScreen() {
   const climb = useClimb();
   const insets = useSafeAreaInsets();
 
-  if (!parsed.success) return <Redirect href="/" />;
-  if (climb.data) return <Floor floor={parsed.data} climb={climb.data} />;
+  if (!parsed.success) return <Redirect href={MAP_ROUTE} />;
+  if (climb.data) {
+    // A link may not give away a floor that is still a secret.
+    return getKnownFloors(climb.data).includes(parsed.data) ? (
+      <Floor floor={parsed.data} climb={climb.data} />
+    ) : (
+      <Redirect href={MAP_ROUTE} />
+    );
+  }
   return (
     <View className="flex-1" style={{ paddingTop: insets.top }}>
       {climb.isError ? (
@@ -84,6 +95,7 @@ function Floor({ floor, climb }: FloorProps) {
   const insets = useSafeAreaInsets();
   const hasFont = useCardFonts();
   const go = useGoToFloor();
+  const getRewardName = useRewardName();
   const [isPicking, setIsPicking] = useState(false);
   const next = useNextStep(climb, () => setIsPicking(true));
 
@@ -129,19 +141,14 @@ function Floor({ floor, climb }: FloorProps) {
       : [];
 
   function moveTo(target: ClimbFloor) {
+    const behind = getFloorBefore(target);
+    const isFirstTime = behind !== null && !isFloorCleared(climb, behind);
     go.mutate(target, {
       onSuccess: () => {
-        const { reward } = rule;
-        // The first time through this gate.
-        if (isHere && !isCleared) {
+        if (isFirstTime) {
+          const names = CLIMB_RULES[behind].rewards.map(getRewardName);
           showInfoToast(
-            reward.kind === "paper"
-              ? t("climb.floor.reward.hasPaper", {
-                  name: t(`nameCard.papers.${reward.id}`),
-                })
-              : t("climb.floor.reward.hasPattern", {
-                  name: t(`nameCard.patterns.${reward.id}`),
-                }),
+            t("climb.floor.reward.won", { names: names.join(", ") }),
           );
         }
         goBack();
@@ -163,9 +170,11 @@ function Floor({ floor, climb }: FloorProps) {
             })
           : isCleared
             ? t("climb.state.cleared")
-            : t("climb.floor.locked", {
-                floor: t(`climb.floors.${before ?? "fuji"}`),
-              });
+            : state === "open"
+              ? t("climb.floor.open")
+              : t("climb.floor.locked", {
+                  floor: t(`climb.floors.${before ?? "fuji"}`),
+                });
 
   return (
     <View className="flex-1 bg-card">
@@ -227,7 +236,7 @@ function Floor({ floor, climb }: FloorProps) {
             </View>
           )}
 
-          {isCleared && (floor === "river" || floor === "palace") && (
+          {isCleared && (floor === "river" || floor === "terminus") && (
             <Text className="text-base font-bold leading-6">
               {t(
                 getOpenFloors(climb).length > 0
@@ -282,16 +291,18 @@ function Floor({ floor, climb }: FloorProps) {
               onPickingChange={setIsPicking}
             />
           )}
-          {state === "visited" && (
+          {(state === "visited" || state === "open") && (
             <Button
-              testID="floor-resume"
+              testID={state === "open" ? "floor-enter" : "floor-resume"}
               size="lg"
               className="h-14 sm:h-14"
               disabled={go.isPending}
               onPress={() => moveTo(floor)}
             >
               <Text className="text-[17px] font-extrabold">
-                {t("climb.floor.resume")}
+                {t(
+                  state === "open" ? "climb.floor.enter" : "climb.floor.resume",
+                )}
               </Text>
             </Button>
           )}
@@ -306,12 +317,8 @@ function Floor({ floor, climb }: FloorProps) {
             </Text>
             <LanternList floor={floor} counts={counts} hasFont={hasFont} />
           </View>
-          <RewardRow floor={floor} isMine={isCleared} />
-
-          {(floor === "clouds" || floor === "reef") && (
-            <WordList floor={floor} station={station} />
-          )}
-          {floor === "palace" && <Tale station={station} />}
+          <RewardList floor={floor} isMine={isCleared} />
+          <Finds floor={floor} station={station} />
         </View>
       </ScrollView>
 

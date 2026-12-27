@@ -6,7 +6,6 @@ import {
   type CityId,
   COVER_STYLES,
   type Drawing,
-  getFloorsForCard,
   MAX_CARD_STAMPS,
   type NameCard,
   SEAL_SHAPES,
@@ -23,12 +22,9 @@ import { Hanko } from "@/components/name-card/hanko";
 import { PaperArt } from "@/components/name-card/paper-art";
 import { CARD_FONT_FAMILY } from "@/components/name-card/papers";
 import { CityStamp } from "@/components/stamps/city-stamp";
-import { showInfoToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { isCleared } from "@/lib/climb/climb-steps";
-import { useClimb } from "@/lib/climb/use-climb";
 import { toAppLanguage } from "@/lib/i18n";
 import { getCityName } from "@/lib/location/cities";
 import { getStyleName, makeDrawing, makeSeed } from "@/lib/look/style-parts";
@@ -36,6 +32,7 @@ import { getKanaName, getSealText } from "@/lib/name-card/resolve-card";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 import { useStampBook } from "@/lib/stamps/use-stamp-book";
 
+import { useClimbLocks } from "../use-climb-locks";
 import { TILE_GAP, useTileWidth } from "../use-tile-width";
 import { ChoiceTile } from "./choice-tile";
 import { EditorSection } from "./editor-section";
@@ -66,7 +63,7 @@ export function CardEditor({
 }: CardEditorProps) {
   const { t } = useTranslation();
   const hasFont = useCardFonts();
-  const climb = useClimb().data;
+  const locks = useClimbLocks();
   const isDark = useColorScheme().colorScheme === "dark";
   const paperWidth = useTileWidth(5);
   const patternWidth = useTileWidth(4);
@@ -78,26 +75,6 @@ export function CardEditor({
   function change(patch: Partial<NameCard>) {
     onShowSide("front");
     onChange({ ...card, ...patch });
-  }
-
-  /** The floor that still has to be cleared for this, if any. */
-  function getLock(item: Partial<Pick<NameCard, "paper" | "pattern">>) {
-    const [floor] = getFloorsForCard({
-      paper: item.paper ?? "washi",
-      pattern: item.pattern ?? null,
-    });
-    return floor && !(climb && isCleared(climb, floor)) ? floor : null;
-  }
-
-  /** What a tile says and does while its floor is not cleared. */
-  function lockTile(name: string, item: Parameters<typeof getLock>[0]) {
-    const lock = getLock(item);
-    if (!lock) return { onPress: () => change(item) };
-    const names = { name, floor: t(`climb.floors.${lock}`) };
-    return {
-      lockedLabel: t("climb.card.locked", names),
-      onPress: () => showInfoToast(t("climb.card.lockedToast", names)),
-    };
   }
 
   function printCover(drawing: Drawing) {
@@ -123,7 +100,9 @@ export function CardEditor({
           aria-label={t("nameCard.edit.paper")}
           style={ROW}
         >
-          {PLAIN_PAPERS.map((id) => (
+          {PLAIN_PAPERS.filter(
+            (id) => id === paper || locks.isShown("paper", id),
+          ).map((id) => (
             <ChoiceTile
               key={id}
               label={t(`nameCard.papers.${id}`)}
@@ -131,7 +110,9 @@ export function CardEditor({
               width={paperWidth}
               height={Math.round(paperWidth * 0.7)}
               testID={`card-paper-${id}`}
-              {...lockTile(t(`nameCard.papers.${id}`), { paper: id })}
+              {...locks.getTile("paper", id, t(`nameCard.papers.${id}`), () =>
+                change({ paper: id }),
+              )}
             >
               <PaperArt
                 paper={id}
@@ -152,7 +133,12 @@ export function CardEditor({
           aria-label={t("nameCard.edit.pattern")}
           style={ROW}
         >
-          {[null, ...CARD_PATTERNS].map((id) => (
+          {[
+            null,
+            ...CARD_PATTERNS.filter(
+              (id) => id === card.pattern || locks.isShown("pattern", id),
+            ),
+          ].map((id) => (
             <ChoiceTile
               key={id ?? "none"}
               label={id ? t(`nameCard.patterns.${id}`) : t("look.none")}
@@ -160,9 +146,12 @@ export function CardEditor({
               width={patternWidth}
               height={Math.round(patternWidth * 0.62)}
               testID={`card-pattern-${id ?? "none"}`}
-              {...lockTile(id ? t(`nameCard.patterns.${id}`) : "", {
-                pattern: id,
-              })}
+              {...locks.getTile(
+                "pattern",
+                id ?? "",
+                id ? t(`nameCard.patterns.${id}`) : "",
+                () => change({ pattern: id }),
+              )}
             >
               {id ? (
                 <PaperArt

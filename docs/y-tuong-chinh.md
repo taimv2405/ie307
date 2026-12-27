@@ -117,7 +117,7 @@ Tab Today là một bản đồ. Người dùng kiếm điểm để leo, độ 
 
 ### Các tầng
 
-Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổi đường lúc nào cũng được, chỗ đã leo vẫn giữ nguyên.
+Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổi đường lúc nào cũng được, chỗ đã leo vẫn giữ nguyên. Đường xuống biển còn đi tiếp chín tầng nữa dưới Long Cung (xem mục sau).
 
 | Tầng                  | Đường      | Điểm | Đèn Đấu (ván thắng) | Đèn Học (đề đậu) | Đèn Kết nối (người mới) | Có gì ở đây                            | Quà cho danh thiếp |
 | --------------------- | ---------- | ---- | ------------------- | ---------------- | ----------------------- | -------------------------------------- | ------------------ |
@@ -132,7 +132,29 @@ Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng c
 - **Muốn qua tầng phải đủ điểm và thắp đủ ba đèn.** Chỉ chơi game mà không học thì không lên được. Đèn chỉ tính những gì làm từ lúc vào tầng đó.
 - **Từ tìm được ở trạm** tự vào Sổ từ.
 - **Trên bản đồ chỉ hiện** bạn bè và vài người gần nhất ở cùng tầng, để đông người cũng không nặng.
-- **Quà** chỉ là món thêm. Những giấy và hoa văn có từ trước vẫn dùng tự do.
+- **Quà** chỉ là món thêm. Những giấy, hoa văn và khung avatar có từ trước vẫn dùng tự do.
+
+### Chín tầng dưới Long Cung
+
+Không ai biết trước dưới đó có gì. Bản đồ chỉ hiện một khoảng tối có ổ khóa, qua cổng tầng này mới thấy tầng kế tiếp.
+
+| Tầng                        | Điểm | Đèn Đấu / Học / Kết nối | Có gì ở đây                                                         | Quà                                                                        |
+| --------------------------- | ---- | ----------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Tàu đắm (沈没船)            | 420  | 8 / 3 / 3               | 10 kho báu, mỗi món đếm bằng một từ đếm (一枚, 二本)                | Giấy Hải đồ, hoa văn Lưới cá                                               |
+| Thành cổ chìm (海底遺跡)    | 450  | 8 / 4 / 3               | 10 chữ Hán ghép từ hình (休, 明, 森)                                | Giấy Bia đá, hoa văn Hồi văn                                               |
+| Biển sâu (深海)             | 480  | 9 / 4 / 3               | 10 con vật viết bằng Katakana, chưa gặp thì chỉ thấy bóng           | Khung Sứa phát sáng, giấy Biển sâu                                         |
+| Núi lửa đáy biển (海底火山) | 520  | 9 / 4 / 4               | 10 từ tượng thanh (ゴロゴロ, グラグラ)                              | Khung Núi lửa ngầm, giấy Dung nham                                         |
+| Rãnh Nhật Bản (日本海溝)    | 560  | 10 / 5 / 4              | 10 từ để so sánh (より, ほど, 一番)                                 | Khung Thợ lặn, giấy Đáy vực                                                |
+| Vực Long Thần (竜神の淵)    | 600  | 10 / 5 / 4              | Tranh cuộn 10 cảnh kể chuyện chiếc lưỡi câu bị mất (海幸彦・山幸彦) | Khung Long Thần, giấy Vảy rồng, hoa văn Vân long                           |
+| Cá trê động đất (大鯰)      | 650  | 11 / 5 / 5              | 10 từ về động đất và cách giữ an toàn                               | Khung Cá trê động đất, giấy Đá trấn, hoa văn Địa chấn                      |
+| Cõi Rễ (根の国)             | 700  | 11 / 6 / 5              | 10 bộ thủ (木, 水, 火)                                              | Khung Cõi Rễ, giấy Rêu, hoa văn Dây leo                                    |
+| Ga đáy biển (海底駅)        | 800  | 12 / 6 / 6              | 10 từ ở nhà ga (駅, 切符, 電車)                                     | Hiệu ứng Tuyết biển, khung Chuyến tàu cuối, giấy Vé tàu, hoa văn Đường ray |
+
+- **Quà theo công sức.** Với khoảng 100 điểm mỗi tuần, đi hết chín tầng mất khoảng một năm. Tầng mất một tháng cho giấy và hoa văn cùng bộ, tầng năm tuần cho khung avatar, từ sáu tuần trở lên thì khung có chuyển động. Tầng cuối thêm hiệu ứng cho cả trang hồ sơ.
+- **Đèn Kết nối tính cả người quen cũ,** vì không ai có đủ người mới để gặp suốt một năm. Từ lúc vào tầng, hai người đều đã nhắn cho nhau thì tính một, mỗi người một lần.
+- **Người khác cũng không làm lộ.** Ai đang ở một tầng mình chưa mở thì hồ sơ và bảng tuần chỉ ghi "Ở một tầng bạn chưa mở". Bộ chọn diện mạo cũng vậy: quà của tầng chưa mở không ghi tên tầng.
+- **Điểm dư mang xuống tầng sau.** Ai đã qua Long Cung từ trước thì phần vượt 400 điểm được chuyển sang Tàu đắm.
+- **Thêm tầng mới:** tên tầng và đường đi, luật và quà trong `packages/contracts/src/climb.ts`, cảnh trong `apps/mobile/src/features/climb/map/hidden/`, cổng trong `apps/mobile/src/features/climb/floor/gates/`. Thiếu chỗ nào thì typecheck hoặc test báo.
 
 ### Cách tính điểm
 
@@ -244,9 +266,9 @@ Mỗi người tự tạo hồ sơ có nét riêng, và người khác thấy đ
 | Phần       | Người dùng chọn được                                                                                                       |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Avatar     | **Ảnh thật** hoặc **avatar vẽ**. Avatar vẽ có 69 kiểu của DiceBear, đổi được từng bộ phận và màu sắc nếu kiểu đó có hỗ trợ |
-| Khung      | 46 khung, dùng tự do, chưa có khung nào phải mở khóa                                                                       |
+| Khung      | 53 khung: 46 khung dùng tự do, 7 khung là quà của các tầng dưới Long Cung                                                  |
 | Danh thiếp | Giấy, hoa văn, kiểu chữ, tên bằng Kana, con dấu tên, tranh in, 3 con dấu thành phố ở mặt sau                               |
-| Mùa        | Hoa anh đào, đom đóm, lá đỏ, tuyết, hoặc tự đổi theo mùa ở Nhật                                                            |
+| Mùa        | Hoa anh đào, đom đóm, lá đỏ, tuyết, hoặc tự đổi theo mùa ở Nhật. Tuyết biển là quà của Ga đáy biển                         |
 | Thông tin  | Tên, giới thiệu, trình độ, thành phố, tối đa 5 sở thích                                                                    |
 
 Bấm avatar của mình ở Today để mở hồ sơ và sửa từng mục ngay tại đó, hoặc vào Settings, nút "Diện mạo". Avatar và khung hiện ở bảng xếp hạng, lúc ghép đôi, danh sách chat và phòng chat. Danh thiếp và mùa hiện khi mở hồ sơ.
@@ -275,7 +297,7 @@ Hồ sơ hiện hạng tuần, tổng điểm, **lượt thích** và trạm đa
 - **Mỗi kiểu vẽ chỉ được đọc khi cần.** Cả 69 kiểu nặng khoảng 3,4 MB nên không nạp cùng lúc.
 - **Người khác chỉ nhận thứ đang hiện.** Ai đang dùng avatar vẽ thì server không gửi ảnh thật của họ cho người khác.
 - **Khung do nhóm tự làm:** viền vẽ bằng `react-native-svg`, hình trang trí lấy từ [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) của Microsoft (giấy phép MIT).
-- **Thêm khung mới:** thêm tên vào `AVATAR_FRAMES` trong `packages/contracts/src/look.ts`, hình vào `apps/mobile/src/components/look/frames.ts`, và tên hiển thị vào hai file dịch. Test sẽ báo nếu thiếu.
+- **Thêm khung mới:** thêm tên vào `AVATAR_FRAMES` trong `packages/contracts/src/look.ts`, hình vào `apps/mobile/src/components/look/frames.ts`, và tên hiển thị vào hai file dịch. Khung là quà leo núi thì thêm cả vào `rewards` của tầng trong `packages/contracts/src/climb.ts`. Test sẽ báo nếu thiếu.
 
 - **Font chữ Nhật đã cắt bớt:** 5 font trong `apps/mobile/assets/fonts/Card*.ttf` nặng tổng cộng khoảng 0,8 MB, chỉ giữ Kana và những Kanji hay gặp. Chữ nào không có thì máy dùng font hệ thống.
 - **Thêm thành phố mới:** thêm vào `packages/contracts/src/cities.ts`, rồi thêm tên tiếng Nhật và hình con dấu vào `apps/mobile/src/lib/stamps/city-names.ts`. Thiếu thì typecheck báo lỗi.
@@ -302,6 +324,6 @@ Hình trên con dấu thành phố cũng lấy từ Fluent Emoji (MIT). 5 font t
 
 1. Giữ cả bốn điều kiện lọc hiện có, hay bỏ bớt hoặc thêm điều kiện khác?
 2. Lọc vị trí theo thành phố và theo nước như hiện tại, hay thêm lọc theo khoảng cách?
-3. Tất cả khung đều dùng tự do như hiện tại, hay một số khung phải mở khóa bằng thành tích?
-4. Số điểm và số đèn của từng tầng có vừa sức không? Với khoảng 100 điểm mỗi tuần thì qua Phú Sĩ mất hơn một tuần.
+3. 46 khung có từ trước vẫn dùng tự do, 7 khung mới phải leo mới có. Có nên khóa thêm khung nào không?
+4. Số điểm và số đèn của từng tầng có vừa sức không? Với khoảng 100 điểm mỗi tuần thì qua Phú Sĩ mất hơn một tuần, còn chín tầng dưới Long Cung mất khoảng một năm.
 5. Tuổi tối thiểu đang ghi là 13, dưới 16 thì cần phụ huynh đồng ý. Nhóm có muốn đổi không?

@@ -8,6 +8,14 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import type { LearningCard } from "@/lib/learning/types";
 import { useCardSource } from "@/lib/learning/use-card-source";
+import { cn } from "@/lib/utils";
+import { stopVoice } from "@/lib/voice/voice-player";
+
+import { ShadowedSentence } from "./shadowed-sentence";
+import { ShadowingControls } from "./shadowing-controls";
+import { useShadowing } from "../shadowing/use-shadowing";
+
+const SENTENCE_CLASS = "text-center text-3xl font-bold leading-[44px]";
 
 type ReviewCardProps = {
   card: LearningCard;
@@ -24,26 +32,45 @@ export function ReviewCard({
 }: ReviewCardProps) {
   const { t } = useTranslation();
   const getSource = useCardSource();
+  const { text, spans } = card.context;
+  const shadowing = useShadowing(text, revealed);
+  const words = shadowing.result?.words;
 
   return (
     <Pressable
       disabled={revealed}
       // Once the answer shows, its texts must be reachable one by one.
       accessible={!revealed}
-      aria-label={card.context.text}
+      aria-label={text}
       accessibilityHint={t("review.tapHint")}
-      className="grow justify-center gap-6 rounded-3xl border-2 border-outline bg-card p-6"
+      className={cn(
+        "grow gap-6 rounded-3xl border-2 border-outline bg-card p-6",
+        !revealed && "justify-center",
+      )}
       onPress={onReveal}
     >
       <View className="gap-3">
         <Text className="text-center text-sm font-bold text-muted-foreground">
           {getSource(card.context)}
         </Text>
-        <HighlightedText
-          text={card.context.text}
-          spans={card.context.spans}
-          className="text-center text-3xl font-bold leading-[44px]"
-        />
+        {words && words.length > 0 ? (
+          <ShadowedSentence
+            text={text}
+            words={words}
+            picked={shadowing.picked}
+            className={SENTENCE_CLASS}
+            onCompare={shadowing.compare}
+          />
+        ) : (
+          <HighlightedText
+            text={text}
+            spans={spans}
+            className={SENTENCE_CLASS}
+          />
+        )}
+        {shadowing.isReady && (
+          <ShadowingControls text={text} shadowing={shadowing} />
+        )}
       </View>
       {revealed ? (
         <Animated.View entering={FadeIn.duration(200)}>
@@ -61,7 +88,10 @@ export function ReviewCard({
                 role="button"
                 aria-label={t("review.play")}
                 className="h-12 w-12 items-center justify-center rounded-full bg-primary-container active:opacity-70"
-                onPress={onPlay}
+                onPress={() => {
+                  stopVoice();
+                  onPlay();
+                }}
               >
                 <Icon
                   as={Volume2}

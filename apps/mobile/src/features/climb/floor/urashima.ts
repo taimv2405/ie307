@@ -1,7 +1,7 @@
-type Line = { text: string; reading: string; vi: string; en: string };
+import type { TaleLine } from "./tale-line";
 
 /** The tale of Urashima Tarō in easy Japanese, a sentence for each station. */
-export const URASHIMA: readonly Line[] = [
+export const URASHIMA: readonly TaleLine[] = [
   {
     text: "むかしむかし、浦島太郎という人がいました。",
     reading: "むかしむかし、うらしまたろう という ひとが いました。",

@@ -7,9 +7,21 @@ import type { FrameArt } from "./frame-art";
 
 type Colors = readonly [string, string, ...string[]];
 
+/** Won on the climb; each of them only fits the frame that it was made for. */
+type ClimbRing =
+  "crust" | "porthole" | "dragon" | "catfish" | "roots" | "rails";
+
 export type FrameRing = {
   kind:
-    "band" | "beads" | "petals" | "rope" | "waves" | "leaves" | "rays" | "neon";
+    | "band"
+    | "beads"
+    | "petals"
+    | "rope"
+    | "waves"
+    | "leaves"
+    | "rays"
+    | "neon"
+    | ClimbRing;
   /** Runs from the top left to the bottom right. */
   colors: Colors;
 };
@@ -30,7 +42,11 @@ export type AvatarFrame = {
   ornaments: readonly FrameOrnament[];
   extra?: FrameExtra;
   /** What moves where the frame is shown large. Ornaments sway by default. */
-  motion?: "spinRing" | "orbit";
+  motion?: "spinRing" | "orbit" | "quake";
+  /** How long the ring takes to go around once, in seconds. */
+  turn?: number;
+  /** Has a layer of its own between the ring and the ornaments. */
+  mover?: "train" | "lights";
 };
 
 const put = (
@@ -375,5 +391,59 @@ export const FRAMES: Record<AvatarFrameId, AvatarFrame> = {
       put("crescentMoon", 226, 38),
       put("star", 260, 16),
     ],
+  },
+  jellyfish: {
+    ring: { kind: "neon", colors: ["#6ff0ff", "#7a5cff"] },
+    ornaments: [
+      put("jellyfish", 316, 50, { tilt: -14 }),
+      put("jellyfish", 138, 28, { tilt: 12 }),
+      put("bubbles", 48, 30),
+      put("bubbles", 226, 18, { tilt: 40 }),
+    ],
+  },
+  volcano: {
+    ring: { kind: "crust", colors: ["#7d3c58", "#3d2140", "#24142f"] },
+    ornaments: [
+      put("volcano", 180, 56, { reach: 50 }),
+      put("fire", 236, 22, { reach: 57 }),
+      put("fire", 124, 22, { reach: 57 }),
+    ],
+  },
+  diver: {
+    ring: { kind: "porthole", colors: ["#ffe2a0", "#dba045", "#9a641f"] },
+    ornaments: [
+      put("divingMask", 222, 42, { reach: 54 }),
+      put("bubbles", 38, 34, { reach: 58 }),
+      put("tropicalFish", 142, 26, { reach: 58 }),
+    ],
+  },
+  ryujin: {
+    ring: { kind: "dragon", colors: ["#46b8a4", "#2f8f83", "#1c6f69"] },
+    ornaments: [],
+    motion: "spinRing",
+    turn: 16,
+  },
+  namazu: {
+    ring: { kind: "catfish", colors: ["#7b6790", "#3d2f52"] },
+    ornaments: [],
+    motion: "quake",
+  },
+  nenokuni: {
+    ring: { kind: "roots", colors: ["#b98a5c", "#5a4038"] },
+    ornaments: [
+      put("seedling", 0, 36, { reach: 65 }),
+      put("mushroom", 216, 38),
+      put("mushroom", 240, 24, { reach: 56, tilt: -16 }),
+      put("mushroom", 162, 22, { reach: 56, tilt: 12 }),
+    ],
+    mover: "lights",
+  },
+  densha: {
+    ring: { kind: "rails", colors: ["#eef2f8", "#8d97ab"] },
+    ornaments: [
+      put("coral", 196, 46, { reach: 56 }),
+      put("jellyfish", 288, 24, { reach: 60, tilt: -10 }),
+    ],
+    mover: "train",
   },
 };
