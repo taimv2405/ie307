@@ -1,7 +1,6 @@
 import {
   activityPhrasesSchema,
   type ActivityPhrase,
-  type CustomActivity,
   type LearningLanguage,
   type TodayAction,
   todayActionSchema,
@@ -55,16 +54,6 @@ export const useTodayStore = createPersistedStore({
         update(key, ({ pending }) => ({
           state,
           pending: pending.slice(sentCount),
-        }));
-      },
-      /** Shows a new activity before the next answer of the server lists it. */
-      addActivity(key: string, activity: CustomActivity) {
-        update(key, ({ state, pending }) => ({
-          state: state && {
-            ...state,
-            activities: [activity, ...state.activities],
-          },
-          pending,
         }));
       },
       discard(key: string, count: number) {

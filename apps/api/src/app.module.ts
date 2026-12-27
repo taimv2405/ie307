@@ -16,7 +16,6 @@ import { NotificationsModule } from "./notifications/notifications.module.js";
 import { ReadingsModule } from "./readings/readings.module.js";
 import { ShadowingModule } from "./shadowing/shadowing.module.js";
 import { SocialModule } from "./social/social.module.js";
-import { SpeakingModule } from "./speaking/speaking.module.js";
 import { TodayModule } from "./today/today.module.js";
 
 @Module({
@@ -45,7 +44,6 @@ import { TodayModule } from "./today/today.module.js";
     ReadingsModule,
     ShadowingModule,
     SocialModule,
-    SpeakingModule,
     TodayModule,
   ],
 })

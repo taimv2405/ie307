@@ -361,13 +361,6 @@
     "subtitle": "Ngân hàng đề JLPT N5 → N1 đủ 4 kỹ năng",
     "title": "Luyện thi JLPT"
   },
-  "followUp": {
-    "done": "Xong",
-    "hint": "Chạm vào câu đã dùng. Chưa dùng câu nào cũng không sao.",
-    "lastTime": "Lần trước",
-    "title": "Câu nào bạn đã dùng được?",
-    "yesterday": "Hôm qua"
-  },
   "learningLanguage": {
     "ja": "Tiếng Nhật",
     "title": "Ngôn ngữ đang học"
@@ -378,22 +371,6 @@
     "settings": "Cài đặt",
     "study": "Học JLPT",
     "ranking": "Xếp hạng"
-  },
-  "pack": {
-    "grammar": "Mẫu câu",
-    "markUsed": "Đánh dấu đã dùng",
-    "notFound": {
-      "body": "Quay lại trang chính và chọn một việc khác nhé.",
-      "title": "Không có gói này"
-    },
-    "play": "Nghe phát âm",
-    "ready": "Sẵn sàng, đi thôi!",
-    "remove": "Bỏ khỏi hôm nay",
-    "subtitle": "Dùng được câu nào thì chạm đánh dấu câu đó.",
-    "title_one": "Mang theo {{count}} câu này",
-    "title_other": "Mang theo {{count}} câu này",
-    "used": "Đã dùng ngoài đời",
-    "usedAll": "Dùng hết cả gói rồi, giỏi quá!"
   },
   "readings": {
     "delete": {
@@ -551,10 +528,7 @@
       "title": "Ngôn ngữ hiển thị"
     },
     "colorScheme": {
-      "dark": "Tối",
-      "darkMode": "Chế độ tối",
-      "light": "Sáng",
-      "title": "Giao diện"
+      "darkMode": "Chế độ tối"
     },
     "preferences": "Tuỳ chỉnh",
     "signOutDialog": {
@@ -655,13 +629,6 @@
       "holding": "Giữ thêm chút nữa…",
       "deleting": "Đang xoá…",
       "done": "Đã xoá tài khoản"
-    }
-  },
-  "situations": {
-    "speakingDescription": "Luyện nói và nhận phản hồi phát âm",
-    "empty": {
-      "body": "Màn hình này đang được xây dựng.",
-      "title": "Sắp ra mắt"
     }
   },
   "social": {
@@ -1078,79 +1045,6 @@
       "notice": "{{name}} là bạn tập AI, không phải người thật. Tin nhắn ở đây được gửi tới Google Gemini để viết câu trả lời."
     }
   },
-  "speaking": {
-    "catalog": {
-      "chooseGroup": "Chọn nhóm",
-      "loading": "Đang tải...",
-      "error": "Không thể tải dữ liệu.",
-      "retry": "Thử lại",
-      "empty": "Chưa có dữ liệu."
-    },
-    "retry": {
-      "word": "Bước 1/3 · Từ",
-      "chunk": "Bước 2/3 · Cụm từ",
-      "sentence": "Bước 3/3 · Câu",
-      "start": "Luyện lại",
-      "next": "Bước tiếp theo",
-      "finish": "Hoàn thành luyện tập",
-      "cancel": "Hủy luyện tập",
-      "skip": "Bỏ qua bước",
-      "comparison": "Điểm toàn câu trước → sau",
-      "skipped": "Số bước đã bỏ qua"
-    },
-    "assess": "Chấm phát âm",
-    "assessing": "Đang chấm…",
-    "assessmentFailed": "Không chấm được bản ghi. Hãy thử lại.",
-    "feedback": "Kết quả phát âm",
-    "wordFeedback": "Phản hồi từ và âm vị",
-    "feedbackLegend": "Xanh: không phát hiện khác biệt · Đỏ: từ bị đánh dấu · Vàng: khác biệt âm vị · ∅: không nhận diện được âm",
-    "unreliable": "Chưa thể đánh giá đáng tin cậy. Hãy ghi âm lại.",
-    "partial": "Phản hồi một phần: chưa xác minh được câu. Hãy ghi âm lại để nhận điểm phát âm.",
-    "missingWord": "Có thể bị bỏ sót",
-    "transcriptLabel": "Nội dung nhận diện",
-    "contentDisclaimer": "Khác biệt văn bản là kết quả nhận diện, không phải lỗi phát âm đã xác nhận.",
-    "scores": {
-      "overall": "Tổng điểm",
-      "accuracy": "Độ chính xác",
-      "fluency": "Độ trôi chảy",
-      "prosody": "Ngữ điệu"
-    },
-    "choosePhrase": "Chọn câu luyện nói",
-    "errors": {
-      "microphoneBlocked": "Hãy cấp quyền micro cho ứng dụng trong Cài đặt của thiết bị rồi thử lại.",
-      "microphoneDenied": "Hãy cấp quyền micro để ghi âm giọng của bạn.",
-      "playbackFailed": "Không phát được âm thanh. Hãy thử lại.",
-      "recordingFailed": "Không lưu được bản ghi. Hãy ghi âm lại.",
-      "recordingInterrupted": "Ghi âm đã bị gián đoạn. Hãy ghi âm lại."
-    },
-    "playSample": "Nghe mẫu",
-    "playTake": "Nghe bản ghi của tôi",
-    "saveRecording": "Lưu bản ghi trên thiết bị",
-    "loadRecording": "Mở bản ghi đã lưu",
-    "deleteRecording": "Xóa bản ghi đã lưu",
-    "historyTitle": "Lịch sử luyện tập (trên thiết bị)",
-    "historySummary": "30 lượt gần nhất: {{count}} điểm có thể so sánh · Gần nhất {{latest}} · Cao nhất {{best}}",
-    "historyClear": "Xóa lịch sử",
-    "historyConfirm": "Xóa toàn bộ lịch sử trên thiết bị của câu này?",
-    "historyCancel": "Hủy",
-    "historyError": "Không thể truy cập lịch sử luyện tập.",
-    "historyStage": {
-      "baseline": "Câu đầy đủ",
-      "word": "Từ",
-      "chunk": "Cụm từ",
-      "sentence": "Luyện lại câu"
-    },
-    "storageHint": "Mỗi câu lưu một bản ghi. Xóa bản cũ trước khi lưu bản mới.",
-    "storageError": "Không thể truy cập bản ghi đã lưu.",
-    "record": "Ghi âm giọng của tôi",
-    "recordAgain": "Ghi âm lại",
-    "starting": "Đang mở micro…",
-    "stopRecording": "Dừng ghi âm",
-    "stopSample": "Dừng nghe mẫu",
-    "stopTake": "Dừng nghe bản ghi",
-    "stopping": "Đang hoàn tất bản ghi…",
-    "title": "Luyện nói"
-  },
   "focus": {
     "title": "Phiên học JLPT",
     "duration": "15 phút",
@@ -1310,35 +1204,13 @@
     }
   },
   "today": {
-    "addAnother": "Thêm việc khác",
-    "create": {
-      "failed": "Chưa soạn được câu cho việc này. Thử lại sau, hoặc chọn một việc gần giống bên dưới nhé.",
-      "notActivity": "Mình chưa hiểu việc này. Bạn ghi rõ hơn nhé, ví dụ “đi cắt tóc”.",
-      "pending": "Đang soạn câu cho bạn, chờ khoảng 10 giây nhé…",
-      "tooMany": "Bạn vừa thêm nhiều việc rồi. Nghỉ một lát, hoặc chọn một việc bên dưới nhé."
-    },
-    "greeting": {
-      "afternoon": "Chào buổi chiều",
-      "evening": "Chào buổi tối",
-      "morning": "Chào buổi sáng"
-    },
-    "inputLabel": "Gõ việc bạn sẽ làm hôm nay",
-    "inputPlaceholder": "Tối nay đi nhậu với bạn…",
     "openProfile": "Mở hồ sơ của bạn",
-    "planProgress": "Đã dùng {{used}}/{{total}} câu",
     "review": {
-      "done": "Hết từ cần ôn hôm nay. Nghỉ ngơi chút nhé.",
-      "start_one": "Ôn {{count}} từ",
-      "start_other": "Ôn {{count}} từ",
-      "none": "Chọn một việc ở trên, các câu trong gói sẽ thành thẻ để ôn."
+      "done": "Hết từ cần ôn hôm nay. Nghỉ ngơi chút nhé."
     },
     "streak": {
-      "doneToday": "Hôm nay đã ôn, giỏi lắm!",
-      "keepGoing": "Ôn hôm nay để giữ chuỗi nhé",
       "title_one": "Chuỗi {{count}} ngày",
       "title_other": "Chuỗi {{count}} ngày",
-      "unit_one": "ngày liên tiếp",
-      "unit_other": "ngày liên tiếp",
       "weekdays": {
         "fri": "T6",
         "mon": "T2",
@@ -1347,22 +1219,15 @@
         "thu": "T5",
         "tue": "T3",
         "wed": "T4"
-      },
-      "start": "Ôn thẻ đầu tiên để bắt đầu chuỗi nhé"
-    },
-    "submit": "Tìm gói từ",
-    "subtitle": "Chọn một việc, mang theo vài câu để dùng thật.",
-    "title": "Hôm nay bạn làm gì?",
-    "usedCount_one": "{{count}} câu đã dùng ngoài đời",
-    "usedCount_other": "{{count}} câu đã dùng ngoài đời"
+      }
+    }
   },
   "sync": {
     "error": {
       "title": "Chưa tải được dữ liệu",
       "body": "Kiểm tra mạng rồi thử lại nhé.",
       "retry": "Thử lại"
-    },
-    "unsent": "Đang mất kết nối. Những gì bạn vừa làm vẫn được giữ trên máy và sẽ tự lưu khi có mạng."
+    }
   },
   "speech": {
     "noVoice": {
@@ -2682,8 +2547,8 @@
             "tip": "Tới mỗi trạm trên bản đồ là bạn mở khóa thêm từ mới, câu chuyện Urashima Tarō và con dấu hành trình."
           },
           "games": {
-            "label": "3 game tiếng Nhật",
-            "tip": "Chơi Nối từ (Shiritori), Săn chữ và Phiến đá Hán–Nhật để ghi điểm leo tháp cực nhanh."
+            "label": "5 game tiếng Nhật",
+            "tip": "Chơi Nối từ (Shiritori), Săn đồ vật, Karuta, Quần vợt câu và Phiến đá hai thứ tiếng để ghi điểm leo tháp."
           },
           "rank": {
             "label": "Bảng xếp hạng tuần",
@@ -2711,9 +2576,9 @@
         }
       },
       "exam": {
-        "eyebrow": "Thi thử JLPT & Luyện nói",
-        "title": "Đo trình độ chuẩn xác, luyện nói tự nhiên",
-        "body": "Thử sức với đề thi mô phỏng từ N5 đến N1, xem biểu đồ điểm từng kỹ năng và luyện phản xạ nói theo tình huống đời thực.",
+        "eyebrow": "Thi thử JLPT & Luyện phát âm",
+        "title": "Đo trình độ chuẩn xác, phát âm tự nhiên",
+        "body": "Thử sức với đề thi mô phỏng từ N5 đến N1, xem biểu đồ điểm từng kỹ năng, và nói theo giọng mẫu khi ôn từ.",
         "highlights": {
           "jlpt": {
             "label": "Đề thi thử N5–N1",
@@ -2723,9 +2588,9 @@
             "label": "Phân tích kỹ năng",
             "tip": "Biết ngay mình đang mạnh hay yếu ở Từ vựng, Ngữ pháp hay Đọc hiểu để ôn trúng điểm."
           },
-          "speaking": {
-            "label": "Luyện nói tình huống",
-            "tip": "Thực hành các hội thoại quen thuộc như gọi cà phê, đi du lịch hay gặp gỡ bạn mới."
+          "shadowing": {
+            "label": "Nói theo giọng mẫu",
+            "tip": "Khi ôn từ, nghe câu mẫu rồi nói theo. App chấm phát âm và chỉ ra từ cần sửa."
           }
         }
       },

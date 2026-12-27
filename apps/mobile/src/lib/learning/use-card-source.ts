@@ -1,17 +1,19 @@
 import { useTranslation } from "react-i18next";
 
-import { useActivities } from "@/lib/activities";
+import { useActivityTitle } from "@/lib/activities";
 
 import type { CardContext } from "./types";
 
 export function useCardSource() {
   const { t } = useTranslation();
-  const { getTitle } = useActivities();
+  const getActivityTitle = useActivityTitle();
 
   return (context: CardContext) => {
     const { activityId, climbFloor, isFromChat, isFromKaruta, readingTitle } =
       context;
-    if (activityId) return t("review.from", { title: getTitle(activityId) });
+    if (activityId) {
+      return t("review.from", { title: getActivityTitle(activityId) });
+    }
     if (isFromChat) return t("review.fromChat");
     if (isFromKaruta) return t("review.fromKaruta");
     if (climbFloor) {

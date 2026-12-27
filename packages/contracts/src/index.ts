@@ -17,7 +17,6 @@ export * from "./review-schedule.js";
 export * from "./safety.js";
 export * from "./shadowing.js";
 export * from "./social.js";
-export * from "./speaking.js";
 export * from "./stamps.js";
 export * from "./stones.js";
 export * from "./streak.js";

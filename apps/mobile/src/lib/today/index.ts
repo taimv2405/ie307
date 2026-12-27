@@ -1,19 +1,13 @@
 import type { ActivityPhrase, TodayAction } from "@ie307/contracts";
-import {
-  skipToken,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthUser } from "@/lib/auth";
 import { useLearningLanguage } from "@/lib/learning/learning-language";
-import { useLearningLevel } from "@/lib/learning/level";
 
 import { applyAction, EMPTY_TODAY } from "./apply-action";
 import { getTodayKey } from "./dates";
 import { syncToday } from "./sync-today";
-import { fetchPhrases, postActivity } from "./today-api";
+import { fetchPhrases } from "./today-api";
 import {
   getAccountKey,
   selectAccount,
@@ -49,25 +43,6 @@ export function useTodayDispatch() {
     enqueue(key, action);
     void queryClient.invalidateQueries({ queryKey: ["today"] });
   };
-}
-
-/** Has phrases written for an activity that has no ready-made ones. */
-export function useCreateActivity() {
-  const key = useAccountKey();
-  const language = useLearningLanguage();
-  const level = useLearningLevel();
-  const addPhrases = usePhraseStore((state) => state.actions.add);
-  const addActivity = useTodayStore((state) => state.actions.addActivity);
-
-  return useMutation({
-    // Offline it has to fail right away, not wait for a connection.
-    networkMode: "always",
-    mutationFn: (text: string) => postActivity({ language, level, text }),
-    onSuccess: ({ activity, phrases }) => {
-      addPhrases(key, phrases);
-      addActivity(key, activity);
-    },
-  });
 }
 
 export function useSaveWord() {
@@ -151,7 +126,6 @@ export function useTodaySync() {
   return {
     isReady: account.state !== null && hasPhrases,
     isFailing,
-    hasUnsent: hasPending && isFailing,
     retry: () => {
       for (const query of queries) {
         void query.refetch();
