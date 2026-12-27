@@ -68,6 +68,16 @@ type OpenView =
   | { name: "form" }
   | { name: "password"; account: SavedAccount };
 
+/**
+ * On the web a click takes the focus out of the field someone is typing in, and
+ * the dragon would stop covering its eyes. Phones leave the field alone.
+ */
+const KEEPS_FIELD_FOCUSED = Platform.OS === "web" && {
+  onMouseDown: (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+  },
+};
+
 type AuthScreenProps = {
   initialMode?: "login" | "register";
 };
@@ -423,6 +433,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
 
                 <Animated.View style={langHopStyle}>
                   <Pressable
+                    {...KEEPS_FIELD_FOCUSED}
                     role="button"
                     accessibilityLabel="Switch language"
                     onPress={handleToggleLanguage}
