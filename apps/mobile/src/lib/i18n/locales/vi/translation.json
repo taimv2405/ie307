@@ -2232,6 +2232,12 @@
       "hide": "Ẩn khung này",
       "show": "Hiện lại khung"
     },
+    "picker": {
+      "open": "Đổi tầng",
+      "title": "Đi tới tầng nào?",
+      "close": "Đóng",
+      "hint": "Điểm mới tính cho tầng bạn đang đứng. Ở tầng đã qua, điểm không mất mà đi theo bạn sang tầng sau."
+    },
     "lanterns": {
       "duel": "Đấu",
       "study": "Học",
@@ -2265,7 +2271,8 @@
       "points_one": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
       "points_other": "Đủ đèn rồi, còn {{count}} điểm nữa là qua tầng này",
       "gate": "Cổng đã mở, đi tiếp thôi",
-      "end": "Bạn đã đi hết đường này"
+      "end": "Bạn đã đi hết đường này",
+      "behind": "Bạn đã qua tầng này. Điểm mới sẽ đi theo bạn sang tầng sau."
     },
     "action": {
       "duel": "Tìm đối thủ",
@@ -2313,7 +2320,7 @@
         "sea": "Xuống biển",
         "on": "Đi tiếp",
         "here": "Bạn đang ở đây",
-        "cleared": "Đã qua"
+        "back": "Quay lại đây"
       },
       "moveFailed": "Chưa đi được. Bạn thử lại nhé.",
       "end": {

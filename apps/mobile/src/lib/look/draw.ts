@@ -1,4 +1,6 @@
-import { Avatar, Style } from "@dicebear/core";
+// This entry skips checking each style, which takes longer than drawing it. The
+// styles come with the app, and the server has checked the drawings.
+import { Avatar, Style } from "@dicebear/core/lite";
 import type { Drawing, DrawingStyle } from "@ie307/contracts";
 import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";

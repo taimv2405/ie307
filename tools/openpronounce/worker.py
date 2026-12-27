@@ -39,9 +39,7 @@ def assess_file(data: bytes, suffix: str, text: str):
 
 
 def warmup():
-    path = Path(__file__).resolve().parents[2] / (
-        "apps/mobile/assets/audio/speaking/say-that-again.wav"
-    )
+    path = Path(__file__).resolve().parent / "samples/say-that-again.wav"
     result = assess_file(path.read_bytes(), ".wav", "Could you say that again?")
     if not result.get("reliable"):
         raise RuntimeError("Warm-up assessment was unreliable")

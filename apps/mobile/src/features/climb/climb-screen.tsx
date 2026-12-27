@@ -17,6 +17,7 @@ import { useAuthUser } from "@/lib/auth";
 import { useClimb } from "@/lib/climb/use-climb";
 
 import { ClimbPanel } from "./components/climb-panel";
+import { FloorPicker } from "./components/floor-picker";
 import { ClimbMap } from "./map/climb-map";
 import { DARK_INK, type Ink } from "./map/sky";
 
@@ -32,6 +33,7 @@ export function ClimbScreen() {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const [profile, setProfile] = useState<ChatPartner | "me" | null>(null);
+  const [isPickingFloor, setIsPickingFloor] = useState(false);
   const [rowHeight, setRowHeight] = useState(0);
   const [ink, setInk] = useState<Ink>("dark");
   const shown = profile === "me" ? null : profile;
@@ -108,8 +110,15 @@ export function ClimbScreen() {
             onOpenFloor={openFloor}
             onOpenClimber={({ partner }) => setProfile(partner)}
             onOpenMe={() => setProfile("me")}
+            onPickFloor={() => setIsPickingFloor(true)}
           />
           <ClimbPanel climb={climb.data} onOpenFloor={openFloor} />
+          {isPickingFloor && (
+            <FloorPicker
+              climb={climb.data}
+              onClose={() => setIsPickingFloor(false)}
+            />
+          )}
         </>
       ) : climb.isError ? (
         <ErrorState

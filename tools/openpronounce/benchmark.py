@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from openpronounce import assess, load_audio
 
-ASSETS = Path(__file__).resolve().parents[2] / "apps/mobile/assets/audio/speaking"
+SAMPLES = Path(__file__).resolve().parent / "samples"
 CASES = {
     "say-that-again": "Could you say that again?",
     "get-to-the-station": "How do I get to the station?",
@@ -30,8 +30,8 @@ def evaluate(name, audio, reference):
 def main():
     results = []
     for name, reference in CASES.items():
-        results.append(evaluate(name, load_audio(str(ASSETS / f"{name}.wav")), reference))
-    audio = load_audio(str(ASSETS / "say-that-again.wav"))
+        results.append(evaluate(name, load_audio(str(SAMPLES / f"{name}.wav")), reference))
+    audio = load_audio(str(SAMPLES / "say-that-again.wav"))
     results.append(evaluate("warm-repeat", audio, CASES["say-that-again"]))
     results.append(evaluate("wrong-reference", audio, CASES["store-close"]))
     results.append(evaluate("silence", np.zeros(32000, dtype=np.float32), CASES["say-that-again"]))

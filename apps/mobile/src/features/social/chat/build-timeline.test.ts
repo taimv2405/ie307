@@ -36,7 +36,9 @@ const messages = [
 ];
 
 describe("buildTimeline", () => {
-  const items = buildTimeline(addStatuses(messages, ME, null));
+  const items = buildTimeline(
+    addStatuses(messages, { myUserId: ME, partnerReadMessageId: null }),
+  );
 
   it("starts a day once", () => {
     expect(items.map(({ dayStart }) => dayStart !== null)).toEqual([
@@ -68,7 +70,10 @@ describe("buildTimeline", () => {
 
 describe("addStatuses", () => {
   function getStatuses(list: ChatMessage[], readId: number | null) {
-    return addStatuses(list, ME, readId).map(({ status }) => status);
+    return addStatuses(list, {
+      myUserId: ME,
+      partnerReadMessageId: readId,
+    }).map(({ status }) => status);
   }
 
   it("marks only the newest message, as sent or seen", () => {
@@ -85,4 +90,24 @@ describe("addStatuses", () => {
       true,
     );
   });
+
+  it("leaves the marks to messages that are on their way", () => {
+    const [marked] = addStatuses(messages.slice(-1), {
+      myUserId: ME,
+      partnerReadMessageId: 5,
+      isSending: true,
+    });
+    expect(marked.status).toBeNull();
+  });
+});
+
+it("keeps the rows that look the same when a message arrives", () => {
+  const options = { myUserId: ME, partnerReadMessageId: null };
+  const before = buildTimeline(addStatuses(messages, options));
+  const answer = toMessage(6, PARTNER, "2026-12-25T00:02:00");
+  const after = buildTimeline(addStatuses([...messages, answer], options));
+
+  expect(after.slice(0, 4).every((item, at) => item === before[at])).toBe(true);
+  // Loses its mark.
+  expect(after[4]).not.toBe(before[4]);
 });

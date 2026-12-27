@@ -2,7 +2,7 @@
 
 import { type CountryCode, COUNTRIES, type MatchPlace } from "@ie307/contracts";
 import { useIsFocused, useTheme } from "expo-router/react-navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type ColorValue,
@@ -29,12 +29,7 @@ import { useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { drawMap, getCountryNear } from "./land";
-import {
-  type CountryPin,
-  getSearchSpots,
-  placeOnGlobe,
-  placeOnMap,
-} from "./pins";
+import { type CountryPin, placeOnGlobe, placeOnMap } from "./pins";
 import {
   type Camera,
   getMapOpacity,
@@ -66,7 +61,6 @@ const MY_SIZE = 46;
 const PAIR_SIZE = 66;
 /** Two learners in the same city still stand next to each other. */
 const PAIR_APART = 136;
-const HOP_MS = 420;
 const DOT_GAP = 6.6;
 
 const POP = cubicBezier(0.3, 1.5, 0.5, 1);
@@ -75,9 +69,12 @@ const popIn = {
   to: { opacity: 1, transform: [{ scale: 1 }] },
 };
 const fadeIn = { from: { opacity: 0 }, to: { opacity: 1 } };
+const WAVE_SIZE = 230;
+const WAVE_MS = 3000;
+const WAVE_DELAYS = [0, WAVE_MS / 3, (WAVE_MS * 2) / 3];
 const wave = {
-  from: { opacity: 0.6, transform: [{ scale: 1 }] },
-  to: { opacity: 0, transform: [{ scale: 2.8 }] },
+  from: { opacity: 0.32, transform: [{ scale: MY_SIZE / WAVE_SIZE }] },
+  to: { opacity: 0, transform: [{ scale: 1 }] },
 };
 
 type MatchWorldProps = {
@@ -151,14 +148,18 @@ function World({
     [...(me.city ? [me.city] : []), ...cities].map(getCity),
   );
 
+  const isSearching = state === "searching";
+  // While searching, the learner is in the middle of it.
+  const globe =
+    isSearching && me.city ? getGlobeCamera(stage, [getCity(me.city)]) : home;
+
   const { camera, drag, isTap } = useWorldCamera({
-    goal: view?.camera ?? home,
+    goal: view?.camera ?? globe,
     // The globe turns to the friends once it is known where they are.
     goalKey:
-      view?.key ?? `globe:${stage.width}x${stage.height}:${friends.length > 0}`,
-    isGlobe: view === null,
-    isSpinning: state === "searching" && view === null,
-    canDrag: state === "idle",
+      view?.key ??
+      `globe:${stage.width}x${stage.height}:${friends.length > 0}:${isSearching}`,
+    canDrag: view === null && state === "idle",
     isActive: isFocused,
     globeRadius: getGlobeRadius(stage),
     width: stage.width,
@@ -231,7 +232,7 @@ function World({
                   myLabel={myLabel}
                   friends={shown}
                   fits={fits}
-                  isSearching={state === "searching" && isFocused}
+                  isSearching={isSearching && isFocused}
                   language={language}
                   color={theme.primary}
                 />
@@ -245,6 +246,7 @@ function World({
             home={home}
             map={view?.camera ?? null}
             isFaded={isPaired}
+            isSearching={isSearching && isFocused}
             canPick={state === "idle"}
             me={me}
             myLabel={myLabel}
@@ -420,17 +422,6 @@ function MapPins({
   const { colors: theme } = useTheme();
   const placed = placeOnMap(friends, fits, view.camera, stage, me.city);
 
-  const [hop, setHop] = useState(0);
-  useEffect(() => {
-    if (!isSearching) return;
-    const timer = setInterval(() => setHop((value) => value + 1), HOP_MS);
-    return () => clearInterval(timer);
-  }, [isSearching]);
-  const searchSpots = isSearching
-    ? getSearchSpots(view.highlight, view.camera, stage, me.city)
-    : [];
-  const searched = searchSpots[hop % Math.max(1, searchSpots.length)];
-
   return (
     <>
       <MapSvg stage={stage}>
@@ -460,29 +451,15 @@ function MapPins({
             )
           );
         })}
-        {searched && placed.me && (
-          <FlowLine
-            key={`${searched.x},${searched.y}`}
-            from={placed.me}
-            to={searched}
-            color={color}
-            casing={theme.card}
-          />
-        )}
-        {searched && (
-          <Circle
-            cx={searched.x}
-            cy={searched.y}
-            r={7}
-            fill={color}
-            stroke={theme.card}
-            strokeWidth={3}
-          />
-        )}
       </MapSvg>
+      {isSearching && (
+        <At {...(placed.me ?? { x: 0, y: 0 })}>
+          <Waves />
+        </At>
+      )}
       {placed.me && (
         <At {...placed.me}>
-          <Halo isWaving={isSearching} />
+          <Halo />
           <AvatarPin person={me} size={MY_SIZE} label={myLabel} tone="mine" />
         </At>
       )}
@@ -504,32 +481,39 @@ function MapPins({
   );
 }
 
-function Halo({ isWaving }: { isWaving: boolean }) {
-  const reducedMotion = useReducedMotion();
-
+function Halo() {
   return (
-    <>
-      <View
-        className="absolute rounded-full bg-primary/15"
-        style={centered(MY_SIZE * 1.8)}
-      />
-      {isWaving && !reducedMotion && (
-        <Animated.View
-          style={[
-            centered(MY_SIZE),
-            {
-              animationName: wave,
-              animationDuration: 1400,
-              animationTimingFunction: "ease-out",
-              animationIterationCount: "infinite",
-            },
-          ]}
-        >
-          <View className="flex-1 rounded-full border-2 border-primary" />
-        </Animated.View>
-      )}
-    </>
+    <View
+      className="absolute rounded-full bg-primary/15"
+      style={centered(MY_SIZE * 1.8)}
+    />
   );
+}
+
+/** Spreads from where the search starts. Nothing is drawn again for it. */
+function Waves() {
+  const reducedMotion = useReducedMotion();
+  if (reducedMotion) return null;
+
+  return WAVE_DELAYS.map((delay) => (
+    <Animated.View
+      key={delay}
+      pointerEvents="none"
+      style={[
+        centered(WAVE_SIZE),
+        {
+          opacity: 0,
+          animationName: wave,
+          animationDuration: WAVE_MS,
+          animationDelay: delay,
+          animationTimingFunction: "ease-out",
+          animationIterationCount: "infinite",
+        },
+      ]}
+    >
+      <View className="flex-1 rounded-full bg-primary" />
+    </Animated.View>
+  ));
 }
 
 type GlobePinsProps = {
@@ -538,6 +522,7 @@ type GlobePinsProps = {
   home: Camera;
   map: Camera | null;
   isFaded: boolean;
+  isSearching: boolean;
   canPick: boolean;
   me: WorldPerson;
   myLabel: string;
@@ -553,6 +538,7 @@ function GlobePins({
   home,
   map,
   isFaded,
+  isSearching,
   canPick,
   me,
   myLabel,
@@ -579,6 +565,20 @@ function GlobePins({
         },
       ]}
     >
+      {isSearching &&
+        (me.city ? (
+          <GlobePin
+            camera={camera}
+            map={map}
+            stage={stage}
+            place={getCity(me.city)}
+            isBehind
+          >
+            <Waves />
+          </GlobePin>
+        ) : (
+          isOpen && <Waves />
+        ))}
       {me.city && (
         <GlobePin
           camera={camera}
@@ -587,7 +587,7 @@ function GlobePins({
           place={getCity(me.city)}
         >
           <View pointerEvents="none">
-            <Halo isWaving={false} />
+            <Halo />
             <AvatarPin person={me} size={MY_SIZE} label={myLabel} tone="mine" />
           </View>
         </GlobePin>
@@ -672,6 +672,8 @@ type GlobePinProps = {
   shift?: Point;
   /** Otherwise it leaves the tap to what is behind it. */
   canPress?: boolean;
+  /** Below all other pins, wherever they are. */
+  isBehind?: boolean;
   children: React.ReactNode;
 };
 
@@ -683,6 +685,7 @@ function GlobePin({
   place: { lat, lon },
   shift: { x: shiftX, y: shiftY } = { x: 0, y: 0 },
   canPress = false,
+  isBehind = false,
   children,
 }: GlobePinProps) {
   const style = useAnimatedStyle(() => {
@@ -694,7 +697,7 @@ function GlobePin({
       opacity,
       // Out of the way of the pins in front.
       display: opacity < 0.02 ? "none" : "flex",
-      zIndex: Math.round(depth * 100),
+      zIndex: isBehind ? 0 : Math.round(depth * 100),
       transform: [
         { translateX: x + shiftX },
         { translateY: y + shiftY },

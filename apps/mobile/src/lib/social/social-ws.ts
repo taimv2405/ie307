@@ -193,8 +193,9 @@ export function SocialRealtimeBridge() {
         return;
       }
       if (event.type === "connected") {
-        // Moves made while the connection was down did not arrive.
-        void queryClient.invalidateQueries({ queryKey: ["roomGames"] });
+        // Nothing that happened while the connection was down arrived.
+        for (const queryKey of [["roomGames"], ["socialRoom"], ["socialRooms"]])
+          void queryClient.invalidateQueries({ queryKey });
         return;
       }
       if (event.type === "reaction") {

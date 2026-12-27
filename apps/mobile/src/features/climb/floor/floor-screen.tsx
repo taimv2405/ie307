@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState } from "@/components/error-state";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
-import { showErrorToast, showInfoToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -30,19 +29,19 @@ import {
   getNextStep,
   getOpenFloors,
   getStationProgress,
-  isCleared as isFloorCleared,
 } from "@/lib/climb/climb-steps";
-import { useClimb, useGoToFloor, useWishes } from "@/lib/climb/use-climb";
+import { useClimb, useWishes } from "@/lib/climb/use-climb";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 
 import { ProgressBar } from "../components/progress-bar";
+import { useMoveToFloor } from "../use-move-to-floor";
 import { useNextStep } from "../use-next-step";
 import { BridgeCard } from "./bridge-card";
 import { BridgeScene } from "./bridge-scene";
 import { Finds } from "./finds/finds";
 import { GateScene } from "./gate-scene";
 import { LanternList } from "./lantern-list";
-import { RewardList, useRewardName } from "./reward-list";
+import { RewardList } from "./reward-list";
 import { Ways } from "./ways";
 import { WishComposer } from "../wishes/wish-composer";
 import { WishRow } from "../wishes/wish-row";
@@ -94,8 +93,7 @@ function Floor({ floor, climb }: FloorProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const hasFont = useCardFonts();
-  const go = useGoToFloor();
-  const getRewardName = useRewardName();
+  const { moveTo, goingTo } = useMoveToFloor(climb, goBack);
   const [isPicking, setIsPicking] = useState(false);
   const next = useNextStep(climb, () => setIsPicking(true));
 
@@ -139,23 +137,6 @@ function Floor({ floor, climb }: FloorProps) {
     : isCleared || isGateOpen
       ? getFloorsAfter(floor)
       : [];
-
-  function moveTo(target: ClimbFloor) {
-    const behind = getFloorBefore(target);
-    const isFirstTime = behind !== null && !isFloorCleared(climb, behind);
-    go.mutate(target, {
-      onSuccess: () => {
-        if (isFirstTime) {
-          const names = CLIMB_RULES[behind].rewards.map(getRewardName);
-          showInfoToast(
-            t("climb.floor.reward.won", { names: names.join(", ") }),
-          );
-        }
-        goBack();
-      },
-      onError: () => showErrorToast(t("climb.floor.moveFailed")),
-    });
-  }
 
   const status = t(`climb.state.${state}`, { station });
   const headline =
@@ -261,7 +242,7 @@ function Floor({ floor, climb }: FloorProps) {
               <Ways
                 climb={climb}
                 floors={after}
-                goingTo={go.isPending ? go.variables : null}
+                goingTo={goingTo}
                 hasFont={hasFont}
                 onGo={moveTo}
               />
@@ -296,13 +277,27 @@ function Floor({ floor, climb }: FloorProps) {
               testID={state === "open" ? "floor-enter" : "floor-resume"}
               size="lg"
               className="h-14 sm:h-14"
-              disabled={go.isPending}
+              disabled={goingTo !== null}
               onPress={() => moveTo(floor)}
             >
               <Text className="text-[17px] font-extrabold">
                 {t(
                   state === "open" ? "climb.floor.enter" : "climb.floor.resume",
                 )}
+              </Text>
+            </Button>
+          )}
+          {isCleared && !isHere && (
+            <Button
+              testID="floor-visit"
+              variant="outline"
+              size="lg"
+              className="h-14 sm:h-14"
+              disabled={goingTo !== null}
+              onPress={() => moveTo(floor)}
+            >
+              <Text className="text-[17px] font-extrabold">
+                {t("climb.floor.enter")}
               </Text>
             </Button>
           )}

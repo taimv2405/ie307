@@ -1,11 +1,12 @@
 import { X } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +18,8 @@ type BottomSheetProps = {
   title: string;
   closeLabel: string;
   onClose: () => void;
+  /** How far down a long list is opened. */
+  startY?: number;
   children: ReactNode;
 };
 
@@ -25,8 +28,12 @@ export function BottomSheet({
   title,
   closeLabel,
   onClose,
+  startY = 0,
   children,
 }: BottomSheetProps) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const hasStartedRef = useRef(false);
+
   return (
     <Modal
       visible
@@ -62,6 +69,14 @@ export function BottomSheet({
               </Pressable>
             </View>
             <ScrollView
+              ref={scrollRef}
+              onContentSizeChange={() => {
+                if (hasStartedRef.current) return;
+                hasStartedRef.current = true;
+                if (startY > 0) {
+                  scrollRef.current?.scrollTo({ y: startY, animated: false });
+                }
+              }}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerClassName="gap-4 px-5 pb-6 pt-1"
