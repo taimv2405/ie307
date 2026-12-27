@@ -31,6 +31,7 @@ export type TakeState =
 const IDLE: TakeState = { phase: "idle", problem: null };
 const MAX_LISTEN_MS = MAX_KARUTA_TAKE_MS - 1_000;
 const AFTER_FIT_MS = 450;
+const WRITE_TIMEOUT_MS = 3_000;
 const MAX_ALTERNATIVES = 5;
 const MAX_HEARD = 8;
 const QUIET_VOLUME = -2;
@@ -45,6 +46,21 @@ function soundsLike(
   return [noun, nounReading].some(
     (word) => clean === toHiragana(word) + particle,
   );
+}
+
+type SpeechModule = NonNullable<Awaited<ReturnType<typeof loadModule>>>;
+
+function deleteWhenWritten(speech: SpeechModule, uri: string | null) {
+  if (uri) {
+    deleteTake(uri);
+    return;
+  }
+  const subscription = speech.addListener("audioend", (event) => {
+    clearTimeout(timer);
+    subscription.remove();
+    if (event.uri) deleteTake(event.uri);
+  });
+  const timer = setTimeout(() => subscription.remove(), WRITE_TIMEOUT_MS);
 }
 
 export async function canRecordTakes(): Promise<boolean> {
@@ -113,6 +129,10 @@ export function useTake(
 
     async function finish() {
       cleanUp();
+      cancelRef.current = () => {
+        isCancelled = true;
+        cancelRef.current = null;
+      };
       setState({ phase: "checking" });
       const request = { pairId: pair.id, heard };
       let problem: TakeProblem | null = "failed";
@@ -121,7 +141,7 @@ export function useTake(
           problem = "notHeard";
         } else {
           let { verdict } = await checkKarutaTake(roomId, request);
-          if (verdict === "fits" && uri && !isCancelled) {
+          if (verdict === "fits" && uri) {
             ({ verdict } = await uploadKarutaTake(roomId, request, uri));
             if (verdict === "fits") onSaved(pair.id);
           } else if (verdict === "fits") {
@@ -179,6 +199,7 @@ export function useTake(
       isCancelled = true;
       cancelRef.current = null;
       cleanUp();
+      deleteWhenWritten(speech, uri);
       speech.abort();
       setState(IDLE);
     };

@@ -1,6 +1,7 @@
 import { getSpeechMs, type KarutaCall } from "@ie307/contracts";
 import type { AudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
+import { AppState } from "react-native";
 
 import { hasVoice, LOCALES } from "@/hooks/use-pronunciation";
 import { logger } from "@/lib/logger";
@@ -38,7 +39,10 @@ export async function getRivalVoice(rivalId: number): Promise<MachineVoice> {
 
 export const hasJapaneseVoice = () => hasVoice("ja").catch(() => false);
 
+export const isAppAway = () => AppState.currentState === "background";
+
 export function sayJapanese(text: string, onDone?: () => void) {
+  if (isAppAway()) return;
   void Speech.stop();
   Speech.speak(text, {
     language: LOCALES.ja,
@@ -137,27 +141,29 @@ const STEP_MS = 60;
 
 export function writeCall(
   { lead, text, reading, particle }: KarutaCall,
+  startedAt: number,
   onWrite: (shown: string) => void,
 ): () => void {
-  const startedAt = Date.now();
-  const particleLength = particle.length;
+  const leadText = lead?.text ?? "";
   const leadMs = lead ? getSpeechMs(lead.reading) : 0;
-  const noun = text.slice(0, -particleLength);
-  const nounMs = leadMs + getSpeechMs(reading.slice(0, -particleLength));
+  const noun = text.slice(0, -particle.length);
+  const nounMs = getSpeechMs(reading.slice(0, -particle.length));
+  const endMs = leadMs + getSpeechMs(reading);
+  const cut = (part: string, share: number) =>
+    part.slice(0, Math.ceil(Math.min(1, share) * part.length));
 
-  const timer = setInterval(() => {
+  function write() {
     const elapsed = Date.now() - startedAt;
-    if (elapsed >= nounMs) {
+    if (elapsed >= endMs) {
       clearInterval(timer);
-      onWrite((lead?.text ?? "") + text);
-    } else if (lead && elapsed < leadMs) {
-      const count = Math.ceil((elapsed / leadMs) * lead.text.length);
-      onWrite(lead.text.slice(0, count));
+      onWrite(leadText + text);
+    } else if (elapsed < leadMs) {
+      onWrite(cut(leadText, elapsed / leadMs));
     } else {
-      const share = (elapsed - leadMs) / (nounMs - leadMs);
-      const count = Math.ceil(share * noun.length);
-      onWrite((lead?.text ?? "") + noun.slice(0, count));
+      onWrite(leadText + cut(noun, (elapsed - leadMs) / nounMs));
     }
-  }, STEP_MS);
+  }
+  const timer = setInterval(write, STEP_MS);
+  write();
   return () => clearInterval(timer);
 }

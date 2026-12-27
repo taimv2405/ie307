@@ -24,7 +24,7 @@ import {
 } from "@/lib/games/karuta-api";
 import { putGame } from "@/lib/games/room-games";
 
-import { sayJapanese } from "./call-voice";
+import { isAppAway, sayJapanese } from "./call-voice";
 import { useKarutaColors } from "./karuta-colors";
 import { KarutaHelp } from "./karuta-help";
 import { createKarutaSounds } from "./karuta-sounds";
@@ -84,6 +84,7 @@ export function KarutaBoard({
     state,
     partner.id,
     isWritten,
+    state.myTouch !== null || away?.turn === turn || passedTurn === turn,
   );
 
   useEffect(() => () => sounds.release(), [sounds]);
@@ -166,6 +167,7 @@ export function KarutaBoard({
   }
 
   const announce = useEffectEvent(() => {
+    if (isAppAway()) return;
     if (phase === "memorize" || phase === "shuffle") sounds.play("clack");
     if (phase !== "result" || !outcome) return;
     const { takenById, faultIds, situation, pair } = outcome;

@@ -7,27 +7,32 @@ import { AppState } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 
 import { downloadKarutaClip } from "@/lib/games/karuta-api";
+import { ApiError } from "@/lib/api";
 import { logger } from "@/lib/logger";
 
 import {
   getRivalVoice,
   hasJapaneseVoice,
+  isAppAway,
   sayCall,
   writeCall,
 } from "./call-voice";
 import { releasePlayer } from "./karuta-sounds";
-import { deleteTake } from "./take-file";
+import { deleteOldTakes, deleteTake } from "./take-file";
 
 const CLIP_STATUS_MS = 40;
+const FIRST_RETRY_MS = 1_000;
+const MAX_FAILURES = 5;
+const VOICE_LAG_MS = 250;
 
 type Clip = { uri: string; player: AudioPlayer };
 
 function useClips(roomId: string, clipIds: string[]) {
   const clipsRef = useRef(new Map<string, Clip | null>());
+  const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
 
-  const load = useEffectEvent((clipId: string) => {
+  const load = useEffectEvent((clipId: string, failures: number) => {
     const clips = clipsRef.current;
-    if (clips.has(clipId)) return;
     clips.set(clipId, null);
     downloadKarutaClip(roomId, clipId).then(
       (uri) => {
@@ -41,27 +46,42 @@ function useClips(roomId: string, clipIds: string[]) {
         clips.set(clipId, { uri, player });
       },
       (error: unknown) => {
-        clips.delete(clipId);
+        if (clipsRef.current !== clips) return;
         logger.error("could not load a karuta recording", error);
+        const isRefused = error instanceof ApiError && error.status < 500;
+        if (isRefused || failures >= MAX_FAILURES) return;
+        const timer = setTimeout(
+          () => {
+            timersRef.current.delete(timer);
+            load(clipId, failures + 1);
+          },
+          FIRST_RETRY_MS * 2 ** failures,
+        );
+        timersRef.current.add(timer);
       },
     );
   });
   const key = clipIds.join();
   useEffect(() => {
-    if (key) key.split(",").forEach((clipId) => load(clipId));
+    const wanted = key ? key.split(",") : [];
+    for (const clipId of wanted) {
+      if (!clipsRef.current.has(clipId)) load(clipId, 0);
+    }
   }, [key]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    deleteOldTakes();
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach(clearTimeout);
       for (const clip of clipsRef.current.values()) {
         if (!clip) continue;
         releasePlayer(clip.player);
         deleteTake(clip.uri);
       }
       clipsRef.current = new Map();
-    },
-    [],
-  );
+    };
+  }, []);
 
   return (clipId: string | null) =>
     (clipId && clipsRef.current.get(clipId)?.player) || null;
@@ -72,6 +92,7 @@ export function useCallVoice(
   { call, turn, clipIds }: KarutaState,
   rivalId: number,
   isWritten: boolean,
+  isAnswered: boolean,
 ) {
   const startedAt = useSharedValue(0);
   const voiceRef = useRef<KarutaVoice>("machine");
@@ -80,6 +101,7 @@ export function useCallVoice(
     text: string;
   } | null>(null);
   const [soundTurn, setSoundTurn] = useState(0);
+  const [visit, setVisit] = useState(0);
   const getClip = useClips(roomId, clipIds);
   const { data: machine } = useQuery({
     queryKey: ["karutaVoice", rivalId],
@@ -92,12 +114,13 @@ export function useCallVoice(
   });
 
   const begin = useEffectEvent((onStop: (stop: () => void) => void) => {
-    if (!call) return;
+    if (!call || isAnswered) return;
+    startedAt.set(0);
     const write = () => {
+      const now = Date.now();
       voiceRef.current = "text";
-      startedAt.set(Date.now());
-      setWritten({ turn, text: "" });
-      onStop(writeCall(call, (text) => setWritten({ turn, text })));
+      startedAt.set(now);
+      onStop(writeCall(call, now, (text) => setWritten({ turn, text })));
     };
     if (isWritten || machine?.isThere === false) {
       write();
@@ -120,34 +143,50 @@ export function useCallVoice(
 
   const isCalling = call !== null;
   useEffect(() => {
-    startedAt.set(0);
-    if (!isCalling || AppState.currentState === "background") return;
+    if (!isCalling || isAppAway()) return;
     let stop = () => {};
     begin((next) => {
       stop = next;
     });
+    return () => stop();
+  }, [isCalling, turn, visit]);
+
+  useEffect(() => {
+    let wasAway = isAppAway();
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "background") stop();
+      if (next === "background") {
+        wasAway = true;
+        void Speech.stop();
+      }
+      if (next === "background" || (next === "active" && wasAway)) {
+        setVisit((count) => count + 1);
+      }
+      if (next === "active") wasAway = false;
     });
     return () => {
       subscription.remove();
-      stop();
+      void Speech.stop();
     };
-  }, [isCalling, turn, startedAt]);
-
-  useEffect(() => () => void Speech.stop(), []);
+  }, []);
 
   const isSounding = isCalling && soundTurn === turn;
-  const typed = written?.turn === turn ? written.text : null;
+  const isFollowing = isSounding && isWritten;
+  const follow = useEffectEvent(() =>
+    call && voiceRef.current !== "text"
+      ? writeCall(call, startedAt.get() + VOICE_LAG_MS, (text) =>
+          setWritten({ turn, text }),
+        )
+      : undefined,
+  );
+  useEffect(() => {
+    if (isFollowing) return follow();
+  }, [isFollowing, turn]);
+
+  const isTextShown = isCalling && (isWritten || !isSounding);
   return {
     startedAt,
     voiceRef,
     isSounding,
-    writtenText:
-      call && isSounding && isWritten
-        ? (call.lead?.text ?? "") + call.text
-        : isCalling
-          ? typed
-          : null,
+    writtenText: isTextShown && written?.turn === turn ? written.text : null,
   };
 }

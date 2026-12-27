@@ -1634,7 +1634,7 @@
         "particle": "電話を, 電話に, 電話が dẫn tới ba thẻ khác nhau, nên đợi nghe trợ từ rồi hãy chạm.",
         "take": "Chạm đúng và nhanh hơn thì lấy thẻ. Lấy thẻ bên sân đối thủ thì bạn gửi sang một thẻ của mình.",
         "wrong": "Chạm nhầm, hoặc chạm khi không có thẻ nào khớp, thì bạn nhận thêm một thẻ.",
-        "time": "Thời gian tính trên từng máy, từ lúc máy đó phát tiếng. Mạng chậm không bị thiệt.",
+        "time": "Thời gian tính trên từng máy, từ lúc máy đó phát tiếng. Máy phát tiếng trễ dưới 0,9 giây thì không bị thiệt.",
         "home": "Chênh nhau dưới 0,08 giây thì thẻ thuộc về người có thẻ trên sân.",
         "half": "Nửa sau thẻ đổi chỗ, và máy đọc cả một tình huống mới.",
         "handicap": "Người trình độ cao hơn bắt đầu với nhiều thẻ hơn."

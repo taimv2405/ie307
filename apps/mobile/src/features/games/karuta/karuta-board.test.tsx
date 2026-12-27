@@ -15,7 +15,7 @@ import {
 } from "@testing-library/react-native";
 import * as Speech from "expo-speech";
 import type { ReactNode } from "react";
-import { Vibration } from "react-native";
+import { AppState, type AppStateStatus, Vibration } from "react-native";
 
 import { showErrorToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
@@ -32,6 +32,7 @@ import i18n from "@/lib/i18n";
 
 import { KarutaBoard } from "./karuta-board";
 import { KarutaReview } from "./karuta-review";
+import { deleteTake } from "./take-file";
 
 type Player = {
   play: jest.Mock;
@@ -141,7 +142,10 @@ jest.mock("expo-audio", () => ({
 jest.mock("../shiritori/use-japanese-speech", () => ({
   loadModule: () => Promise.resolve(mockRecognizer),
 }));
-jest.mock("./take-file", () => ({ deleteTake: jest.fn() }));
+jest.mock("./take-file", () => ({
+  deleteTake: jest.fn(),
+  deleteOldTakes: jest.fn(),
+}));
 
 const ME = 1;
 const YUKI = 2;
@@ -277,6 +281,15 @@ async function startVoice() {
   await act(() => options!.onStart!());
 }
 
+const appStateListeners = new Set<(state: AppStateStatus) => void>();
+let appState: AppStateStatus = "active";
+Object.defineProperty(AppState, "currentState", { get: () => appState });
+
+function setAppState(next: AppStateStatus) {
+  appState = next;
+  appStateListeners.forEach((listen) => listen(next));
+}
+
 const touchAt = (x: number, y: number) =>
   act(() => mockGesture.current!.onBegin({ x, y }));
 
@@ -285,6 +298,13 @@ beforeEach(async () => {
   jest.clearAllMocks();
   mockPlayers.clear();
   queryClient.clear();
+  appStateListeners.clear();
+  appState = "active";
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_, listen) => {
+    const listener = listen as (state: AppStateStatus) => void;
+    appStateListeners.add(listener);
+    return { remove: () => appStateListeners.delete(listener) };
+  });
   jest.spyOn(Vibration, "vibrate").mockImplementation();
   for (const send of [getReadyInKaruta, touchKarutaCard, sendKarutaCard]) {
     jest.mocked(send).mockReturnValue(new Promise(() => {}));
@@ -357,13 +377,57 @@ describe("while listening", () => {
     expect(request.voice).toBe("text");
   });
 
-  it("shows the text at once when asked for it while the voice plays", async () => {
-    await render(toTree({ call: CALL }));
+  it("writes no faster than the voice speaks when asked for text", async () => {
+    const lead = { text: "暗いですね。", reading: "くらいですね。" };
+    await render(toTree({ call: { ...CALL, lead } }));
     await layOut();
-    await startVoice();
-    expect(screen.queryByText(CALL.text)).toBeNull();
+    await waitFor(() => expect(getSpoken()).toContain(lead.text));
+    const [, options] = speak.mock.calls.find(([text]) => text === lead.text)!;
+    await act(() => options!.onStart!());
     await fireEvent.press(screen.getByTestId("karuta-written-switch"));
-    expect(screen.getByText(CALL.text)).toBeOnTheScreen();
+    const strip = screen.getByTestId("karuta-written");
+    expect(strip).not.toHaveTextContent(/電話/);
+    await waitFor(() => expect(strip).toHaveTextContent(/電話$/), {
+      timeout: 4_000,
+    });
+    expect(strip).not.toHaveTextContent(/電話を/);
+    await waitFor(
+      () => expect(strip).toHaveTextContent(lead.text + CALL.text),
+      { timeout: 2_000 },
+    );
+  });
+
+  it("asks again for a recording that did not arrive", async () => {
+    jest.spyOn(console, "error").mockImplementationOnce(() => {});
+    jest.mocked(downloadKarutaClip).mockRejectedValueOnce(new Error("offline"));
+    await render(toTree({ phase: "calm", clipIds: ["clip"] }));
+    await waitFor(
+      () => expect(mockPlayers.has("file:///clip.wav")).toBe(true),
+      {
+        timeout: 4_000,
+      },
+    );
+    expect(downloadKarutaClip).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads a call that came while the app was away", async () => {
+    setAppState("background");
+    await render(toTree({ phase: "calm" }));
+    await screen.rerender(toTree({ call: CALL }));
+    await layOut();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(getSpoken()).not.toContain(CALL.text);
+
+    await act(() => setAppState("active"));
+    await startVoice();
+    await touchAt(30, 400);
+    expect(touchKarutaCard).toHaveBeenCalledTimes(1);
+
+    speak.mockClear();
+    await act(() => setAppState("background"));
+    await act(() => setAppState("active"));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(getSpoken()).toEqual([]);
   });
 
   it("lets a screen reader touch a card, and say that none fits", async () => {
@@ -457,6 +521,22 @@ describe("after a reading", () => {
     expect(Vibration.vibrate).toHaveBeenCalled();
   });
 
+  it("is silent while the app is away", async () => {
+    setAppState("background");
+    await show({ takenById: null, faultIds: [ME] });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(getSpoken()).toEqual([]);
+    expect(Vibration.vibrate).not.toHaveBeenCalled();
+  });
+
+  it("stops speaking when the app goes away", async () => {
+    await show({});
+    await waitFor(() => expect(getSpoken()).toHaveLength(1));
+    jest.mocked(Speech.stop).mockClear();
+    await act(() => setAppState("background"));
+    expect(Speech.stop).toHaveBeenCalled();
+  });
+
   it("shows the finished situation with its meaning", async () => {
     await show({
       situation: {
@@ -546,6 +626,40 @@ describe("before the match", () => {
       { pairId: "pair-0", heard: ["電話を"] },
       "file:///take.wav",
     );
+  });
+
+  it("keeps a recording that is still checked when moving on", async () => {
+    let answer = (_: { verdict: "fits" }) => {};
+    jest
+      .mocked(checkKarutaTake)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    jest.mocked(uploadKarutaTake).mockResolvedValue({ verdict: "fits" });
+    await render(toTree({ phase: "study", turn: 0, cards: [], study }));
+    await record("電話を");
+    await fireEvent.press(screen.getByTestId("karuta-next"));
+    await act(() => answer({ verdict: "fits" }));
+    await waitFor(() => expect(uploadKarutaTake).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(
+          i18n.t("games.karuta.study.dotSaved", { index: 1 }),
+        ),
+      ).toBeOnTheScreen(),
+    );
+    expect(deleteTake).toHaveBeenCalledWith("file:///take.wav");
+  });
+
+  it("deletes a recording that is given up", async () => {
+    await render(toTree({ phase: "study", turn: 0, cards: [], study }));
+    await fireEvent.press(screen.getByTestId("karuta-record"));
+    await waitFor(() => expect(mockRecognizer.start).toHaveBeenCalled());
+    await fireEvent.press(screen.getByTestId("karuta-next"));
+    expect(mockRecognizer.abort).toHaveBeenCalled();
+    await act(() =>
+      mockSpeechEvents.get("audioend")?.({ uri: "file:///half.wav" }),
+    );
+    expect(deleteTake).toHaveBeenCalledWith("file:///half.wav");
+    expect(mockSpeechEvents.has("audioend")).toBe(false);
   });
 
   it("goes on when the microphone is refused", async () => {
