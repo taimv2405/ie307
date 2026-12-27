@@ -11,6 +11,7 @@ import { downloadKarutaClip } from "@/lib/games/karuta-api";
 import { logger } from "@/lib/logger";
 
 import {
+  clearSpeaker,
   getRivalVoice,
   hasJapaneseVoice,
   isAppAway,
@@ -88,7 +89,7 @@ function useClips(roomId: string, clipIds: string[]) {
 
 export function useCallVoice(
   roomId: string,
-  { call, turn, clipIds }: KarutaState,
+  { call, turn, clipIds, phase }: KarutaState,
   rivalId: number,
   isWritten: boolean,
   isAnswered: boolean,
@@ -139,6 +140,11 @@ export function useCallVoice(
       }),
     );
   });
+
+  const isCalm = phase === "calm";
+  useEffect(() => {
+    if (isCalm && !isAppAway()) clearSpeaker();
+  }, [isCalm]);
 
   const isCalling = call !== null;
   useEffect(() => {

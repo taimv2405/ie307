@@ -12,6 +12,7 @@ import { BrushText } from "./brush-text";
 import { formatSeconds } from "./format-seconds";
 import { Hush, VoiceWave } from "./hush";
 import { useKarutaColors } from "./karuta-colors";
+import { toShortName } from "./short-name";
 
 const FEW_TURNS = 6;
 const MAX_SCALE = 1.35;
@@ -78,7 +79,7 @@ function StripContent({
   const { t } = useTranslation();
   const colors = useKarutaColors();
   const { phase, outcome, sending, turnsLeft } = state;
-  const { name } = partner;
+  const name = toShortName(partner.name);
 
   if (looked) return <PairLine pair={looked} />;
   if (phase === "memorize" || phase === "shuffle") {
@@ -264,6 +265,7 @@ function useHeadline({ outcome, myUserId, name }: OutcomeLinesProps) {
   const { t, i18n } = useTranslation();
   const language = toAppLanguage(i18n.resolvedLanguage);
   const { takenById, aheadMs, wonAtHome, touches, faultIds, cardId } = outcome;
+  const { situation } = outcome;
   const toText = (time: number) => formatSeconds(time, language);
 
   if (takenById !== null) {
@@ -281,15 +283,17 @@ function useHeadline({ outcome, myUserId, name }: OutcomeLinesProps) {
     }
     return {
       text:
-        aheadMs === null
-          ? t(`games.karuta.result.${side}`, {
-              name,
-              seconds: toText(time ?? 0),
-            })
-          : t(`games.karuta.result.${side}Ahead`, {
-              name,
-              seconds: toText(aheadMs),
-            }),
+        aheadMs === null && situation
+          ? t(`games.karuta.result.${side}Only`, { name })
+          : aheadMs === null
+            ? t(`games.karuta.result.${side}`, {
+                name,
+                seconds: toText(time ?? 0),
+              })
+            : t(`games.karuta.result.${side}Ahead`, {
+                name,
+                seconds: toText(aheadMs),
+              }),
       mood: isMine ? "good" : "plain",
     } as const;
   }
@@ -336,7 +340,7 @@ function OutcomeLines(props: OutcomeLinesProps) {
         maxFontSizeMultiplier={MAX_SCALE}
         numberOfLines={1}
         adjustsFontSizeToFit
-        className="text-center text-[17px] font-extrabold leading-6"
+        className="text-center text-[19px] font-black leading-7"
         style={{ color: tint }}
       >
         {text}

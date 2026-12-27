@@ -64,6 +64,7 @@ const mockRecognizer = {
   abort: jest.fn(),
 };
 const mockSaveWord = jest.fn();
+const mockConnection = { isUp: true };
 
 jest.mock("react-native-reanimated", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -112,6 +113,10 @@ jest.mock(
 jest.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
 jest.mock("@/components/toast", () => ({ showErrorToast: jest.fn() }));
 jest.mock("@/lib/games/karuta-api");
+jest.mock("@/lib/social/social-ws", () => ({
+  useSocialPresenceStore: (select: (state: object) => unknown) =>
+    select({ connected: mockConnection.isUp }),
+}));
 jest.mock("@/lib/learning", () => ({ useLearningCards: () => [] }));
 jest.mock("@/lib/today", () => ({ useSaveWord: () => mockSaveWord }));
 jest.mock("@/hooks/use-pronunciation", () => ({
@@ -460,6 +465,15 @@ describe("while listening", () => {
       "room",
       expect.objectContaining({ cardId: 1 }),
     );
+  });
+
+  it("says when the connection is lost", async () => {
+    mockConnection.isUp = false;
+    await render(toTree({ call: CALL }));
+    expect(screen.getByTestId("karuta-offline")).toBeOnTheScreen();
+    mockConnection.isUp = true;
+    await screen.rerender(toTree({ call: { ...CALL } }));
+    expect(screen.queryByTestId("karuta-offline")).toBeNull();
   });
 
   it("asks again when the network drops a touch, not when it is late", async () => {

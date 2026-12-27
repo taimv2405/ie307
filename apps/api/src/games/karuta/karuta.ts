@@ -1,5 +1,6 @@
 import {
   type GamePlayer,
+  getLeadMs,
   getSpeechMs,
   type JlptLevel,
   KARUTA_GUESS_MS,
@@ -31,7 +32,7 @@ export const MAX_TURNS = 24;
 export const EMPTY_CALL_SHARE = 0.32;
 const REST_TURNS = 2;
 const TRAP_WEIGHTS = [1, 6, 3, 3, 3];
-export const LATEST_START_MS = 900;
+export const LATEST_START_MS = 1_100;
 const HANDICAPS = [0, 2, 3, 4, 4];
 const LATE_HALF_TURN = 11;
 
@@ -381,14 +382,13 @@ function getReading({ reading }: KarutaMatch): KarutaReading {
 }
 
 export function getCallMs(match: KarutaMatch): number {
-  const { lead, reading } = getCall(match, 0);
-  return getSpeechMs(reading) + (lead ? getSpeechMs(lead.reading) : 0);
+  const call = getCall(match, 0);
+  return getLeadMs(call) + getSpeechMs(call.reading);
 }
 
 function getParticleMs(match: KarutaMatch): number {
-  const { lead } = getCall(match, 0);
   const { nounReading } = getReading(match).row;
-  return getSpeechMs(nounReading) + (lead ? getSpeechMs(lead.reading) : 0);
+  return getLeadMs(getCall(match, 0)) + getSpeechMs(nounReading);
 }
 
 export function getListenMs(match: KarutaMatch): number {
@@ -605,7 +605,12 @@ const isBetter = (time: number, best: number | null | undefined) =>
 
 function getReview(match: KarutaMatch, viewerId: number): KarutaReview[] {
   const known = match.records.get(viewerId);
-  return [...match.log.values()].map(({ row, wasOnMat, takenById, bestMs }) => {
+  const getOrder = ({ reads, takenById }: PairLog) =>
+    reads === 0 ? 2 : takenById === viewerId ? 1 : 0;
+  const pairs = [...match.log.values()].sort(
+    (a, b) => getOrder(a) - getOrder(b),
+  );
+  return pairs.map(({ row, wasOnMat, takenById, bestMs }) => {
     const myMs = bestMs.get(viewerId) ?? null;
     const before = known?.get(row.id)?.bestMs ?? null;
     return {

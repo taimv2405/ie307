@@ -28,6 +28,7 @@ import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { sayJapanese } from "./call-voice";
 import { CardFace } from "./card-face";
 import { useKarutaColors } from "./karuta-colors";
+import { toShortName } from "./short-name";
 import { Tatami } from "./tatami";
 import { canRecordTakes, useTake } from "./use-take";
 
@@ -72,7 +73,8 @@ export function StudyPanel({
     networkMode: "always",
     staleTime: Infinity,
   });
-  const { name, isAi } = partner;
+  const { isAi } = partner;
+  const name = toShortName(partner.name);
   const pair = study[index];
   const mine = sides.find(({ playerId }) => playerId === myUserId);
   const theirs = sides.find(({ playerId }) => playerId !== myUserId);
@@ -226,7 +228,7 @@ function PairOnMat({ pair, isMuted }: { pair: KarutaPair; isMuted: boolean }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const language = toAppLanguage(i18n.resolvedLanguage);
   const { noun, nounReading, particle, verb, verbReading } = pair;
-  const width = Math.min(138, (screenWidth - 90) / 2, screenHeight * 0.16);
+  const width = Math.min(138, (screenWidth - 90) / 2, screenHeight * 0.155);
   const height = width * SHARE;
   const spoken = noun + particle + verbReading;
 
@@ -241,7 +243,7 @@ function PairOnMat({ pair, isMuted }: { pair: KarutaPair; isMuted: boolean }) {
       text: noun + particle,
       reading: nounReading + particle,
       back: colors.crimson,
-      accent: { length: particle.length, color: colors.crimson },
+      accent: { length: particle.length, color: colors.cardAccent },
       motion: DEAL_LEFT,
     },
     {
@@ -284,32 +286,23 @@ function PairOnMat({ pair, isMuted }: { pair: KarutaPair; isMuted: boolean }) {
           </Animated.View>
         ))}
       </View>
-      <View
-        className="items-center gap-0.5 self-center rounded-2xl px-5 py-2.5"
+      <Pressable
+        role="button"
+        testID="karuta-listen"
+        aria-label={`${pair[language]}. ${t("games.karuta.study.listen")}`}
+        onPress={() => sayJapanese(spoken)}
+        className="min-h-14 flex-row items-center gap-3 self-center rounded-2xl py-2 pl-5 pr-4 active:opacity-70"
         style={{ backgroundColor: colors.strip }}
       >
         <Text
           testID="karuta-meaning"
-          className="text-center text-[19px] font-extrabold leading-7"
+          className="shrink text-center text-[19px] font-extrabold leading-7"
           style={{ color: colors.panelInk }}
         >
           {pair[language]}
         </Text>
-        <Pressable
-          role="button"
-          testID="karuta-listen"
-          onPress={() => sayJapanese(spoken)}
-          className="min-h-11 flex-row items-center gap-2 px-3 active:opacity-60"
-        >
-          <Icon as={Volume2} size={20} color={colors.crimson} />
-          <Text
-            className="text-[15px] font-extrabold"
-            style={{ color: colors.crimson }}
-          >
-            {t("games.karuta.study.listen")}
-          </Text>
-        </Pressable>
-      </View>
+        <Icon as={Volume2} size={22} color={colors.crimson} />
+      </Pressable>
     </>
   );
 }

@@ -42,7 +42,7 @@ import { pick } from "./karuta-pack.js";
 export const STUDY_MS = 80_000;
 export const MEMORIZE_MS = 30_000;
 export const SHUFFLE_MS = 14_000;
-export const HURRY_MS = 20_000;
+export const HURRY_MS = { study: 45_000, memorize: 15_000, shuffle: 8_000 };
 export const CALM_MIN_MS = 1_300;
 export const CALM_MAX_MS = 2_900;
 export const RESULT_MS = 3_200;
@@ -99,8 +99,8 @@ export class KarutaPlay {
       this.leaveReadyPhase();
       return;
     }
-    if (this.phaseEndsAt - Date.now() > HURRY_MS) {
-      this.startReadyPhase(HURRY_MS);
+    if (this.phaseEndsAt - Date.now() > HURRY_MS[phase]) {
+      this.startReadyPhase(HURRY_MS[phase]);
     }
     table.publish();
   }

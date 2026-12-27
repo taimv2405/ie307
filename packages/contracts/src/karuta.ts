@@ -201,12 +201,17 @@ export type KarutaKeepRequest = z.infer<typeof karutaKeepRequestSchema>;
 
 const MORA = /[^ゃゅょぁぃぅぇぉャュョァィゥェォ\s、。？！?!]/g;
 const PAUSE = /[、。？！?!]/g;
-const VOICE_START_MS = 160;
-const MORA_MS = 135;
-const PAUSE_MS = 320;
+const VOICE_START_MS = 170;
+const MORA_MS = 120;
+const PAUSE_MS = 220;
+const LEAD_END_MS = 700;
 
 export function getSpeechMs(reading: string): number {
   const moras = reading.match(MORA)?.length ?? 0;
   const pauses = reading.match(PAUSE)?.length ?? 0;
   return VOICE_START_MS + moras * MORA_MS + pauses * PAUSE_MS;
+}
+
+export function getLeadMs({ lead }: Pick<KarutaCall, "lead">): number {
+  return lead ? getSpeechMs(lead.reading) + LEAD_END_MS : 0;
 }

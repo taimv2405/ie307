@@ -23,6 +23,7 @@ import {
   touchKarutaCard,
 } from "@/lib/games/karuta-api";
 import { putGame } from "@/lib/games/room-games";
+import { useSocialPresenceStore } from "@/lib/social/social-ws";
 
 import { isAppAway, sayJapanese } from "./call-voice";
 import { useKarutaColors } from "./karuta-colors";
@@ -30,6 +31,7 @@ import { KarutaHelp } from "./karuta-help";
 import { createKarutaSounds } from "./karuta-sounds";
 import { Mat, type MatMode } from "./mat";
 import { ReaderStrip } from "./reader-strip";
+import { toShortName } from "./short-name";
 import { StudyPanel } from "./study-panel";
 import { useCallVoice } from "./use-call-voice";
 
@@ -58,9 +60,10 @@ export function KarutaBoard({
   const { t } = useTranslation();
   const colors = useKarutaColors();
   const queryClient = useQueryClient();
+  const isOnline = useSocialPresenceStore(({ connected }) => connected);
   const { roomId } = game;
   const { phase, turn, outcome, sending, open } = state;
-  const { name } = partner;
+  const name = toShortName(partner.name);
 
   const [sounds] = useState(createKarutaSounds);
   const [isWritten, setIsWritten] = useState(false);
@@ -241,6 +244,17 @@ export function KarutaBoard({
 
   return (
     <View testID="karuta-board" className="flex-1">
+      {!isOnline && (
+        <Text
+          testID="karuta-offline"
+          accessibilityLiveRegion="assertive"
+          maxFontSizeMultiplier={1.4}
+          className="px-3 py-1.5 text-center text-[14px] font-extrabold"
+          style={{ backgroundColor: colors.crimson, color: colors.onCrimson }}
+        >
+          {t("games.karuta.offline")}
+        </Text>
+      )}
       <Mat
         cards={cards}
         myUserId={myUserId}

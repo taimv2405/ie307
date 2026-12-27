@@ -1,4 +1,4 @@
-import { getSpeechMs } from "@ie307/contracts";
+import { getLeadMs, getSpeechMs } from "@ie307/contracts";
 
 import { writeCall } from "./call-voice";
 
@@ -25,7 +25,7 @@ it("writes the particle only once the voice has said it", () => {
   writeCall(CALL, Date.now(), onWrite);
   expect(getShown()).toBe("");
 
-  const leadMs = getSpeechMs(LEAD.reading);
+  const leadMs = getLeadMs(CALL);
   jest.advanceTimersByTime(leadMs / 2);
   expect(LEAD.text.startsWith(getShown())).toBe(true);
   expect(getShown()).not.toBe(LEAD.text);

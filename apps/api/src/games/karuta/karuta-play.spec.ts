@@ -160,8 +160,8 @@ describe("two people", () => {
     expect(game.endsInMs).toBe(STUDY_MS);
 
     await act(aliceId, (now) => now.ready(aliceId, { phase: "study" }));
-    expect((await see()).game.endsInMs).toBe(HURRY_MS);
-    await vi.advanceTimersByTimeAsync(HURRY_MS);
+    expect((await see()).game.endsInMs).toBe(HURRY_MS.study);
+    await vi.advanceTimersByTimeAsync(HURRY_MS.study);
     expect((await see()).karuta.phase).toBe("memorize");
 
     await vi.advanceTimersByTimeAsync(MEMORIZE_MS);

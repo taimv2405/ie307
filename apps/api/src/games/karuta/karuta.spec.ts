@@ -261,7 +261,7 @@ describe("a reading", () => {
       takenById: ALICE,
       aheadMs: 100,
     });
-    expect(LATEST_START_MS).toBeLessThanOrEqual(1_000);
+    expect(LATEST_START_MS).toBeLessThanOrEqual(1_200);
     expect(match.log.get(row.id)!.bestMs.get(BOB)).toBeUndefined();
     expect(match.log.get(row.id)!.bestMs.get(ALICE)).toBe(1_400);
   });
@@ -443,6 +443,8 @@ describe("what a player sees", () => {
     judgeReading(match);
     const view = karutaStateSchema.parse(toKarutaView(match, ALICE, true));
     expect(view.review).toHaveLength(16);
+    const order = view.review!.map(({ id }) => id);
+    expect(order.indexOf(row.id)).toBeLessThan(2);
     expect(view.review!.find(({ id }) => id === row.id)).toMatchObject({
       takenById: ALICE,
       myMs: 1_200,

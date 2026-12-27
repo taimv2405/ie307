@@ -87,7 +87,7 @@ function Game({ roomId }: { roomId: string }) {
     );
   }
 
-  if (games.isError || room.isError) {
+  if (games.isLoadingError || room.isLoadingError) {
     return (
       <ScreenContainer edges={["top", "left", "right", "bottom"]}>
         <ErrorState

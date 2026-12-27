@@ -1610,7 +1610,9 @@
         "theirWrong": "{{name}} touched a wrong card!",
         "bothWrong": "You both touched a wrong card",
         "nobody": "Nobody took this card",
-        "empty": "There was no card for this one"
+        "empty": "There was no card for this one",
+        "mineOnly": "This card is yours!",
+        "theirsOnly": "{{name}} took this card"
       },
       "send": {
         "mine_one": "Pick 1 card to send to {{name}}",
@@ -1634,7 +1636,7 @@
         "particle": "電話を, 電話に and 電話が lead to three different cards, so wait for the particle.",
         "take": "Touch the right card first to take it. If it lay on the other side, you send one of your cards over.",
         "wrong": "Touch a wrong card, or any card when none fits, and you get one more.",
-        "time": "Each phone measures from the moment it plays the sound. A phone that starts up to 0.9 seconds late loses nothing.",
+        "time": "Each phone measures from the moment it plays the sound. A phone that starts up to 1 second late loses nothing.",
         "home": "Within 0.08 seconds, the card goes to the side it lies on.",
         "half": "In the second half the cards move, and you hear a whole new situation.",
         "handicap": "The player with the higher level starts with more cards."
@@ -1660,7 +1662,8 @@
         "won": "You had fewer cards left than {{name}}.",
         "lost": "{{name}} cleared the mat faster.",
         "draw": "You both have the same number of cards left."
-      }
+      },
+      "offline": "Connection lost, reconnecting…"
     },
     "stones": {
       "name": "Stone tablets",

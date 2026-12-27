@@ -1,4 +1,4 @@
-import { getSpeechMs, type KarutaCall } from "@ie307/contracts";
+import { getLeadMs, getSpeechMs, type KarutaCall } from "@ie307/contracts";
 import type { AudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 import { AppState } from "react-native";
@@ -7,6 +7,28 @@ import { hasVoice, LOCALES } from "@/hooks/use-pronunciation";
 import { logger } from "@/lib/logger";
 
 import { openSpeaker } from "./karuta-sounds";
+
+let isWarm = false;
+
+function warmUp() {
+  if (isWarm) return;
+  Speech.speak("あ", {
+    language: LOCALES.ja,
+    volume: 0,
+    onStart: () => {
+      isWarm = true;
+    },
+  });
+}
+
+export function clearSpeaker() {
+  Speech.stop()
+    .then(openSpeaker)
+    .then(warmUp)
+    .catch((error: unknown) => {
+      logger.error("could not prepare the speaker", error);
+    });
+}
 
 const START_TIMEOUT_MS = 1_600;
 const RIVAL_PITCHES = [1, 0.92, 1.08];
@@ -96,7 +118,10 @@ export function sayCall({
     Speech.speak(text, {
       language: LOCALES.ja,
       ...machine,
-      onStart: () => start(Date.now()),
+      onStart: () => {
+        isWarm = true;
+        start(Date.now());
+      },
       onDone,
       onError: fail,
     });
@@ -126,14 +151,8 @@ export function sayCall({
   }
 
   const watchdog = setTimeout(fail, START_TIMEOUT_MS);
-  openSpeaker()
-    .then(() => Speech.stop())
-    .then(() => {
-      if (isOver) return;
-      if (call.lead) speak(call.lead.text, sayTail);
-      else sayTail();
-    })
-    .catch(fail);
+  if (call.lead) speak(call.lead.text, sayTail);
+  else sayTail();
   return stop;
 }
 
@@ -145,7 +164,7 @@ export function writeCall(
   onWrite: (shown: string) => void,
 ): () => void {
   const leadText = lead?.text ?? "";
-  const leadMs = lead ? getSpeechMs(lead.reading) : 0;
+  const leadMs = getLeadMs({ lead });
   const noun = text.slice(0, -particle.length);
   const nounMs = getSpeechMs(reading.slice(0, -particle.length));
   const endMs = leadMs + getSpeechMs(reading);
