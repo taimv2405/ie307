@@ -1,15 +1,11 @@
 import { ArrowLeft, ArrowRight, Check, Sparkles, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BackHandler,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
-  type ScrollViewInstance,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
@@ -25,21 +21,22 @@ import { useAppColors } from "@/lib/theme/app-theme";
 import { cn } from "@/lib/utils";
 
 import { IntroArtwork } from "./intro-artwork";
-import { INTRO_SLIDES, type IntroSlide } from "./intro-slides";
+import { INTRO_SLIDES } from "./intro-slides";
 
-const MAX_STAGE_WIDTH = 576;
+const copyEnterForward = {
+  from: { opacity: 0, transform: [{ translateX: 20 }] },
+  to: { opacity: 1, transform: [{ translateX: 0 }] },
+};
+
+const copyEnterBack = {
+  from: { opacity: 0, transform: [{ translateX: -20 }] },
+  to: { opacity: 1, transform: [{ translateX: 0 }] },
+};
 
 const tipReveal = {
   from: { opacity: 0, transform: [{ translateY: 6 }] },
   to: { opacity: 1, transform: [{ translateY: 0 }] },
 };
-
-const ORB_POSITIONS = [
-  { top: -48, left: -36 },
-  { top: -26, left: 96 },
-  { top: -54, left: 170 },
-  { top: -32, left: 32 },
-] as const;
 
 type AppIntroScreenProps = {
   mode?: "onboarding" | "replay";
@@ -55,29 +52,29 @@ export function AppIntroScreen({
   const user = useAuthUser();
   const colors = useAppColors();
   const ms = useMotionMs();
-  const { width: windowWidth } = useWindowDimensions();
-  const pagerRef = useRef<ScrollViewInstance>(null);
 
   const [step, setStep] = useState(0);
-  const [pageWidth, setPageWidth] = useState(() =>
-    Math.min(windowWidth, MAX_STAGE_WIDTH),
-  );
+  const [isGoingBack, setIsGoingBack] = useState(false);
   const [selectedHighlight, setSelectedHighlight] = useState<
     Record<string, number>
   >({});
 
   const totalSteps = INTRO_SLIDES.length;
+  const slide = INTRO_SLIDES[step] ?? INTRO_SLIDES[0];
   const isLast = step === totalSteps - 1;
-  const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
-  const orb = ORB_POSITIONS[step] ?? ORB_POSITIONS[0];
+  const displayName = user?.name.trim() ?? "";
+  const greetingName =
+    displayName.length > 18
+      ? (displayName.split(/\s+/).at(-1) ?? displayName)
+      : displayName;
+  const selectedChipIndex = selectedHighlight[slide.id] ?? 0;
+  const activeHighlight =
+    slide.highlights[selectedChipIndex] ?? slide.highlights[0];
 
   function goTo(next: number) {
     const clamped = Math.max(0, Math.min(totalSteps - 1, next));
+    setIsGoingBack(clamped < step);
     setStep(clamped);
-    pagerRef.current?.scrollTo({
-      x: clamped * pageWidth,
-      animated: ms(1) > 0,
-    });
   }
 
   useEffect(() => {
@@ -98,15 +95,6 @@ export function AppIntroScreen({
     return () => subscription.remove();
   });
 
-  function handleMomentumEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (pageWidth <= 0) return;
-    const next = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
-    const clamped = Math.max(0, Math.min(totalSteps - 1, next));
-    if (clamped !== step) {
-      setStep(clamped);
-    }
-  }
-
   function handlePrimaryPress() {
     if (isLast) {
       onFinish();
@@ -120,25 +108,6 @@ export function AppIntroScreen({
       edges={["top", "left", "right", "bottom"]}
       className="bg-background"
     >
-      {/* Subtle ambient background orb tinted by active app theme */}
-      <Animated.View
-        aria-hidden
-        style={{
-          position: "absolute",
-          width: 240,
-          height: 240,
-          borderRadius: 120,
-          backgroundColor: colors.primaryContainer,
-          opacity: 0.48,
-          top: orb.top,
-          left: orb.left,
-          transitionProperty: ["top", "left"],
-          transitionDuration: ms(620),
-          transitionTimingFunction: LUCIAN_EASE,
-          pointerEvents: "none",
-        }}
-      />
-
       {mode === "onboarding" && (
         <View
           aria-hidden
@@ -155,19 +124,7 @@ export function AppIntroScreen({
         </View>
       )}
 
-      <View
-        className="w-full max-w-xl flex-1 self-center"
-        onLayout={(event) => {
-          const nextWidth = Math.round(event.nativeEvent.layout.width);
-          if (nextWidth > 0 && nextWidth !== pageWidth) {
-            setPageWidth(nextWidth);
-            pagerRef.current?.scrollTo({
-              x: step * nextWidth,
-              animated: false,
-            });
-          }
-        }}
-      >
+      <View className="w-full max-w-xl flex-1 self-center">
         {/* Top bar: Welcome badge + Skip / Close */}
         <View className="flex-row items-center justify-between gap-2 px-5 pb-1 pt-2">
           <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
@@ -176,8 +133,8 @@ export function AppIntroScreen({
               testID="intro-welcome-pill"
               className="text-xs font-extrabold text-foreground"
             >
-              {mode === "onboarding" && firstName.length > 0
-                ? t("intro.welcomeUser", { name: firstName })
+              {mode === "onboarding" && greetingName.length > 0
+                ? t("intro.welcomeUser", { name: greetingName })
                 : t("intro.badge")}
             </Text>
           </View>
@@ -224,9 +181,9 @@ export function AppIntroScreen({
           aria-valuenow={step + 1}
           className="flex-row gap-1.5 px-5 py-2.5"
         >
-          {INTRO_SLIDES.map((slide, index) => (
+          {INTRO_SLIDES.map((item, index) => (
             <View
-              key={slide.id}
+              key={item.id}
               className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
             >
               <Animated.View
@@ -244,42 +201,140 @@ export function AppIntroScreen({
           ))}
         </View>
 
-        {/* Swipeable horizontal slides */}
+        {/* Hero artwork + animated copy & interactive chips */}
         <ScrollView
-          ref={pagerRef}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={handleMomentumEnd}
-          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
           className="flex-1"
+          contentContainerClassName="grow justify-center gap-5 px-5 pb-2 pt-1"
         >
-          {INTRO_SLIDES.map((slide, index) => (
-            <SlidePage
-              key={slide.id}
-              slide={slide}
-              index={index}
-              total={totalSteps}
-              width={pageWidth}
-              active={index === step}
-              selectedChipIndex={selectedHighlight[slide.id] ?? 0}
-              onSelectChip={(chipIndex) =>
-                setSelectedHighlight((prev) => ({
-                  ...prev,
-                  [slide.id]: chipIndex,
-                }))
-              }
-            />
-          ))}
+          <IntroArtwork slideId={slide.id} />
+
+          <Animated.View
+            key={slide.id}
+            style={{
+              animationName: isGoingBack ? copyEnterBack : copyEnterForward,
+              animationDuration: ms(320),
+              animationTimingFunction: LUCIAN_EASE,
+              animationFillMode: "both",
+            }}
+            className="gap-3"
+          >
+            <View className="flex-row items-center gap-2">
+              <View className="flex-row items-center gap-1.5 rounded-full bg-primary-container px-2.5 py-1">
+                <Icon
+                  as={slide.icon}
+                  size={13}
+                  strokeWidth={2.5}
+                  className="text-primary-container-foreground"
+                />
+                <Text className="text-[11px] font-extrabold uppercase tracking-wider text-primary-container-foreground">
+                  {t(slide.eyebrowKey)}
+                </Text>
+              </View>
+              <Text className="text-xs font-extrabold text-muted-foreground">
+                {`${step + 1} / ${totalSteps}`}
+              </Text>
+            </View>
+
+            <Text
+              role="heading"
+              testID={`intro-title-${slide.id}`}
+              className="text-2xl font-black leading-8 text-foreground"
+            >
+              {t(slide.titleKey)}
+            </Text>
+
+            <Text className="text-sm leading-5 text-muted-foreground">
+              {t(slide.bodyKey)}
+            </Text>
+
+            {/* Interactive feature chips */}
+            <View className="flex-row flex-wrap gap-2 pt-0.5">
+              {slide.highlights.map((item, chipIndex) => {
+                const isPicked = chipIndex === selectedChipIndex;
+                return (
+                  <Pressable
+                    key={item.id}
+                    role="tab"
+                    testID={`intro-chip-${slide.id}-${item.id}`}
+                    aria-selected={isPicked}
+                    onPress={() =>
+                      setSelectedHighlight((prev) => ({
+                        ...prev,
+                        [slide.id]: chipIndex,
+                      }))
+                    }
+                    className={cn(
+                      "flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 active:opacity-80",
+                      isPicked
+                        ? "border-primary bg-primary"
+                        : "border-border bg-card",
+                      Platform.select({
+                        web: "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
+                      }),
+                    )}
+                  >
+                    <Icon
+                      as={item.icon}
+                      size={13}
+                      strokeWidth={2.5}
+                      className={
+                        isPicked
+                          ? "text-primary-foreground"
+                          : "text-muted-foreground"
+                      }
+                    />
+                    <Text
+                      className={cn(
+                        "text-xs font-bold",
+                        isPicked
+                          ? "text-primary-foreground"
+                          : "text-foreground",
+                      )}
+                    >
+                      {t(item.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Live tip card for the selected highlight */}
+            <Animated.View
+              key={`${slide.id}-${activeHighlight.id}`}
+              style={{
+                animationName: tipReveal,
+                animationDuration: ms(240),
+                animationTimingFunction: LUCIAN_EASE,
+                animationFillMode: "both",
+              }}
+              className="flex-row items-start gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3"
+            >
+              <View className="mt-0.5 h-6 w-6 items-center justify-center rounded-lg bg-primary-container">
+                <Icon
+                  as={activeHighlight.icon}
+                  size={13}
+                  strokeWidth={2.5}
+                  className="text-primary-container-foreground"
+                />
+              </View>
+              <Text
+                testID={`intro-tip-${slide.id}`}
+                className="flex-1 text-xs font-medium leading-5 text-muted-foreground"
+              >
+                {t(activeHighlight.tipKey)}
+              </Text>
+            </Animated.View>
+          </Animated.View>
         </ScrollView>
 
         {/* Interactive animated pagination pills */}
-        <View className="flex-row items-center justify-center gap-2 py-3">
-          {INTRO_SLIDES.map((slide, index) => {
+        <View className="flex-row items-center justify-center gap-2 py-2.5">
+          {INTRO_SLIDES.map((item, index) => {
             const isActive = index === step;
             return (
               <Pressable
-                key={slide.id}
+                key={item.id}
                 role="button"
                 testID={`intro-dot-${index}`}
                 aria-label={t("intro.goToSlide", { number: index + 1 })}
@@ -335,144 +390,5 @@ export function AppIntroScreen({
         </View>
       </View>
     </ScreenContainer>
-  );
-}
-
-type SlidePageProps = {
-  slide: IntroSlide;
-  index: number;
-  total: number;
-  width: number;
-  active: boolean;
-  selectedChipIndex: number;
-  onSelectChip: (chipIndex: number) => void;
-};
-
-function SlidePage({
-  slide,
-  index,
-  total,
-  width,
-  active,
-  selectedChipIndex,
-  onSelectChip,
-}: SlidePageProps) {
-  const { t } = useTranslation();
-  const ms = useMotionMs();
-  const activeHighlight =
-    slide.highlights[selectedChipIndex] ?? slide.highlights[0];
-
-  return (
-    <ScrollView
-      style={{ width }}
-      showsVerticalScrollIndicator={false}
-      contentContainerClassName="grow justify-center gap-5 px-5 pb-3 pt-1"
-    >
-      {/* Animated vector artwork showcase */}
-      <IntroArtwork slideId={slide.id} active={active} />
-
-      {/* Copy & interactive highlight chips */}
-      <View className="gap-3">
-        <View className="flex-row items-center gap-2">
-          <View className="flex-row items-center gap-1.5 rounded-full bg-primary-container px-2.5 py-1">
-            <Icon
-              as={slide.icon}
-              size={13}
-              strokeWidth={2.5}
-              className="text-primary-container-foreground"
-            />
-            <Text className="text-[11px] font-extrabold uppercase tracking-wider text-primary-container-foreground">
-              {t(slide.eyebrowKey)}
-            </Text>
-          </View>
-          <Text className="text-xs font-extrabold text-muted-foreground">
-            {`${index + 1} / ${total}`}
-          </Text>
-        </View>
-
-        <Text
-          role="heading"
-          testID={`intro-title-${slide.id}`}
-          className="text-2xl font-black leading-8 text-foreground"
-        >
-          {t(slide.titleKey)}
-        </Text>
-
-        <Text className="text-sm leading-6 text-muted-foreground">
-          {t(slide.bodyKey)}
-        </Text>
-
-        {/* Interactive feature chips */}
-        <View className="flex-row flex-wrap gap-2 pt-1">
-          {slide.highlights.map((item, chipIndex) => {
-            const isPicked = chipIndex === selectedChipIndex;
-            return (
-              <Pressable
-                key={item.id}
-                role="tab"
-                testID={`intro-chip-${slide.id}-${item.id}`}
-                aria-selected={isPicked}
-                onPress={() => onSelectChip(chipIndex)}
-                className={cn(
-                  "flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-80",
-                  isPicked
-                    ? "border-primary bg-primary"
-                    : "border-border bg-card",
-                  Platform.select({
-                    web: "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
-                  }),
-                )}
-              >
-                <Icon
-                  as={item.icon}
-                  size={13}
-                  strokeWidth={2.5}
-                  className={
-                    isPicked
-                      ? "text-primary-foreground"
-                      : "text-muted-foreground"
-                  }
-                />
-                <Text
-                  className={cn(
-                    "text-xs font-bold",
-                    isPicked ? "text-primary-foreground" : "text-foreground",
-                  )}
-                >
-                  {t(item.labelKey)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Live tip card for the selected highlight */}
-        <Animated.View
-          key={`${slide.id}-${activeHighlight.id}`}
-          style={{
-            animationName: tipReveal,
-            animationDuration: ms(260),
-            animationTimingFunction: LUCIAN_EASE,
-            animationFillMode: "both",
-          }}
-          className="flex-row items-start gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3"
-        >
-          <View className="mt-0.5 h-6 w-6 items-center justify-center rounded-lg bg-primary-container">
-            <Icon
-              as={activeHighlight.icon}
-              size={13}
-              strokeWidth={2.5}
-              className="text-primary-container-foreground"
-            />
-          </View>
-          <Text
-            testID={`intro-tip-${slide.id}`}
-            className="flex-1 text-xs font-medium leading-5 text-muted-foreground"
-          >
-            {t(activeHighlight.tipKey)}
-          </Text>
-        </Animated.View>
-      </View>
-    </ScrollView>
   );
 }

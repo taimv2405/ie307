@@ -2309,6 +2309,26 @@
     "startSetup": "Set up my profile",
     "doneReplay": "Start learning",
     "goToSlide": "Go to slide {{number}}",
+    "mock": {
+      "match": {
+        "anywhere": "Anywhere",
+        "anyLevel": "Any level",
+        "anything": "Anything",
+        "anyInterest": "Any interest"
+      },
+      "exam": {
+        "vocab": "Vocab",
+        "grammar": "Grammar",
+        "reading": "Reading",
+        "listening": "Listening",
+        "paperTitle": "JLPT N5 Mock Paper",
+        "start": "Start"
+      },
+      "study": {
+        "readingTitle": "Imported reading",
+        "tapWord": "Tap any word to look it up"
+      }
+    },
     "slides": {
       "climb": {
         "eyebrow": "Climb & Games",

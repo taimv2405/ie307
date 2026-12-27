@@ -2309,6 +2309,26 @@
     "startSetup": "Thiết lập hồ sơ",
     "doneReplay": "Bắt đầu học ngay",
     "goToSlide": "Đi tới trang {{number}}",
+    "mock": {
+      "match": {
+        "anywhere": "Bất cứ đâu",
+        "anyLevel": "Mọi trình độ",
+        "anything": "Mọi hoạt động",
+        "anyInterest": "Mọi sở thích"
+      },
+      "exam": {
+        "vocab": "Từ vựng",
+        "grammar": "Ngữ pháp",
+        "reading": "Đọc hiểu",
+        "listening": "Nghe hiểu",
+        "paperTitle": "Đề thi thử JLPT N5",
+        "start": "Làm bài"
+      },
+      "study": {
+        "readingTitle": "Bài đọc đã nhập",
+        "tapWord": "Chạm từ bất kỳ để tra nghĩa"
+      }
+    },
     "slides": {
       "climb": {
         "eyebrow": "Leo tháp & Trò chơi",

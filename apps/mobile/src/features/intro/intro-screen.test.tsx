@@ -68,7 +68,7 @@ describe("AppIntroScreen", () => {
     await render(<AppIntroScreen mode="onboarding" onFinish={onFinish} />);
 
     expect(screen.getByTestId("intro-welcome-pill")).toHaveTextContent(
-      "Chào mừng Minh!",
+      "Chào mừng Minh Anh!",
     );
     expect(screen.queryByTestId("intro-back")).toBeNull();
 
@@ -97,10 +97,15 @@ describe("AppIntroScreen", () => {
     const onFinish = jest.fn();
     await render(<AppIntroScreen mode="onboarding" onFinish={onFinish} />);
 
+    await press("intro-dot-1");
+    expect(screen.getByTestId("intro-title-match")).toBeTruthy();
+
     await press("intro-dot-3");
+    expect(screen.getByTestId("intro-title-study")).toBeTruthy();
     expect(screen.getByText("Thiết lập hồ sơ")).toBeTruthy();
 
     await press("intro-back");
+    expect(screen.getByTestId("intro-title-exam")).toBeTruthy();
     expect(screen.getByText("Tiếp theo")).toBeTruthy();
 
     await press("intro-skip");

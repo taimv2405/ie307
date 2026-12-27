@@ -4,12 +4,15 @@ import {
   Check,
   GraduationCap,
   Heart,
+  MessageCircle,
   Mic,
-  Mountain,
   Sparkles,
+  Swords,
   Trophy,
+  Users,
 } from "lucide-react-native";
-import { View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import Svg, {
   Circle,
@@ -22,452 +25,567 @@ import Svg, {
 
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { UserAvatar } from "@/components/user-avatar";
+import { useAuthUser } from "@/lib/auth";
 import { LUCIAN_EASE, LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { useAppColors } from "@/lib/theme/app-theme";
 
 import type { IntroSlideId } from "./intro-slides";
 
-const floatSlow = {
-  "0%": { transform: [{ translateY: 0 }] },
-  "50%": { transform: [{ translateY: -8 }] },
-  "100%": { transform: [{ translateY: 0 }] },
-};
+const STAGE_HEIGHT = 246;
 
-const floatReverse = {
-  "0%": { transform: [{ translateY: 0 }] },
-  "50%": { transform: [{ translateY: 7 }] },
-  "100%": { transform: [{ translateY: 0 }] },
-};
-
-const pulseGlow = {
-  "0%": { opacity: 0.45, transform: [{ scale: 0.96 }] },
-  "50%": { opacity: 0.95, transform: [{ scale: 1.06 }] },
-  "100%": { opacity: 0.45, transform: [{ scale: 0.96 }] },
-};
-
-const scanSweep = {
-  "0%": { transform: [{ translateY: -22 }], opacity: 0.85 },
-  "50%": { transform: [{ translateY: 36 }], opacity: 1 },
-  "100%": { transform: [{ translateY: -22 }], opacity: 0.85 },
-};
-
-const wavePulseA = {
-  "0%": { transform: [{ scaleY: 0.45 }] },
-  "50%": { transform: [{ scaleY: 1 }] },
-  "100%": { transform: [{ scaleY: 0.45 }] },
-};
-
-const wavePulseB = {
-  "0%": { transform: [{ scaleY: 0.95 }] },
-  "50%": { transform: [{ scaleY: 0.4 }] },
-  "100%": { transform: [{ scaleY: 0.95 }] },
-};
-
-const cardSwayLeft = {
-  "0%": { transform: [{ rotate: "-6deg" }, { translateY: 0 }] },
-  "50%": { transform: [{ rotate: "-3deg" }, { translateY: -5 }] },
-  "100%": { transform: [{ rotate: "-6deg" }, { translateY: 0 }] },
-};
-
-const cardSwayRight = {
-  "0%": { transform: [{ rotate: "6deg" }, { translateY: 0 }] },
-  "50%": { transform: [{ rotate: "3deg" }, { translateY: 5 }] },
-  "100%": { transform: [{ rotate: "6deg" }, { translateY: 0 }] },
-};
-
-const popIn = {
-  from: { opacity: 0, transform: [{ scale: 0.88 }, { translateY: 14 }] },
+const stageEnter = {
+  from: { opacity: 0, transform: [{ scale: 0.96 }, { translateY: 10 }] },
   to: { opacity: 1, transform: [{ scale: 1 }, { translateY: 0 }] },
 };
 
-type IntroArtworkProps = {
-  slideId: IntroSlideId;
-  active: boolean;
+const pulseRing = {
+  "0%": { opacity: 0.55, transform: [{ scale: 0.85 }] },
+  "75%": { opacity: 0.08, transform: [{ scale: 1.38 }] },
+  "100%": { opacity: 0, transform: [{ scale: 1.46 }] },
 };
 
-/** Theme-reactive animated vector stage for each onboarding slide. */
-export function IntroArtwork({ slideId, active }: IntroArtworkProps) {
+const heartPulse = {
+  "0%": { transform: [{ scale: 0.94 }] },
+  "50%": { transform: [{ scale: 1.08 }] },
+  "100%": { transform: [{ scale: 0.94 }] },
+};
+
+const scanSweep = {
+  "0%": { transform: [{ translateY: 0 }], opacity: 0.85 },
+  "50%": { transform: [{ translateY: 40 }], opacity: 1 },
+  "100%": { transform: [{ translateY: 0 }], opacity: 0.85 },
+};
+
+const waveA = {
+  "0%": { transform: [{ scaleY: 0.4 }] },
+  "50%": { transform: [{ scaleY: 1 }] },
+  "100%": { transform: [{ scaleY: 0.4 }] },
+};
+
+const waveB = {
+  "0%": { transform: [{ scaleY: 0.95 }] },
+  "50%": { transform: [{ scaleY: 0.38 }] },
+  "100%": { transform: [{ scaleY: 0.95 }] },
+};
+
+// Clean dot-grid globe echoing the real Match screen's signature visual.
+const GLOBE_DOTS = (() => {
+  const dots: { cx: number; cy: number; r: number; opacity: number }[] = [];
+  const centerX = 180;
+  const centerY = 122;
+  const radius = 74;
+  for (let row = -6; row <= 6; row += 1) {
+    const lat = (row / 7) * (Math.PI / 2);
+    const y = centerY + Math.sin(lat) * radius * 0.92;
+    const rowRadius = Math.cos(lat) * radius;
+    const count = Math.max(5, Math.round(rowRadius / 5.4));
+    for (let col = 0; col < count; col += 1) {
+      const lon = ((col + 0.5) / count - 0.5) * Math.PI;
+      const x = centerX + Math.sin(lon) * rowRadius;
+      const depth = Math.cos(lon) * Math.cos(lat);
+      dots.push({
+        cx: x,
+        cy: y,
+        r: 1.3 + depth * 1.1,
+        opacity: 0.2 + depth * 0.55,
+      });
+    }
+  }
+  return dots;
+})();
+
+type IntroArtworkProps = {
+  slideId: IntroSlideId;
+};
+
+/** Detailed, theme-reactive hero illustration card tailored to each core feature of ie307. */
+export function IntroArtwork({ slideId }: IntroArtworkProps) {
   const ms = useMotionMs();
 
   return (
     <Animated.View
-      key={`${slideId}-${active ? "on" : "off"}`}
-      style={
-        active
-          ? {
-              animationName: popIn,
-              animationDuration: ms(520),
-              animationTimingFunction: LUCIAN_SPRING,
-              animationFillMode: "both",
-            }
-          : undefined
-      }
-      className="h-56 w-full items-center justify-center overflow-hidden rounded-[26px] border border-border bg-secondary/55"
+      key={slideId}
+      style={{
+        height: STAGE_HEIGHT,
+        animationName: stageEnter,
+        animationDuration: ms(420),
+        animationTimingFunction: LUCIAN_SPRING,
+        animationFillMode: "both",
+      }}
+      className="w-full overflow-hidden rounded-[28px] border-2 border-border bg-card"
     >
-      {slideId === "climb" && <ClimbArtwork active={active} />}
-      {slideId === "study" && <StudyArtwork active={active} />}
-      {slideId === "exam" && <ExamArtwork active={active} />}
-      {slideId === "match" && <MatchArtwork active={active} />}
+      {slideId === "climb" && <ClimbHero />}
+      {slideId === "match" && <MatchHero />}
+      {slideId === "exam" && <ExamHero />}
+      {slideId === "study" && <StudyHero />}
     </Animated.View>
   );
 }
 
-function ClimbArtwork({ active }: { active: boolean }) {
+/** Slide 1: Scenic Mt. Fuji climb trail with stations, avatar badge & weekly XP chip. */
+function ClimbHero() {
+  const { t } = useTranslation();
+  const user = useAuthUser();
   const colors = useAppColors();
-  const ms = useMotionMs();
-  const loopMs = active ? ms(3000) : 0;
 
   return (
-    <View className="h-full w-full items-center justify-center">
+    <View
+      style={{ height: STAGE_HEIGHT, padding: 14 }}
+      className="w-full justify-between overflow-hidden bg-primary-container"
+    >
       <Svg
         width="100%"
-        height="100%"
-        viewBox="0 0 320 220"
+        height={STAGE_HEIGHT}
+        viewBox="0 0 360 246"
         preserveAspectRatio="xMidYMid slice"
+        style={StyleSheet.absoluteFill}
       >
         <Defs>
-          <LinearGradient id="fujiSky" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id="heroSky" x1="0" y1="0" x2="0" y2="1">
             <Stop
               offset="0%"
               stopColor={colors.primaryContainer}
               stopOpacity="0.95"
             />
-            <Stop offset="100%" stopColor={colors.card} stopOpacity="0.2" />
+            <Stop
+              offset="65%"
+              stopColor={colors.secondary}
+              stopOpacity="0.72"
+            />
+            <Stop offset="100%" stopColor={colors.card} stopOpacity="1" />
           </LinearGradient>
-          <LinearGradient id="fujiPeak" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.92" />
-            <Stop offset="100%" stopColor={colors.chart3} stopOpacity="0.7" />
+          <LinearGradient id="heroFujiLeft" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.96" />
+            <Stop offset="100%" stopColor={colors.chart3} stopOpacity="0.82" />
+          </LinearGradient>
+          <LinearGradient id="heroFujiRight" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0%" stopColor={colors.chart2} stopOpacity="0.9" />
+            <Stop offset="100%" stopColor={colors.chart1} stopOpacity="0.65" />
           </LinearGradient>
         </Defs>
 
-        <Rect x="0" y="0" width="320" height="220" fill="url(#fujiSky)" />
+        {/* Pastel sky backdrop */}
+        <Rect x="-120" y="0" width="600" height="246" fill="url(#heroSky)" />
 
-        {/* Soft sun / moon halo */}
-        <Circle cx="248" cy="56" r="34" fill={colors.card} fillOpacity="0.65" />
+        {/* Concentric sun glow */}
+        <Circle cx="290" cy="76" r="42" fill={colors.card} fillOpacity="0.45" />
         <Circle
-          cx="248"
-          cy="56"
-          r="21"
+          cx="290"
+          cy="76"
+          r="25"
           fill={colors.warmContainer}
-          fillOpacity="0.95"
+          fillOpacity="0.92"
         />
 
-        {/* Soft clouds */}
+        {/* Stylized clouds */}
         <Rect
-          x="26"
-          y="46"
-          width="68"
-          height="18"
-          rx="9"
-          fill={colors.card}
-          fillOpacity="0.82"
-        />
-        <Rect
-          x="52"
-          y="38"
-          width="36"
-          height="14"
-          rx="7"
+          x="22"
+          y="78"
+          width="66"
+          height="16"
+          rx="8"
           fill={colors.card}
           fillOpacity="0.88"
         />
         <Rect
-          x="212"
-          y="96"
+          x="42"
+          y="69"
+          width="34"
+          height="14"
+          rx="7"
+          fill={colors.card}
+          fillOpacity="0.95"
+        />
+        <Rect
+          x="252"
+          y="118"
           width="74"
-          height="16"
-          rx="8"
+          height="14"
+          rx="7"
           fill={colors.card}
-          fillOpacity="0.72"
+          fillOpacity="0.8"
         />
 
-        {/* Back mountain ridge */}
+        {/* Distant pastel ridge */}
         <Path
-          d="M -10 220 L 62 126 Q 74 112 88 126 L 164 220 Z"
+          d="M -12 246 L 68 150 Q 84 134 100 150 L 178 246 Z"
           fill={colors.chart1}
-          fillOpacity="0.4"
+          fillOpacity="0.34"
+        />
+        <Path
+          d="M 218 246 L 288 160 Q 302 146 316 160 L 374 246 Z"
+          fill={colors.chart1}
+          fillOpacity="0.3"
         />
 
-        {/* Main Mt. Fuji silhouette */}
+        {/* Iconic Mt. Fuji with shaded facets */}
         <Path
-          d="M 48 220 L 138 82 Q 160 66 182 82 L 274 220 Z"
-          fill="url(#fujiPeak)"
+          d="M 52 246 L 154 78 Q 180 58 206 78 L 310 246 Z"
+          fill="url(#heroFujiLeft)"
         />
-        {/* Snow cap */}
         <Path
-          d="M 138 82 Q 160 66 182 82 L 198 107 L 182 100 L 170 112 L 158 100 L 146 112 L 134 102 L 122 107 Z"
+          d="M 180 68 Q 194 68 206 78 L 310 246 L 180 246 Z"
+          fill="url(#heroFujiRight)"
+        />
+
+        {/* Crisp snow cap */}
+        <Path
+          d="M 154 78 Q 180 58 206 78 L 226 110 L 208 101 L 194 114 L 180 100 L 166 114 L 152 101 L 134 110 Z"
           fill={colors.card}
-          fillOpacity="0.96"
+          fillOpacity="0.98"
         />
 
-        {/* Winding climb path with stations */}
+        {/* Winding station trail centered nicely inside the mountain */}
         <Path
-          d="M 106 202 C 130 184, 188 178, 174 152 C 160 128, 134 128, 160 98"
+          d="M 186 226 C 216 206, 222 182, 198 164 C 172 146, 152 138, 180 106"
           fill="none"
           stroke={colors.card}
-          strokeWidth="3.5"
-          strokeDasharray="6 6"
+          strokeWidth="4"
+          strokeDasharray="7 7"
           strokeLinecap="round"
         />
+
+        {/* Completed stations */}
         <Circle
-          cx="114"
-          cy="195"
-          r="6"
+          cx="198"
+          cy="214"
+          r="7"
           fill={colors.success}
           stroke={colors.card}
-          strokeWidth="2.5"
+          strokeWidth="3"
         />
         <Circle
-          cx="173"
-          cy="154"
-          r="6.5"
+          cx="202"
+          cy="168"
+          r="7.5"
           fill={colors.success}
           stroke={colors.card}
-          strokeWidth="2.5"
+          strokeWidth="3"
+        />
+
+        {/* Active summit station glow */}
+        <Circle
+          cx="180"
+          cy="106"
+          r="15"
+          fill={colors.warmContainer}
+          fillOpacity="0.6"
         />
         <Circle
-          cx="160"
-          cy="98"
-          r="8"
+          cx="180"
+          cy="106"
+          r="8.5"
           fill={colors.warm}
           stroke={colors.card}
           strokeWidth="3"
         />
       </Svg>
 
-      {/* Floating summit trophy badge */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          top: 22,
-          right: 26,
-          animationName: floatSlow,
-          animationDuration: loopMs,
-          animationIterationCount: "infinite",
-          animationTimingFunction: LUCIAN_EASE,
-        }}
-        className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5"
-      >
-        <Icon as={Trophy} size={14} className="text-primary" />
-        <Text className="text-xs font-extrabold text-foreground">+40 XP</Text>
-      </Animated.View>
-
-      {/* Floating station chip */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          bottom: 18,
-          left: 20,
-          animationName: floatReverse,
-          animationDuration: active ? ms(3400) : 0,
-          animationIterationCount: "infinite",
-          animationTimingFunction: LUCIAN_EASE,
-        }}
-        className="flex-row items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2"
-      >
-        <View className="h-7 w-7 items-center justify-center rounded-xl bg-primary-container">
-          <Icon
-            as={Mountain}
-            size={15}
-            className="text-primary-container-foreground"
+      {/* Top row: user climb pill + XP badge */}
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="flex-row items-center gap-2 rounded-full border border-border bg-card py-1 pl-1.5 pr-3">
+          <UserAvatar
+            name={user?.name ?? "You"}
+            avatarUrl={user?.avatarUrl ?? null}
+            look={user?.look ?? null}
+            size={24}
           />
-        </View>
-        <View>
           <Text className="text-[11px] font-extrabold text-foreground">
-            Mt. Fuji
-          </Text>
-          <Text className="text-[10px] font-semibold text-muted-foreground">
-            Station 3 · #1
+            {t("climb.floors.fuji")} ·{" "}
+            {t("climb.state.current", { station: 3 })}
           </Text>
         </View>
-      </Animated.View>
+
+        <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
+          <Icon as={Trophy} size={13} className="text-primary" />
+          <Text className="text-[11px] font-black text-foreground">
+            #1 · +40
+          </Text>
+        </View>
+      </View>
+
+      {/* Bottom row: solid crisp games pill away from trail */}
+      <View className="flex-row items-center justify-start">
+        <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
+          <Icon as={Swords} size={12} className="text-primary" />
+          <Text className="text-[10px] font-extrabold text-foreground">
+            Shiritori · Hunt · Stones
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
 
-function StudyArtwork({ active }: { active: boolean }) {
+/** Slide 2: Dotted Match globe + Milky Way connection between you and a study partner. */
+function MatchHero() {
+  const { t } = useTranslation();
+  const user = useAuthUser();
   const colors = useAppColors();
   const ms = useMotionMs();
 
   return (
-    <View className="h-full w-full items-center justify-center px-6">
-      {/* Main OCR & Reading mini card */}
-      <View className="w-full max-w-[250px] overflow-hidden rounded-2xl border border-border bg-card p-3.5">
-        <View className="mb-2.5 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-1.5">
-            <View className="h-2 w-2 rounded-full bg-primary" />
-            <Text className="text-[11px] font-extrabold text-primary">
-              OCR · JP / EN
-            </Text>
+    <View
+      style={{ height: STAGE_HEIGHT, padding: 14 }}
+      className="w-full justify-between overflow-hidden bg-secondary"
+    >
+      {/* Background dotted globe + connecting Milky Way arc */}
+      <Svg
+        width="100%"
+        height={STAGE_HEIGHT}
+        viewBox="0 0 360 246"
+        preserveAspectRatio="xMidYMid slice"
+        style={StyleSheet.absoluteFill}
+      >
+        <Circle
+          cx={180}
+          cy={122}
+          r={78}
+          fill={colors.primaryContainer}
+          fillOpacity={0.55}
+        />
+        {GLOBE_DOTS.map((dot, index) => (
+          <Circle
+            key={index}
+            cx={dot.cx}
+            cy={dot.cy}
+            r={dot.r}
+            fill={colors.primary}
+            fillOpacity={dot.opacity}
+          />
+        ))}
+        <Path
+          d="M 92 128 Q 180 42 268 128"
+          fill="none"
+          stroke={colors.primary}
+          strokeWidth="2.6"
+          strokeDasharray="6 6"
+          strokeLinecap="round"
+          strokeOpacity="0.65"
+        />
+      </Svg>
+
+      {/* Top row: online status pill + chat icon */}
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1">
+          <View className="h-2 w-2 rounded-full bg-success" />
+          <Text className="text-[11px] font-extrabold text-foreground">
+            {t("nav.match")} · 12 online
+          </Text>
+        </View>
+        <View className="h-8 w-8 items-center justify-center rounded-full border border-border bg-card">
+          <Icon as={MessageCircle} size={15} className="text-primary" />
+        </View>
+      </View>
+
+      {/* Middle row: two learner cards linked across the globe */}
+      <View className="flex-row items-center justify-center gap-3">
+        <View className="w-[114px] items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-2.5">
+          <View className="rounded-full border-2 border-primary p-0.5">
+            <UserAvatar
+              name={user?.name ?? "You"}
+              avatarUrl={user?.avatarUrl ?? null}
+              look={user?.look ?? null}
+              size={32}
+            />
           </View>
-          <View className="rounded-full bg-success-container px-2 py-0.5">
-            <Text className="text-[10px] font-extrabold text-success">
-              Auto-split
+          <Text
+            numberOfLines={1}
+            className="text-xs font-extrabold text-foreground"
+          >
+            {t("games.stones.you")} · N5
+          </Text>
+          <View className="rounded-full bg-primary-container px-2 py-0.5">
+            <Text className="text-[10px] font-bold text-primary-container-foreground">
+              こんにちは！
             </Text>
           </View>
         </View>
 
-        {/* Japanese reading sentence with highlighted tokens */}
-        <View className="gap-2">
-          <View className="flex-row flex-wrap items-center gap-1.5">
-            <View
-              style={{ backgroundColor: colors.wordLearning }}
-              className="rounded-md px-1.5 py-0.5"
-            >
-              <Text className="text-sm font-extrabold text-foreground">
-                日本語
-              </Text>
-            </View>
-            <Text className="text-sm font-bold text-foreground">の</Text>
-            <View
-              style={{ backgroundColor: colors.wordUnknown }}
-              className="rounded-md px-1.5 py-0.5"
-            >
-              <Text className="text-sm font-extrabold text-foreground">
-                物語
-              </Text>
-            </View>
-            <Text className="text-sm font-bold text-foreground">を読む。</Text>
-          </View>
-
-          <View className="h-2 w-11/12 rounded-full bg-muted" />
-          <View className="h-2 w-3/4 rounded-full bg-muted" />
-        </View>
-
-        {/* Animated OCR laser scan bar */}
         <Animated.View
           style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: 56,
-            height: 28,
-            animationName: scanSweep,
-            animationDuration: active ? ms(2600) : 0,
+            animationName: heartPulse,
+            animationDuration: ms(2000),
             animationIterationCount: "infinite",
             animationTimingFunction: LUCIAN_EASE,
           }}
+          className="h-10 w-10 items-center justify-center rounded-full border-2 border-card bg-primary"
         >
-          <View
-            style={{ backgroundColor: colors.primary }}
-            className="h-0.5 w-full opacity-90"
-          />
-          <View
-            style={{ backgroundColor: colors.primaryContainer }}
-            className="h-6 w-full opacity-35"
+          <Icon
+            as={Heart}
+            size={17}
+            strokeWidth={2.5}
+            className="text-primary-foreground"
           />
         </Animated.View>
+
+        <View className="w-[114px] items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-2.5">
+          <View
+            style={{ width: 40, height: 40, borderRadius: 20 }}
+            className="items-center justify-center border-2 border-success bg-success-container"
+          >
+            <Text className="text-sm font-black text-success">H</Text>
+          </View>
+          <Text
+            numberOfLines={1}
+            className="text-xs font-extrabold text-foreground"
+          >
+            Haru · N4
+          </Text>
+          <View className="rounded-full bg-secondary px-2 py-0.5">
+            <Text className="text-[10px] font-bold text-primary">
+              Chào bạn!
+            </Text>
+          </View>
+        </View>
       </View>
 
-      {/* Floating camera badge */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          top: 18,
-          left: 20,
-          animationName: floatSlow,
-          animationDuration: active ? ms(2800) : 0,
-          animationIterationCount: "infinite",
-          animationTimingFunction: LUCIAN_EASE,
-        }}
-        className="h-11 w-11 items-center justify-center rounded-2xl border border-border bg-card"
-      >
-        <Icon as={Camera} size={20} className="text-primary" />
-      </Animated.View>
-
-      {/* Floating flashcard saved pill */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          bottom: 16,
-          right: 18,
-          animationName: floatReverse,
-          animationDuration: active ? ms(3100) : 0,
-          animationIterationCount: "infinite",
-          animationTimingFunction: LUCIAN_EASE,
-        }}
-        className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5"
-      >
-        <Icon as={BookMarked} size={14} className="text-primary" />
-        <Text className="text-[11px] font-extrabold text-foreground">
-          +1 Card
-        </Text>
-      </Animated.View>
+      {/* Bottom row: clean non-overlapping filter tags */}
+      <View className="flex-row items-center justify-center gap-2">
+        <View className="flex-row items-center gap-1 rounded-full border border-border bg-card px-3 py-1">
+          <Icon as={Users} size={11} className="text-primary" />
+          <Text className="text-[10px] font-bold text-muted-foreground">
+            {t("intro.mock.match.anyLevel")}
+          </Text>
+        </View>
+        <View className="flex-row items-center gap-1 rounded-full border border-border bg-card px-3 py-1">
+          <Icon as={Sparkles} size={11} className="text-primary" />
+          <Text className="text-[10px] font-bold text-muted-foreground">
+            {t("intro.mock.match.anyInterest")}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
 
-const JLPT_BARS = [
-  { label: "N5", height: 34, delay: 0 },
-  { label: "N4", height: 48, delay: 90 },
-  { label: "N3", height: 64, delay: 180 },
-  { label: "N2", height: 78, delay: 270 },
-  { label: "N1", height: 92, delay: 360 },
+const EXAM_SKILLS = [
+  { key: "vocab", pct: 88 },
+  { key: "grammar", pct: 76 },
+  { key: "reading", pct: 94 },
 ] as const;
 
-const WAVE_HEIGHTS = [14, 26, 20, 32, 18, 28, 15] as const;
+const WAVE_BARS = [14, 28, 18, 34, 22, 30, 16] as const;
 
-function ExamArtwork({ active }: { active: boolean }) {
+/** Slide 3: JLPT skill mastery card + live animated Speaking waveform coach. */
+function ExamHero() {
+  const { t } = useTranslation();
   const colors = useAppColors();
   const ms = useMotionMs();
 
   return (
-    <View className="h-full w-full flex-row items-center justify-center gap-3.5 px-5">
-      {/* JLPT Skill Bars Card */}
-      <View className="flex-1 rounded-2xl border border-border bg-card p-3.5">
-        <View className="mb-2 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-1.5">
-            <Icon as={GraduationCap} size={15} className="text-primary" />
-            <Text className="text-xs font-extrabold text-foreground">JLPT</Text>
+    <View
+      style={{
+        height: STAGE_HEIGHT,
+        paddingHorizontal: 14,
+        paddingVertical: 16,
+      }}
+      className="w-full flex-row items-center justify-center gap-3 overflow-hidden bg-secondary"
+    >
+      {/* Left: JLPT Mock & Skill Breakdown Card */}
+      <View className="flex-1 gap-3 rounded-2xl border border-border bg-card p-3.5">
+        <View className="flex-row items-center gap-2">
+          <View className="h-8 w-8 items-center justify-center rounded-xl bg-primary-container">
+            <Icon
+              as={GraduationCap}
+              size={16}
+              className="text-primary-container-foreground"
+            />
           </View>
-          <View className="rounded-full bg-primary-container px-2 py-0.5">
-            <Text className="text-[10px] font-extrabold text-primary-container-foreground">
-              92%
+          <View className="flex-1">
+            <Text className="text-xs font-black text-foreground">
+              JLPT N5–N1
+            </Text>
+            <Text
+              numberOfLines={1}
+              className="text-[10px] font-semibold text-muted-foreground"
+            >
+              {t("intro.mock.exam.paperTitle")}
             </Text>
           </View>
         </View>
 
-        <View className="h-24 flex-row items-end justify-between gap-2 pt-2">
-          {JLPT_BARS.map((bar, index) => (
-            <View key={bar.label} className="flex-1 items-center gap-1">
-              <View className="h-[92px] w-full justify-end overflow-hidden rounded-lg bg-muted">
-                <Animated.View
-                  style={{
-                    width: "100%",
-                    height: active ? bar.height : 12,
-                    borderRadius: 8,
-                    backgroundColor:
-                      index >= 3 ? colors.primary : colors.chart2,
-                    transitionProperty: "height",
-                    transitionDuration: ms(650),
-                    transitionDelay: ms(bar.delay),
-                    transitionTimingFunction: LUCIAN_SPRING,
-                  }}
-                />
+        {/* Circular SVG score ring + skill progress bars */}
+        <View className="flex-row items-center gap-3">
+          <View className="h-14 w-14 items-center justify-center">
+            <Svg width={56} height={56} viewBox="0 0 56 56">
+              <Circle
+                cx={28}
+                cy={28}
+                r={22}
+                fill="none"
+                stroke={colors.muted}
+                strokeWidth={5.5}
+              />
+              <Circle
+                cx={28}
+                cy={28}
+                r={22}
+                fill="none"
+                stroke={colors.primary}
+                strokeWidth={5.5}
+                strokeDasharray="124 138"
+                strokeLinecap="round"
+                rotation={-90}
+                origin="28, 28"
+              />
+            </Svg>
+            <Text className="absolute text-xs font-black text-foreground">
+              92%
+            </Text>
+          </View>
+
+          <View className="flex-1 gap-1.5">
+            {EXAM_SKILLS.map((skill, idx) => (
+              <View key={skill.key} className="gap-0.5">
+                <View className="flex-row justify-between">
+                  <Text className="text-[10px] font-bold text-muted-foreground">
+                    {t(`intro.mock.exam.${skill.key}`)}
+                  </Text>
+                  <Text className="text-[10px] font-extrabold text-primary">
+                    {skill.pct}%
+                  </Text>
+                </View>
+                <View className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <View
+                    style={{
+                      width: `${skill.pct}%`,
+                      backgroundColor:
+                        idx === 2 ? colors.primary : colors.chart2,
+                    }}
+                    className="h-full rounded-full"
+                  />
+                </View>
               </View>
-              <Text className="text-[10px] font-extrabold text-muted-foreground">
-                {bar.label}
-              </Text>
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
       </View>
 
-      {/* Speaking Waveform Mini Card */}
-      <Animated.View
-        style={{
-          animationName: floatSlow,
-          animationDuration: active ? ms(3200) : 0,
-          animationIterationCount: "infinite",
-          animationTimingFunction: LUCIAN_EASE,
-        }}
-        className="w-28 items-center gap-2.5 rounded-2xl border border-border bg-card p-3"
-      >
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-primary">
-          <Icon as={Mic} size={18} className="text-primary-foreground" />
+      {/* Right: Speaking practice waveform card */}
+      <View className="w-[104px] items-center gap-3 rounded-2xl border border-border bg-card px-2.5 py-4">
+        <View className="items-center justify-center">
+          <Animated.View
+            style={{
+              position: "absolute",
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: colors.primaryContainer,
+              animationName: pulseRing,
+              animationDuration: ms(2200),
+              animationIterationCount: "infinite",
+              animationTimingFunction: LUCIAN_EASE,
+            }}
+          />
+          <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
+            <Icon as={Mic} size={19} className="text-primary-foreground" />
+          </View>
         </View>
+
         <View className="h-9 flex-row items-center gap-1">
-          {WAVE_HEIGHTS.map((height, index) => (
+          {WAVE_BARS.map((height, index) => (
             <Animated.View
               key={index}
               style={{
@@ -476,139 +594,185 @@ function ExamArtwork({ active }: { active: boolean }) {
                 borderRadius: 99,
                 backgroundColor:
                   index % 2 === 0 ? colors.primary : colors.chart2,
-                animationName: index % 2 === 0 ? wavePulseA : wavePulseB,
-                animationDuration: active ? ms(1100 + index * 120) : 0,
+                animationName: index % 2 === 0 ? waveA : waveB,
+                animationDuration: ms(1050 + index * 110),
                 animationIterationCount: "infinite",
                 animationTimingFunction: LUCIAN_EASE,
               }}
             />
           ))}
         </View>
-        <View className="flex-row items-center gap-1 rounded-full bg-success-container px-2 py-0.5">
-          <Icon as={Check} size={10} strokeWidth={3} className="text-success" />
+
+        <View className="flex-row items-center gap-1 rounded-full bg-success-container px-2.5 py-1">
+          <Icon as={Check} size={11} strokeWidth={3} className="text-success" />
           <Text className="text-[10px] font-extrabold text-success">Clear</Text>
         </View>
-      </Animated.View>
+      </View>
     </View>
   );
 }
 
-function MatchArtwork({ active }: { active: boolean }) {
+/** Slide 4: Camera OCR scanner over a Japanese passage + instant lookup & flashcard pill. */
+function StudyHero() {
+  const { t } = useTranslation();
   const colors = useAppColors();
   const ms = useMotionMs();
 
   return (
-    <View className="h-full w-full items-center justify-center">
-      {/* Connecting SVG Milky Way arc */}
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 320 220"
-        style={{ position: "absolute" }}
-      >
-        <Path
-          d="M 78 112 Q 160 44 242 112"
-          fill="none"
-          stroke={colors.primary}
-          strokeWidth="3"
-          strokeDasharray="6 6"
-          strokeLinecap="round"
-          strokeOpacity="0.65"
-        />
-        <Circle
-          cx="160"
-          cy="78"
-          r="24"
-          fill={colors.primaryContainer}
-          fillOpacity="0.65"
-        />
-      </Svg>
-
-      <View className="flex-row items-center justify-center gap-5">
-        {/* Left Learner Card */}
-        <Animated.View
-          style={{
-            animationName: cardSwayLeft,
-            animationDuration: active ? ms(3400) : 0,
-            animationIterationCount: "infinite",
-            animationTimingFunction: LUCIAN_EASE,
-          }}
-          className="w-28 items-center gap-1.5 rounded-2xl border border-border bg-card p-3"
-        >
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-primary-container">
-            <Text className="text-base font-black text-primary-container-foreground">
-              A
-            </Text>
-          </View>
-          <Text className="text-xs font-extrabold text-foreground">
-            An · N4
+    <View
+      style={{ height: STAGE_HEIGHT, padding: 14 }}
+      className="w-full justify-between overflow-hidden bg-secondary"
+    >
+      {/* Top row: OCR camera badge + status pill */}
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1">
+          <Icon as={Camera} size={13} className="text-primary" />
+          <Text className="text-[11px] font-extrabold text-foreground">
+            OCR · JP / EN
           </Text>
-          <View className="rounded-full bg-secondary px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-primary">
-              こんにちは！
-            </Text>
-          </View>
-        </Animated.View>
-
-        {/* Pulsing Center Match Heart */}
-        <Animated.View
-          style={{
-            animationName: pulseGlow,
-            animationDuration: active ? ms(2200) : 0,
-            animationIterationCount: "infinite",
-            animationTimingFunction: LUCIAN_EASE,
-          }}
-          className="z-10 -mx-3 h-11 w-11 items-center justify-center rounded-full border-2 border-card bg-primary"
-        >
-          <Icon
-            as={Heart}
-            size={18}
-            strokeWidth={2.4}
-            className="text-primary-foreground"
-          />
-        </Animated.View>
-
-        {/* Right Learner Card */}
-        <Animated.View
-          style={{
-            animationName: cardSwayRight,
-            animationDuration: active ? ms(3400) : 0,
-            animationIterationCount: "infinite",
-            animationTimingFunction: LUCIAN_EASE,
-          }}
-          className="w-28 items-center gap-1.5 rounded-2xl border border-border bg-card p-3"
-        >
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-success-container">
-            <Text className="text-base font-black text-success">H</Text>
-          </View>
-          <Text className="text-xs font-extrabold text-foreground">
-            Haru · N3
+        </View>
+        <View className="rounded-full bg-success-container px-2.5 py-1">
+          <Text className="text-[10px] font-extrabold text-success">
+            {t("intro.mock.study.readingTitle")}
           </Text>
-          <View className="rounded-full bg-secondary px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-primary">
-              Chào bạn!
-            </Text>
-          </View>
-        </Animated.View>
+        </View>
       </View>
 
-      {/* Bottom floating bridge badge */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          bottom: 14,
-          animationName: floatReverse,
-          animationDuration: active ? ms(3000) : 0,
-          animationIterationCount: "infinite",
-          animationTimingFunction: LUCIAN_EASE,
-        }}
-        className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1"
-      >
-        <Icon as={Sparkles} size={13} className="text-primary" />
-        <Text className="text-[11px] font-extrabold text-foreground">
-          Match · Chat · Game
-        </Text>
-      </Animated.View>
+      {/* Main OCR Japanese reading card with crisp 4-corner native viewfinder brackets */}
+      <View className="w-full overflow-hidden rounded-2xl border-2 border-border bg-card p-3">
+        <View
+          style={{ height: 82 }}
+          className="relative items-center justify-center overflow-hidden rounded-xl bg-background px-5"
+        >
+          {/* 4 exact corner viewfinder brackets */}
+          <View
+            style={{
+              position: "absolute",
+              top: 8,
+              left: 8,
+              width: 14,
+              height: 14,
+              borderTopWidth: 2.5,
+              borderLeftWidth: 2.5,
+              borderTopLeftRadius: 5,
+              borderColor: colors.primary,
+            }}
+          />
+          <View
+            style={{
+              position: "absolute",
+              top: 8,
+              right: 8,
+              width: 14,
+              height: 14,
+              borderTopWidth: 2.5,
+              borderRightWidth: 2.5,
+              borderTopRightRadius: 5,
+              borderColor: colors.primary,
+            }}
+          />
+          <View
+            style={{
+              position: "absolute",
+              bottom: 8,
+              left: 8,
+              width: 14,
+              height: 14,
+              borderBottomWidth: 2.5,
+              borderLeftWidth: 2.5,
+              borderBottomLeftRadius: 5,
+              borderColor: colors.primary,
+            }}
+          />
+          <View
+            style={{
+              position: "absolute",
+              bottom: 8,
+              right: 8,
+              width: 14,
+              height: 14,
+              borderBottomWidth: 2.5,
+              borderRightWidth: 2.5,
+              borderBottomRightRadius: 5,
+              borderColor: colors.primary,
+            }}
+          />
+
+          <View className="flex-row flex-wrap items-end justify-center gap-1.5">
+            <View className="items-center">
+              <Text className="text-[9px] font-bold text-primary">
+                にほんご
+              </Text>
+              <View
+                style={{ backgroundColor: colors.wordLearning }}
+                className="rounded-md px-2 py-0.5"
+              >
+                <Text className="text-sm font-black text-foreground">
+                  日本語
+                </Text>
+              </View>
+            </View>
+            <Text className="pb-0.5 text-sm font-bold text-foreground">の</Text>
+            <View className="items-center">
+              <Text className="text-[9px] font-bold text-warm">ものがたり</Text>
+              <View
+                style={{ backgroundColor: colors.wordUnknown }}
+                className="rounded-md px-2 py-0.5"
+              >
+                <Text className="text-sm font-black text-foreground">物語</Text>
+              </View>
+            </View>
+            <Text className="pb-0.5 text-sm font-bold text-foreground">
+              を読む。
+            </Text>
+          </View>
+
+          {/* Smooth laser sweep neatly constrained inside the brackets */}
+          <Animated.View
+            style={{
+              position: "absolute",
+              left: 14,
+              right: 14,
+              top: 14,
+              height: 14,
+              animationName: scanSweep,
+              animationDuration: ms(2400),
+              animationIterationCount: "infinite",
+              animationTimingFunction: LUCIAN_EASE,
+            }}
+          >
+            <View
+              style={{ backgroundColor: colors.primary }}
+              className="h-0.5 w-full opacity-90"
+            />
+            <View
+              style={{
+                backgroundColor: colors.primaryContainer,
+                opacity: 0.32,
+              }}
+              className="h-3 w-full"
+            />
+          </Animated.View>
+        </View>
+      </View>
+
+      {/* Bottom row: lookup hint + save card pill */}
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="flex-1 rounded-full border border-border bg-card px-3 py-1.5">
+          <Text
+            numberOfLines={1}
+            className="text-[10px] font-bold text-muted-foreground"
+          >
+            {t("intro.mock.study.tapWord")}
+          </Text>
+        </View>
+        <View className="flex-row items-center gap-1 rounded-full bg-primary px-3 py-1.5">
+          <Icon as={BookMarked} size={11} className="text-primary-foreground" />
+          <Text className="text-[10px] font-extrabold text-primary-foreground">
+            +1 Card
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
