@@ -19,14 +19,17 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { LUCIAN_EASE, LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 
 import { KEEPS_FIELD_FOCUSED } from "../keeps-field-focused";
+import { Book, Glasses, ReadingEye } from "./book-and-glasses";
 import { DizzySpell } from "./dizzy-spell";
 import { move, place, RIGHT, SCALE, TOP } from "./dragon-grid";
 import { type DragonMood, FLIGHT_MS, TAKE_OFF_MS } from "./dragon-mood";
 import { DragonTail } from "./dragon-tail";
 import { flightPath } from "./flight-path";
 import { FlyingDragon } from "./flying-dragon";
+import { ACTS, follow, type IdleAct } from "./idle-acts";
 import { StarFountain } from "./star-fountain";
 import { useBoop } from "./use-boop";
+import { type IdleMoves, useIdleMoves, useMovesOf } from "./use-idle-moves";
 
 /** How much room the head needs above the card. */
 export const DRAGON_ROOM = 56;
@@ -35,11 +38,14 @@ export const TAIL_ROOM = 8;
 /** On the web a press shorter than 50 ms would not count, and pats are quick. */
 const PRESSES_AT_ONCE = Platform.OS === "web" && { delayPressIn: 0 };
 
+/** Their paws are AT_REST while it is watching. */
 const ARMS = [
   {
     name: "far",
     source: require("../../../../assets/images/dragon-arm-far.png"),
     box: place(-260, -190, 180, 300),
+    // Where the paw is at rest, for the arm to turn around it.
+    paw: "57.8% 107%",
     delay: 50,
     moods: {
       watching: move(-8, 255),
@@ -52,6 +58,7 @@ const ARMS = [
     name: "near",
     source: require("../../../../assets/images/dragon-arm-near.png"),
     box: place(-140, -190, 220, 300),
+    paw: "44.5% 107.7%",
     delay: 0,
     moods: {
       watching: move(30, 255),
@@ -80,6 +87,8 @@ type PeekingDragonProps = {
   /** How much of that while is over, from 0 to 1. */
   spell: SharedValue<number>;
   onPat: () => void;
+  /** What it does out of boredom. */
+  idle: IdleAct | null;
   /** How much sooner than on a first visit it comes up, in ms. */
   sooner?: number;
   /** Moves the dragon and the card together. */
@@ -95,6 +104,7 @@ export function PeekingDragon({
   dizzy,
   spell,
   onPat,
+  idle,
   sooner = 0,
   style,
   children,
@@ -102,6 +112,7 @@ export function PeekingDragon({
   // Too dizzy to hold its hands up, and too dizzy to read a password.
   const pose = dizzy ? "watching" : mood;
   const flying = mood === "flying";
+  const moves = useIdleMoves(idle);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const path = flying
     ? flightPath(box.width, box.height - DRAGON_ROOM - TAIL_ROOM)
@@ -133,6 +144,7 @@ export function PeekingDragon({
         dizzy={dizzy}
         spell={spell}
         onPat={onPat}
+        moves={moves}
         sooner={sooner}
         flight={flight}
       />
@@ -140,7 +152,7 @@ export function PeekingDragon({
         <FlyingDragon path={path} flight={flight} cardTop={DRAGON_ROOM} />
       )}
       {children}
-      <Paws mood={pose} flight={flight} />
+      <Paws mood={pose} moves={moves} flight={flight} />
       <DragonTail
         cardBottom={TAIL_ROOM}
         flight={flight}
@@ -165,9 +177,11 @@ function Head({
   dizzy,
   spell,
   onPat,
+  moves,
   sooner,
   flight,
 }: Pick<PeekingDragonProps, "mood" | "jump" | "dizzy" | "spell" | "onPat"> & {
+  moves: IdleMoves;
   sooner: number;
   flight: SharedValue<number>;
 }) {
@@ -179,8 +193,18 @@ function Head({
   const awayStyle = useAnimatedStyle(() => ({
     opacity: flight.value > 0 ? 0 : 1,
   }));
-  const { nodStyle, shutEyeStyle, burst, boop } = useBoop();
-  const resting = mood === "watching" || mood === "flying";
+  const { act, ms: actMs, amount } = moves;
+  const leanStyle = useAnimatedStyle(() => {
+    const turn = follow(ACTS[act.value].head, actMs.value) * amount.value;
+    return { transform: [{ rotate: `${turn}deg` }] };
+  });
+  const { nodStyle, shut, burst, boop } = useBoop();
+  const shutEyeStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(
+      shut.value,
+      follow(ACTS[act.value].shut, actMs.value) * amount.value,
+    ),
+  }));
   return (
     <Animated.View pointerEvents="box-none" style={[styles.stage, jumpStyle]}>
       <Animated.View pointerEvents="none" style={[styles.nodding, nodStyle]}>
@@ -198,43 +222,33 @@ function Head({
         >
           <Animated.View style={[styles.picture, awayStyle]}>
             <DizzySpell dizzy={dizzy} spell={spell}>
-              <Picture
-                source={require("../../../../assets/images/dragon-peek.png")}
-              />
-              <Animated.View style={[place(-112, -158, 74, 74), shutEyeStyle]}>
-                <Svg width="100%" height="100%" viewBox="-32 -32 64 64">
-                  <Circle r={32} fill="#fff" />
-                  <Path
-                    d="M-22 0H22"
-                    fill="none"
-                    stroke="#172940"
-                    strokeWidth={8}
-                    strokeLinecap="round"
-                  />
-                </Svg>
+              <Animated.View style={[styles.leaning, leanStyle]}>
+                <Picture
+                  source={require("../../../../assets/images/dragon-peek.png")}
+                />
+                <ReadingEye moves={moves} />
+                <Animated.View
+                  style={[place(-112, -158, 74, 74), shutEyeStyle]}
+                >
+                  <Svg width="100%" height="100%" viewBox="-32 -32 64 64">
+                    <Circle r={32} fill="#fff" />
+                    <Path
+                      d="M-22 0H22"
+                      fill="none"
+                      stroke="#172940"
+                      strokeWidth={8}
+                      strokeLinecap="round"
+                    />
+                  </Svg>
+                </Animated.View>
+                <Glasses moves={moves} />
               </Animated.View>
             </DizzySpell>
           </Animated.View>
         </Animated.View>
+        <Book moves={moves} />
         {ARMS.map((arm) => (
-          <Animated.View
-            key={arm.name}
-            style={[
-              arm.box,
-              arm.moods[mood],
-              {
-                transitionProperty: "transform",
-                transitionDuration: ms(resting ? 240 : 380),
-                // Moving between the two fields should not make it wave.
-                transitionDelay: ms(
-                  mood === "watching" ? 120 : resting ? 0 : arm.delay,
-                ),
-                transitionTimingFunction: resting ? LUCIAN_EASE : LUCIAN_SPRING,
-              },
-            ]}
-          >
-            <Picture source={arm.source} />
-          </Animated.View>
+          <Arm key={arm.name} arm={arm} mood={mood} moves={moves} />
         ))}
       </Animated.View>
       <StarFountain burst={burst} />
@@ -248,6 +262,8 @@ function Head({
         tabIndex={-1}
         disabled={mood === "flying"}
         onPressIn={() => {
+          // It has had enough already.
+          if (dizzy) return;
           boop();
           onPat();
         }}
@@ -257,13 +273,45 @@ function Head({
   );
 }
 
+type HandsProps = { mood: DragonMood; moves: IdleMoves };
+
+function Arm({
+  arm,
+  mood,
+  moves,
+}: HandsProps & { arm: (typeof ARMS)[number] }) {
+  const ms = useMotionMs();
+  const idleStyle = useMovesOf(arm.name, moves);
+  const resting = mood === "watching" || mood === "flying";
+  return (
+    <Animated.View style={[arm.box, { transformOrigin: arm.paw }, idleStyle]}>
+      <Animated.View
+        style={[
+          styles.picture,
+          arm.moods[mood],
+          {
+            transitionProperty: "transform",
+            transitionDuration: ms(resting ? 240 : 380),
+            // Moving between the two fields should not make it wave.
+            transitionDelay: ms(
+              mood === "watching" ? 120 : resting ? 0 : arm.delay,
+            ),
+            transitionTimingFunction: resting ? LUCIAN_EASE : LUCIAN_SPRING,
+          },
+        ]}
+      >
+        <Picture source={arm.source} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** On the edge of the card, whenever the arms are down. */
 function Paws({
   mood,
+  moves,
   flight,
-}: {
-  mood: DragonMood;
-  flight: SharedValue<number>;
-}) {
+}: HandsProps & { flight: SharedValue<number> }) {
   const ms = useMotionMs();
   const awayStyle = useAnimatedStyle(() => ({
     opacity: Math.max(0, 1 - flight.value * 30),
@@ -276,7 +324,7 @@ function Paws({
     >
       <Animated.View
         style={[
-          place(-300, -50, 580, 100),
+          styles.picture,
           {
             animationName: grab,
             animationDuration: ms(220),
@@ -298,11 +346,37 @@ function Paws({
             },
           ]}
         >
-          <Picture
-            source={require("../../../../assets/images/dragon-paws.png")}
-          />
+          {ARMS.map((arm) => (
+            <Paw key={arm.name} name={arm.name} moves={moves} />
+          ))}
         </Animated.View>
       </Animated.View>
+    </Animated.View>
+  );
+}
+
+function Paw({
+  name,
+  moves: { act, ms, amount },
+}: {
+  name: "far" | "near";
+  moves: IdleMoves;
+}) {
+  const style = useAnimatedStyle(() => {
+    // When it is interrupted, the arm has to come down first.
+    const gone =
+      follow(ACTS[act.value][name].gone, ms.value) *
+      Math.min(1, amount.value * 6);
+    return {
+      opacity: 1 - gone,
+      transform: [{ translateY: -22 * SCALE * gone }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[place(name === "far" ? -244 : 36, -36, 96, 84), style]}
+    >
+      <Picture source={require("../../../../assets/images/dragon-paw.png")} />
     </Animated.View>
   );
 }
@@ -335,6 +409,7 @@ const styles = StyleSheet.create({
   },
   // Around the point where the neck goes behind the card.
   nodding: { width: "100%", height: "100%", transformOrigin: "71% 79%" },
+  leaning: { width: "100%", height: "100%", transformOrigin: "71% 79%" },
   // Android stacks by elevation, and the card has 8.
   overCard: { elevation: 9 },
   picture: { width: "100%", height: "100%" },

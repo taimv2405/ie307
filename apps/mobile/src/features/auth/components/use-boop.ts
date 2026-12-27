@@ -18,7 +18,6 @@ export function useBoop() {
   const nodStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${nod.value}deg` }],
   }));
-  const shutEyeStyle = useAnimatedStyle(() => ({ opacity: shut.value }));
 
   function boop() {
     nod.set(
@@ -37,5 +36,5 @@ export function useBoop() {
     burst.set(withTiming(1, { duration: 620, easing: Easing.linear }));
   }
 
-  return { nodStyle, shutEyeStyle, burst, boop };
+  return { nodStyle, shut, burst, boop };
 }

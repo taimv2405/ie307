@@ -65,15 +65,11 @@ import {
 import { SignInCard } from "./components/sign-in-card";
 import { SignUpCard } from "./components/sign-up-card";
 import { type CardSpan, WelcomeCard } from "./components/welcome-card";
-import {
-  FlightPreviewButton,
-  PREVIEW_USER,
-  useFlightPreview,
-} from "./flight-preview";
 import { KEEPS_FIELD_FOCUSED } from "./keeps-field-focused";
 import { LUCIAN_LIGHT, UX_EASE, UX_SPRING } from "./lucian-tokens";
 import { useCardShake } from "./use-card-shake";
 import { DIZZY_MS, useDizzySpell } from "./use-dizzy-spell";
+import { useIdleAct } from "./use-idle-act";
 
 export type AuthMode = "login" | "register" | "forgot";
 
@@ -317,30 +313,30 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     });
   }
 
-  const currentView =
+  const view =
     (openView?.name === "accounts" && accounts.length === 0
       ? null
       : openView?.name) ??
     (signedInUser ? "welcome" : accounts.length > 0 ? "accounts" : "form");
-  const preview = useFlightPreview({
-    onForm: currentView === "form" && mode !== "forgot",
-    openForm: () => {
-      setFormCard(null);
-      openForm();
-    },
-    leaveForm: rememberFormCard,
-  });
-  const previewing = preview.stage === "welcome";
-  const view = previewing ? "welcome" : currentView;
-  const welcomeUser = previewing ? PREVIEW_USER : signedInUser;
   const passwordAccount =
     openView?.name === "password" ? openView.account.user : undefined;
+  const hasDragon =
+    view === "welcome" || (view === "form" && mode !== "forgot");
+  const idle = useIdleAct(
+    hasDragon && dragonMood === "watching" && !dizzy && !reducedMotion,
+  );
   const backButton = <BackButton onPress={() => setOpenView(null)} />;
 
   return (
     <SafeAreaView
       edges={["top", "left", "right", "bottom"]}
       style={styles.page}
+      // Sees every press on its way to what is pressed.
+      onStartShouldSetResponderCapture={() => {
+        idle.stir();
+        return false;
+      }}
+      onKeyDownCapture={idle.stir}
     >
       {/* Soft warm light ambient backdrop */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -376,7 +372,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {view === "welcome" && welcomeUser && (
+          {view === "welcome" && signedInUser && (
             <View style={styles.cardStage}>
               <PeekingDragon
                 mood={dragonMood}
@@ -384,21 +380,16 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                 dizzy={dizzy}
                 spell={dizzySpell}
                 onPat={hitHead}
+                idle={idle.act}
                 sooner={formCard ? 260 : 0}
               >
                 <WelcomeCard
-                  user={welcomeUser}
+                  user={signedInUser}
                   before={formCard}
-                  onContinue={() =>
-                    previewing
-                      ? preview.stop()
-                      : handleChooseAccount(accounts[0])
-                  }
+                  onContinue={() => handleChooseAccount(accounts[0])}
                   onUseAnotherAccount={() => {
                     setFormCard(null);
-                    if (previewing) preview.stop();
-                    else if (accounts.length > 1)
-                      setOpenView({ name: "accounts" });
+                    if (accounts.length > 1) setOpenView({ name: "accounts" });
                     else openForm();
                   }}
                 />
@@ -527,11 +518,12 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   />
                 ) : (
                   <PeekingDragon
-                    mood={preview.stage === "flying" ? "flying" : dragonMood}
+                    mood={dragonMood}
                     jump={dragonJump}
                     dizzy={dizzy}
                     spell={dizzySpell}
                     onPat={hitHead}
+                    idle={idle.act}
                     style={cardShake.style}
                   >
                     {mode === "login" ? (
@@ -623,12 +615,6 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-      {__DEV__ && (
-        <FlightPreviewButton
-          busy={preview.stage === "form" || preview.stage === "flying"}
-          onPress={preview.play}
-        />
-      )}
     </SafeAreaView>
   );
 }
