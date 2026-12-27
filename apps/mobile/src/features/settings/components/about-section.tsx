@@ -1,4 +1,10 @@
-import { FileText, MessageSquareHeart, ShieldCheck } from "lucide-react-native";
+import { router } from "expo-router";
+import {
+  Compass,
+  FileText,
+  MessageSquareHeart,
+  ShieldCheck,
+} from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +21,13 @@ export function AboutSection() {
   return (
     <>
       <SettingsSection title={t("settings.about.title")}>
+        <SettingsLink
+          testID="open-app-intro"
+          icon={Compass}
+          title={t("settings.about.appIntro")}
+          hint={t("settings.about.appIntroHint")}
+          onPress={() => router.push("/intro")}
+        />
         <SettingsLink
           testID="open-feedback"
           icon={MessageSquareHeart}
