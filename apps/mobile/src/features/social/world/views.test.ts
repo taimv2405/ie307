@@ -2,7 +2,7 @@ import type { CityId } from "@ie307/contracts";
 
 import { getCity } from "@/lib/location/cities";
 
-import { getSearchSpots, placeOnGlobe, placeOnMap } from "./pins";
+import { placeOnGlobe, placeOnMap } from "./pins";
 import { project } from "./projection";
 import { spreadApart } from "./spread";
 import {
@@ -180,14 +180,4 @@ it("finds the free room on both sides when boxes are stuck on one", () => {
       expect(isApart).toBe(true);
     }
   }
-});
-
-it("searches the other cities of a country", () => {
-  const vietnam = getPlaceView("VN", "hanoi", [], stage)!;
-  const all = getSearchSpots("VN", vietnam.camera, stage, null);
-  expect(all.length).toBeGreaterThan(2);
-  expect(getSearchSpots("VN", vietnam.camera, stage, "hanoi")).toHaveLength(
-    all.length - 1,
-  );
-  expect(getSearchSpots(null, vietnam.camera, stage, null)).toEqual([]);
 });

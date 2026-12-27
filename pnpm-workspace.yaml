@@ -8,6 +8,8 @@ allowBuilds:
   onnxruntime-node: false
 
 patchedDependencies:
+  # Leaves out the Chinese, Devanagari and Korean scripts, which only add size.
+  "@react-native-ml-kit/text-recognition@2.0.0": patches/@react-native-ml-kit__text-recognition@2.0.0.patch
   react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch
 
 permissions:

@@ -41,9 +41,9 @@ Ba nguyên tắc của bộ lọc:
 ### Quả địa cầu và bản đồ
 
 - **Chỉ có bạn bè trên quả địa cầu và bản đồ**, tối đa 40 người, ai đang online được ưu tiên. Số người online tăng bao nhiêu cũng không làm màn này nặng thêm. Chưa có bạn thì chỉ thấy mình.
-- **Chưa chọn nơi ở:** quả địa cầu xoay được, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
+- **Chưa chọn nơi ở:** kéo để xoay quả địa cầu, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
 - **Chọn nơi ở**, bằng ô lọc hoặc chạm vào một nước bất kỳ trên quả địa cầu: camera tự bay tới bản đồ nước đó hoặc thành phố đó. Ô lọc gợi ý 6 nước có nhiều người học nhất lúc đó, tính cả bạn tập AI. Chạm ra ngoài bảng chọn nơi thì bảng đóng lại.
-- **Đang tìm:** quả địa cầu quay nhanh, hoặc trên bản đồ có đường nối nhảy qua các thành phố của nước đó.
+- **Đang tìm:** quả địa cầu quay về phía mình một lần rồi đứng yên, sóng lan ra từ avatar của mình. Trên bản đồ cũng vậy; nếu mình không ở nước đó thì sóng lan ra từ giữa bản đồ. Quả địa cầu không tự xoay lúc nào khác, vì mỗi lần xoay là phải vẽ lại toàn bộ đất liền, gây nóng máy.
 - **Ghép được:** bản đồ hiện hai thành phố, đường nối và khoảng cách, kể cả khi hai người chưa kết bạn.
 - **Riêng tư:** bạn bè thấy thành phố của nhau trên bản đồ. Người chưa kết bạn chỉ thấy trong hồ sơ, danh sách chat và lúc ghép đôi. Ai không muốn thì ẩn vị trí, vẫn ghép được. Màn chọn thành phố có ghi rõ điều này.
 - **Dữ liệu bản đồ** lấy từ Natural Earth (dùng tự do), có thêm Hoàng Sa và Trường Sa thuộc Việt Nam. File `land-mask.ts` do `apps/mobile/scripts/build-land-mask.mjs` tạo ra, đừng sửa tay.

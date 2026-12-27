@@ -1,4 +1,4 @@
-import { CITIES, type CityId, type CountryCode } from "@ie307/contracts";
+import { type CityId, type CountryCode } from "@ie307/contracts";
 
 import { getCity } from "@/lib/location/cities";
 
@@ -51,18 +51,6 @@ function isOnMap({ x, y, depth }: Point & { depth: number }, stage: Stage) {
     y > -stage.middle &&
     y < area.bottom
   );
-}
-
-/** Where the search looks on a map: all other cities of the country. */
-export function getSearchSpots(
-  country: CountryCode | null,
-  camera: Camera,
-  stage: Stage,
-  myCity: CityId | null,
-): Point[] {
-  return CITIES.filter((city) => city.country === country && city.id !== myCity)
-    .map((city) => project(camera, city))
-    .filter((point) => isOnMap(point, stage));
 }
 
 /**
