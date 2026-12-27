@@ -32,7 +32,9 @@ jest.mock(
   "lucide-react-native",
   () => new Proxy({}, { get: () => () => null }),
 );
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), dismissTo: jest.fn() },
+}));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -222,6 +224,20 @@ it("tells about a friend request and opens the chats, where it waits", async () 
   expect(screen.getByText("Wants to be your friend")).toBeTruthy();
   await fireEvent.press(getBanner()!);
   expect(router.push).toHaveBeenCalledWith("/chats");
+});
+
+it("tells about being overtaken and goes back to the map", async () => {
+  await receive({
+    type: "overtaken",
+    partner,
+    spot: { floor: "fuji", points: 30 },
+    isNextFloor: false,
+    knowsFloor: true,
+  });
+  await fireEvent.press(getBanner()!);
+  // "/" would lead to the sign-in screen, which is closed.
+  expect(router.dismissTo).toHaveBeenCalledWith("/(tabs)");
+  expect(router.push).not.toHaveBeenCalled();
 });
 
 describe("a match that was found", () => {

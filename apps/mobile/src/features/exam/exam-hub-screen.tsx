@@ -52,7 +52,7 @@ import {
   getQuestionsBySection,
   getSectionCounts,
 } from "./data/question-bank";
-import { findWeakestSkill, scoreSkills } from "./score-skills";
+import { findBestScore, findWeakestSkill, scoreSkills } from "./score-skills";
 import { useExamResults } from "./use-exam-results";
 
 const SKILL_PRACTICE_LIMIT = 15;
@@ -126,10 +126,6 @@ export function ExamHubScreen() {
     ? quickMockCount
     : Math.round(getMockTimeLimitSeconds(selectedLevel) / 60);
 
-  const best =
-    attempts.length > 0
-      ? Math.max(...attempts.map(({ percentage }) => percentage))
-      : null;
   const stats = [
     { label: t("exam.stats.attempts"), value: attempts.length },
     ...(hasDbBank
@@ -329,7 +325,7 @@ export function ExamHubScreen() {
           />
         ))}
 
-        <ScorePanel best={best} stats={stats} />
+        <ScorePanel best={findBestScore(attempts)} stats={stats} />
 
         <ResultsCard attempts={attempts} />
 

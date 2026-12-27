@@ -135,6 +135,11 @@ export default function RootLayout() {
                   options={{ headerShown: false }}
                 />
                 <Stack.Screen
+                  name="kanji-writing"
+                  // Swiping back would take the strokes from the left edge.
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
+                <Stack.Screen
                   name="chat/[roomId]"
                   options={{ headerShown: false }}
                 />

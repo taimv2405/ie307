@@ -100,6 +100,12 @@ export const CREDITS: readonly Credit[] = [
     url: "https://github.com/jamsinclair/open-anki-jlpt-decks",
   },
   {
+    work: "KanjiVG",
+    artist: "Ulrich Apel",
+    license: "CC BY-SA 3.0",
+    url: "https://kanjivg.tagaini.net",
+  },
+  {
     work: "Natural Earth",
     artist: "Natural Earth",
     license: "Public domain",

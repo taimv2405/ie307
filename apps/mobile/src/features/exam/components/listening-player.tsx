@@ -1,4 +1,3 @@
-import * as Speech from "expo-speech";
 import { Eye, EyeOff, Square, Volume2 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +5,7 @@ import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { stopPronunciation, usePronunciation } from "@/hooks/use-pronunciation";
 import { cn } from "@/lib/utils";
 
 type ListeningPlayerProps = {
@@ -20,31 +20,31 @@ export function ListeningPlayer({
   canRevealTranscript,
 }: ListeningPlayerProps) {
   const { t } = useTranslation();
-  const [isPlaying, setIsPlaying] = useState(false);
+  const pronounce = usePronunciation();
+  /** The turn that plays now. The end of an earlier one can come late. */
+  const [turn, setTurn] = useState<symbol | null>(null);
+  const isPlaying = turn !== null;
   const [playCount, setPlayCount] = useState(0);
   const [showTranscript, setShowTranscript] = useState(false);
 
   useEffect(() => {
     return () => {
-      void Speech.stop();
+      void stopPronunciation();
     };
   }, []);
 
   function handleTogglePlay() {
     if (isPlaying) {
-      void Speech.stop();
-      setIsPlaying(false);
+      void stopPronunciation();
+      setTurn(null);
       return;
     }
 
-    void Speech.stop();
-    setIsPlaying(true);
-    setPlayCount((c) => c + 1);
-    Speech.speak(audioText, {
-      language: "ja-JP",
-      onDone: () => setIsPlaying(false),
-      onStopped: () => setIsPlaying(false),
-      onError: () => setIsPlaying(false),
+    const next = Symbol("turn");
+    setTurn(next);
+    void pronounce(audioText, {
+      onStart: () => setPlayCount((c) => c + 1),
+      onEnd: () => setTurn((current) => (current === next ? null : current)),
     });
   }
 

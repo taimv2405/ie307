@@ -1221,7 +1221,48 @@
     "searchPlaceholder": "Tìm Kanji, âm Hán Việt, từ vựng, ngữ pháp…",
     "tapToFlip": "Chạm để lật",
     "title": "Học JLPT",
-    "undo": "Hoàn tác"
+    "undo": "Hoàn tác",
+    "writing": {
+      "clear": "Viết lại",
+      "close": "Đóng tập viết",
+      "count": "Viết thuộc {{done}}/{{total}}",
+      "finished": {
+        "complete": "Bạn đã viết thuộc hết {{count}} chữ {{level}}!",
+        "helped": "Xong rồi! Viết lại mà không cần gợi ý là thuộc.",
+        "known_one": "Thuộc rồi! Có {{count}} lần viết sai.",
+        "known_other": "Thuộc rồi! Có {{count}} lần viết sai.",
+        "perfect": "Đúng hết, chữ này bạn thuộc rồi!",
+        "traced": "Đẹp lắm! Giờ thử tự viết, không nhìn mẫu nhé."
+      },
+      "hint": "Viết theo nét mẫu nhé.",
+      "known": "đã viết thuộc",
+      "mistakes": {
+        "backwards": "Đúng nét {{next}} nhưng ngược chiều rồi.",
+        "tooSoon": "Nét đó viết sau, giờ là nét {{next}}.",
+        "wrong": "Chưa đúng nét {{next}}, thử lại nhé."
+      },
+      "modeLabel": "Cách viết",
+      "modes": {
+        "recall": "Tự viết",
+        "trace": "Viết theo mẫu"
+      },
+      "next": "Chữ tiếp theo",
+      "open": "Tập viết",
+      "openOne": "Tập viết chữ {{kanji}}",
+      "pad": "Ô viết, đã có {{done}} trên {{total}} nét",
+      "start": {
+        "recall": "Nhớ lại rồi viết cả chữ vào ô.",
+        "trace": "Bắt đầu từ chấm tròn, viết theo nét mẫu."
+      },
+      "stop": "Dừng",
+      "stroke": "Nét {{at}}/{{total}}",
+      "strokes_one": "{{count}} nét",
+      "strokes_other": "{{count}} nét",
+      "title": "Tập viết Kanji {{level}}",
+      "toRecall": "Tự viết",
+      "watch": "Xem thứ tự nét",
+      "watching": "Xem từng nét theo thứ tự."
+    }
   },
   "today": {
     "addAnother": "Thêm việc khác",
