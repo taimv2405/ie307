@@ -476,15 +476,16 @@
     "shadowing": {
       "start": "Repeat it",
       "retry": "Say it again",
-      "recording": "Listening, tap to stop",
-      "checking": "Comparing with the sample…",
-      "playSentence": "Play the sentence",
+      "recording": "Listening…",
+      "stop": "Stop recording",
+      "checking": "Comparing…",
+      "playSentence": "Listen",
       "compare": "{{word}}, hear the sample, then yourself",
       "hints": {
         "clear": "Every word was clear!",
-        "again": "Tap an orange word to hear the sample, then yourself.",
+        "again": "Tap orange words to hear both voices.",
         "missed": "Underlined words were not heard.",
-        "nothingHeard": "That did not sound like this sentence. Try again."
+        "nothingHeard": "That was not clear. Try again."
       },
       "problems": {
         "denied": "Allow the microphone to repeat sentences.",

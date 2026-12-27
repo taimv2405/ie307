@@ -15,6 +15,7 @@ let mockOptions: AudioStreamOptions;
 
 jest.mock("lucide-react-native", () => ({
   Mic: () => null,
+  Play: () => null,
   Square: () => null,
   Volume2: () => null,
 }));

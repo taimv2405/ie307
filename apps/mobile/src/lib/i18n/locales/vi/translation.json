@@ -476,13 +476,14 @@
     "shadowing": {
       "start": "Nói theo",
       "retry": "Nói lại",
-      "recording": "Đang nghe, bấm để dừng",
-      "checking": "Đang so với giọng mẫu…",
-      "playSentence": "Nghe cả câu",
+      "recording": "Đang nghe…",
+      "stop": "Dừng ghi",
+      "checking": "Đang so…",
+      "playSentence": "Nghe câu",
       "compare": "{{word}}, nghe giọng mẫu rồi giọng bạn",
       "hints": {
         "clear": "Rõ cả câu!",
-        "again": "Chạm vào từ màu cam để nghe giọng mẫu rồi giọng bạn.",
+        "again": "Chạm từ màu cam để nghe hai giọng.",
         "missed": "Từ gạch chân là từ chưa nghe thấy.",
         "nothingHeard": "Chưa nghe ra câu này. Bạn nói lại nhé."
       },

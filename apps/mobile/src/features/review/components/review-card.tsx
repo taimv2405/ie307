@@ -63,6 +63,7 @@ export function ReviewCard({
             className={SENTENCE_CLASS}
           />
         )}
+        {shadowing.isReady && <ShadowingControls shadowing={shadowing} />}
       </View>
       {revealed ? (
         <Animated.View entering={FadeIn.duration(200)}>
@@ -102,7 +103,6 @@ export function ReviewCard({
                 </Text>
               )}
             </View>
-            {shadowing.isReady && <ShadowingControls shadowing={shadowing} />}
           </View>
         </Animated.View>
       ) : (
