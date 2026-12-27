@@ -49,7 +49,7 @@ import {
 } from "./hunt.js";
 import { startKaruta } from "./karuta/karuta.js";
 import { KarutaPlay } from "./karuta/karuta-play.js";
-import { KarutaStore } from "./karuta/karuta-store.js";
+import { type KarutaDeal, KarutaStore } from "./karuta/karuta-store.js";
 import { NounDictionary, type NounSource } from "./noun-dictionary.js";
 import { ObjectDetector } from "./object-detector.js";
 import { planBotAct, planBotHit } from "./rally/bot.js";
@@ -127,6 +127,7 @@ type Game = {
   shiritori: ShiritoriState | null;
   hunt: HuntState | null;
   karuta: KarutaPlay | null;
+  karutaDeal: KarutaDeal | null;
   stones: StonesPlay | null;
   rally: RallyState | null;
   targets: HuntObjectId[];
@@ -274,6 +275,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       shiritori: null,
       hunt: null,
       karuta: null,
+      karutaDeal: null,
       stones: null,
       rally: null,
       targets: [],
@@ -515,9 +517,12 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     return game;
   }
 
-  private async prepare({ kind, players }: Game): Promise<void> {
+  private async prepare(game: Game): Promise<void> {
+    const { kind, players } = game;
     if (kind === "karuta") {
-      await this.karutaStore.load(players.map(({ id }) => id));
+      game.karutaDeal = await this.karutaStore.load(
+        players.map(({ id }) => id),
+      );
     }
     if (kind === "stones") await this.stonesLibrary.load();
     if (kind === "hunt") await this.detector.prepare();
@@ -702,9 +707,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private startKaruta(game: Game): GameState {
-    const { rows, records } = this.karutaStore.getLoaded(
-      game.players.map(({ id }) => id),
-    );
+    const { rows, records } = game.karutaDeal!;
     game.karuta = new KarutaPlay(
       startKaruta(game.players, rows, records),
       {

@@ -29,10 +29,10 @@ import { GamesService } from "../games.service.js";
 import { NounDictionary } from "../noun-dictionary.js";
 import { ObjectDetector } from "../object-detector.js";
 import { StonesLibrary } from "../stones/stones-library.js";
+import { getSide, LATEST_START_MS } from "./karuta.js";
 import { KarutaLibrary } from "./karuta-library.js";
 import {
   CALM_MAX_MS,
-  GRACE_MS,
   HURRY_MS,
   type KarutaPlay,
   MEMORIZE_MS,
@@ -184,7 +184,7 @@ describe("two people", () => {
       myTouch: null,
       outcome: null,
     });
-    await vi.advanceTimersByTimeAsync(GRACE_MS - 100);
+    await vi.advanceTimersByTimeAsync(300);
     await touch(bobId, cardId, 1_500);
     const { karuta } = await see();
     expect(karuta.phase).toBe("result");
@@ -196,12 +196,68 @@ describe("two people", () => {
     await openMat();
     await hearCall();
     const { cardId } = play.match.reading!;
+    await vi.advanceTimersByTimeAsync(1_900);
     await touch(aliceId, cardId, 1_900);
-    await vi.advanceTimersByTimeAsync(GRACE_MS);
+    await vi.advanceTimersByTimeAsync(LATEST_START_MS + 200);
     expect((await see()).karuta.outcome!.takenById).toBe(aliceId);
     await expect(touch(bobId, cardId, 1_000)).rejects.toThrow(
       ConflictException,
     );
+  });
+
+  async function leaveOneCard(ownerIds: number[]) {
+    await start();
+    await openMat();
+    await hearCall();
+    const { match } = play;
+    for (const id of ownerIds) {
+      for (const card of getSide(match, id).slice(1)) card.takenById = id;
+    }
+    for (const player of match.players) {
+      player.score = getSide(match, player.id).length;
+    }
+    const [card] = getSide(match, bobId);
+    Object.assign(match.reading!, { row: card.row, cardId: card.id });
+    return card;
+  }
+
+  it.each([
+    ["with eight cards left", 7],
+    ["with one card left", null],
+  ])(
+    "do not lose by taking the last card of the other %s",
+    async (_, aliceLeft) => {
+      const card = await leaveOneCard(
+        aliceLeft === null ? [aliceId, bobId] : [bobId],
+      );
+      await vi.advanceTimersByTimeAsync(1_600);
+      await touch(aliceId, card.id, 1_500);
+      await touch(bobId, null, 0);
+      expect(play.match.sending).toEqual({ playerId: aliceId, count: 1 });
+      await vi.advanceTimersByTimeAsync(RESULT_MS + SEND_MS + 1_000);
+      const { game } = await see();
+      if (aliceLeft === null) {
+        expect(game).toMatchObject({ status: "finished", winnerId: aliceId });
+      } else {
+        expect(game.status).toBe("playing");
+        expect(game.players.map(({ score }) => score)).toEqual([aliceLeft, 1]);
+      }
+    },
+  );
+
+  it("wait for every phone that may still have been faster", async () => {
+    await start();
+    await openMat();
+    await hearCall();
+    const { cardId } = play.match.reading!;
+    await vi.advanceTimersByTimeAsync(1_950);
+    await touch(aliceId, cardId, 1_950);
+    await vi.advanceTimersByTimeAsync(1_700 + LATEST_START_MS - 60 - 1_950);
+    await touch(bobId, cardId, 1_700);
+    expect((await see()).karuta.outcome).toMatchObject({
+      takenById: bobId,
+      aheadMs: 250,
+    });
   });
 
   it("have a card sent by itself when nobody chooses", async () => {
@@ -280,6 +336,41 @@ describe("two people", () => {
       .where(eq(karutaRecords.userId, aliceId));
     expect(again).toMatchObject({ reads: 2, takes: 2, bestMs: 1_234 });
   });
+});
+
+it("two matches of one person both know what was read before", async () => {
+  const carolId = await addUser("Carol");
+  vi.useRealTimers();
+  const { id: otherRoomId } = await social.openRoomWith(aliceId, carolId);
+  await db
+    .insert(karutaRecords)
+    .values({ userId: aliceId, pairId: "denwa-o-kakeru", reads: 3, takes: 3 });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  await service.invite(aliceId, roomId, "karuta");
+  await service.invite(aliceId, otherRoomId, "karuta");
+  const answers = [
+    [bobId, roomId],
+    [carolId, otherRoomId],
+  ] as const;
+  const load = store.load.bind(store);
+  let waiting = 0;
+  let open = () => {};
+  const bothLoaded = new Promise<void>((resolve) => (open = resolve));
+  vi.spyOn(store, "load").mockImplementation(async (ids) => {
+    const loaded = await load(ids);
+    waiting += 1;
+    if (waiting === answers.length) open();
+    await bothLoaded;
+    return loaded;
+  });
+  await Promise.all(
+    answers.map(([id, room]) => service.answerInvite(id, room, true)),
+  );
+  for (const [id, room] of answers) {
+    await service.playKaruta(id, room, ({ match }) => {
+      expect(match.records.get(aliceId)!.size).toBe(1);
+    });
+  }
 });
 
 describe("against a simulated learner", () => {

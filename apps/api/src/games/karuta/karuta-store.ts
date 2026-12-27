@@ -9,45 +9,35 @@ import { getRecordChanges, type KarutaMatch } from "./karuta.js";
 import { KarutaLibrary, type KarutaRow } from "./karuta-library.js";
 import type { KarutaRecords } from "./karuta-pack.js";
 
-type PlayerRecords = Map<number, KarutaRecords>;
+export type KarutaDeal = {
+  rows: KarutaRow[];
+  records: ReadonlyMap<number, KarutaRecords>;
+};
 
 @Injectable()
 export class KarutaStore {
-  private readonly records: PlayerRecords = new Map();
-
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly library: KarutaLibrary,
   ) {}
 
-  async load(playerIds: number[]): Promise<void> {
-    await this.library.load();
-    const rows = await this.db
+  async load(playerIds: number[]): Promise<KarutaDeal> {
+    const rows = await this.library.load();
+    const saved = await this.db
       .select()
       .from(karutaRecords)
       .where(inArray(karutaRecords.userId, playerIds));
-    for (const id of playerIds) {
-      this.records.set(
+    const records = new Map(
+      playerIds.map((id) => [
         id,
         new Map(
-          rows
+          saved
             .filter(({ userId }) => userId === id)
-            .map((row) => [row.pairId, row]),
+            .map((record) => [record.pairId, record]),
         ),
-      );
-    }
-  }
-
-  getLoaded(playerIds: number[]): {
-    rows: KarutaRow[];
-    records: PlayerRecords;
-  } {
-    const records: PlayerRecords = new Map();
-    for (const id of playerIds) {
-      records.set(id, this.records.get(id) ?? new Map());
-      this.records.delete(id);
-    }
-    return { rows: this.library.loaded, records };
+      ]),
+    );
+    return { rows, records };
   }
 
   async save(match: KarutaMatch, playerIds: number[]): Promise<void> {

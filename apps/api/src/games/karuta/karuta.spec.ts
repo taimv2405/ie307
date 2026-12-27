@@ -16,6 +16,7 @@ import {
   getSide,
   isHalfway,
   judgeReading,
+  LATEST_START_MS,
   type KarutaMatch,
   MAX_TURNS,
   openMat,
@@ -246,6 +247,35 @@ describe("a reading", () => {
     expect(outcome.touches[0]).toMatchObject({ isEarly: true, isRight: false });
   });
 
+  it("gives a made up time no more than the head start of a slow phone", () => {
+    const { cardId, row } = read(ALICE);
+    const sinceMs = 1_400 + LATEST_START_MS + 100;
+    touch(ALICE, cardId, 1_400);
+    touchCard(
+      match,
+      BOB,
+      { turn: match.turn, cardId, reactionMs: 101, voice: "machine" },
+      sinceMs,
+    );
+    expect(judgeReading(match)).toMatchObject({
+      takenById: ALICE,
+      aheadMs: 100,
+    });
+    expect(LATEST_START_MS).toBeLessThanOrEqual(1_000);
+    expect(match.log.get(row.id)!.bestMs.get(BOB)).toBeUndefined();
+    expect(match.log.get(row.id)!.bestMs.get(ALICE)).toBe(1_400);
+  });
+
+  it("counts nobody faster than the voice reaches the particle", () => {
+    const { cardId, row } = read(ALICE);
+    touch(ALICE, cardId, 150);
+    touch(BOB, null, 0);
+    expect(judgeReading(match).touches[0].timeMs).toBe(
+      getSpeechMs(row.nounReading),
+    );
+    expect(match.log.get(row.id)!.bestMs.size).toBe(0);
+  });
+
   it("does not believe a phone that claims to have started late", () => {
     const { cardId } = read(ALICE);
     touchCard(
@@ -254,7 +284,7 @@ describe("a reading", () => {
       { turn: match.turn, cardId, reactionMs: 400, voice: "machine" },
       5_000,
     );
-    expect(match.reading!.touches[0].timeMs).toBe(3_200);
+    expect(match.reading!.touches[0].timeMs).toBe(5_000 - LATEST_START_MS);
   });
 
   it("takes a drawn out recording off the time of who hears it", () => {

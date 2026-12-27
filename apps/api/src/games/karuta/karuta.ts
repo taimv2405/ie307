@@ -31,8 +31,8 @@ export const MAX_TURNS = 24;
 export const EMPTY_CALL_SHARE = 0.32;
 const REST_TURNS = 2;
 const TRAP_WEIGHTS = [1, 6, 3, 3, 3];
-export const LATEST_START_MS = 1_800;
-const HANDICAPS = [0, 1, 3, 4, 4];
+export const LATEST_START_MS = 900;
+const HANDICAPS = [0, 2, 3, 4, 4];
 const LATE_HALF_TURN = 11;
 
 const ANSWER_MS: Record<JlptLevel, number> = {
@@ -65,6 +65,7 @@ export type KarutaReading = {
   isSituation: boolean;
   touches: KarutaTouch[];
   near: { playerId: number; cardId: number }[];
+  unsureIds: number[];
 };
 
 export type PairLog = {
@@ -275,20 +276,16 @@ function getEmptyCalls(match: KarutaMatch): KarutaRow[] {
   const families = new Set(mat.map(({ family }) => family));
   const levels = match.players.map(({ level }) => toLevelIndex(level));
   const highest = Math.min(...levels) + 1;
-  const empty = match.rows.filter((row) => {
+  return match.rows.filter((row) => {
     const isTaken = match.log.get(row.id)?.takenById != null;
     const isTrap = nouns.has(row.noun) || families.has(row.family);
     return (
       (isTaken || (isTrap && toLevelIndex(row.level) <= highest)) &&
-      mat.every((card) => !fitsCall(row, card)) &&
+      mat.every((card) => !fitsCall(row, card) && !mightFitCall(row, card)) &&
       !(match.half === 2 && match.situations.has(row.id)) &&
       (match.lastRead.get(row.id) ?? -Infinity) < match.turn - 4
     );
   });
-  const clear = empty.filter((row) =>
-    mat.every((card) => !mightFitCall(row, card)),
-  );
-  return clear.length > 0 ? clear : empty;
 }
 
 export function drawReading(match: KarutaMatch): KarutaReading {
@@ -336,7 +333,14 @@ export function drawReading(match: KarutaMatch): KarutaReading {
   log.reads += 1;
   match.log.set(row.id, log);
   if (cardId === null) match.lastEmptyTurn = turn;
-  match.reading = { row, cardId, isSituation, touches: [], near: [] };
+  match.reading = {
+    row,
+    cardId,
+    isSituation,
+    touches: [],
+    near: [],
+    unsureIds: [],
+  };
   match.arrivedIds = [];
   match.phase = "listen";
   return match.reading;
@@ -379,6 +383,12 @@ function getReading({ reading }: KarutaMatch): KarutaReading {
 export function getCallMs(match: KarutaMatch): number {
   const { lead, reading } = getCall(match, 0);
   return getSpeechMs(reading) + (lead ? getSpeechMs(lead.reading) : 0);
+}
+
+function getParticleMs(match: KarutaMatch): number {
+  const { lead } = getCall(match, 0);
+  const { nounReading } = getReading(match).row;
+  return getSpeechMs(nounReading) + (lead ? getSpeechMs(lead.reading) : 0);
 }
 
 export function getListenMs(match: KarutaMatch): number {
@@ -431,16 +441,30 @@ export function touchCard(
   }
   const isEarly = reactionMs < KARUTA_GUESS_MS;
   const heardMs = Math.max(reactionMs, sinceCallMs - LATEST_START_MS);
-  const timeMs = isEarly
-    ? reactionMs
-    : heardMs - getVoiceDelay(match, playerId, voice);
+  const measuredMs = heardMs - getVoiceDelay(match, playerId, voice);
+  const timeMs = Math.max(getParticleMs(match), measuredMs);
+  if (heardMs !== reactionMs || timeMs !== measuredMs) {
+    reading.unsureIds.push(playerId);
+  }
   reading.touches.push({
     playerId,
     cardId,
-    timeMs: Math.round(isEarly ? timeMs : Math.max(KARUTA_GUESS_MS, timeMs)),
+    timeMs: Math.round(isEarly ? reactionMs : timeMs),
     isRight: !isEarly && cardId === reading.cardId,
     isEarly,
   });
+}
+
+export function getLatestAnswerMs(match: KarutaMatch): number {
+  const { touches } = getReading(match);
+  const { playerId, timeMs } = touches.find(({ isRight }) => isRight)!;
+  const otherId = getOther(match, playerId);
+  return (
+    timeMs! +
+    KARUTA_HOME_MS +
+    Math.max(0, getVoiceDelay(match, otherId, "clip")) +
+    LATEST_START_MS
+  );
 }
 
 export function isEveryoneDone(match: KarutaMatch): boolean {
@@ -452,7 +476,7 @@ export function hasRightTouch(match: KarutaMatch): boolean {
 }
 
 export function judgeReading(match: KarutaMatch): KarutaOutcome {
-  const { row, cardId, isSituation, touches } = getReading(match);
+  const { row, cardId, isSituation, touches, unsureIds } = getReading(match);
   const card = match.cards.find(({ id }) => id === cardId);
   const right = touches
     .filter(({ isRight }) => isRight)
@@ -473,6 +497,7 @@ export function judgeReading(match: KarutaMatch): KarutaOutcome {
   const log = match.log.get(row.id)!;
   if (!isSituation) {
     for (const { playerId, timeMs } of right) {
+      if (unsureIds.includes(playerId)) continue;
       const best = log.bestMs.get(playerId) ?? Infinity;
       log.bestMs.set(playerId, Math.min(best, timeMs!));
     }

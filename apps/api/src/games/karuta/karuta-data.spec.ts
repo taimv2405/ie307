@@ -11,11 +11,12 @@ import {
   playOut,
   type Strategy,
   toRandom,
+  waitForParticle,
 } from "../../../test/karuta-simulation.js";
 import { getCall, getMat, startKaruta } from "./karuta.js";
 import { planTouch } from "./karuta-bot.js";
 import { KarutaLibrary, type KarutaRow } from "./karuta-library.js";
-import { canShareWell, drawPack } from "./karuta-pack.js";
+import { canShareWell, drawPack, mightFitCall } from "./karuta-pack.js";
 
 let rows: KarutaRow[];
 
@@ -140,6 +141,12 @@ describe("a mat", () => {
           fitting.map(({ id }) => id),
           `${seed}: ${row.id}`,
         ).toEqual(cardId === null ? [] : [cardId]);
+        if (cardId === null) {
+          expect(
+            mat.filter((card) => mightFitCall(row, card.row)),
+            `${seed}: ${row.id}`,
+          ).toEqual([]);
+        }
         const { lead, text } = getCall(match, 1);
         expect((lead?.text ?? "") + text).toBe(
           reading.isSituation ? row.situation : row.noun + row.particle,
@@ -239,8 +246,8 @@ describe("many matches between machines", () => {
         0.2,
       );
       expect(
-        playMany([level, level], [jumpAtNoun, planTouch]).wins,
-      ).toBeLessThan(0.5);
+        playMany([level, level], [jumpAtNoun, waitForParticle]).wins,
+      ).toBeLessThan(0.2);
     },
   );
 

@@ -57,18 +57,9 @@ export const toKarutaPair = ({
 @Injectable()
 export class KarutaLibrary {
   private source: Promise<KarutaRow[]> | null = null;
-  private rows: KarutaRow[] | null = null;
 
   load(): Promise<KarutaRow[]> {
-    this.source ??= readFile(FILE, "utf8").then((text) => {
-      this.rows = readKarutaRows(text);
-      return this.rows;
-    });
+    this.source ??= readFile(FILE, "utf8").then(readKarutaRows);
     return this.source;
-  }
-
-  get loaded(): KarutaRow[] {
-    if (!this.rows) throw new Error("The karuta pairs have not been loaded");
-    return this.rows;
   }
 }

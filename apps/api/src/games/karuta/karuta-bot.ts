@@ -16,9 +16,9 @@ type Skill = {
 };
 
 const SKILLS: Record<JlptLevel, Skill> = {
-  N5: { thinkMs: 1_900, knows: 0.76, slips: 0.13, spread: 0.3 },
-  N4: { thinkMs: 1_650, knows: 0.81, slips: 0.11, spread: 0.28 },
-  N3: { thinkMs: 1_400, knows: 0.86, slips: 0.09, spread: 0.26 },
+  N5: { thinkMs: 1_750, knows: 0.76, slips: 0.13, spread: 0.3 },
+  N4: { thinkMs: 1_550, knows: 0.81, slips: 0.11, spread: 0.28 },
+  N3: { thinkMs: 1_350, knows: 0.86, slips: 0.09, spread: 0.26 },
   N2: { thinkMs: 1_150, knows: 0.9, slips: 0.07, spread: 0.25 },
   N1: { thinkMs: 950, knows: 0.94, slips: 0.05, spread: 0.24 },
 };

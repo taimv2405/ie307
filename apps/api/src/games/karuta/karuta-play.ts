@@ -19,7 +19,9 @@ import {
   drawReading,
   getCallMs,
   getKarutaResult,
+  getLatestAnswerMs,
   getListenMs,
+  getSide,
   hasRightTouch,
   isEveryoneDone,
   isHalfway,
@@ -46,7 +48,7 @@ export const CALM_MAX_MS = 2_900;
 export const RESULT_MS = 3_200;
 export const SITUATION_RESULT_MS = 4_600;
 export const SEND_MS = 6_000;
-export const GRACE_MS = 800;
+const LATE_MS = 50;
 const BOT_LAG_MS = 700;
 
 export type KarutaTable = {
@@ -117,7 +119,11 @@ export class KarutaPlay {
       return;
     }
     if (hasRightTouch(match)) {
-      table.setBotTimer(GRACE_MS, () => this.settle());
+      const sinceCallMs = Date.now() - this.calledAt;
+      table.setBotTimer(
+        Math.max(0, getLatestAnswerMs(match) - sinceCallMs) + LATE_MS,
+        () => this.settle(),
+      );
     }
     table.publish();
   }
@@ -217,12 +223,17 @@ export class KarutaPlay {
 
   private leaveResult() {
     const { bot, match, table } = this;
-    const { sending, players } = match;
-    if (!sending || players.some(({ score }) => score === 0)) {
+    const { sending } = match;
+    if (!sending) {
       this.goOn();
       return;
     }
     openSending(match);
+    if (getSide(match, sending.playerId).length <= sending.count) {
+      sendAnyCards(match);
+      this.goOn();
+      return;
+    }
     table.setClock(
       SEND_MS,
       () => {
@@ -238,10 +249,7 @@ export class KarutaPlay {
   private letBotSend(bot: GamePlayer) {
     const { match, table } = this;
     table.setBotTimer(getSendMs(match.random), () => {
-      const side = match.cards.filter(
-        ({ ownerId, takenById }) => ownerId === bot.id && takenById === null,
-      );
-      const { id } = pick(side, match.random);
+      const { id } = pick(getSide(match, bot.id), match.random);
       this.send(bot.id, { turn: match.turn, cardId: id });
       if (match.sending) this.letBotSend(bot);
     });

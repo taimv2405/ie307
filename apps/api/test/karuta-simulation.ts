@@ -1,4 +1,4 @@
-import { type GamePlayer, getSpeechMs } from "@ie307/contracts";
+import { type GamePlayer, getSpeechMs, KARUTA_HOME_MS } from "@ie307/contracts";
 import {
   calmDown,
   drawReading,
@@ -7,6 +7,7 @@ import {
   getListenMs,
   isHalfway,
   judgeReading,
+  LATEST_START_MS,
   type KarutaMatch,
   type KarutaReading,
   openSending,
@@ -31,6 +32,11 @@ export const jumpAtNoun: Strategy = (match) => {
     ),
   };
 };
+
+export const waitForParticle: Strategy = (match) => ({
+  cardId: match.reading!.cardId,
+  reactionMs: Math.round(getCallMs(match) + 700 + match.random() * 500),
+});
 
 export const hurry: Strategy = (match, player) => {
   const { row } = match.reading!;
@@ -79,14 +85,14 @@ export function playOut(
         0,
       );
       if (cardId === match.reading!.cardId && cardId !== null) {
-        waited = reactionMs + 800;
+        waited = reactionMs + KARUTA_HOME_MS + LATEST_START_MS;
       }
     }
     const isPassed = match.reading!.touches.every((t) => t.cardId === null);
     ms += isPassed ? getCallMs(match) + 2_600 : waited;
     const { situation } = judgeReading(match);
     ms += situation ? 4_600 : 3_200;
-    if (match.sending && players.every(({ score }) => score > 0)) {
+    if (match.sending) {
       ms += 2_800;
       openSending(match);
       sendAnyCards(match);
