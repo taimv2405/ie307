@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -92,7 +93,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const cardTopRef = useRef(0);
   const pillX = useSharedValue(0);
-  const bump = useSharedValue(0);
+  const dragonJump = useSharedValue(0);
   const langHop = useSharedValue(0);
 
   const currentLang = toAppLanguage(i18n.language);
@@ -216,20 +217,21 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     if (mode !== "forgot" && !reducedMotion) bumpLanguage();
   }
 
-  /** The dragon reaches up and knocks the language button from below. */
+  /** The dragon ducks, then jumps and knocks the button up with its head. */
   function bumpLanguage() {
-    bump.set(
+    dragonJump.set(
       withSequence(
-        withTiming(1, { duration: 190, easing: UX_EASE }),
-        withDelay(70, withTiming(0, { duration: 260, easing: UX_EASE })),
+        withTiming(5, { duration: 80, easing: UX_EASE }),
+        withTiming(-9, { duration: 110, easing: UX_EASE }),
+        withTiming(0, { duration: 170, easing: Easing.in(Easing.quad) }),
       ),
     );
     langHop.set(
       withDelay(
-        70,
+        105,
         withSequence(
-          withTiming(-9, { duration: 120, easing: UX_EASE }),
-          withTiming(0, { duration: 380, easing: UX_SPRING }),
+          withTiming(-9, { duration: 100, easing: UX_EASE }),
+          withTiming(0, { duration: 340, easing: UX_SPRING }),
         ),
       ),
     );
@@ -449,7 +451,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   <SignInCard
                     key={`login-${prefillEmail}`}
                     disabled={googleLoading}
-                    dragon={{ rises: dragonRises, bump }}
+                    dragon={{ rises: dragonRises, jump: dragonJump }}
                     initialEmail={prefillEmail}
                     onForgotPassword={(currentEmail) => {
                       setPrefillEmail(currentEmail);
@@ -461,7 +463,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                 {mode === "register" && (
                   <SignUpCard
                     disabled={googleLoading}
-                    dragon={{ rises: dragonRises, bump }}
+                    dragon={{ rises: dragonRises, jump: dragonJump }}
                     onScrollToField={handleScrollToField}
                     onCompleteSession={handleCompleteSession}
                   />

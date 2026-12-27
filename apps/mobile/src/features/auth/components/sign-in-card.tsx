@@ -618,7 +618,7 @@ export function SignInCard({
           </View>
         </View>
       </View>
-      {dragon && <DragonPaws mood={mood} {...dragon} />}
+      {dragon && <DragonPaws mood={mood} rises={dragon.rises} />}
     </Animated.View>
   );
 }

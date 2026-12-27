@@ -673,7 +673,7 @@ export function SignUpCard({
           </Animated.View>
         </Pressable>
       </View>
-      <DragonPaws mood={mood} {...dragon} />
+      <DragonPaws mood={mood} rises={dragon.rises} />
     </View>
   );
 }

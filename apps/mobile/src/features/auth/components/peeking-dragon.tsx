@@ -1,8 +1,6 @@
 import { Image } from "expo-image";
-import type { ReactNode } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
-  interpolate,
   type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
@@ -35,18 +33,30 @@ const move = (x: number, y: number) => ({
 /** How much room the head needs above the card. */
 export const DRAGON_ROOM = 56;
 
-const FAR_ARM = {
-  watching: move(-8, 205),
-  hiding: move(0, 0),
-  peeking: move(-8, 10),
-};
-const NEAR_ARM = {
-  watching: move(30, 205),
-  hiding: move(0, 0),
-  peeking: move(58, 54),
-};
-/** How far the arm that reaches for the language button has to come up. */
-const REACH = 375 * SCALE;
+const ARMS = [
+  {
+    name: "far",
+    source: require("../../../../assets/images/dragon-arm-far.png"),
+    box: place(-260, -190, 180, 300),
+    delay: 50,
+    moods: {
+      watching: move(-8, 255),
+      hiding: move(0, 0),
+      peeking: move(-8, 10),
+    },
+  },
+  {
+    name: "near",
+    source: require("../../../../assets/images/dragon-arm-near.png"),
+    box: place(-140, -190, 220, 300),
+    delay: 0,
+    moods: {
+      watching: move(30, 255),
+      hiding: move(0, 0),
+      peeking: move(58, 54),
+    },
+  },
+] as const;
 
 const rise = {
   from: { transform: [{ translateY: 420 * SCALE }] },
@@ -60,35 +70,21 @@ const grab = {
 export type DragonProps = {
   /** Off when it was already there, on the card before this one. */
   rises: boolean;
-  /** From 0 to 1 and back while it bumps the language button above it. */
-  bump: SharedValue<number>;
+  /** How far the head is moved, for bumping the language button above it. */
+  jump: SharedValue<number>;
 };
 
 type MoodProps = DragonProps & { mood: DragonMood };
 
 /** Goes before the card, which hides everything below its top edge. */
-export function DragonHead({ mood, rises, bump }: MoodProps) {
+export function DragonHead({ mood, rises, jump }: MoodProps) {
   const ms = useMotionMs();
-
-  // It has two arms, so the near one comes down while it reaches up.
-  const nearArmStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY: interpolate(
-          bump.value,
-          [0, 0.6],
-          [0, 205 * SCALE],
-          "clamp",
-        ),
-      },
-    ],
+  const jumpStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: jump.value }],
   }));
-  const reachStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - bump.value) * REACH }],
-  }));
-
+  const resting = mood === "watching";
   return (
-    <View pointerEvents="none" style={styles.stage}>
+    <Animated.View pointerEvents="none" style={[styles.stage, jumpStyle]}>
       <Animated.View
         style={[
           place(-300, -330, 580, 420),
@@ -105,71 +101,37 @@ export function DragonHead({ mood, rises, bump }: MoodProps) {
           source={require("../../../../assets/images/dragon-peek.png")}
         />
       </Animated.View>
-      <Arm box={place(-260, -190, 180, 300)} mood={mood} moods={FAR_ARM}>
-        <Picture
-          source={require("../../../../assets/images/dragon-arm-far.png")}
-        />
-      </Arm>
-      <Animated.View style={[StyleSheet.absoluteFill, nearArmStyle]}>
-        <Arm box={place(-140, -190, 220, 300)} mood={mood} moods={NEAR_ARM}>
-          <Picture
-            source={require("../../../../assets/images/dragon-arm-near.png")}
-          />
-        </Arm>
-      </Animated.View>
-      <Animated.View style={[place(110, -360, 120, 420), reachStyle]}>
-        <Picture
-          source={require("../../../../assets/images/dragon-arm-bop.png")}
-        />
-      </Animated.View>
-    </View>
-  );
-}
-
-function Arm({
-  box,
-  mood,
-  moods,
-  children,
-}: {
-  box: ViewStyle;
-  mood: DragonMood;
-  moods: Record<DragonMood, ViewStyle>;
-  children: ReactNode;
-}) {
-  const ms = useMotionMs();
-  const resting = mood === "watching";
-  return (
-    <Animated.View
-      style={[
-        box,
-        moods[mood],
-        {
-          transitionProperty: "transform",
-          transitionDuration: ms(resting ? 240 : 380),
-          // Moving between the two fields should not make it wave.
-          transitionDelay: ms(resting ? 120 : 0),
-          transitionTimingFunction: resting ? LUCIAN_EASE : LUCIAN_SPRING,
-        },
-      ]}
-    >
-      {children}
+      {ARMS.map((arm) => (
+        <Animated.View
+          key={arm.name}
+          style={[
+            arm.box,
+            arm.moods[mood],
+            {
+              transitionProperty: "transform",
+              transitionDuration: ms(resting ? 240 : 380),
+              // Moving between the two fields should not make it wave.
+              transitionDelay: ms(resting ? 120 : arm.delay),
+              transitionTimingFunction: resting ? LUCIAN_EASE : LUCIAN_SPRING,
+            },
+          ]}
+        >
+          <Picture source={arm.source} />
+        </Animated.View>
+      ))}
     </Animated.View>
   );
 }
 
 /** Goes after the card, holding on to its top edge. */
-export function DragonPaws({ mood, rises, bump }: MoodProps) {
+export function DragonPaws({ mood, rises }: Omit<MoodProps, "jump">) {
   const ms = useMotionMs();
-  const letGoStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(bump.value, [0, 0.15], [1, 0], "clamp"),
-  }));
-
+  const resting = mood === "watching";
   return (
     <View pointerEvents="none" style={[styles.stage, styles.overCard]}>
       <Animated.View
         style={[
-          StyleSheet.absoluteFill,
+          place(-300, -50, 580, 100),
           {
             animationName: grab,
             animationDuration: ms(rises ? 220 : 0),
@@ -179,33 +141,24 @@ export function DragonPaws({ mood, rises, bump }: MoodProps) {
           },
         ]}
       >
-        <Paw x={-246} mood={mood} />
-        <Animated.View style={[StyleSheet.absoluteFill, letGoStyle]}>
-          <Paw x={34} mood={mood} />
+        <Animated.View
+          style={[
+            styles.picture,
+            {
+              opacity: resting ? 1 : 0,
+              transitionProperty: "opacity",
+              transitionDuration: ms(110),
+              transitionDelay: ms(resting ? 300 : 0),
+              transitionTimingFunction: LUCIAN_EASE,
+            },
+          ]}
+        >
+          <Picture
+            source={require("../../../../assets/images/dragon-paws.png")}
+          />
         </Animated.View>
       </Animated.View>
     </View>
-  );
-}
-
-function Paw({ x, mood }: { x: number; mood: DragonMood }) {
-  const ms = useMotionMs();
-  const resting = mood === "watching";
-  return (
-    <Animated.View
-      style={[
-        place(x, -44, 100, 100),
-        {
-          opacity: resting ? 1 : 0,
-          transitionProperty: "opacity",
-          transitionDuration: ms(110),
-          transitionDelay: ms(resting ? 300 : 0),
-          transitionTimingFunction: LUCIAN_EASE,
-        },
-      ]}
-    >
-      <Picture source={require("../../../../assets/images/dragon-paw.png")} />
-    </Animated.View>
   );
 }
 
