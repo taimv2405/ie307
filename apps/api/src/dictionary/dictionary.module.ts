@@ -6,5 +6,6 @@ import { WordIndexFile } from "./word-index.js";
 @Module({
   controllers: [DictionaryController],
   providers: [DictionaryService, WordIndexFile],
+  exports: [DictionaryService],
 })
 export class DictionaryModule {}

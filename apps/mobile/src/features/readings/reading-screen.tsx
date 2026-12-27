@@ -1,4 +1,4 @@
-import { type Reading, splitWords } from "@ie307/contracts";
+import { hasJapanese, type Reading, type Sentence } from "@ie307/contracts";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,17 +13,30 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
+import { findCharacter } from "@/components/word-lookup/find-character";
+import {
+  findToken,
+  getTokenText,
+} from "@/components/word-lookup/sentence-items";
 import { useTodaySync } from "@/lib/today";
 
-import { LookupPanel } from "./components/lookup-panel";
-import { ReadingBlock, type SelectedWord } from "./components/reading-block";
+import {
+  LoadingWord,
+  LookupPanel,
+  WordInSentence,
+} from "./components/lookup-panel";
+import { ReadingBlock } from "./components/reading-block";
 import { ReadingPlayer } from "./components/reading-player";
-import { splitBlocks } from "./split-blocks";
+import { findSentence, splitBlocks } from "./split-blocks";
 import { useKeepInView } from "./use-keep-in-view";
 import { useReading } from "./use-readings";
-import { useSavedWord } from "./use-saved-word";
 import { useSentenceSpeech } from "./use-sentence-speech";
-import { useWordLookup } from "./use-word-lookup";
+import { useSentenceWords } from "./use-word-lookup";
+
+type Selected = {
+  sentence: Sentence;
+  at: number;
+};
 
 export function ReadingScreen() {
   const { t } = useTranslation();
@@ -60,17 +73,21 @@ function ReadingContent({ reading }: { reading: Reading }) {
   const { t } = useTranslation();
   const blocks = splitBlocks(reading.sentences);
   const speech = useSentenceSpeech(reading.sentences);
-  const [selected, setSelected] = useState<SelectedWord | null>(null);
-  const word =
-    selected && splitWords(selected.sentence.text)[selected.wordIndex];
-  const { lookup, errorReason, retry } = useWordLookup(selected);
-  const saved = useSavedWord(reading, selected?.sentence, lookup);
-  useTodaySync();
-  const highlights = lookup?.spans ?? (word ? [word] : []);
-  const { viewportProps, listProps, getBlockProps, isTap } = useKeepInView(
-    blocks,
-    selected && word && { sentence: selected.sentence, word },
+  const [selected, setSelected] = useState<Selected | null>(null);
+  const { tokens, errorReason, retry } = useSentenceWords(
+    selected?.sentence.id,
   );
+  const token = selected && tokens && findToken(tokens, selected.at);
+  const word = token && {
+    start: token.start,
+    end: token.start + getTokenText(token).length,
+  };
+  useTodaySync();
+  const { viewportProps, listProps, getBlockProps, getDrawnText, isTap } =
+    useKeepInView(
+      blocks,
+      selected && word ? { sentence: selected.sentence, word } : null,
+    );
 
   const isOpen = selected !== null;
   useEffect(() => {
@@ -87,12 +104,22 @@ function ReadingContent({ reading }: { reading: Reading }) {
     return () => subscription.remove();
   }, [isOpen]);
 
-  function handlePressWord(next: SelectedWord, event: GestureResponderEvent) {
+  async function handlePress(index: number, event: GestureResponderEvent) {
     if (!isTap(event)) {
       return;
     }
+    const { pageX, pageY } = event.nativeEvent;
+    const at = await findCharacter(getDrawnText(index), { pageX, pageY });
+    const found = at === null ? null : findSentence(blocks[index], at);
+    const nearby = found?.sentence.text.slice(
+      Math.max(0, found.at - 1),
+      found.at + 2,
+    );
+    if (!found || !nearby || !hasJapanese(nearby)) {
+      return;
+    }
     speech.stop();
-    setSelected(next);
+    setSelected(found);
   }
 
   return (
@@ -108,8 +135,8 @@ function ReadingContent({ reading }: { reading: Reading }) {
               {...getBlockProps(index)}
               sentences={item}
               selectedId={selected?.sentence.id}
-              highlights={highlights}
-              onPressWord={handlePressWord}
+              highlights={word ? [word] : []}
+              onPress={(event) => void handlePress(index, event)}
             />
           )}
           initialNumToRender={2}
@@ -118,17 +145,23 @@ function ReadingContent({ reading }: { reading: Reading }) {
           contentContainerClassName="w-full max-w-xl gap-4 self-center px-6 pb-10 pt-4"
         />
       </View>
-      {selected && word ? (
-        <LookupPanel
-          word={selected.sentence.text.slice(word.start, word.end)}
-          sentence={selected.sentence.text}
-          highlights={highlights}
-          lookup={lookup}
-          errorReason={errorReason}
-          saved={saved}
-          onRetry={retry}
-          onClose={() => setSelected(null)}
-        />
+      {selected ? (
+        <LookupPanel>
+          {token ? (
+            <WordInSentence
+              key={`${selected.sentence.id}-${token.start}`}
+              sentence={selected.sentence}
+              token={token}
+              onClose={() => setSelected(null)}
+            />
+          ) : (
+            <LoadingWord
+              errorReason={errorReason}
+              onRetry={retry}
+              onClose={() => setSelected(null)}
+            />
+          )}
+        </LookupPanel>
       ) : (
         <ReadingPlayer
           isPlaying={speech.isPlaying}

@@ -427,14 +427,13 @@
         "timeout": "This took too long, so it was stopped. Try again.",
         "unknown": "This word could not be looked up. Try again."
       },
-      "name": "Name",
       "pending": "Looking it up…",
       "playSentence": "Listen to the sentence",
       "playWord": "Listen",
       "retry": "Try again",
       "save": "Save",
       "saved": "Saved",
-      "similar": "You already have this card, meaning: {{meaning}}",
+      "translating": "Translating the sentence…",
       "unsave": "Undo"
     },
     "notFound": {

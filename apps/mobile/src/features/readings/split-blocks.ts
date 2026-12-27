@@ -15,3 +15,15 @@ export function splitBlocks(sentences: Sentence[]) {
   }
   return blocks;
 }
+
+export function findSentence(block: Sentence[], at: number) {
+  let start = 0;
+  for (const sentence of block) {
+    const end = start + sentence.text.length;
+    if (at <= end) {
+      return { sentence, at: at - start };
+    }
+    start = end + 1;
+  }
+  return null;
+}

@@ -13,11 +13,18 @@ const SHORT_LIST = 3;
 
 type WordDetailsProps = {
   word: DictionaryWord;
-  /** The word as the message has it. */
+  /** The word as the text has it. */
   surface: string;
+  meaning?: string;
+  showsOtherMeanings?: boolean;
 };
 
-export function WordDetails({ word, surface }: WordDetailsProps) {
+export function WordDetails({
+  word,
+  surface,
+  meaning,
+  showsOtherMeanings = true,
+}: WordDetailsProps) {
   const { t } = useTranslation();
   const pronounce = usePronunciation();
   const { headword, reading, level, kinds, forms } = word;
@@ -41,7 +48,12 @@ export function WordDetails({ word, surface }: WordDetailsProps) {
         />
       </View>
 
-      <Meanings key={word.phraseId} word={word} />
+      <Meanings
+        key={word.phraseId}
+        word={word}
+        meaning={meaning}
+        showsOtherMeanings={showsOtherMeanings}
+      />
 
       <View className="flex-row flex-wrap gap-1.5">
         {level && <Tag label={level} strong />}
@@ -86,12 +98,19 @@ function Tag({ label, strong = false }: { label: string; strong?: boolean }) {
   );
 }
 
-function Meanings({ word: { vietnamese, english } }: { word: DictionaryWord }) {
+function Meanings({
+  word: { vietnamese, english },
+  meaning,
+  showsOtherMeanings,
+}: Pick<WordDetailsProps, "word" | "meaning" | "showsOtherMeanings">) {
   const { t, i18n } = useTranslation();
   const [showsAll, setShowsAll] = useState(false);
   const isVietnamese = toAppLanguage(i18n.resolvedLanguage) === "vi";
-  const main = isVietnamese && vietnamese ? vietnamese : english[0];
-  const others = main === vietnamese ? english : english.slice(1);
+  const meanings = [meaning, vietnamese].filter((text) => text != null);
+  const [main, ...rest] = [
+    ...new Set(isVietnamese ? [...meanings, ...english] : english),
+  ];
+  const others = showsOtherMeanings ? rest : [];
   const shown = showsAll ? others : others.slice(0, SHORT_LIST);
 
   return (
@@ -117,7 +136,7 @@ function Meanings({ word: { vietnamese, english } }: { word: DictionaryWord }) {
           </Text>
         </Pressable>
       )}
-      {isVietnamese && !vietnamese && (
+      {isVietnamese && meanings.length === 0 && (
         <Text className="text-xs font-semibold text-muted-foreground">
           {t("social.lookup.englishOnly")}
         </Text>

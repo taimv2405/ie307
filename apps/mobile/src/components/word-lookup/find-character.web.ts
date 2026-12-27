@@ -29,7 +29,11 @@ function find(element: Element, x: number, y: number): number | null {
     range.setEnd(node, at + 1);
     const { left, right, top, bottom } = range.getBoundingClientRect();
     const isOnLine = y >= top - LINE_GAP && y <= bottom + LINE_GAP;
-    if (isOnLine && x >= left && x <= right) return at;
+    if (isOnLine && x >= left && x <= right) {
+      range.setStart(element, 0);
+      range.setEnd(node, at);
+      return range.toString().length;
+    }
   }
   return null;
 }
