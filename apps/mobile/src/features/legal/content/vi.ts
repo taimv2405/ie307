@@ -78,7 +78,7 @@ export const VI: Record<LegalDocument, LegalText> = {
         title: "Vị trí, micro và camera",
         points: [
           "Vị trí chỉ dùng để tìm thành phố gần nhất, ngay trên máy bạn. App chỉ gửi đi tên thành phố, không gửi toạ độ.",
-          "Micro chỉ bật khi bạn ghi tin nhắn thoại, nói từ trong game, nói theo câu khi ôn thẻ hoặc luyện nói. Bản ghi luyện nói được máy chủ chấm rồi bỏ, chỉ điểm số được lưu. Bản ghi nói theo được so với giọng mẫu rồi bỏ, không lưu gì.",
+          "Micro chỉ bật khi bạn ghi tin nhắn thoại, nói từ trong game hoặc nói theo câu khi ôn thẻ. Bản ghi nói theo được so với giọng mẫu rồi bỏ, không lưu gì.",
           "Camera chỉ bật khi bạn chụp ảnh gửi đi hoặc chơi săn đồ vật. Ảnh săn đồ vật được máy chủ nhận diện rồi bỏ ngay, không lưu lại.",
           "Vị trí và thông tin máy ghi trong ảnh bị xoá trước khi ảnh được lưu.",
         ],
@@ -99,7 +99,7 @@ export const VI: Record<LegalDocument, LegalText> = {
           "Microsoft Azure: nơi đặt máy chủ và dữ liệu.",
           "Azure AI Speech của Microsoft: nhận câu trên thẻ để đọc mẫu, và giọng nói của bạn khi bạn nói theo câu đó.",
           "Google: đăng nhập bằng Google, và gửi email có mã đặt lại mật khẩu.",
-          "Google Gemini: nhận đoạn chữ khi bạn tra từ trong bài đọc hoặc nhờ app viết câu theo việc bạn làm trong ngày, và những tin nhắn gần nhất khi bạn trò chuyện với bạn tập AI.",
+          "Google Gemini: nhận đoạn chữ khi bạn tra từ trong bài đọc, và những tin nhắn gần nhất khi bạn trò chuyện với bạn tập AI.",
           "GIPHY và OtakuGIFs: nhận từ khoá khi bạn tìm GIF, và địa chỉ mạng của máy bạn khi tải GIF.",
           "Expo, Google và Apple: chuyển thông báo tới điện thoại, gồm tên người gửi và nội dung xem trước.",
           "Dịch vụ nhận dạng giọng nói của điện thoại hoặc trình duyệt: nhận giọng nói khi bạn nói từ trong game.",
@@ -111,7 +111,7 @@ export const VI: Record<LegalDocument, LegalText> = {
           "Dữ liệu được giữ tới khi bạn xoá tài khoản ở cuối trang Cài đặt.",
           "Khi đó hồ sơ, tin nhắn, ảnh, giọng nói, bạn bè và điểm bị xoá khỏi máy chủ, kể cả ở phía người bạn từng trò chuyện.",
           "Báo cáo và góp ý bạn đã gửi được giữ lại nhưng không còn gắn với tên bạn.",
-          "Thẻ ôn và bản ghi luyện nói chỉ nằm trên máy, và mất khi bạn gỡ app.",
+          "Từ đã lưu và lịch ôn được lưu theo tài khoản, và bị xoá cùng tài khoản.",
         ],
       },
       {
