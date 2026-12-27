@@ -137,10 +137,17 @@ export function useCallVoice(
 
   useEffect(() => () => void Speech.stop(), []);
 
+  const isSounding = isCalling && soundTurn === turn;
+  const typed = written?.turn === turn ? written.text : null;
   return {
     startedAt,
     voiceRef,
-    isSounding: isCalling && soundTurn === turn,
-    writtenText: isCalling && written?.turn === turn ? written.text : null,
+    isSounding,
+    writtenText:
+      call && isSounding && isWritten
+        ? (call.lead?.text ?? "") + call.text
+        : isCalling
+          ? typed
+          : null,
   };
 }

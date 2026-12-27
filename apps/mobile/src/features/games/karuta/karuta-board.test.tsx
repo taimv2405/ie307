@@ -357,6 +357,15 @@ describe("while listening", () => {
     expect(request.voice).toBe("text");
   });
 
+  it("shows the text at once when asked for it while the voice plays", async () => {
+    await render(toTree({ call: CALL }));
+    await layOut();
+    await startVoice();
+    expect(screen.queryByText(CALL.text)).toBeNull();
+    await fireEvent.press(screen.getByTestId("karuta-written-switch"));
+    expect(screen.getByText(CALL.text)).toBeOnTheScreen();
+  });
+
   it("lets a screen reader touch a card, and say that none fits", async () => {
     await render(toTree({ call: CALL }));
     await layOut();
