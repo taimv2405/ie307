@@ -36,10 +36,11 @@ export function GameHeader({
   onLeave,
 }: GameHeaderProps) {
   const { t } = useTranslation();
-  const { shiritori, hunt, stones, rally } = game;
+  const { shiritori, hunt, karuta, stones, rally } = game;
   const turnId = shiritori?.turnId ?? stones?.turnId ?? rally?.activeId;
   const isReveal = (hunt ?? rally)?.phase === "reveal";
-  const isPaused = isReveal || stones?.phase === "closing";
+  const isPaused =
+    isReveal || stones?.phase === "closing" || karuta?.phase === "result";
 
   return (
     <View className="gap-2 border-b border-border bg-card px-3 pb-3 pt-2">
@@ -179,9 +180,13 @@ function PlayerBadge({
           >
             <Text
               testID={`score-${playerId}`}
+              numberOfLines={1}
+              adjustsFontSizeToFit={game.kind === "karuta"}
               className="text-xl font-black leading-7 text-primary"
             >
-              {player.score}
+              {game.kind === "karuta"
+                ? t("games.karuta.left", { count: player.score })
+                : player.score}
               {goal && (
                 <Text className="text-sm font-extrabold text-muted-foreground">
                   {`/${goal}`}
