@@ -105,6 +105,10 @@ export default function RootLayout() {
                         : t("nav.ranking"),
                   })}
                 />
+                <Stack.Screen
+                  name="focus"
+                  options={{ title: t("focus.title") }}
+                />
                 <Stack.Screen name="cards" />
                 <Stack.Screen name="chats" />
                 <Stack.Screen name="stamps" />

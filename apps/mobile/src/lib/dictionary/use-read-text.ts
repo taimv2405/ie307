@@ -1,10 +1,10 @@
+import { readTextResponseSchema } from "@ie307/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
-
-import { readText } from "./lookup-api";
+import { authorizedRequest } from "@/lib/auth/authorized-request";
 
 const KEEP_MS = 60 * 60 * 1000;
 
@@ -20,7 +20,13 @@ export function useReadText(text: string) {
   const userId = useAuthUser()?.id;
   const { data, error, refetch } = useQuery({
     queryKey: ["readText", userId, text],
-    queryFn: ({ signal }) => readText(text, signal),
+    queryFn: ({ signal }) =>
+      authorizedRequest("/dictionary/read", readTextResponseSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        signal,
+      }),
     staleTime: Infinity,
     gcTime: KEEP_MS,
     retry: false,

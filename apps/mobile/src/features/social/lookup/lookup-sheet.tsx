@@ -13,12 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { usePronunciation } from "@/hooks/use-pronunciation";
+import { useReadText } from "@/lib/dictionary/use-read-text";
 import { useLearningCards } from "@/lib/learning";
 import { cn } from "@/lib/utils";
 
 import { findToken, getTokenText } from "./sentence-items";
 import { TappableSentence } from "./tappable-sentence";
-import { useReadText } from "./use-read-text";
 import { useWordCard } from "./use-word-card";
 import { WordDetails } from "./word-details";
 
