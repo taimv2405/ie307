@@ -6,8 +6,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 
-import { downloadKarutaClip } from "@/lib/games/karuta-api";
 import { ApiError } from "@/lib/api";
+import { downloadKarutaClip } from "@/lib/games/karuta-api";
 import { logger } from "@/lib/logger";
 
 import {
@@ -27,53 +27,52 @@ const VOICE_LAG_MS = 250;
 
 type Clip = { uri: string; player: AudioPlayer };
 
+async function downloadPatiently(
+  roomId: string,
+  clipId: string,
+  isWanted: () => boolean,
+): Promise<string | null> {
+  for (let failures = 0; isWanted(); failures += 1) {
+    try {
+      return await downloadKarutaClip(roomId, clipId);
+    } catch (error) {
+      logger.error("could not load a karuta recording", error);
+      const isRefused = error instanceof ApiError && error.status < 500;
+      if (isRefused || failures >= MAX_FAILURES) return null;
+      const waitMs = FIRST_RETRY_MS * 2 ** failures;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  }
+  return null;
+}
+
 function useClips(roomId: string, clipIds: string[]) {
   const clipsRef = useRef(new Map<string, Clip | null>());
-  const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
 
-  const load = useEffectEvent((clipId: string, failures: number) => {
+  const load = useEffectEvent(async (clipId: string) => {
     const clips = clipsRef.current;
+    const isWanted = () => clipsRef.current === clips;
     clips.set(clipId, null);
-    downloadKarutaClip(roomId, clipId).then(
-      (uri) => {
-        if (clipsRef.current !== clips) {
-          deleteTake(uri);
-          return;
-        }
-        const player = createAudioPlayer(uri, {
-          updateInterval: CLIP_STATUS_MS,
-        });
-        clips.set(clipId, { uri, player });
-      },
-      (error: unknown) => {
-        if (clipsRef.current !== clips) return;
-        logger.error("could not load a karuta recording", error);
-        const isRefused = error instanceof ApiError && error.status < 500;
-        if (isRefused || failures >= MAX_FAILURES) return;
-        const timer = setTimeout(
-          () => {
-            timersRef.current.delete(timer);
-            load(clipId, failures + 1);
-          },
-          FIRST_RETRY_MS * 2 ** failures,
-        );
-        timersRef.current.add(timer);
-      },
-    );
+    const uri = await downloadPatiently(roomId, clipId, isWanted);
+    if (!uri) return;
+    if (!isWanted()) {
+      deleteTake(uri);
+      return;
+    }
+    const player = createAudioPlayer(uri, { updateInterval: CLIP_STATUS_MS });
+    clips.set(clipId, { uri, player });
   });
   const key = clipIds.join();
   useEffect(() => {
     const wanted = key ? key.split(",") : [];
     for (const clipId of wanted) {
-      if (!clipsRef.current.has(clipId)) load(clipId, 0);
+      if (!clipsRef.current.has(clipId)) void load(clipId);
     }
   }, [key]);
 
   useEffect(() => {
     deleteOldTakes();
-    const timers = timersRef.current;
     return () => {
-      timers.forEach(clearTimeout);
       for (const clip of clipsRef.current.values()) {
         if (!clip) continue;
         releasePlayer(clip.player);
