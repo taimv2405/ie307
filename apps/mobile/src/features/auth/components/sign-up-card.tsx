@@ -40,14 +40,8 @@ import {
   U244_REVEAL_EASE,
   WEB_NO_OUTLINE,
 } from "../lucian-tokens";
-import { dragonMood } from "./dragon-mood";
+import { LEAVE_MS, type DragonMood, dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
-import {
-  DRAGON_ROOM,
-  DragonHead,
-  DragonPaws,
-  type DragonProps,
-} from "./peeking-dragon";
 
 const emailSchema = z.email();
 
@@ -55,7 +49,8 @@ type FieldKey = "name" | "email" | "password" | "confirmPassword" | "terms";
 
 type SignUpCardProps = {
   disabled?: boolean;
-  dragon: DragonProps;
+  /** What the dragon above the card does about the passwords. */
+  onDragonMood?: (mood: DragonMood) => void;
   onScrollToField?: (offsetY: number) => void;
   onCompleteSession: (session: AuthSessionInput) => void;
 };
@@ -239,7 +234,7 @@ function ValidatedField({
 
 export function SignUpCard({
   disabled = false,
-  dragon,
+  onDragonMood,
   onScrollToField,
   onCompleteSession,
 }: SignUpCardProps) {
@@ -332,7 +327,7 @@ export function SignUpCard({
   function focusField(key: FieldKey) {
     const y = fieldPositionsRef.current[key];
     if (typeof y === "number") {
-      onScrollToField?.(DRAGON_ROOM + y - 40);
+      onScrollToField?.(y - 40);
     }
     const focusTimer = setTimeout(
       () => {
@@ -386,7 +381,7 @@ export function SignUpCard({
         () => {
           onCompleteSession(session);
         },
-        reducedMotion ? 0 : 750,
+        reducedMotion ? 0 : LEAVE_MS,
       );
       timersRef.current.push(enterTimer);
     } catch (error) {
@@ -418,12 +413,17 @@ export function SignUpCard({
   }));
 
   const mood = dragonMood({
+    done: isDone,
     active: passwordAt !== null,
     visible: passwordAt === "password" ? showPassword : showConfirmPassword,
   });
+  useEffect(() => {
+    onDragonMood?.(mood);
+    return () => onDragonMood?.("watching");
+  }, [mood, onDragonMood]);
+
   return (
     <View style={styles.stage}>
-      <DragonHead mood={mood} {...dragon} />
       <View style={[styles.card, LUCIAN_CARD_SHADOW]}>
         <Text role="heading" style={styles.title}>
           {t("auth.registerTitle")}
@@ -673,7 +673,6 @@ export function SignUpCard({
           </Animated.View>
         </Pressable>
       </View>
-      <DragonPaws mood={mood} rises={dragon.rises} />
     </View>
   );
 }
@@ -682,7 +681,6 @@ const styles = StyleSheet.create({
   stage: {
     width: "100%",
     maxWidth: 360,
-    marginTop: DRAGON_ROOM,
   },
   card: {
     borderRadius: 30,
