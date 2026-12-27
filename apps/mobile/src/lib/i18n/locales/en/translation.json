@@ -472,7 +472,28 @@
       "days_one": "In {{count}} day",
       "days_other": "In {{count}} days"
     },
-    "fromClimb": "Found on the climb: {{floor}}"
+    "fromClimb": "Found on the climb: {{floor}}",
+    "shadowing": {
+      "start": "Repeat it",
+      "retry": "Say it again",
+      "recording": "Listening, tap to stop",
+      "checking": "Comparing with the sample…",
+      "playSentence": "Play the sentence",
+      "compare": "{{word}}, hear the sample, then yourself",
+      "hints": {
+        "clear": "Every word was clear!",
+        "again": "Tap an orange word to hear the sample, then yourself.",
+        "missed": "Underlined words were not heard.",
+        "nothingHeard": "That did not sound like this sentence. Try again."
+      },
+      "problems": {
+        "denied": "Allow the microphone to repeat sentences.",
+        "blocked": "The microphone is blocked. Turn it on in your phone's settings.",
+        "failed": "Recording did not work. Try again.",
+        "nothing": "No voice was heard. Try again.",
+        "unchecked": "Could not compare it with the sample. Check your connection and say it again."
+      }
+    }
   },
   "settings": {
     "account": {

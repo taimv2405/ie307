@@ -472,7 +472,28 @@
       "days_one": "Sau {{count}} ngày",
       "days_other": "Sau {{count}} ngày"
     },
-    "fromClimb": "Nhặt được khi leo: {{floor}}"
+    "fromClimb": "Nhặt được khi leo: {{floor}}",
+    "shadowing": {
+      "start": "Nói theo",
+      "retry": "Nói lại",
+      "recording": "Đang nghe, bấm để dừng",
+      "checking": "Đang so với giọng mẫu…",
+      "playSentence": "Nghe cả câu",
+      "compare": "{{word}}, nghe giọng mẫu rồi giọng bạn",
+      "hints": {
+        "clear": "Rõ cả câu!",
+        "again": "Chạm vào từ màu cam để nghe giọng mẫu rồi giọng bạn.",
+        "missed": "Từ gạch chân là từ chưa nghe thấy.",
+        "nothingHeard": "Chưa nghe ra câu này. Bạn nói lại nhé."
+      },
+      "problems": {
+        "denied": "Hãy cho phép dùng micro để nói theo.",
+        "blocked": "Micro đang bị chặn. Bạn mở lại trong cài đặt của máy nhé.",
+        "failed": "Ghi âm chưa được. Thử lại nhé.",
+        "nothing": "Chưa nghe thấy bạn nói. Thử lại nhé.",
+        "unchecked": "Chưa so được với giọng mẫu. Kiểm tra mạng rồi nói lại nhé."
+      }
+    }
   },
   "settings": {
     "account": {
