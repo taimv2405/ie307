@@ -8,6 +8,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { CARD_FONT_FAMILY } from "@/components/name-card/papers";
 import { Text } from "@/components/ui/text";
 import { FLOOR_SIGNS } from "@/lib/climb/floor-names";
+import { cn } from "@/lib/utils";
 
 import { MAP_WIDTH } from "../map/trails";
 
@@ -45,6 +46,8 @@ export function SceneFrame({
   const width = Math.min(useWindowDimensions().width, MAX_WIDTH);
   const scale = width / MAP_WIDTH;
   const above = insets.top / scale;
+  const name = t(`climb.floors.${floor}`);
+  const signs = FLOOR_SIGNS[floor];
 
   return (
     <View className="self-center" style={{ width }}>
@@ -89,9 +92,12 @@ export function SceneFrame({
             <Text
               role="heading"
               numberOfLines={1}
-              className="text-[22px] font-extrabold leading-7 text-white"
+              className={cn(
+                "text-[22px] font-extrabold leading-7 text-white",
+                name.length > 14 && "text-[19px]",
+              )}
             >
-              {t(`climb.floors.${floor}`)}
+              {name}
             </Text>
             <Text
               numberOfLines={1}
@@ -105,12 +111,13 @@ export function SceneFrame({
             allowFontScaling={false}
             style={{
               fontFamily: hasFont ? CARD_FONT_FAMILY.brush : undefined,
-              fontSize: 30,
+              // Four of them would leave too little room for the name.
+              fontSize: signs.length > 3 ? 24 : 30,
               lineHeight: 40,
               color: "#ffffff",
             }}
           >
-            {FLOOR_SIGNS[floor]}
+            {signs}
           </RNText>
         </View>
         {children?.(scale)}

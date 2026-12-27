@@ -1,6 +1,6 @@
 import type { Row } from "./climb-words.js";
 
-// The words of the floors below the Dragon Palace. The Dragon God's Pool has
+// The words of the floors below the Dragon Palace. The Dragon's Pool has
 // none: a tale is told there.
 
 /** How to count what is in the wreck, one more at each station. */

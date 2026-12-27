@@ -1,7 +1,7 @@
 import type { Climber, ClimbFloor, ClimbResponse } from "@ie307/contracts";
-import { useScrollToTop } from "expo-router";
+import { useFocusEffect, useScrollToTop } from "expo-router";
 import { LocateFixed } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -101,11 +101,26 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
     tabRef.current.scrollToTop = () => goHome(true);
   });
 
+  // The way through a gate starts on another screen. Back here, the map
+  // follows the learner to their new floor.
+  const shownFloorRef = useRef(climb.floor);
+  useFocusEffect(
+    useCallback(() => {
+      if (shownFloorRef.current === climb.floor) return;
+      shownFloorRef.current = climb.floor;
+      const frame = requestAnimationFrame(() => tabRef.current.scrollToTop());
+      return () => cancelAnimationFrame(frame);
+    }, [climb.floor]),
+  );
+
   return (
     <View
       className="flex-1 items-center"
       style={{ backgroundColor: "#a9676a" }}
-      onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
+      onLayout={({ nativeEvent }) => {
+        // On the web a covered screen has no height, see the climb screen.
+        setViewHeight((last) => nativeEvent.layout.height || last);
+      }}
     >
       {viewHeight > 0 && topInset > 0 && (
         <FlatList

@@ -51,7 +51,7 @@ const WORD_TITLES: Partial<Record<ClimbFloor, string>> = {
   clouds: "Biển mây 雲海",
   reef: "Rạn san hô 珊瑚の海",
   ship: "Tàu đắm 沈没船",
-  ruins: "Thành cổ dưới nước 海底遺跡",
+  ruins: "Thành cổ chìm 海底遺跡",
   deep: "Biển sâu 深海",
   volcano: "Núi lửa đáy biển 海底火山",
   trench: "Rãnh Nhật Bản 日本海溝",

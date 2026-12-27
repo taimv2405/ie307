@@ -1959,20 +1959,20 @@
       "deep": "Deep Sea",
       "volcano": "Undersea Volcano",
       "trench": "Japan Trench",
-      "dragon": "Dragon God's Pool",
+      "dragon": "Dragon's Pool",
       "catfish": "Earthquake Catfish",
       "roots": "Land of Roots",
       "terminus": "Undersea Station"
     },
     "about": {
       "fuji": "Everyone starts here. From the summit you go on into the sky or down to the sea.",
-      "clouds": "Each station hides a word about the weather. Reach it and the word joins your review cards.",
+      "clouds": "Each station hides a word about the weather. Reach it and the word joins your word list.",
       "river": "This one takes two: you and a friend build a bridge from both sides, like the two lovers of the old tale.",
-      "reef": "Each station hides a word about the sea. Reach it and the word joins your review cards.",
+      "reef": "Each station hides a word about the sea. Reach it and the word joins your word list.",
       "palace": "The palace tells the tale of Urashima Tarō, who rode a turtle into the sea: a sentence at each station.",
       "ship": "An old trading ship lies in the sand. You find something at each station, and learn how to count it.",
       "ruins": "The signs on the stones here are made of smaller ones. You put one back together at each station.",
-      "deep": "No sunlight comes down here. Your lamp finds a creature at each station, and its name joins your review cards.",
+      "deep": "No sunlight comes down here. Your lamp finds a creature at each station, and its name joins your word list.",
       "volcano": "It is never quiet down here. Each station has a word for a sound or a feeling that people in Japan use every day.",
       "trench": "The trench is over 8,000 meters deep, enough for two Mt. Fujis on top of each other. Each station has a word to compare things with.",
       "dragon": "You walk on the back of the dragon god. Each station tells one more sentence of an old tale about a lost fishhook.",
@@ -2124,12 +2124,12 @@
     },
     "creatures": {
       "title": "Creatures in the dark",
-      "found": "{{found}} of {{all}} found, all in your review cards",
+      "found": "{{found}} of {{all}} found, all in your word list",
       "first": "Reach station 1 to light up the first one"
     },
     "treasures": {
       "title": "The treasure hold",
-      "found": "One at each station, with the word that counts it. {{found}} of {{all}} found, all in your review cards",
+      "found": "One at each station, with the word that counts it. {{found}} of {{all}} found, all in your word list",
       "next_one": "{{count}} is left; the next one is at station {{station}}",
       "next_other": "{{count}} are left; the next one is at station {{station}}"
     },

@@ -138,17 +138,17 @@ Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng c
 
 Không ai biết trước dưới đó có gì. Bản đồ chỉ hiện một khoảng tối có ổ khóa, qua cổng tầng này mới thấy tầng kế tiếp.
 
-| Tầng                          | Điểm | Đèn Đấu / Học / Kết nối | Có gì ở đây                                                         | Quà                                                                        |
-| ----------------------------- | ---- | ----------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Tàu đắm (沈没船)              | 420  | 8 / 3 / 3               | 10 kho báu, mỗi món đếm bằng một từ đếm (一枚, 二本)                | Giấy Hải đồ, hoa văn Lưới cá                                               |
-| Thành cổ dưới nước (海底遺跡) | 450  | 8 / 4 / 3               | 10 chữ Hán ghép từ hình (休, 明, 森)                                | Giấy Bia đá, hoa văn Hồi văn                                               |
-| Biển sâu (深海)               | 480  | 9 / 4 / 3               | 10 con vật viết bằng Katakana, chưa gặp thì chỉ thấy bóng           | Khung Sứa phát sáng, giấy Biển sâu                                         |
-| Núi lửa đáy biển (海底火山)   | 520  | 9 / 4 / 4               | 10 từ tượng thanh (ゴロゴロ, グラグラ)                              | Khung Núi lửa ngầm, giấy Dung nham                                         |
-| Rãnh Nhật Bản (日本海溝)      | 560  | 10 / 5 / 4              | 10 từ để so sánh (より, ほど, 一番)                                 | Khung Thợ lặn, giấy Đáy vực                                                |
-| Vực Long Thần (竜神の淵)      | 600  | 10 / 5 / 4              | Tranh cuộn 10 cảnh kể chuyện chiếc lưỡi câu bị mất (海幸彦・山幸彦) | Khung Long Thần, giấy Vảy rồng, hoa văn Vân long                           |
-| Cá trê động đất (大鯰)        | 650  | 11 / 5 / 5              | 10 từ về động đất và cách giữ an toàn                               | Khung Cá trê động đất, giấy Đá trấn, hoa văn Địa chấn                      |
-| Cõi Rễ (根の国)               | 700  | 11 / 6 / 5              | 10 bộ thủ (木, 水, 火)                                              | Khung Cõi Rễ, giấy Rêu, hoa văn Dây leo                                    |
-| Ga đáy biển (海底駅)          | 800  | 12 / 6 / 6              | 10 từ ở nhà ga (駅, 切符, 電車)                                     | Hiệu ứng Tuyết biển, khung Chuyến tàu cuối, giấy Vé tàu, hoa văn Đường ray |
+| Tầng                        | Điểm | Đèn Đấu / Học / Kết nối | Có gì ở đây                                                         | Quà                                                                        |
+| --------------------------- | ---- | ----------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Tàu đắm (沈没船)            | 420  | 8 / 3 / 3               | 10 kho báu, mỗi món đếm bằng một từ đếm (一枚, 二本)                | Giấy Hải đồ, hoa văn Lưới cá                                               |
+| Thành cổ chìm (海底遺跡)    | 450  | 8 / 4 / 3               | 10 chữ Hán ghép từ hình (休, 明, 森)                                | Giấy Bia đá, hoa văn Hồi văn                                               |
+| Biển sâu (深海)             | 480  | 9 / 4 / 3               | 10 con vật viết bằng Katakana, chưa gặp thì chỉ thấy bóng           | Khung Sứa phát sáng, giấy Biển sâu                                         |
+| Núi lửa đáy biển (海底火山) | 520  | 9 / 4 / 4               | 10 từ tượng thanh (ゴロゴロ, グラグラ)                              | Khung Núi lửa ngầm, giấy Dung nham                                         |
+| Rãnh Nhật Bản (日本海溝)    | 560  | 10 / 5 / 4              | 10 từ để so sánh (より, ほど, 一番)                                 | Khung Thợ lặn, giấy Đáy vực                                                |
+| Vực Long Thần (竜神の淵)    | 600  | 10 / 5 / 4              | Tranh cuộn 10 cảnh kể chuyện chiếc lưỡi câu bị mất (海幸彦・山幸彦) | Khung Long Thần, giấy Vảy rồng, hoa văn Vân long                           |
+| Cá trê động đất (大鯰)      | 650  | 11 / 5 / 5              | 10 từ về động đất và cách giữ an toàn                               | Khung Cá trê động đất, giấy Đá trấn, hoa văn Địa chấn                      |
+| Cõi Rễ (根の国)             | 700  | 11 / 6 / 5              | 10 bộ thủ (木, 水, 火)                                              | Khung Cõi Rễ, giấy Rêu, hoa văn Dây leo                                    |
+| Ga đáy biển (海底駅)        | 800  | 12 / 6 / 6              | 10 từ ở nhà ga (駅, 切符, 電車)                                     | Hiệu ứng Tuyết biển, khung Chuyến tàu cuối, giấy Vé tàu, hoa văn Đường ray |
 
 - **Quà theo công sức.** Với khoảng 100 điểm mỗi tuần, đi hết chín tầng mất khoảng một năm. Tầng mất một tháng cho giấy và hoa văn cùng bộ, tầng năm tuần cho khung avatar, từ sáu tuần trở lên thì khung có chuyển động. Tầng cuối thêm hiệu ứng cho cả trang hồ sơ.
 - **Đèn Kết nối tính cả người quen cũ,** vì không ai có đủ người mới để gặp suốt một năm. Từ lúc vào tầng, hai người đều đã nhắn cho nhau thì tính một, mỗi người một lần.

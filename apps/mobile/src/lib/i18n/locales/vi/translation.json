@@ -1955,7 +1955,7 @@
       "reef": "Rạn san hô",
       "palace": "Long Cung",
       "ship": "Tàu đắm",
-      "ruins": "Thành cổ dưới nước",
+      "ruins": "Thành cổ chìm",
       "deep": "Biển sâu",
       "volcano": "Núi lửa đáy biển",
       "trench": "Rãnh Nhật Bản",
@@ -1966,13 +1966,13 @@
     },
     "about": {
       "fuji": "Ai cũng bắt đầu từ đây. Lên tới đỉnh thì bạn chọn đi tiếp lên trời hoặc xuống biển.",
-      "clouds": "Mỗi trạm giấu một từ về thời tiết. Bạn tới trạm nào thì từ ở đó vào bộ thẻ ôn.",
+      "clouds": "Mỗi trạm giấu một từ về thời tiết. Bạn tới trạm nào thì từ ở đó vào Sổ từ.",
       "river": "Tầng này phải đi hai người: bạn và một người bạn xây cầu từ hai bờ, như Ngưu Lang và Chức Nữ.",
-      "reef": "Mỗi trạm giấu một từ về biển. Bạn tới trạm nào thì từ ở đó vào bộ thẻ ôn.",
+      "reef": "Mỗi trạm giấu một từ về biển. Bạn tới trạm nào thì từ ở đó vào Sổ từ.",
       "palace": "Long Cung kể chuyện chàng Urashima Tarō cưỡi rùa xuống biển, mỗi trạm một câu.",
       "ship": "Một con tàu buôn cũ nằm trên cát. Mỗi trạm bạn vớt được một món, và học cách đếm món đó.",
       "ruins": "Chữ trên bia đá ở đây ghép từ nhiều chữ nhỏ. Mỗi trạm bạn ghép lại được một chữ.",
-      "deep": "Ánh mặt trời không xuống tới đây. Mỗi trạm bạn soi thấy một sinh vật, tên của nó vào bộ thẻ ôn.",
+      "deep": "Ánh mặt trời không xuống tới đây. Mỗi trạm bạn soi thấy một sinh vật, tên của nó vào Sổ từ.",
       "volcano": "Dưới này lúc nào cũng có tiếng động. Mỗi trạm là một từ tượng thanh, tượng hình mà người Nhật dùng hằng ngày.",
       "trench": "Rãnh sâu hơn 8.000 mét, đủ chỗ cho hai ngọn Phú Sĩ chồng lên nhau. Mỗi trạm là một từ để so sánh.",
       "dragon": "Bạn đi trên lưng Long Thần. Mỗi trạm kể thêm một câu trong chuyện cổ về lưỡi câu bị mất.",
@@ -2124,12 +2124,12 @@
     },
     "creatures": {
       "title": "Sinh vật trong bóng tối",
-      "found": "Đã soi thấy {{found}}/{{all}}, có trong bộ thẻ ôn của bạn",
+      "found": "Đã soi thấy {{found}}/{{all}}, có trong Sổ từ của bạn",
       "first": "Tới trạm 1 để soi thấy hình đầu tiên"
     },
     "treasures": {
       "title": "Khoang báu",
-      "found": "Mỗi trạm một món, kèm cách đếm. Đã vớt {{found}}/{{all}}, có trong bộ thẻ ôn của bạn",
+      "found": "Mỗi trạm một món, kèm cách đếm. Đã vớt {{found}}/{{all}}, có trong Sổ từ của bạn",
       "next_one": "Còn {{count}} món, tới trạm {{station}} để vớt món kế tiếp",
       "next_other": "Còn {{count}} món, tới trạm {{station}} để vớt món kế tiếp"
     },

@@ -48,9 +48,12 @@ import { WishComposer } from "../wishes/wish-composer";
 import { WishRow } from "../wishes/wish-row";
 import { WishSheet } from "../wishes/wish-sheet";
 
+/** Only "/" would be the sign-in screen, which is closed by now. */
+const MAP_ROUTE = "/(tabs)";
+
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace("/");
+  else router.replace(MAP_ROUTE);
 }
 
 export function FloorScreen() {
@@ -60,13 +63,13 @@ export function FloorScreen() {
   const climb = useClimb();
   const insets = useSafeAreaInsets();
 
-  if (!parsed.success) return <Redirect href="/" />;
+  if (!parsed.success) return <Redirect href={MAP_ROUTE} />;
   if (climb.data) {
     // A link may not give away a floor that is still a secret.
     return getKnownFloors(climb.data).includes(parsed.data) ? (
       <Floor floor={parsed.data} climb={climb.data} />
     ) : (
-      <Redirect href="/" />
+      <Redirect href={MAP_ROUTE} />
     );
   }
   return (
