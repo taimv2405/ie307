@@ -1,5 +1,5 @@
 import type { ClimbFloor, ClimbResponse } from "@ie307/contracts";
-import { ArrowDown, ArrowUp, Check, MapPin } from "lucide-react-native";
+import { ArrowDown, ArrowUp, MapPin } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -91,11 +91,10 @@ function WayCard({
   const state = getFloorState(climb, floor);
   const isHere = climb.floor === floor;
   const isUp = getBandTop(floor) < getBandTop("fuji");
-  const canGo = !isHere && state !== "cleared";
   const action = isHere
     ? t("climb.floor.ways.here")
     : state === "cleared"
-      ? t("climb.floor.ways.cleared")
+      ? t("climb.floor.ways.back")
       : state === "visited" || isWide
         ? t("climb.floor.ways.on")
         : t(isUp ? "climb.floor.ways.sky" : "climb.floor.ways.sea");
@@ -107,8 +106,8 @@ function WayCard({
       role="button"
       testID={`way-${floor}`}
       aria-label={`${t(`climb.floors.${floor}`)}, ${action}`}
-      aria-disabled={!canGo || isDisabled}
-      disabled={!canGo || isDisabled}
+      aria-disabled={isHere || isDisabled}
+      disabled={isHere || isDisabled}
       onPress={onGo}
       className={cn(
         "flex-1 overflow-hidden rounded-3xl border-2 border-outline bg-card active:opacity-85",
@@ -148,7 +147,7 @@ function WayCard({
         <View
           className={cn(
             "h-10 flex-row items-center justify-center gap-1.5 rounded-xl",
-            canGo ? "bg-primary" : "bg-muted",
+            isHere ? "bg-muted" : "bg-primary",
           )}
         >
           {isGoing ? (
@@ -156,23 +155,15 @@ function WayCard({
           ) : (
             <>
               <Icon
-                as={
-                  isHere
-                    ? MapPin
-                    : state === "cleared"
-                      ? Check
-                      : isUp
-                        ? ArrowUp
-                        : ArrowDown
-                }
+                as={isHere ? MapPin : isUp ? ArrowUp : ArrowDown}
                 size={17}
-                className={canGo ? "text-primary-foreground" : ""}
+                className={isHere ? "" : "text-primary-foreground"}
               />
               <Text
                 numberOfLines={1}
                 className={cn(
                   "text-[15px] font-extrabold",
-                  canGo && "text-primary-foreground",
+                  !isHere && "text-primary-foreground",
                 )}
               >
                 {action}

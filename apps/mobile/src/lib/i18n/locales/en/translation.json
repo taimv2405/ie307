@@ -2200,6 +2200,12 @@
       "hide": "Hide this panel",
       "show": "Show the panel"
     },
+    "picker": {
+      "open": "Change floor",
+      "title": "Where do you want to go?",
+      "close": "Close",
+      "hint": "New points count for the floor you are on. On a cleared floor they are not lost, they go with you to the next one."
+    },
     "lanterns": {
       "duel": "Games",
       "study": "Study",
@@ -2233,7 +2239,8 @@
       "points_one": "All lanterns are lit, {{count}} more point to clear this floor",
       "points_other": "All lanterns are lit, {{count}} more points to clear this floor",
       "gate": "The gate is open, go on",
-      "end": "You have finished this way"
+      "end": "You have finished this way",
+      "behind": "You have cleared this floor. New points go with you to the next one."
     },
     "action": {
       "duel": "Find a rival",
@@ -2281,7 +2288,7 @@
         "sea": "Down to the sea",
         "on": "Go on",
         "here": "You are here",
-        "cleared": "Cleared"
+        "back": "Go back here"
       },
       "moveFailed": "That did not work. Try again.",
       "end": {

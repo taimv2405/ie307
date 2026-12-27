@@ -46,6 +46,13 @@ export function getFloorState(climb: Progress, floor: ClimbFloor): FloorState {
   return getFloorBefore(floor) === climb.floor ? "next" : "locked";
 }
 
+/** Every floor they have been on, and any behind an open gate. */
+export function canGoTo(climb: Progress, floor: ClimbFloor): boolean {
+  if (floor === climb.floor) return false;
+  const state = getFloorState(climb, floor);
+  return state !== "next" && state !== "locked";
+}
+
 export function isCleared(
   { floors }: Pick<Progress, "floors">,
   floor: ClimbFloor,

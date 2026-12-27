@@ -1,9 +1,13 @@
-import type { ClimbFloor, ClimbResponse } from "@ie307/contracts";
+import {
+  type ClimbFloor,
+  type ClimbResponse,
+  getFloorsAfter,
+} from "@ie307/contracts";
 import { router } from "expo-router";
 import { ArrowRight, type LucideIcon, Swords } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
-import { getNextStep, getOpenFloors } from "@/lib/climb/climb-steps";
+import { getNextStep, getOpenFloors, isCleared } from "@/lib/climb/climb-steps";
 import { getLanternTask, TASK_ICONS, TASK_ROUTES } from "@/lib/climb/lanterns";
 
 type NextAction = {
@@ -37,6 +41,16 @@ export function useNextStep(
   if (step.kind === "points") {
     return {
       hint: t("climb.hint.points", { count: step.missing }),
+      label: t("climb.action.points"),
+      icon: Swords,
+      onPress: () => router.navigate(TASK_ROUTES.duel),
+    };
+  }
+  // They came back to a floor behind them.
+  const after = getFloorsAfter(climb.floor);
+  if (after.length > 0 && after.every((floor) => isCleared(climb, floor))) {
+    return {
+      hint: t("climb.hint.behind"),
       label: t("climb.action.points"),
       icon: Swords,
       onPress: () => router.navigate(TASK_ROUTES.duel),

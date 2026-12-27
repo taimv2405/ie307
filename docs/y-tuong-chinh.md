@@ -130,6 +130,8 @@ Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổ
 Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng chưa mở.
 
 - **Muốn qua tầng phải đủ điểm và thắp đủ ba đèn.** Chỉ chơi game mà không học thì không lên được. Đèn chỉ tính những gì làm từ lúc vào tầng đó.
+- **Đi lại giữa các tầng:** nút **Đổi tầng** trên bản đồ liệt kê mọi tầng theo thứ tự từ trời xuống đáy biển. Tầng nào đã tới hoặc cổng đã mở thì chạm là tới, lên hay xuống đều được. Tầng chưa mở thì ghi phải qua cổng nào.
+- **Điểm mới tính cho tầng đang đứng.** Đứng ở tầng đã qua thì điểm không mất: phần vượt mức đi theo sang tầng tiếp theo mình tới. Quay lại tầng cũ không làm ai bị báo "vừa vượt bạn".
 - **Từ tìm được ở trạm** tự vào Sổ từ.
 - **Trên bản đồ chỉ hiện** bạn bè và vài người gần nhất ở cùng tầng, để đông người cũng không nặng.
 - **Quà** chỉ là món thêm. Những giấy, hoa văn và khung avatar có từ trước vẫn dùng tự do.
@@ -176,6 +178,10 @@ Không ai biết trước dưới đó có gì. Bản đồ chỉ hiện một k
 ### Báo khi bị vượt
 
 Khi một người bạn vượt lên, app báo "Minh Anh: Vừa vượt bạn ở trạm 7". Cùng một người thì không báo lại liên tục.
+
+### Tài khoản để thử
+
+Muốn xem mọi tầng và mọi món quà mà không phải leo thì thêm `TEST_ACCOUNT_PASSWORD=...` vào `apps/api/.env` rồi chạy lại API. Khi đó `mokhoa@example.com` đăng nhập được bằng mật khẩu này, đã qua đủ 14 tầng, có mọi giấy, hoa văn, khung, hiệu ứng, từ ở các trạm và con dấu của mọi thành phố. Chỉ chạy với database trên máy (`pglite://`), server trên Azure không bao giờ tạo tài khoản này. Code ở `apps/api/src/climb/test-account.service.ts`.
 
 Số điểm và số đèn của từng tầng nằm ở `packages/contracts/src/climb.ts`. Server ở `apps/api/src/climb/`, bản đồ ở `apps/mobile/src/features/climb/`.
 

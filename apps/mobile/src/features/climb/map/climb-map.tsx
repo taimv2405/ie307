@@ -1,6 +1,6 @@
 import type { Climber, ClimbFloor, ClimbResponse } from "@ie307/contracts";
 import { useFocusEffect, useScrollToTop } from "expo-router";
-import { LocateFixed } from "lucide-react-native";
+import { ArrowUpDown, LocateFixed } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +13,7 @@ import {
 import { useSharedValue } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
 import { getKnownFloors } from "@/lib/climb/climb-steps";
 import { useCardFonts } from "@/lib/name-card/use-card-fonts";
 
@@ -29,6 +30,7 @@ const MY_PLACE = 0.52;
 const LABEL_HEIGHT = 78;
 /** From the middle of the title of the header down to its lower edge. */
 const TITLE_ABOVE_EDGE = 30;
+const BUTTON_SHADOW = "0px 6px 16px rgba(10, 20, 45, 0.3)";
 
 type ClimbMapProps = {
   climb: ClimbResponse;
@@ -39,12 +41,17 @@ type ClimbMapProps = {
   onOpenFloor: (floor: ClimbFloor) => void;
   onOpenClimber: (climber: Climber) => void;
   onOpenMe: () => void;
+  onPickFloor: () => void;
 };
 
 /** What the map showed, and where the learner was then. */
 type Place = { floor: ClimbFloor; offset: number };
 
-export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
+export function ClimbMap({
+  onInkChange,
+  onPickFloor,
+  ...props
+}: ClimbMapProps) {
   const { climb, topInset } = props;
   const { t } = useTranslation();
   const hasFont = useCardFonts();
@@ -118,8 +125,8 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
     tabRef.current.scrollToTop = () => goHome(true);
   });
 
-  // The way through a gate starts on another screen. Back here, the map
-  // follows the learner to their new floor.
+  // The way through a gate starts on another screen. Back here, or once a floor
+  // was picked from the list, the map follows the learner.
   const shownFloorRef = useRef(climb.floor);
   useFocusEffect(
     useCallback(() => {
@@ -195,18 +202,35 @@ export function ClimbMap({ onInkChange, ...props }: ClimbMapProps) {
         color={skyColor}
         scrollY={scrollY}
       />
-      {isAway && (
+      <View
+        className="absolute bottom-10 right-4 items-end gap-2.5"
+        style={{ pointerEvents: "box-none" }}
+      >
+        {isAway && (
+          <Pressable
+            role="button"
+            testID="climb-go-home"
+            aria-label={t("climb.map.goHome")}
+            onPress={() => goHome(true)}
+            className="h-12 w-12 items-center justify-center rounded-full border-2 border-outline bg-card active:opacity-80"
+            style={{ boxShadow: BUTTON_SHADOW }}
+          >
+            <Icon as={LocateFixed} size={21} className="text-primary" />
+          </Pressable>
+        )}
         <Pressable
           role="button"
-          testID="climb-go-home"
-          aria-label={t("climb.map.goHome")}
-          onPress={() => goHome(true)}
-          className="absolute bottom-10 right-4 h-12 w-12 items-center justify-center rounded-full border-2 border-outline bg-card active:opacity-80"
-          style={{ boxShadow: "0px 6px 16px rgba(10, 20, 45, 0.3)" }}
+          testID="climb-pick-floor"
+          onPress={onPickFloor}
+          className="h-12 flex-row items-center gap-1.5 rounded-full border-2 border-outline bg-card pl-3.5 pr-4 active:opacity-80"
+          style={{ boxShadow: BUTTON_SHADOW }}
         >
-          <Icon as={LocateFixed} size={21} className="text-primary" />
+          <Icon as={ArrowUpDown} size={19} className="text-primary" />
+          <Text className="text-sm font-extrabold">
+            {t("climb.picker.open")}
+          </Text>
         </Pressable>
-      )}
+      </View>
     </View>
   );
 }
