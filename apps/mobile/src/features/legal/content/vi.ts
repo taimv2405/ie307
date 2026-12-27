@@ -78,7 +78,7 @@ export const VI: Record<LegalDocument, LegalText> = {
         title: "Vị trí, micro và camera",
         points: [
           "Vị trí chỉ dùng để tìm thành phố gần nhất, ngay trên máy bạn. App chỉ gửi đi tên thành phố, không gửi toạ độ.",
-          "Micro chỉ bật khi bạn ghi tin nhắn thoại, nói từ trong game hoặc luyện nói. Bản ghi luyện nói được máy chủ chấm rồi bỏ, chỉ điểm số được lưu.",
+          "Micro chỉ bật khi bạn ghi tin nhắn thoại, nói từ trong game, nói theo câu khi ôn thẻ hoặc luyện nói. Bản ghi luyện nói được máy chủ chấm rồi bỏ, chỉ điểm số được lưu. Bản ghi nói theo được so với giọng mẫu rồi bỏ, không lưu gì.",
           "Camera chỉ bật khi bạn chụp ảnh gửi đi hoặc chơi săn đồ vật. Ảnh săn đồ vật được máy chủ nhận diện rồi bỏ ngay, không lưu lại.",
           "Vị trí và thông tin máy ghi trong ảnh bị xoá trước khi ảnh được lưu.",
         ],
@@ -97,6 +97,7 @@ export const VI: Record<LegalDocument, LegalText> = {
         title: "Dịch vụ bên ngoài",
         points: [
           "Microsoft Azure: nơi đặt máy chủ và dữ liệu.",
+          "Azure AI Speech của Microsoft: nhận câu trên thẻ để đọc mẫu, và giọng nói của bạn khi bạn nói theo câu đó.",
           "Google: đăng nhập bằng Google, và gửi email có mã đặt lại mật khẩu.",
           "Google Gemini: nhận đoạn chữ khi bạn tra từ trong bài đọc hoặc nhờ app viết câu theo việc bạn làm trong ngày, và những tin nhắn gần nhất khi bạn trò chuyện với bạn tập AI.",
           "GIPHY và OtakuGIFs: nhận từ khoá khi bạn tìm GIF, và địa chỉ mạng của máy bạn khi tải GIF.",

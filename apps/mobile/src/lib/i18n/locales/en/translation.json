@@ -510,7 +510,37 @@
       "days_other": "In {{count}} days"
     },
     "fromClimb": "Found on the climb: {{floor}}",
-    "fromKaruta": "From a karuta match"
+    "fromKaruta": "From a karuta match",
+    "shadowing": {
+      "start": "Repeat it",
+      "retry": "Retry",
+      "recording": "Listening…",
+      "stop": "Stop recording",
+      "checking": "Comparing…",
+      "playSentence": "Listen",
+      "compare": "{{word}}, {{score}} points, hear the sample, then yourself",
+      "sample": "Sample",
+      "mine": "You",
+      "playMine": "Play your sentence",
+      "scores": {
+        "total": "Score",
+        "accuracy": "Pronunciation",
+        "fluency": "Fluency",
+        "completeness": "Completeness"
+      },
+      "hints": {
+        "pick": "Tap a word to hear both voices and its score.",
+        "picked": "{{word}}: {{score}} points",
+        "nothingHeard": "That was not clear. Try again."
+      },
+      "problems": {
+        "denied": "Allow the microphone to repeat sentences.",
+        "blocked": "The microphone is blocked. Turn it on in your phone's settings.",
+        "failed": "Recording did not work. Try again.",
+        "nothing": "No voice was heard. Try again.",
+        "unchecked": "Could not compare it with the sample. Check your connection and say it again."
+      }
+    }
   },
   "settings": {
     "account": {
