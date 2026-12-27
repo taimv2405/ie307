@@ -34,12 +34,20 @@ import { openLegal } from "@/lib/open-legal";
 
 import {
   LUCIAN_CARD_SHADOW,
+  LUCIAN_FOCUS_HALO,
   LUCIAN_LIGHT,
   U244_POP_EASE,
   U244_REVEAL_EASE,
   WEB_NO_OUTLINE,
 } from "../lucian-tokens";
+import { dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
+import {
+  DRAGON_ROOM,
+  DragonHead,
+  DragonPaws,
+  type DragonProps,
+} from "./peeking-dragon";
 
 const emailSchema = z.email();
 
@@ -47,6 +55,7 @@ type FieldKey = "name" | "email" | "password" | "confirmPassword" | "terms";
 
 type SignUpCardProps = {
   disabled?: boolean;
+  dragon: DragonProps;
   onScrollToField?: (offsetY: number) => void;
   onCompleteSession: (session: AuthSessionInput) => void;
 };
@@ -72,6 +81,8 @@ type ValidatedFieldProps = {
   inputRef: RefObject<ComponentRef<typeof TextInput> | null>;
   onChangeText: (text: string) => void;
   onSubmitEditing?: () => void;
+  onFocus: () => void;
+  onBlur?: () => void;
   onFieldLayout?: (y: number) => void;
   editable?: boolean;
 };
@@ -97,6 +108,8 @@ function ValidatedField({
   inputRef,
   onChangeText,
   onSubmitEditing,
+  onFocus,
+  onBlur,
   onFieldLayout,
   editable = true,
 }: ValidatedFieldProps) {
@@ -140,7 +153,7 @@ function ValidatedField({
   }));
 
   const msgRevealStyle = useAnimatedStyle(() => ({
-    maxHeight: msgProgress.value * 36,
+    maxHeight: msgProgress.value * 44,
     opacity: msgProgress.value,
   }));
 
@@ -156,8 +169,14 @@ function ValidatedField({
           testID={testID}
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => {
+            setFocused(true);
+            onFocus();
+          }}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
           placeholder={placeholder}
           placeholderTextColor={LUCIAN_LIGHT.ink3}
           secureTextEntry={secureTextEntry}
@@ -172,6 +191,7 @@ function ValidatedField({
             styles.input,
             showPasswordToggle && styles.inputWithToggle,
             focused && styles.inputFocused,
+            focused && LUCIAN_FOCUS_HALO,
             isGood && !focused && styles.inputGood,
             isBad && styles.inputBad,
             WEB_NO_OUTLINE,
@@ -219,6 +239,7 @@ function ValidatedField({
 
 export function SignUpCard({
   disabled = false,
+  dragon,
   onScrollToField,
   onCompleteSession,
 }: SignUpCardProps) {
@@ -233,8 +254,12 @@ export function SignUpCard({
   const toggleAgreed = () => setAgreed((prev) => !prev);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // Which password someone is at. The eye buttons count too: on the web they
+  // take the focus away from the field.
+  const [passwordAt, setPasswordAt] = useState<
+    "password" | "confirmPassword" | null
+  >(null);
   const [tried, setTried] = useState(false);
-  const [summarySnapshot, setSummarySnapshot] = useState<FieldKey[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -307,7 +332,7 @@ export function SignUpCard({
   function focusField(key: FieldKey) {
     const y = fieldPositionsRef.current[key];
     if (typeof y === "number") {
-      onScrollToField?.(Math.max(0, y - 40));
+      onScrollToField?.(DRAGON_ROOM + y - 40);
     }
     const focusTimer = setTimeout(
       () => {
@@ -321,21 +346,6 @@ export function SignUpCard({
     timersRef.current.push(focusTimer);
   }
 
-  function getFieldLabel(key: FieldKey): string {
-    switch (key) {
-      case "name":
-        return t("auth.fields.name");
-      case "email":
-        return t("auth.fields.email");
-      case "password":
-        return t("auth.fields.password");
-      case "confirmPassword":
-        return t("auth.fields.confirmPassword");
-      case "terms":
-        return t("auth.fields.terms");
-    }
-  }
-
   async function handleSubmit() {
     if (isDone || submitting || disabled) return;
 
@@ -343,7 +353,6 @@ export function SignUpCard({
     setApiError(null);
 
     if (invalidKeys.length > 0) {
-      setSummarySnapshot(invalidKeys);
       setShakeTokens((prev) => {
         const next = { ...prev };
         for (const key of invalidKeys) {
@@ -391,8 +400,8 @@ export function SignUpCard({
   }
 
   const summaryStyle = useAnimatedStyle(() => ({
-    maxHeight: summaryProgress.value * 240,
-    marginTop: summaryProgress.value * 14,
+    maxHeight: summaryProgress.value * 80,
+    marginTop: summaryProgress.value * 8,
     opacity: summaryProgress.value,
   }));
 
@@ -408,292 +417,293 @@ export function SignUpCard({
     ),
   }));
 
+  const mood = dragonMood({
+    active: passwordAt !== null,
+    visible: passwordAt === "password" ? showPassword : showConfirmPassword,
+  });
   return (
-    <View style={[styles.card, LUCIAN_CARD_SHADOW]}>
-      <Text style={styles.title}>{t("auth.registerTitle")}</Text>
-      <Text style={styles.subtitle}>{t("auth.registerSubtitle")}</Text>
+    <View style={styles.stage}>
+      <DragonHead mood={mood} {...dragon} />
+      <View style={[styles.card, LUCIAN_CARD_SHADOW]}>
+        <Text role="heading" style={styles.title}>
+          {t("auth.registerTitle")}
+        </Text>
+        <Text style={styles.subtitle}>{t("auth.registerSubtitle")}</Text>
 
-      {/* Collapsible error summary (u244-sm / u244-sb) */}
-      <Animated.View
-        accessibilityRole="alert"
-        style={[styles.summaryOuter, summaryStyle]}
-      >
-        <View style={styles.summaryBox}>
-          <View style={styles.summaryHeader}>
-            <View style={styles.summaryBang}>
-              <Text style={styles.summaryBangText}>!</Text>
+        {/* Collapsible error summary (u244-sm / u244-sb) */}
+        <Animated.View
+          accessibilityRole="alert"
+          style={[styles.summaryOuter, summaryStyle]}
+        >
+          <View style={styles.summaryBox}>
+            <View style={styles.summaryHeader}>
+              <View style={styles.summaryBang}>
+                <Text style={styles.summaryBangText}>!</Text>
+              </View>
+              <Text style={styles.summaryCount}>
+                {apiError
+                  ? apiError
+                  : t("auth.summaryAttention", { count: invalidKeys.length })}
+              </Text>
             </View>
-            <Text style={styles.summaryCount}>
-              {apiError
-                ? apiError
-                : t("auth.summaryAttention", { count: invalidKeys.length })}
-            </Text>
           </View>
+        </Animated.View>
 
-          {!apiError && summarySnapshot.length > 0 && (
-            <View style={styles.summaryList}>
-              {summarySnapshot.map((key) => {
-                const fixed = validMap[key];
-                return (
-                  <Pressable
-                    key={key}
-                    role="button"
-                    onPress={() => focusField(key)}
-                    style={[
-                      styles.summaryItem,
-                      fixed && styles.summaryItemFixed,
-                    ]}
-                  >
-                    <Text style={styles.summaryBullet}>•</Text>
-                    <Text
-                      style={[
-                        styles.summaryLink,
-                        fixed && styles.summaryLinkFixed,
-                      ]}
-                    >
-                      {getFieldLabel(key)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
-      </Animated.View>
+        <ValidatedField
+          testID="signup-name"
+          label={t("auth.fields.name")}
+          value={name}
+          placeholder={t("auth.placeholders.name")}
+          errorMessage={t("auth.errors.nameShort")}
+          isBad={tried && !validMap.name}
+          isGood={tried && validMap.name && name.trim().length > 0}
+          shakeToken={shakeTokens.name}
+          reducedMotion={reducedMotion}
+          autoCapitalize="words"
+          inputRef={nameRef}
+          onChangeText={(text) => {
+            setName(text);
+            if (apiError) setApiError(null);
+          }}
+          onSubmitEditing={() => emailRef.current?.focus()}
+          onFocus={() => setPasswordAt(null)}
+          onFieldLayout={(y) => {
+            fieldPositionsRef.current.name = y;
+          }}
+          editable={!isDone && !submitting}
+        />
 
-      <ValidatedField
-        testID="signup-name"
-        label={t("auth.fields.name")}
-        value={name}
-        placeholder={t("auth.placeholders.name")}
-        errorMessage={t("auth.errors.nameShort")}
-        isBad={tried && !validMap.name}
-        isGood={tried && validMap.name && name.trim().length > 0}
-        shakeToken={shakeTokens.name}
-        reducedMotion={reducedMotion}
-        autoCapitalize="words"
-        inputRef={nameRef}
-        onChangeText={(text) => {
-          setName(text);
-          if (apiError) setApiError(null);
-        }}
-        onSubmitEditing={() => emailRef.current?.focus()}
-        onFieldLayout={(y) => {
-          fieldPositionsRef.current.name = y;
-        }}
-        editable={!isDone && !submitting}
-      />
+        <ValidatedField
+          testID="signup-email"
+          label={t("auth.fields.email")}
+          value={email}
+          placeholder={t("auth.placeholders.email")}
+          errorMessage={t("auth.errors.invalidEmail")}
+          isBad={tried && !validMap.email}
+          isGood={tried && validMap.email && email.trim().length > 0}
+          shakeToken={shakeTokens.email}
+          reducedMotion={reducedMotion}
+          keyboardType="email-address"
+          inputRef={emailRef}
+          onChangeText={(text) => {
+            setEmail(text);
+            if (apiError) setApiError(null);
+          }}
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          onFocus={() => setPasswordAt(null)}
+          onFieldLayout={(y) => {
+            fieldPositionsRef.current.email = y;
+          }}
+          editable={!isDone && !submitting}
+        />
 
-      <ValidatedField
-        testID="signup-email"
-        label={t("auth.fields.email")}
-        value={email}
-        placeholder={t("auth.placeholders.email")}
-        errorMessage={t("auth.errors.invalidEmail")}
-        isBad={tried && !validMap.email}
-        isGood={tried && validMap.email && email.trim().length > 0}
-        shakeToken={shakeTokens.email}
-        reducedMotion={reducedMotion}
-        keyboardType="email-address"
-        inputRef={emailRef}
-        onChangeText={(text) => {
-          setEmail(text);
-          if (apiError) setApiError(null);
-        }}
-        onSubmitEditing={() => passwordRef.current?.focus()}
-        onFieldLayout={(y) => {
-          fieldPositionsRef.current.email = y;
-        }}
-        editable={!isDone && !submitting}
-      />
+        <ValidatedField
+          testID="signup-password"
+          label={t("auth.fields.password")}
+          value={password}
+          placeholder={t("auth.placeholders.password")}
+          errorMessage={t("auth.errors.passwordShort")}
+          isBad={tried && !validMap.password}
+          isGood={tried && validMap.password && password.length > 0}
+          shakeToken={shakeTokens.password}
+          reducedMotion={reducedMotion}
+          secureTextEntry={!showPassword}
+          showPasswordToggle
+          isPasswordVisible={showPassword}
+          onTogglePassword={() => {
+            setShowPassword((prev) => !prev);
+            setPasswordAt("password");
+          }}
+          toggleLabel={
+            showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+          }
+          inputRef={passwordRef}
+          onChangeText={(text) => {
+            setPassword(text);
+            if (apiError) setApiError(null);
+          }}
+          onSubmitEditing={() => confirmRef.current?.focus()}
+          onFocus={() => setPasswordAt("password")}
+          onBlur={() => setPasswordAt(null)}
+          onFieldLayout={(y) => {
+            fieldPositionsRef.current.password = y;
+          }}
+          editable={!isDone && !submitting}
+        />
 
-      <ValidatedField
-        testID="signup-password"
-        label={t("auth.fields.password")}
-        value={password}
-        placeholder={t("auth.placeholders.password")}
-        errorMessage={t("auth.errors.passwordShort")}
-        isBad={tried && !validMap.password}
-        isGood={tried && validMap.password && password.length > 0}
-        shakeToken={shakeTokens.password}
-        reducedMotion={reducedMotion}
-        secureTextEntry={!showPassword}
-        showPasswordToggle
-        isPasswordVisible={showPassword}
-        onTogglePassword={() => setShowPassword((prev) => !prev)}
-        toggleLabel={
-          showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-        }
-        inputRef={passwordRef}
-        onChangeText={(text) => {
-          setPassword(text);
-          if (apiError) setApiError(null);
-        }}
-        onSubmitEditing={() => confirmRef.current?.focus()}
-        onFieldLayout={(y) => {
-          fieldPositionsRef.current.password = y;
-        }}
-        editable={!isDone && !submitting}
-      />
+        <ValidatedField
+          testID="signup-confirm-password"
+          label={t("auth.fields.confirmPassword")}
+          value={confirmPassword}
+          placeholder={t("auth.placeholders.confirmPassword")}
+          errorMessage={t("auth.errors.passwordMismatch")}
+          isBad={tried && !validMap.confirmPassword}
+          isGood={
+            tried && validMap.confirmPassword && confirmPassword.length > 0
+          }
+          shakeToken={shakeTokens.confirmPassword}
+          reducedMotion={reducedMotion}
+          secureTextEntry={!showConfirmPassword}
+          showPasswordToggle
+          isPasswordVisible={showConfirmPassword}
+          onTogglePassword={() => {
+            setShowConfirmPassword((prev) => !prev);
+            setPasswordAt("confirmPassword");
+          }}
+          toggleLabel={
+            showConfirmPassword
+              ? t("auth.hidePassword")
+              : t("auth.showPassword")
+          }
+          returnKeyType="done"
+          inputRef={confirmRef}
+          onChangeText={(text) => {
+            setConfirmPassword(text);
+            if (apiError) setApiError(null);
+          }}
+          onSubmitEditing={() => {
+            void handleSubmit();
+          }}
+          onFocus={() => setPasswordAt("confirmPassword")}
+          onBlur={() => setPasswordAt(null)}
+          onFieldLayout={(y) => {
+            fieldPositionsRef.current.confirmPassword = y;
+          }}
+          editable={!isDone && !submitting}
+        />
 
-      <ValidatedField
-        testID="signup-confirm-password"
-        label={t("auth.fields.confirmPassword")}
-        value={confirmPassword}
-        placeholder={t("auth.placeholders.confirmPassword")}
-        errorMessage={t("auth.errors.passwordMismatch")}
-        isBad={tried && !validMap.confirmPassword}
-        isGood={tried && validMap.confirmPassword && confirmPassword.length > 0}
-        shakeToken={shakeTokens.confirmPassword}
-        reducedMotion={reducedMotion}
-        secureTextEntry={!showConfirmPassword}
-        showPasswordToggle
-        isPasswordVisible={showConfirmPassword}
-        onTogglePassword={() => setShowConfirmPassword((prev) => !prev)}
-        toggleLabel={
-          showConfirmPassword ? t("auth.hidePassword") : t("auth.showPassword")
-        }
-        returnKeyType="done"
-        inputRef={confirmRef}
-        onChangeText={(text) => {
-          setConfirmPassword(text);
-          if (apiError) setApiError(null);
-        }}
-        onSubmitEditing={() => {
-          void handleSubmit();
-        }}
-        onFieldLayout={(y) => {
-          fieldPositionsRef.current.confirmPassword = y;
-        }}
-        editable={!isDone && !submitting}
-      />
-
-      {/* Terms agreement checkbox (u244-ag) */}
-      <Animated.View
-        style={termsShakeStyle}
-        onLayout={(event) => {
-          fieldPositionsRef.current.terms = event.nativeEvent.layout.y;
-        }}
-      >
-        <View style={styles.termsBtn}>
-          <Pressable
-            testID="signup-terms"
-            role="checkbox"
-            aria-label={t("auth.termsLabel").replace(/<[^>]+>/g, "")}
-            aria-checked={agreed}
-            onPress={toggleAgreed}
-            disabled={isDone || submitting}
-            hitSlop={12}
-            style={[
-              styles.checkbox,
-              agreed && styles.checkboxChecked,
-              tried && !agreed && styles.checkboxBad,
-            ]}
-          >
-            {agreed && (
-              <Svg width={12} height={12} viewBox="0 0 12 12" fill="none">
-                <Path
-                  d="M2.5 6.2L5 8.7L9.5 3.6"
-                  stroke="#FFFFFF"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            )}
-          </Pressable>
-          <Text
-            style={styles.termsText}
-            onPress={isDone || submitting ? undefined : toggleAgreed}
-          >
-            <Trans
-              i18nKey="auth.termsLabel"
-              components={{
-                terms: (
-                  <Text
-                    role="link"
-                    testID="signup-open-terms"
-                    style={styles.termsLink}
-                    onPress={() => openLegal("terms")}
-                  />
-                ),
-                privacy: (
-                  <Text
-                    role="link"
-                    testID="signup-open-privacy"
-                    style={styles.termsLink}
-                    onPress={() => openLegal("privacy")}
-                  />
-                ),
-              }}
-            />
-          </Text>
-        </View>
-      </Animated.View>
-
-      {/* Submit button (u244-go) */}
-      <Pressable
-        testID="signup-submit"
-        role="button"
-        disabled={disabled || submitting || isDone}
-        onPress={() => {
-          void handleSubmit();
-        }}
-        cssInterop={false}
-        style={({ pressed }) => [
-          styles.submitWrap,
-          pressed && !isDone && styles.pressedScale,
-        ]}
-      >
-        <Animated.View style={[styles.submitBtn, submitBtnStyle]}>
-          {submitting ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <View style={styles.submitRow}>
-              {isDone && (
-                <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
+        {/* Terms agreement checkbox (u244-ag) */}
+        <Animated.View
+          style={termsShakeStyle}
+          onLayout={(event) => {
+            fieldPositionsRef.current.terms = event.nativeEvent.layout.y;
+          }}
+        >
+          <View style={styles.termsBtn}>
+            <Pressable
+              testID="signup-terms"
+              role="checkbox"
+              aria-label={t("auth.termsLabel").replace(/<[^>]+>/g, "")}
+              aria-checked={agreed}
+              onPress={toggleAgreed}
+              disabled={isDone || submitting}
+              hitSlop={12}
+              style={[
+                styles.checkbox,
+                agreed && styles.checkboxChecked,
+                tried && !agreed && styles.checkboxBad,
+              ]}
+            >
+              {agreed && (
+                <Svg width={12} height={12} viewBox="0 0 12 12" fill="none">
                   <Path
-                    d="M3 8.5L6.5 12L13 4.5"
+                    d="M2.5 6.2L5 8.7L9.5 3.6"
                     stroke="#FFFFFF"
-                    strokeWidth={2.2}
+                    strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </Svg>
               )}
-              <Text style={styles.submitText}>
-                {isDone ? t("auth.registerDone") : t("auth.actions.register")}
-              </Text>
-            </View>
-          )}
+            </Pressable>
+            <Text
+              style={styles.termsText}
+              onPress={isDone || submitting ? undefined : toggleAgreed}
+            >
+              <Trans
+                i18nKey="auth.termsLabel"
+                components={{
+                  terms: (
+                    <Text
+                      role="link"
+                      testID="signup-open-terms"
+                      style={styles.termsLink}
+                      onPress={() => openLegal("terms")}
+                    />
+                  ),
+                  privacy: (
+                    <Text
+                      role="link"
+                      testID="signup-open-privacy"
+                      style={styles.termsLink}
+                      onPress={() => openLegal("privacy")}
+                    />
+                  ),
+                }}
+              />
+            </Text>
+          </View>
         </Animated.View>
-      </Pressable>
+
+        {/* Submit button (u244-go) */}
+        <Pressable
+          testID="signup-submit"
+          role="button"
+          disabled={disabled || submitting || isDone}
+          onPress={() => {
+            void handleSubmit();
+          }}
+          cssInterop={false}
+          style={({ pressed }) => [
+            styles.submitWrap,
+            pressed && !isDone && styles.pressedScale,
+          ]}
+        >
+          <Animated.View style={[styles.submitBtn, submitBtnStyle]}>
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <View style={styles.submitRow}>
+                {isDone && (
+                  <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
+                    <Path
+                      d="M3 8.5L6.5 12L13 4.5"
+                      stroke="#FFFFFF"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                )}
+                <Text style={styles.submitText}>
+                  {isDone ? t("auth.registerDone") : t("auth.actions.register")}
+                </Text>
+              </View>
+            )}
+          </Animated.View>
+        </Pressable>
+      </View>
+      <DragonPaws mood={mood} {...dragon} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  stage: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: 32,
+    marginTop: DRAGON_ROOM,
+  },
+  card: {
+    borderRadius: 30,
     backgroundColor: LUCIAN_LIGHT.surface,
     borderWidth: 1,
     borderColor: LUCIAN_LIGHT.line,
-    paddingTop: 24,
-    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingHorizontal: 26,
     paddingBottom: 26,
   },
   title: {
-    fontSize: 21,
-    fontWeight: "900",
-    letterSpacing: -0.7,
+    marginBottom: 4,
+    fontSize: 25,
+    fontWeight: "800",
+    letterSpacing: -0.9,
     color: LUCIAN_LIGHT.ink,
   },
   subtitle: {
-    marginTop: 3,
-    fontSize: 12,
-    fontWeight: "600",
+    marginBottom: 8,
+    fontSize: 13.5,
+    fontWeight: "500",
     color: LUCIAN_LIGHT.ink3,
   },
   summaryOuter: {
@@ -702,10 +712,8 @@ const styles = StyleSheet.create({
   summaryBox: {
     paddingVertical: 11,
     paddingHorizontal: 13,
-    borderRadius: 13,
-    backgroundColor: LUCIAN_LIGHT.roseBg,
-    borderWidth: 1,
-    borderColor: LUCIAN_LIGHT.roseBorder,
+    borderRadius: 15,
+    backgroundColor: LUCIAN_LIGHT.dangerTint,
   },
   summaryHeader: {
     flexDirection: "row",
@@ -716,7 +724,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: LUCIAN_LIGHT.rose,
+    backgroundColor: LUCIAN_LIGHT.danger,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -728,43 +736,16 @@ const styles = StyleSheet.create({
   },
   summaryCount: {
     flex: 1,
-    fontSize: 12,
-    fontWeight: "800",
-    color: LUCIAN_LIGHT.roseInk,
-  },
-  summaryList: {
-    marginTop: 6,
-    paddingLeft: 10,
-    gap: 3,
-  },
-  summaryItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  summaryItemFixed: {
-    opacity: 0.4,
-  },
-  summaryBullet: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: LUCIAN_LIGHT.roseInk,
-  },
-  summaryLink: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: "700",
-    color: LUCIAN_LIGHT.roseInk,
-    textDecorationLine: "underline",
-  },
-  summaryLinkFixed: {
-    textDecorationLine: "line-through",
+    color: LUCIAN_LIGHT.danger,
   },
   field: {
     marginTop: 14,
   },
   label: {
-    fontSize: 11.5,
-    fontWeight: "800",
+    fontSize: 12.5,
+    fontWeight: "700",
     color: LUCIAN_LIGHT.ink2,
   },
   inputWrap: {
@@ -774,31 +755,30 @@ const styles = StyleSheet.create({
   },
   input: {
     width: "100%",
-    height: 44,
-    paddingLeft: 13,
-    paddingRight: 38,
-    borderRadius: 12,
+    height: 48,
+    paddingLeft: 16,
+    paddingRight: 40,
+    borderRadius: 15,
     backgroundColor: LUCIAN_LIGHT.surface2,
     borderWidth: 1.5,
-    borderColor: LUCIAN_LIGHT.line,
+    borderColor: "transparent",
     color: LUCIAN_LIGHT.ink,
-    fontSize: 13.5,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "600",
   },
   inputWithToggle: {
     paddingRight: 72,
   },
   inputFocused: {
     backgroundColor: LUCIAN_LIGHT.surface,
-    borderWidth: 2,
     borderColor: LUCIAN_LIGHT.accent,
   },
   inputGood: {
     borderColor: LUCIAN_LIGHT.emeraldBorder,
   },
   inputBad: {
-    borderWidth: 2,
-    borderColor: LUCIAN_LIGHT.rose,
+    borderColor: LUCIAN_LIGHT.danger,
+    backgroundColor: LUCIAN_LIGHT.dangerTint,
   },
   okBadge: {
     position: "absolute",
@@ -825,10 +805,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   fieldMsgText: {
-    paddingTop: 5,
-    fontSize: 11,
-    fontWeight: "700",
-    color: LUCIAN_LIGHT.roseInk,
+    paddingTop: 6,
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: LUCIAN_LIGHT.danger,
   },
   termsBtn: {
     flexDirection: "row",
@@ -852,17 +832,17 @@ const styles = StyleSheet.create({
   },
   checkboxBad: {
     borderWidth: 2,
-    borderColor: LUCIAN_LIGHT.rose,
+    borderColor: LUCIAN_LIGHT.danger,
   },
   termsText: {
     flex: 1,
-    fontSize: 12,
-    fontWeight: "700",
-    color: LUCIAN_LIGHT.ink,
-    lineHeight: 17,
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: LUCIAN_LIGHT.ink2,
+    lineHeight: 18,
   },
   termsLink: {
-    fontWeight: "800",
+    fontWeight: "700",
     color: LUCIAN_LIGHT.accent,
     textDecorationLine: "underline",
   },
@@ -871,8 +851,8 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     width: "100%",
-    height: 48,
-    borderRadius: 13,
+    height: 54,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -883,9 +863,9 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   submitText: {
-    fontSize: 13.5,
-    fontWeight: "800",
-    color: LUCIAN_LIGHT.surface,
+    fontSize: 15.5,
+    fontWeight: "700",
+    color: LUCIAN_LIGHT.page,
   },
   pressedScale: {
     transform: [{ scale: 0.98 }],

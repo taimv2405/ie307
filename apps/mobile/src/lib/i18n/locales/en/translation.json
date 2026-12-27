@@ -40,8 +40,7 @@
       "email": "Email",
       "name": "Full name",
       "password": "Password",
-      "role": "Account role",
-      "terms": "Terms"
+      "role": "Account role"
     },
     "forgotPasswordHint": "Please reset your password or sign in with Google.",
     "googleCallbackLoading": "Signing in with Google…",
@@ -61,7 +60,7 @@
     },
     "registerDone": "You’re in! Welcome",
     "registerSubtitle": "Takes about a minute",
-    "registerTitle": "Sign up",
+    "registerTitle": "Create account",
     "reset": {
       "backToLogin": "Back to sign in",
       "changeEmail": "Use another Gmail",

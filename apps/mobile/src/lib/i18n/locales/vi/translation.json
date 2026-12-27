@@ -40,8 +40,7 @@
       "email": "Email",
       "name": "Họ và tên",
       "password": "Mật khẩu",
-      "role": "Vai trò tài khoản",
-      "terms": "Điều khoản"
+      "role": "Vai trò tài khoản"
     },
     "forgotPasswordHint": "Vui lòng đặt lại mật khẩu hoặc đăng nhập bằng Google.",
     "googleCallbackLoading": "Đang hoàn tất đăng nhập Google…",
@@ -61,7 +60,7 @@
     },
     "registerDone": "Đăng ký thành công! Chào mừng",
     "registerSubtitle": "Chỉ mất khoảng một phút",
-    "registerTitle": "Đăng ký",
+    "registerTitle": "Tạo tài khoản",
     "reset": {
       "backToLogin": "Quay lại đăng nhập",
       "changeEmail": "Đổi địa chỉ Gmail",

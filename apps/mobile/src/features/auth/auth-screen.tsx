@@ -19,6 +19,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -55,7 +57,7 @@ import { GoogleIcon } from "./components/google-icon";
 import { SignInCard } from "./components/sign-in-card";
 import { SignUpCard } from "./components/sign-up-card";
 import { WelcomeCard } from "./components/welcome-card";
-import { LUCIAN_LIGHT, UX_SPRING } from "./lucian-tokens";
+import { LUCIAN_LIGHT, UX_EASE, UX_SPRING } from "./lucian-tokens";
 
 export type AuthMode = "login" | "register" | "forgot";
 
@@ -82,6 +84,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     wantsToChooseAccount() ? { name: "accounts" } : null,
   );
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [dragonRises, setDragonRises] = useState(true);
   const [prefillEmail, setPrefillEmail] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [tabWidth, setTabWidth] = useState(0);
@@ -89,6 +92,8 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const cardTopRef = useRef(0);
   const pillX = useSharedValue(0);
+  const bump = useSharedValue(0);
+  const langHop = useSharedValue(0);
 
   const currentLang = toAppLanguage(i18n.language);
 
@@ -157,6 +162,10 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     transform: [{ translateX: pillX.value }],
   }));
 
+  const langHopStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: langHop.value }],
+  }));
+
   function handleSwitcherLayout(event: LayoutChangeEvent) {
     const inner = Math.max(0, event.nativeEvent.layout.width - 8);
     setTabWidth(inner / 2);
@@ -167,7 +176,14 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setOpenView(null);
   }
 
+  /** Both of these cards have the dragon, so it stays where it is. */
+  function switchTab(tab: "login" | "register") {
+    setDragonRises(false);
+    setMode(tab);
+  }
+
   function openForm() {
+    setDragonRises(true);
     setMode("login");
     setPrefillEmail("");
     setOpenView({ name: "form" });
@@ -197,6 +213,26 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
 
   function handleToggleLanguage() {
     setAppLanguage(currentLang === "vi" ? "en" : "vi");
+    if (mode !== "forgot" && !reducedMotion) bumpLanguage();
+  }
+
+  /** The dragon reaches up and knocks the language button from below. */
+  function bumpLanguage() {
+    bump.set(
+      withSequence(
+        withTiming(1, { duration: 190, easing: UX_EASE }),
+        withDelay(70, withTiming(0, { duration: 260, easing: UX_EASE })),
+      ),
+    );
+    langHop.set(
+      withDelay(
+        70,
+        withSequence(
+          withTiming(-9, { duration: 120, easing: UX_EASE }),
+          withTiming(0, { duration: 380, easing: UX_SPRING }),
+        ),
+      ),
+    );
   }
 
   async function handleGooglePress() {
@@ -364,7 +400,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                           testID={`auth-tab-${tab}`}
                           role="tab"
                           accessibilityState={{ selected: active }}
-                          onPress={() => setMode(tab)}
+                          onPress={() => switchTab(tab)}
                           style={styles.switcherTab}
                         >
                           <Text
@@ -383,21 +419,23 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   </View>
                 )}
 
-                <Pressable
-                  role="button"
-                  accessibilityLabel="Switch language"
-                  onPress={handleToggleLanguage}
-                  cssInterop={false}
-                  style={({ pressed }) => [
-                    styles.langBtn,
-                    pressed && styles.langBtnPressed,
-                  ]}
-                >
-                  <Globe size={14} color={LUCIAN_LIGHT.ink2} />
-                  <Text style={styles.langBtnText}>
-                    {currentLang.toUpperCase()}
-                  </Text>
-                </Pressable>
+                <Animated.View style={langHopStyle}>
+                  <Pressable
+                    role="button"
+                    accessibilityLabel="Switch language"
+                    onPress={handleToggleLanguage}
+                    cssInterop={false}
+                    style={({ pressed }) => [
+                      styles.langBtn,
+                      pressed && styles.langBtnPressed,
+                    ]}
+                  >
+                    <Globe size={14} color={LUCIAN_LIGHT.ink2} />
+                    <Text style={styles.langBtnText}>
+                      {currentLang.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                </Animated.View>
               </View>
 
               {/* Main Lucian card (#062 Sign-in / #244 Sign-up / #406 Forgot password) */}
@@ -411,6 +449,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   <SignInCard
                     key={`login-${prefillEmail}`}
                     disabled={googleLoading}
+                    dragon={{ rises: dragonRises, bump }}
                     initialEmail={prefillEmail}
                     onForgotPassword={(currentEmail) => {
                       setPrefillEmail(currentEmail);
@@ -422,6 +461,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                 {mode === "register" && (
                   <SignUpCard
                     disabled={googleLoading}
+                    dragon={{ rises: dragonRises, bump }}
                     onScrollToField={handleScrollToField}
                     onCompleteSession={handleCompleteSession}
                   />
@@ -433,6 +473,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                       if (nextEmail !== undefined) {
                         setPrefillEmail(nextEmail);
                       }
+                      setDragonRises(true);
                       setMode("login");
                     }}
                   />
@@ -487,9 +528,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                       role="button"
                       hitSlop={8}
                       onPress={() =>
-                        setMode((prev) =>
-                          prev === "login" ? "register" : "login",
-                        )
+                        switchTab(mode === "login" ? "register" : "login")
                       }
                     >
                       <Text style={styles.switchPromptLink}>

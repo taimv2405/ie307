@@ -42,7 +42,12 @@ import {
 } from "../lucian-tokens";
 import { dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
-import { DRAGON_ROOM, DragonHead, DragonPaws } from "./peeking-dragon";
+import {
+  DRAGON_ROOM,
+  DragonHead,
+  DragonPaws,
+  type DragonProps,
+} from "./peeking-dragon";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const emailSchema = z.email();
@@ -55,6 +60,8 @@ type SignInCardProps = {
   initialEmail?: string;
   /** Someone who has used this device before; only their password is asked. */
   account?: AuthUser;
+  /** Left out where there is no room for it above the card. */
+  dragon?: DragonProps;
   onForgotPassword?: (email: string) => void;
   onCompleteSession: (session: AuthSessionInput) => void;
 };
@@ -63,6 +70,7 @@ export function SignInCard({
   disabled = false,
   initialEmail = "",
   account,
+  dragon,
   onForgotPassword,
   onCompleteSession,
 }: SignInCardProps) {
@@ -381,9 +389,9 @@ export function SignInCard({
 
   return (
     <Animated.View
-      style={[styles.stage, !account && styles.dragonRoom, cardShakeStyle]}
+      style={[styles.stage, dragon && styles.dragonRoom, cardShakeStyle]}
     >
-      {!account && <DragonHead mood={mood} />}
+      {dragon && <DragonHead mood={mood} {...dragon} />}
       <View style={[styles.card, LUCIAN_CARD_SHADOW]}>
         {/* Login pane (u062-login) */}
         <View style={styles.pane}>
@@ -610,7 +618,7 @@ export function SignInCard({
           </View>
         </View>
       </View>
-      {!account && <DragonPaws mood={mood} />}
+      {dragon && <DragonPaws mood={mood} {...dragon} />}
     </Animated.View>
   );
 }
