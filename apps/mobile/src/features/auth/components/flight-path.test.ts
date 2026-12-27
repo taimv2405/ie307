@@ -1,10 +1,12 @@
-import { BODY, flightPath, placeOn } from "./flight-path";
+import { BODY, flightPath, headOn, placeOn } from "./flight-path";
 
-// The cards on a wide and on a narrow phone, and the longer one for signing up.
+// The cards for signing in on three phones, and the longer ones for signing up.
 const CARDS = [
   [360, 402],
   [324, 402],
+  [284, 402],
   [360, 590],
+  [360, 680],
 ] as const;
 
 /** All that the card in front of them covers. */
@@ -23,7 +25,8 @@ test.each(CARDS)("the body starts out behind the card (%i × %i)", (w, h) => {
 });
 
 test.each(CARDS)("it ends all behind the card (%i × %i)", (w, h) => {
-  const { length } = flightPath(w, h);
+  const { length, before, whole } = flightPath(w, h);
+  expect(length).toBeLessThan(whole - before);
   expect(covered(w, h, length - BODY, length)).toBe(true);
   // The head goes on for a bit after the neck.
   const { x, y, heading } = placeOn(flightPath(w, h), length);
@@ -57,4 +60,20 @@ test("it never turns on the spot", () => {
     const turns = heading.slice(1).map((at, i) => Math.abs(at - heading[i]));
     expect(Math.max(...turns)).toBeLessThan(0.25);
   }
+});
+
+test.each(CARDS)("the head turns over like paper (%i × %i)", (w, h) => {
+  const path = flightPath(w, h);
+  // At first it is just as it was on the card.
+  expect(headOn(path, 0).side).toBe(1);
+  expect(headOn(path, 0).down).toBeCloseTo(0);
+  expect(headOn(path, path.front[0] - 20).side).toBeCloseTo(-1, 1);
+  for (let at = path.dive; at < path.front[1] - 60; at += 5) {
+    const { side, down } = headOn(path, at);
+    expect(side).toBeCloseTo(1, 5);
+    expect(down).toBeGreaterThan(0);
+  }
+  // Only the edge of it can be seen when it goes behind the card.
+  expect(headOn(path, path.front[1]).side).toBeCloseTo(0, 5);
+  expect(headOn(path, path.front[1]).inFront).toBe(false);
 });

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 const BUMPS_TO_DIZZY = 10;
 export const DIZZY_MS = 4400;
 
-/** Ten bumps on the head and the dragon sees stars for a while. */
+/** Ten bumps and pats on the head and the dragon sees stars for a while. */
 export function useDizzySpell() {
   const bumps = useRef(0);
   const [dizzy, setDizzy] = useState(false);
@@ -16,6 +16,7 @@ export function useDizzySpell() {
 
   /** Returns whether this is the one that did it. */
   function countBump() {
+    if (dizzy) return false;
     bumps.current += 1;
     if (bumps.current < BUMPS_TO_DIZZY) return false;
     bumps.current = 0;

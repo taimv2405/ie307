@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable, StyleSheet } from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
@@ -31,6 +31,9 @@ import { useBoop } from "./use-boop";
 /** How much room the head needs above the card. */
 export const DRAGON_ROOM = 56;
 export const TAIL_ROOM = 8;
+
+/** On the web a press shorter than 50 ms would not count, and pats are quick. */
+const PRESSES_AT_ONCE = Platform.OS === "web" && { delayPressIn: 0 };
 
 const ARMS = [
   {
@@ -72,10 +75,11 @@ type PeekingDragonProps = {
   mood: DragonMood;
   /** How far the head is moved, for bumping the language button above it. */
   jump: SharedValue<number>;
-  /** For a while after too many of those bumps. */
+  /** For a while after too many of those bumps, and of pats. */
   dizzy: boolean;
   /** How much of that while is over, from 0 to 1. */
   spell: SharedValue<number>;
+  onPat: () => void;
   /** How much sooner than on a first visit it comes up, in ms. */
   sooner?: number;
   /** Moves the dragon and the card together. */
@@ -90,6 +94,7 @@ export function PeekingDragon({
   jump,
   dizzy,
   spell,
+  onPat,
   sooner = 0,
   style,
   children,
@@ -127,6 +132,7 @@ export function PeekingDragon({
         jump={jump}
         dizzy={dizzy}
         spell={spell}
+        onPat={onPat}
         sooner={sooner}
         flight={flight}
       />
@@ -158,9 +164,10 @@ function Head({
   jump,
   dizzy,
   spell,
+  onPat,
   sooner,
   flight,
-}: Pick<PeekingDragonProps, "mood" | "jump" | "dizzy" | "spell"> & {
+}: Pick<PeekingDragonProps, "mood" | "jump" | "dizzy" | "spell" | "onPat"> & {
   sooner: number;
   flight: SharedValue<number>;
 }) {
@@ -234,12 +241,16 @@ function Head({
       {/* Only a bit of fun, so screen readers and the Tab key skip it. */}
       <Pressable
         {...KEEPS_FIELD_FOCUSED}
+        {...PRESSES_AT_ONCE}
         testID="dragon-head"
         accessible={false}
         aria-hidden
         tabIndex={-1}
         disabled={mood === "flying"}
-        onPressIn={boop}
+        onPressIn={() => {
+          boop();
+          onPat();
+        }}
         style={place(-240, -235, 430, 235)}
       />
     </Animated.View>

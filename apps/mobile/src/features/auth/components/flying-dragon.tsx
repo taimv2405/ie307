@@ -8,28 +8,37 @@ import Animated, {
 import Svg, { G, Path } from "react-native-svg";
 
 import { SCALE } from "./dragon-grid";
-import { type FlightPath, placeOn } from "./flight-path";
+import { BODY, type FlightPath, headOn, placeOn } from "./flight-path";
 
 const NAVY = "#0B4C96";
 const BLUE = "#6AC7FB";
 
 // The body is a row of slices, sized on the grid of the drawings. Each covers
 // some of the next one, so that bends do not open up.
-const SLICES = 30;
 const STEP = 38;
-const SLICE = { width: 66, height: 184 };
-const halfAt = (slice: number) => 50 - (36 * slice) / SLICES;
+const SLICE = { width: 74, height: 220 };
+const FIN_LENGTH = 34;
+const SLICES = Math.floor((BODY - FIN_LENGTH) / (STEP * SCALE));
+/** Half of how thick it is there. It only gets thin towards the tail. */
+const halfAt = (slice: number) => 66 - 46 * (slice / SLICES) ** 2;
 
-const TAIL = 130;
+const TAIL = 160;
 const TAIL_FIN =
   "M0 0C-52 -26 -70 -70 -52 -118C-34 -100 -22 -92 -8 -92C-10 -118 2 -140 24 -158C22 -124 32 -106 46 -94C56 -106 66 -112 82 -114C82 -66 58 -20 0 0Z";
 
 // Where the neck joins the picture of the head.
 const HEAD = { width: 580, height: 420, neckX: 340, neckY: 220 };
-/** The head is long, so it goes on ahead when the neck starts to turn. */
-const HEAD_LAG = 26;
 
-type Pose = { x: number; y: number; turn: number; shown: boolean };
+type Pose = {
+  x: number;
+  y: number;
+  turn: number;
+  /** Mirrors it as it is on the screen, after the turn. */
+  side: number;
+  /** Mirrors it before the turn, for its back to stay on top. */
+  back: number;
+  shown: boolean;
+};
 
 type FlyingDragonProps = {
   path: FlightPath;
@@ -51,21 +60,26 @@ export function FlyingDragon({
   const poses = useDerivedValue<Pose[]>(() => {
     const gone = flight.value * path.length;
     const all: Pose[] = [];
-    for (let i = 0; i <= SLICES + 1; i++) {
-      const behind = i ? (i - 0.7) * STEP * SCALE : 0;
-      const at = placeOn(path, gone - behind);
-      let turn = at.heading;
-      if (i === 0) {
-        // The picture looks to the left. It goes on doing that around the corner
-        // instead of rolling over, and only tips down into the dive.
-        const tipped = Math.min(1, gone / path.dive);
-        const ahead = placeOn(path, Math.max(gone, path.dive) - HEAD_LAG);
-        turn = (ahead.heading - Math.PI) * tipped * tipped * (3 - 2 * tipped);
-      }
+    const neck = placeOn(path, gone);
+    const head = headOn(path, gone);
+    all.push({
+      x: neck.x,
+      y: neck.y,
+      turn: -head.down,
+      side: head.side,
+      back: 1,
+      shown: gone > 0 && head.inFront === inFront,
+    });
+    for (let i = 1; i <= SLICES + 1; i++) {
+      const distance = gone - (i - 0.7) * STEP * SCALE;
+      const at = placeOn(path, distance);
+      const toLeft = distance > path.corner && distance < path.front[1];
       all.push({
         x: at.x,
         y: at.y,
-        turn,
+        turn: at.heading,
+        side: 1,
+        back: toLeft ? 1 : -1,
         shown: gone > 0 && at.inFront === inFront,
       });
     }
@@ -85,8 +99,12 @@ export function FlyingDragon({
         pivotX={TAIL - 10}
         pivotY={TAIL / 2}
       >
-        <Svg width="100%" height="100%" viewBox={`${10 - TAIL} -65 130 130`}>
-          <G transform="rotate(-90) scale(0.62)" strokeLinejoin="round">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox={`${10 - TAIL} ${-TAIL / 2} ${TAIL} ${TAIL}`}
+        >
+          <G transform="rotate(-90) scale(0.8)" strokeLinejoin="round">
             <Path d={TAIL_FIN} fill={NAVY} stroke={NAVY} strokeWidth={34} />
             <Path d={TAIL_FIN} fill={BLUE} stroke={BLUE} strokeWidth={9} />
           </G>
@@ -145,13 +163,15 @@ function Part({
   children,
 }: PartProps) {
   const style = useAnimatedStyle(() => {
-    const { x, y, turn, shown } = poses.value[index];
+    const { x, y, turn, side, back, shown } = poses.value[index];
     return {
       opacity: shown ? 1 : 0,
       transform: [
         { translateX: x },
         { translateY: y },
+        { scaleX: side },
         { rotate: `${turn}rad` },
+        { scaleY: back },
       ],
     };
   });
@@ -179,7 +199,7 @@ function Slice({ slice }: { slice: number }) {
   const end = SLICE.width / 2;
   const [thin, thick] = [halfAt(slice + 0.8), halfAt(slice - 0.8)];
   const half = halfAt(slice);
-  const size = Math.min(1, half / 46);
+  const size = Math.min(1.1, half / 52);
   const band = (rim: number) =>
     `M${-end} ${-thin - rim}L${end} ${-thick - rim}L${end} ${thick + rim}L${-end} ${thin + rim}Z`;
   const fin = `M${14 * size} ${half - 8}L${-15 * size} ${half + 26 * size}L${-18 * size} ${half - 8}Z`;

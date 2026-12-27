@@ -5,14 +5,19 @@ type Point = readonly [x: number, y: number];
 type Bend = readonly [Point, Point, Point];
 
 /** From the neck to the end of the tail, in pixels. */
-export const BODY = 310;
+export const BODY = 380;
+
+/** How far behind the card the tail goes in the end, along the path. */
+const INSIDE = 76;
 
 /** How far it turns to either side while it slithers, in radians. */
 const SWAY = 0.42;
 
 export type FlightPath = {
-  /** From the perch to the end. */
+  /** From the perch to where none of the dragon can be seen any more. */
   length: number;
+  /** From one end of the points below to the other. */
+  whole: number;
   /** How much of the way comes before the perch, for the body to hang on. */
   before: number;
   /** Evenly spaced along the way. */
@@ -22,6 +27,8 @@ export type FlightPath = {
   heading: number[];
   /** Between these it is in front of the card, otherwise behind it. */
   front: readonly [from: number, to: number];
+  /** Up to here it goes to the right, and then to the left. */
+  corner: number;
   /** From here on it goes down across the card. */
   dive: number;
 };
@@ -40,18 +47,16 @@ export function flightPath(width: number, height: number): FlightPath {
     y * SCALE,
   ];
   const perch = neck(40, -110);
-  const nape = neck(104, -50);
-  const chest = neck(120, 40);
-  const tail: Point = [chest[0], chest[1] + BODY];
+  const chest: Point = [width - 84, 20];
+  // Behind the card, further back than the tail is at first.
+  const lair: Point = [60, height * 0.4];
 
-  const top: Point = [width - 40, -72];
-  const corner: Point = [width - 8, -36];
-  const from: Point = [width - 50, 56];
-  const to: Point = [58, height * 0.85];
-  const low: Point = [14, height * 0.92];
-  const left: Point = [-20, height * 0.92 - 32];
-  const middle: Point = [width * 0.36, height * 0.68];
-  const hidden: Point = [width - 88, height * 0.29];
+  const top: Point = [width - 28, -60];
+  const corner: Point = [width - 2, -32];
+  const from: Point = [width - 14, 52];
+  const to: Point = [58, height * 0.89];
+  const middle: Point = [width - 74, height * 0.45];
+  const hidden: Point = [width * 0.25, height * 0.3];
 
   // Slithers down across the card: out to one side of the straight line, to
   // the other, and back.
@@ -65,27 +70,32 @@ export function flightPath(width: number, height: number): FlightPath {
     ] as const;
   const one = add(from, dx / 3, dy / 3);
   const two = add(from, (dx * 2) / 3, (dy * 2) / 3);
+  // Half of what is left to turn until it is level.
+  const level = (Math.PI - down - SWAY) / 2;
+  const low = add(to, -44, 44 * Math.tan(level));
+  const left = add(low, -34, -32);
+  const inside = add(left, 42, -56);
 
   const bends: Bend[] = [
-    [add(tail, 0, -100), add(chest, 0, 100), chest],
-    [add(chest, -0.2, -8), add(nape, 3.2, 6), nape],
-    [add(nape, -3.2, -6), add(perch, 6, 5.4), perch],
-    [add(perch, -18, -16.2), add(top, -21, 0), top],
-    [add(top, 17, 0), add(corner, 0, -18), corner],
+    [add(lair, 0, height * 0.6), add(chest, 0, height * 0.85), chest],
+    [add(chest, 0, -20), add(perch, -10, 16), perch],
+    [add(perch, 10, -16), add(top, -16, 0), top],
+    [add(top, 15, 0), add(corner, 0, -16), corner],
     [add(corner, 0, 30), add(from, ...along(-1, -30)), from],
     [add(from, ...along(-1)), add(one, ...along(1, -swing)), one],
     [add(one, ...along(1)), add(two, ...along(-1, -swing)), two],
     [add(two, ...along(-1)), add(to, ...along(1, -swing)), to],
-    [add(to, ...along(1, 24)), add(low, 22, 0), low],
+    [add(to, ...along(1, 15)), add(low, 15, 0), low],
     [add(low, -19, 0), add(left, 0, 18), left],
-    [add(left, 0, -50), add(middle, -60, 20), middle],
-    [add(middle, 70, -23), add(hidden, 0, 100), hidden],
+    [add(left, 0, -30), add(inside, -22, 12), inside],
+    [add(inside, 90, -49), add(middle, 0, 90), middle],
+    [add(middle, 0, -60), add(hidden, 90, 0), hidden],
   ];
 
-  const fine: Point[] = [tail];
+  const fine: Point[] = [lair];
   const reached: number[] = [];
   const run = [0];
-  let start = tail;
+  let start = lair;
   for (const [out, into, end] of bends) {
     for (let step = 1; step <= 40; step++) {
       const t = step / 40;
@@ -124,25 +134,28 @@ export function flightPath(width: number, height: number): FlightPath {
     heading.push(angle + turns * 2 * Math.PI);
   }
 
-  const before = reached[2];
+  const before = reached[1];
+  const behind = reached[9] - before;
   return {
-    length: all - before,
+    length: behind + BODY + INSIDE,
+    whole: all,
     before,
     x,
     y,
     heading,
     // Both are clear of the card, so nobody sees it change sides.
-    front: [reached[3] - before, reached[10] - before],
-    dive: reached[5] - before,
+    front: [reached[2] - before, behind],
+    corner: reached[3] - before,
+    dive: reached[4] - before,
   };
 }
 
 /** Where something is this far from the perch, or before it if negative. */
 export function placeOn(path: FlightPath, distance: number) {
   "worklet";
-  const { length, before, x, y, heading, front } = path;
-  const at = Math.min(Math.max(distance, -before), length);
-  const exact = ((at + before) / (length + before)) * (x.length - 1);
+  const { whole, before, x, y, heading, front } = path;
+  const at = Math.min(Math.max(distance, -before), whole - before);
+  const exact = ((at + before) / whole) * (x.length - 1);
   const i = Math.min(Math.floor(exact), x.length - 2);
   const part = exact - i;
   const between = (list: number[]) => list[i] + (list[i + 1] - list[i]) * part;
@@ -151,5 +164,38 @@ export function placeOn(path: FlightPath, distance: number) {
     y: between(y),
     heading: between(heading),
     inFront: at >= front[0] && at < front[1],
+  };
+}
+
+/** How far ahead of the neck the head looks, in pixels. */
+const AHEAD = 40;
+/** How long the head takes to turn over, and where it does that first. */
+const TURNING = 56;
+const TAKE_OFF = 30;
+
+/**
+ * The head when the neck is this far from the perch. It never rolls onto its
+ * back: to go the other way it turns over like a sheet of paper.
+ */
+export function headOn(path: FlightPath, distance: number) {
+  "worklet";
+  const { corner, dive, front } = path;
+  const left = (front[1] - distance) / (front[1] - dive);
+  const lead = Math.min(distance, AHEAD * Math.min(Math.max(left, 0), 1));
+  const at = distance + lead;
+  let side = 1;
+  for (const flip of [TAKE_OFF, corner, front[1]]) {
+    const part = Math.min(Math.max((at - flip) / TURNING + 0.5, 0), 1);
+    side *= Math.cos(Math.PI * part);
+  }
+  const { heading } = placeOn(path, at);
+  const settled = Math.min(1, distance / 60);
+  return {
+    /** From 1, looking to the left, to -1, looking to the right. */
+    side,
+    /** How far the nose points down, in radians. */
+    down: Math.asin(Math.sin(heading)) * 0.85 * settled,
+    // Goes behind the card while only its edge can be seen.
+    inFront: at < front[1],
   };
 }

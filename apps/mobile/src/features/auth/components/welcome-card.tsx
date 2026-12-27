@@ -23,6 +23,7 @@ import type { AuthUser } from "@/lib/auth";
 import { LUCIAN_EASE } from "@/lib/motion";
 
 import { LUCIAN_CARD_SHADOW, LUCIAN_LIGHT, UX_EASE } from "../lucian-tokens";
+import { BackButton } from "./back-button";
 
 /** Where a card is on the screen, from its top. */
 export type CardSpan = { top: number; height: number };
@@ -88,6 +89,7 @@ export function WelcomeCard({
         ]}
       />
       <Animated.View style={[styles.content, enterStyle]}>
+        <BackButton onPress={onUseAnotherAccount} style={styles.back} />
         <View
           style={[styles.avatarBox, !user.look?.frame && styles.avatarRing]}
         >
@@ -166,6 +168,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  back: { position: "absolute", top: 14, left: 14 },
   avatarBox: {
     width: AVATAR_SIZE + 16,
     height: AVATAR_SIZE + 16,

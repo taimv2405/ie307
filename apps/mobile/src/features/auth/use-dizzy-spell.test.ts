@@ -39,3 +39,14 @@ test("it recovers, and takes ten more bumps to get dizzy again", async () => {
   await dragon.bump(1);
   expect(dragon.dizzy()).toBe(true);
 });
+
+test("what hits it while it is dizzy does not count", async () => {
+  const dragon = await setup();
+  await dragon.bump(10);
+  await dragon.bump(9);
+  await dragon.wait(DIZZY_MS);
+  expect(dragon.dizzy()).toBe(false);
+
+  await dragon.bump(9);
+  expect(dragon.dizzy()).toBe(false);
+});

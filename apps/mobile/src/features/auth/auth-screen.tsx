@@ -1,7 +1,7 @@
 // Lucian UX/UI Prompt #062 & #244 · MIT License (c) 2026 Seokwoooo
 // https://lucianlabs.dev/uxui-prompt/#062 · https://lucianlabs.dev/uxui-prompt/#244
 
-import { ChevronLeft, Globe } from "lucide-react-native";
+import { Globe } from "lucide-react-native";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -53,6 +53,7 @@ import {
 import { setAppLanguage, toAppLanguage } from "@/lib/i18n";
 
 import { AccountsCard } from "./components/accounts-card";
+import { BackButton } from "./components/back-button";
 import type { DragonMood } from "./components/dragon-mood";
 import { ForgotPasswordCard } from "./components/forgot-password-card";
 import { GoogleIcon } from "./components/google-icon";
@@ -64,6 +65,11 @@ import {
 import { SignInCard } from "./components/sign-in-card";
 import { SignUpCard } from "./components/sign-up-card";
 import { type CardSpan, WelcomeCard } from "./components/welcome-card";
+import {
+  FlightPreviewButton,
+  PREVIEW_USER,
+  useFlightPreview,
+} from "./flight-preview";
 import { KEEPS_FIELD_FOCUSED } from "./keeps-field-focused";
 import { LUCIAN_LIGHT, UX_EASE, UX_SPRING } from "./lucian-tokens";
 import { useCardShake } from "./use-card-shake";
@@ -189,7 +195,8 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setTabWidth(inner / 2);
   }
 
-  function handleCompleteSession(session: AuthSessionInput) {
+  /** For the welcome card to grow out of the card of the form. */
+  function rememberFormCard() {
     const stage = stageRef.current?.getBoundingClientRect();
     setFormCard(
       stage
@@ -199,6 +206,10 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           }
         : null,
     );
+  }
+
+  function handleCompleteSession(session: AuthSessionInput) {
+    rememberFormCard();
     setSession(session);
     setOpenView(null);
   }
@@ -207,13 +218,6 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setMode("login");
     setPrefillEmail("");
     setOpenView({ name: "form" });
-  }
-
-  /** Back to the form for someone who just came from it, or to the list. */
-  function handleLeaveWelcome() {
-    setFormCard(null);
-    if (formCard) openForm();
-    else setOpenView({ name: "accounts" });
   }
 
   function handleChooseAccount(account: SavedAccount) {
@@ -242,7 +246,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setAppLanguage(currentLang === "vi" ? "en" : "vi");
     if (mode === "forgot" || reducedMotion || dizzy) return;
     bumpLanguage();
-    if (countBump()) startDizzySpell();
+    hitHead(HEAD_HITS_MS);
   }
 
   /** The dragon ducks, then jumps and knocks the button up with its head. */
@@ -265,15 +269,14 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     );
   }
 
-  function startDizzySpell() {
+  /** `after` is how long it takes until the head is hit. */
+  function hitHead(after = 0) {
+    if (reducedMotion || !countBump()) return;
     dizzySpell.set(0);
     dizzySpell.set(
       withDelay(
-        HEAD_HITS_MS,
-        withTiming(1, {
-          duration: DIZZY_MS - HEAD_HITS_MS,
-          easing: Easing.linear,
-        }),
+        after,
+        withTiming(1, { duration: DIZZY_MS - after, easing: Easing.linear }),
       ),
     );
   }
@@ -314,26 +317,25 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     });
   }
 
-  const view =
+  const currentView =
     (openView?.name === "accounts" && accounts.length === 0
       ? null
       : openView?.name) ??
     (signedInUser ? "welcome" : accounts.length > 0 ? "accounts" : "form");
+  const preview = useFlightPreview({
+    onForm: currentView === "form" && mode !== "forgot",
+    openForm: () => {
+      setFormCard(null);
+      openForm();
+    },
+    leaveForm: rememberFormCard,
+  });
+  const previewing = preview.stage === "welcome";
+  const view = previewing ? "welcome" : currentView;
+  const welcomeUser = previewing ? PREVIEW_USER : signedInUser;
   const passwordAccount =
     openView?.name === "password" ? openView.account.user : undefined;
-  const backButton = (
-    <Pressable
-      testID="auth-back"
-      role="button"
-      accessibilityLabel={t("auth.accounts.back")}
-      onPress={
-        view === "welcome" ? handleLeaveWelcome : () => setOpenView(null)
-      }
-      style={styles.backBtn}
-    >
-      <ChevronLeft size={20} color={LUCIAN_LIGHT.ink} />
-    </Pressable>
-  );
+  const backButton = <BackButton onPress={() => setOpenView(null)} />;
 
   return (
     <SafeAreaView
@@ -374,31 +376,34 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {view === "welcome" && signedInUser && (
-            <>
-              <View style={styles.topRow}>{backButton}</View>
-              <View style={styles.cardStage}>
-                <PeekingDragon
-                  mood={dragonMood}
-                  jump={dragonJump}
-                  dizzy={dizzy}
-                  spell={dizzySpell}
-                  sooner={formCard ? 260 : 0}
-                >
-                  <WelcomeCard
-                    user={signedInUser}
-                    before={formCard}
-                    onContinue={() => handleChooseAccount(accounts[0])}
-                    onUseAnotherAccount={() => {
-                      setFormCard(null);
-                      if (accounts.length > 1)
-                        setOpenView({ name: "accounts" });
-                      else openForm();
-                    }}
-                  />
-                </PeekingDragon>
-              </View>
-            </>
+          {view === "welcome" && welcomeUser && (
+            <View style={styles.cardStage}>
+              <PeekingDragon
+                mood={dragonMood}
+                jump={dragonJump}
+                dizzy={dizzy}
+                spell={dizzySpell}
+                onPat={hitHead}
+                sooner={formCard ? 260 : 0}
+              >
+                <WelcomeCard
+                  user={welcomeUser}
+                  before={formCard}
+                  onContinue={() =>
+                    previewing
+                      ? preview.stop()
+                      : handleChooseAccount(accounts[0])
+                  }
+                  onUseAnotherAccount={() => {
+                    setFormCard(null);
+                    if (previewing) preview.stop();
+                    else if (accounts.length > 1)
+                      setOpenView({ name: "accounts" });
+                    else openForm();
+                  }}
+                />
+              </PeekingDragon>
+            </View>
           )}
           {view === "accounts" && (
             <>
@@ -522,10 +527,11 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   />
                 ) : (
                   <PeekingDragon
-                    mood={dragonMood}
+                    mood={preview.stage === "flying" ? "flying" : dragonMood}
                     jump={dragonJump}
                     dizzy={dizzy}
                     spell={dizzySpell}
+                    onPat={hitHead}
                     style={cardShake.style}
                   >
                     {mode === "login" ? (
@@ -617,6 +623,12 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      {__DEV__ && (
+        <FlightPreviewButton
+          busy={preview.stage === "form" || preview.stage === "flying"}
+          onPress={preview.play}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -656,16 +668,6 @@ const styles = StyleSheet.create({
   },
   topSpacer: {
     flex: 1,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: LUCIAN_LIGHT.surface,
-    borderWidth: 1,
-    borderColor: LUCIAN_LIGHT.line,
   },
   switcherTrack: {
     flex: 1,

@@ -22,6 +22,6 @@ export function dragonMood({
 
 /** For taking its hands down first. */
 export const TAKE_OFF_MS = 120;
-export const FLIGHT_MS = 1300;
+export const FLIGHT_MS = 2000;
 /** How long the form stays: until all of the dragon has gone behind it. */
 export const LEAVE_MS = TAKE_OFF_MS + FLIGHT_MS + 30;
