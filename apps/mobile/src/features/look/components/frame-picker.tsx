@@ -1,6 +1,7 @@
 import {
   AVATAR_FRAMES,
   type AvatarFrameId,
+  getFloorWith,
   type ProfileLook,
 } from "@ie307/contracts";
 import { useTranslation } from "react-i18next";
@@ -8,11 +9,17 @@ import { FlatList } from "react-native";
 
 import { UserAvatar } from "@/components/user-avatar";
 
+import { useClimbLocks } from "../use-climb-locks";
 import { TILE_GAP, useTileWidth } from "../use-tile-width";
 import { ChoiceTile } from "./choice-tile";
 
 const COLUMNS = 3;
-const CHOICES: readonly (AvatarFrameId | null)[] = [null, ...AVATAR_FRAMES];
+const isWon = (frame: AvatarFrameId) => getFloorWith("frame", frame) !== null;
+/** Frames that took weeks of climbing come first. */
+const FRAMES = [
+  ...AVATAR_FRAMES.filter(isWon),
+  ...AVATAR_FRAMES.filter((frame) => !isWon(frame)),
+];
 
 type FramePickerProps = {
   name: string;
@@ -21,7 +28,7 @@ type FramePickerProps = {
   onChange: (frame: AvatarFrameId | null) => void;
 };
 
-/** Every frame, tried on the learner's own avatar. */
+/** Every frame that the learner may know of, tried on their own avatar. */
 export function FramePicker({
   name,
   avatarUrl,
@@ -29,13 +36,20 @@ export function FramePicker({
   onChange,
 }: FramePickerProps) {
   const { t } = useTranslation();
+  const locks = useClimbLocks();
   const tileWidth = useTileWidth(COLUMNS);
+  const choices = [
+    null,
+    ...FRAMES.filter(
+      (frame) => frame === look.frame || locks.isShown("frame", frame),
+    ),
+  ];
 
   return (
     <FlatList
-      data={CHOICES}
+      data={choices}
       keyExtractor={(frame) => frame ?? "none"}
-      extraData={look}
+      extraData={[look, locks]}
       numColumns={COLUMNS}
       initialNumToRender={12}
       showsVerticalScrollIndicator={false}
@@ -47,7 +61,12 @@ export function FramePicker({
           selected={look.frame === item}
           width={tileWidth}
           testID={`look-frame-${item ?? "none"}`}
-          onPress={() => onChange(item)}
+          {...locks.getTile(
+            "frame",
+            item ?? "",
+            item ? t(`look.frames.${item}`) : "",
+            () => onChange(item),
+          )}
         >
           <UserAvatar
             name={name}

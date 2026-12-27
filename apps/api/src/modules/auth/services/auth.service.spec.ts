@@ -84,6 +84,12 @@ describe("profile look", () => {
     });
     const saved = await service.updateProfile(id, { look: { ...look, card } });
     expect(saved.look?.card?.paper).toBe("unkai");
+
+    for (const prize of [{ frame: "densha" }, { season: "umiyuki" }]) {
+      await expect(
+        service.updateProfile(id, { look: { ...look, ...prize } }),
+      ).rejects.toThrow("Not won on the climb yet");
+    }
   });
 
   it("keeps the card when an older app saves a look without one", async () => {

@@ -21,6 +21,8 @@ type Scene = {
   /** Seconds from one end of the page to the other. */
   seconds: readonly [fastest: number, slowest: number];
   isRising?: boolean;
+  /** How many pieces there are at once. */
+  count?: number;
 };
 
 const SCENES: Record<Season, Scene> = {
@@ -61,7 +63,30 @@ const SCENES: Record<Season, Scene> = {
     size: [6, 15],
     seconds: [9, 18],
   },
+  // 海雪, the snow of the deep sea; won on the last floor of the climb.
+  umiyuki: {
+    tint: { light: "#b9dcf7", dark: "#0b3270" },
+    colors: {
+      light: ["#6fa9dd", "#86bfe9", "#5b95cf"],
+      dark: ["#ffffff", "#c9f1ff", "#9fdcff"],
+    },
+    size: [5, 13],
+    seconds: [15, 28],
+    count: 24,
+  },
 };
+
+const JELLYFISH = {
+  size: [38, 60],
+  colors: {
+    light: ["#8b7be0", "#4fa3e3", "#dd7fb4"],
+    dark: ["#b9a4ff", "#7ce9ff", "#ffb0dc"],
+  },
+} as const;
+
+/** Some of the marine snow is a jellyfish, on its way up. */
+const isJellyfish = (season: Season, index: number) =>
+  season === "umiyuki" && index % 6 === 2;
 
 const COUNT = 16;
 const PREVIEW_COUNT = 7;
@@ -101,22 +126,66 @@ const MAPLE_LEAF = (() => {
   });
   return `M${outline.join("L")}L52 60L53 96L47 96L48 60Z`;
 })();
+const BELL =
+  "M8 46C8 -4 92 -4 92 46C84 56 76 44 66 52C58 58 50 58 42 52C32 44 20 58 8 46Z";
+const TENTACLES =
+  "M24 52C18 64 28 72 20 88M42 54C36 68 48 76 40 97M58 54C54 68 66 76 58 95M76 52C80 64 70 74 78 88";
 const PETAL =
   "M50 96C24 78 14 50 26 26C31 15 40 9 45 5L50 16L55 5C60 9 69 15 74 26C86 50 76 78 50 96Z";
 
-function Piece({
-  season,
-  color,
-  size,
-}: {
+function getColor(season: Season, mode: "light" | "dark", index: number) {
+  const { colors } = isJellyfish(season, index) ? JELLYFISH : SCENES[season];
+  const choices = colors[mode];
+  // Jellyfish are every sixth piece, so counting by one would repeat a color.
+  const place = isJellyfish(season, index) ? Math.floor(index / 6) : index;
+  return choices[place % choices.length] ?? "#ffffff";
+}
+
+type PieceProps = {
   season: Season;
   color: string;
   size: number;
-}) {
+  isJelly: boolean;
+};
+
+function Piece({ season, color, size, isJelly }: PieceProps) {
   const id = useId().replace(/[^\w-]/g, "");
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
-      {season === "hotaru" ? (
+      {isJelly ? (
+        <>
+          <Path
+            d={TENTACLES}
+            stroke={color}
+            strokeWidth={4.4}
+            strokeLinecap="round"
+            strokeOpacity={0.6}
+            fill="none"
+          />
+          <Path d={BELL} fill={color} fillOpacity={0.45} />
+          <Path
+            d={BELL}
+            stroke={color}
+            strokeWidth={3.4}
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <Path
+            d="M26 28C32 18 42 14 50 14"
+            stroke="#ffffff"
+            strokeWidth={5}
+            strokeLinecap="round"
+            strokeOpacity={0.7}
+            fill="none"
+          />
+        </>
+      ) : season === "umiyuki" ? (
+        <>
+          <Circle cx={44} cy={46} r={40} fill={color} opacity={0.3} />
+          <Circle cx={44} cy={46} r={24} fill={color} />
+          <Circle cx={72} cy={66} r={17} fill={color} opacity={0.75} />
+        </>
+      ) : season === "hotaru" ? (
         <>
           <Defs>
             <RadialGradient id={`glow-${id}`} cx="50%" cy="50%" r="50%">
@@ -152,7 +221,7 @@ type SeasonSceneProps = {
 };
 
 /**
- * Petals, fireflies, leaves or snow over a tinted page. Fills its parent and
+ * Petals, fireflies, leaves, snow or the deep sea over a tinted page. Fills its parent and
  * belongs behind the text, so that everything stays easy to read.
  */
 export function SeasonScene({ season, isPreview = false }: SeasonSceneProps) {
@@ -196,7 +265,7 @@ export function SeasonScene({ season, isPreview = false }: SeasonSceneProps) {
       </Svg>
       {page &&
         Array.from(
-          { length: isPreview ? PREVIEW_COUNT : COUNT },
+          { length: isPreview ? PREVIEW_COUNT : (scene.count ?? COUNT) },
           (_, index) => (
             <Falling
               // Starts over when the season or the size of the page changes.
@@ -205,10 +274,7 @@ export function SeasonScene({ season, isPreview = false }: SeasonSceneProps) {
               page={page}
               season={season}
               scene={scene}
-              color={
-                scene.colors[mode][index % scene.colors[mode].length] ??
-                "#ffffff"
-              }
+              color={getColor(season, mode, index)}
               isStill={isStill}
             />
           ),
@@ -228,13 +294,16 @@ type FallingProps = {
 
 function Falling({ index, page, season, scene, color, isStill }: FallingProps) {
   const noise = (salt: number) => getNoise(index * 7 + salt);
-  const size = between(scene.size, noise(1));
+  const isJelly = isJellyfish(season, index);
+  const size = between(isJelly ? JELLYFISH.size : scene.size, noise(1));
   const left = noise(2) * (page.width + 40) - 20;
   const seconds = between(scene.seconds, noise(3));
   const sway = (noise(4) - 0.5) * 90;
-  const spin = season === "hotaru" ? 0 : (noise(5) - 0.5) * 520;
+  const spin = season === "hotaru" || isJelly ? 0 : (noise(5) - 0.5) * 520;
   const start = noise(6);
-  const piece = <Piece season={season} color={color} size={size} />;
+  const piece = (
+    <Piece season={season} color={color} size={size} isJelly={isJelly} />
+  );
 
   if (isStill) {
     return (
@@ -251,9 +320,10 @@ function Falling({ index, page, season, scene, color, isStill }: FallingProps) {
     );
   }
 
-  const [from, to] = scene.isRising
-    ? [page.height + size, -size * 2]
-    : [-size * 2, page.height + size];
+  const [from, to] =
+    scene.isRising || isJelly
+      ? [page.height + size, -size * 2]
+      : [-size * 2, page.height + size];
   const step = (share: number, side: number, opacity: number) => ({
     opacity,
     transform: [

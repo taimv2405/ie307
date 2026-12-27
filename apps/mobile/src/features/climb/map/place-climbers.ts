@@ -1,6 +1,7 @@
 import type { ClimbFloor } from "@ie307/contracts";
 
-import { FLOOR_BANDS, getSpotPoint, type Point } from "./bands";
+import { FLOOR_BANDS, getSpotPoint } from "./bands";
+import type { Point } from "./trails";
 
 /** From the middle of one name to the middle of the next. */
 export const CHIP_GAP = 46;

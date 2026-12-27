@@ -3,6 +3,7 @@ import { useId } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, {
   Defs,
+  G,
   LinearGradient,
   Path,
   Pattern,
@@ -12,6 +13,7 @@ import Svg, {
 
 import { DrawingArt } from "@/components/look/drawing-art";
 
+import { PAPER_PRINTS, PRINT_HEIGHT, PRINT_WIDTH } from "./paper-prints";
 import { PAPERS } from "./papers";
 import { PATTERN_TILES } from "./patterns";
 
@@ -39,6 +41,8 @@ export function PaperArt({
   const paper = PAPERS[paperId];
   const tile = pattern && PATTERN_TILES[pattern];
   const showsCover = paperId === "cover" && cover !== null;
+  const print = PAPER_PRINTS[paperId];
+  const printScale = Math.max(width / PRINT_WIDTH, height / PRINT_HEIGHT);
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -78,6 +82,25 @@ export function PaperArt({
           // Dark enough for white letters over any cover.
           opacity={showsCover ? 0.5 : 1}
         />
+        {print && (
+          <G
+            transform={`translate(${(width - PRINT_WIDTH * printScale) / 2} ${(height - PRINT_HEIGHT * printScale) / 2}) scale(${printScale})`}
+          >
+            {print.map(({ d, color, opacity, line, dash }, index) => (
+              <Path
+                key={index}
+                d={d}
+                fill={line ? "none" : color}
+                stroke={line ? color : "none"}
+                strokeWidth={line}
+                strokeDasharray={dash}
+                strokeLinecap={dash ? "butt" : "round"}
+                strokeLinejoin="round"
+                opacity={opacity}
+              />
+            ))}
+          </G>
+        )}
         {tile && (
           <Rect
             width={width}

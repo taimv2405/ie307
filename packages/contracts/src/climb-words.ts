@@ -1,4 +1,5 @@
 import type { ClimbFloor } from "./climb.js";
+import * as hidden from "./hidden-words.js";
 
 export type ClimbWord = {
   text: string;
@@ -11,7 +12,7 @@ export type ClimbWord = {
   exampleEn: string;
 };
 
-type Row = [
+export type Row = [
   text: string,
   reading: string,
   vi: string,
@@ -229,4 +230,12 @@ const SEA: Row[] = [
 export const CLIMB_WORDS: Partial<Record<ClimbFloor, readonly ClimbWord[]>> = {
   clouds: WEATHER.map(toWord),
   reef: SEA.map(toWord),
+  ship: hidden.SHIP.map(toWord),
+  ruins: hidden.RUINS.map(toWord),
+  deep: hidden.DEEP.map(toWord),
+  volcano: hidden.VOLCANO.map(toWord),
+  trench: hidden.TRENCH.map(toWord),
+  catfish: hidden.CATFISH.map(toWord),
+  roots: hidden.ROOTS.map(toWord),
+  terminus: hidden.TERMINUS.map(toWord),
 };

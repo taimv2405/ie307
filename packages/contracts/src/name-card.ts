@@ -15,10 +15,19 @@ export const CARD_PAPERS = [
   "kinpaku",
   "ginpaku",
   "holo",
-  // Won on the climb, see `CLIMB_REWARDS`.
+  // Won on the climb, see `CLIMB_RULES`.
   "unkai",
   "amanogawa",
   "ryugu",
+  "kaizu",
+  "ishibumi",
+  "shinkai",
+  "yogan",
+  "naraku",
+  "ryurin",
+  "kaname",
+  "koke",
+  "kippu",
   /** The learner's cover art, printed over the whole card. */
   "cover",
 ] as const;
@@ -35,6 +44,12 @@ export const CARD_PATTERNS = [
   // Won on the climb as well.
   "hoshi",
   "awa",
+  "ami",
+  "raimon",
+  "unryu",
+  "jishin",
+  "karakusa",
+  "senro",
 ] as const;
 export type CardPattern = (typeof CARD_PATTERNS)[number];
 
@@ -100,7 +115,14 @@ export const DEFAULT_NAME_CARD: NameCard = {
   stamps: [],
 };
 
-export const SEASONS = ["sakura", "hotaru", "momiji", "yuki"] as const;
+export const SEASONS = [
+  "sakura",
+  "hotaru",
+  "momiji",
+  "yuki",
+  // Snow of the deep sea, won at the end of the climb. "auto" never picks it.
+  "umiyuki",
+] as const;
 export type Season = (typeof SEASONS)[number];
 /** What falls over the profile; "auto" follows the time of the year. */
 export const profileSeasonSchema = z.enum(["auto", ...SEASONS]);

@@ -1,9 +1,27 @@
 import { z } from "zod";
-import type { CardPaper, CardPattern } from "./name-card.js";
+import type { AvatarFrameId, ProfileLook } from "./look.js";
+import type { CardPaper, CardPattern, Season } from "./name-card.js";
 import { chatPartnerSchema } from "./partner.js";
 
 // Learners climb Mt. Fuji with the points of their games, exams and chats. At
 // the summit they go on into the sky or down to the sea.
+
+/**
+ * Below the Dragon Palace, from the top down. Each of them is a surprise: the
+ * app shows one only to those who have opened the gate above it.
+ */
+export const HIDDEN_FLOORS = [
+  "ship",
+  "ruins",
+  "deep",
+  "volcano",
+  "trench",
+  "dragon",
+  "catfish",
+  "roots",
+  "terminus",
+] as const;
+export type HiddenFloor = (typeof HIDDEN_FLOORS)[number];
 
 export const CLIMB_FLOORS = [
   "fuji",
@@ -11,6 +29,7 @@ export const CLIMB_FLOORS = [
   "river",
   "reef",
   "palace",
+  ...HIDDEN_FLOORS,
 ] as const;
 export const climbFloorSchema = z.enum(CLIMB_FLOORS);
 export type ClimbFloor = z.infer<typeof climbFloorSchema>;
@@ -18,7 +37,7 @@ export type ClimbFloor = z.infer<typeof climbFloorSchema>;
 /** Both ways start on Mt. Fuji. */
 export const CLIMB_ROUTES = {
   sky: ["fuji", "clouds", "river"],
-  sea: ["fuji", "reef", "palace"],
+  sea: ["fuji", "reef", "palace", ...HIDDEN_FLOORS],
 } as const satisfies Record<string, readonly ClimbFloor[]>;
 export type ClimbRoute = keyof typeof CLIMB_ROUTES;
 
@@ -30,43 +49,129 @@ export const CLIMB_STATIONS = 10;
 /** The bridge of the river is built from both of its sides. */
 export const BRIDGE_SPANS = 7;
 
+/** For the learner's profile: `season` is what falls over it. */
+export type ClimbReward =
+  | { kind: "paper"; id: Exclude<CardPaper, "cover"> }
+  | { kind: "pattern"; id: CardPattern }
+  | { kind: "frame"; id: AvatarFrameId }
+  | { kind: "season"; id: Season };
+
 type FloorRule = {
-  /** From its foot to its top. */
+  /** From its foot to its top. At about 100 a week, 400 take a month. */
   points: number;
   /** What lights each lantern at the gate. */
   lanterns: Record<ClimbLantern, number>;
-  /** For the name card, once the gate is behind the learner. */
-  reward:
-    | { kind: "paper"; id: Exclude<CardPaper, "cover"> }
-    | { kind: "pattern"; id: CardPattern };
+  /**
+   * Theirs once the gate is behind them. A floor that takes longer gives more:
+   * a month is worth a paper with its pattern, five weeks a frame, and from six
+   * weeks on the frame moves.
+   */
+  rewards: readonly ClimbReward[];
 };
 
 export const CLIMB_RULES: Record<ClimbFloor, FloorRule> = {
   fuji: {
     points: 120,
     lanterns: { duel: 3, study: 1, bond: 2 },
-    reward: { kind: "paper", id: "unkai" },
+    rewards: [{ kind: "paper", id: "unkai" }],
   },
   clouds: {
     points: 240,
     lanterns: { duel: 5, study: 2, bond: 3 },
-    reward: { kind: "pattern", id: "hoshi" },
+    rewards: [{ kind: "pattern", id: "hoshi" }],
   },
   river: {
     points: 400,
     // The third one is lit by the bridge.
     lanterns: { duel: 7, study: 3, bond: BRIDGE_SPANS },
-    reward: { kind: "paper", id: "amanogawa" },
+    rewards: [{ kind: "paper", id: "amanogawa" }],
   },
   reef: {
     points: 240,
     lanterns: { duel: 5, study: 2, bond: 3 },
-    reward: { kind: "pattern", id: "awa" },
+    rewards: [{ kind: "pattern", id: "awa" }],
   },
   palace: {
     points: 400,
     lanterns: { duel: 7, study: 3, bond: 4 },
-    reward: { kind: "paper", id: "ryugu" },
+    rewards: [{ kind: "paper", id: "ryugu" }],
+  },
+  ship: {
+    points: 420,
+    lanterns: { duel: 8, study: 3, bond: 3 },
+    rewards: [
+      { kind: "paper", id: "kaizu" },
+      { kind: "pattern", id: "ami" },
+    ],
+  },
+  ruins: {
+    points: 450,
+    lanterns: { duel: 8, study: 4, bond: 3 },
+    rewards: [
+      { kind: "paper", id: "ishibumi" },
+      { kind: "pattern", id: "raimon" },
+    ],
+  },
+  deep: {
+    points: 480,
+    lanterns: { duel: 9, study: 4, bond: 3 },
+    rewards: [
+      { kind: "frame", id: "jellyfish" },
+      { kind: "paper", id: "shinkai" },
+    ],
+  },
+  volcano: {
+    points: 520,
+    lanterns: { duel: 9, study: 4, bond: 4 },
+    rewards: [
+      { kind: "frame", id: "volcano" },
+      { kind: "paper", id: "yogan" },
+    ],
+  },
+  trench: {
+    points: 560,
+    lanterns: { duel: 10, study: 5, bond: 4 },
+    rewards: [
+      { kind: "frame", id: "diver" },
+      { kind: "paper", id: "naraku" },
+    ],
+  },
+  dragon: {
+    points: 600,
+    lanterns: { duel: 10, study: 5, bond: 4 },
+    rewards: [
+      { kind: "frame", id: "ryujin" },
+      { kind: "paper", id: "ryurin" },
+      { kind: "pattern", id: "unryu" },
+    ],
+  },
+  catfish: {
+    points: 650,
+    lanterns: { duel: 11, study: 5, bond: 5 },
+    rewards: [
+      { kind: "frame", id: "namazu" },
+      { kind: "paper", id: "kaname" },
+      { kind: "pattern", id: "jishin" },
+    ],
+  },
+  roots: {
+    points: 700,
+    lanterns: { duel: 11, study: 6, bond: 5 },
+    rewards: [
+      { kind: "frame", id: "nenokuni" },
+      { kind: "paper", id: "koke" },
+      { kind: "pattern", id: "karakusa" },
+    ],
+  },
+  terminus: {
+    points: 800,
+    lanterns: { duel: 12, study: 6, bond: 6 },
+    rewards: [
+      { kind: "season", id: "umiyuki" },
+      { kind: "frame", id: "densha" },
+      { kind: "paper", id: "kippu" },
+      { kind: "pattern", id: "senro" },
+    ],
   },
 };
 
@@ -96,6 +201,11 @@ export function getFloorBefore(floor: ClimbFloor): ClimbFloor | null {
 
 export function getFloorsAfter(floor: ClimbFloor): ClimbFloor[] {
   return CLIMB_FLOORS.filter((next) => getFloorBefore(next) === floor);
+}
+
+/** Whether its name and picture stay a secret until the way there is open. */
+export function isHiddenFloor(floor: ClimbFloor): floor is HiddenFloor {
+  return (HIDDEN_FLOORS as readonly ClimbFloor[]).includes(floor);
 }
 
 /** How many of the ten stations are behind someone with these points. */
@@ -283,6 +393,8 @@ export const climbEventSchemas = [
     spot: climbSpotSchema,
     /** They are a floor ahead instead of a few stations. */
     isNextFloor: z.boolean(),
+    /** Whether the learner may hear which floor it is. */
+    knowsFloor: z.boolean(),
   }),
   z.object({
     /** A friend picked the learner to build the bridge with. */
@@ -291,13 +403,29 @@ export const climbEventSchemas = [
   }),
 ] as const;
 
-/** The floors that have to be behind someone who uses this paper and pattern. */
-export function getFloorsForCard(card: {
-  paper: CardPaper;
-  pattern: CardPattern | null;
-}): ClimbFloor[] {
-  return CLIMB_FLOORS.filter((floor) => {
-    const { reward } = CLIMB_RULES[floor];
-    return card[reward.kind] === reward.id;
-  });
+/** The floor that gives this, or null for what everyone may use. */
+export function getFloorWith(
+  kind: ClimbReward["kind"],
+  id: string,
+): ClimbFloor | null {
+  const gives = (floor: ClimbFloor) =>
+    CLIMB_RULES[floor].rewards.some(
+      (reward) => reward.kind === kind && reward.id === id,
+    );
+  return CLIMB_FLOORS.find(gives) ?? null;
+}
+
+/** The floors that have to be behind someone who looks like this. */
+export function getFloorsForLook({
+  card,
+  frame,
+  season,
+}: Partial<Pick<ProfileLook, "card" | "frame" | "season">>): ClimbFloor[] {
+  const floors = [
+    card && getFloorWith("paper", card.paper),
+    card?.pattern && getFloorWith("pattern", card.pattern),
+    frame && getFloorWith("frame", frame),
+    season && getFloorWith("season", season),
+  ];
+  return CLIMB_FLOORS.filter((floor) => floors.includes(floor));
 }
