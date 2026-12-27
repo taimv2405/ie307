@@ -8,7 +8,6 @@ import {
 import { Pressable, StyleSheet } from "react-native";
 import Animated, {
   Easing,
-  interpolate,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
@@ -31,7 +30,7 @@ import { useBoop } from "./use-boop";
 
 /** How much room the head needs above the card. */
 export const DRAGON_ROOM = 56;
-const TAIL_ROOM = 8;
+export const TAIL_ROOM = 8;
 
 const ARMS = [
   {
@@ -77,6 +76,8 @@ type PeekingDragonProps = {
   dizzy: boolean;
   /** How much of that while is over, from 0 to 1. */
   spell: SharedValue<number>;
+  /** How much sooner than on a first visit it comes up, in ms. */
+  sooner?: number;
   /** Moves the dragon and the card together. */
   style?: ComponentProps<typeof Animated.View>["style"];
   /** The card. It can be swapped for another while the dragon stays. */
@@ -89,6 +90,7 @@ export function PeekingDragon({
   jump,
   dizzy,
   spell,
+  sooner = 0,
   style,
   children,
 }: PeekingDragonProps) {
@@ -107,7 +109,7 @@ export function PeekingDragon({
         TAKE_OFF_MS,
         withTiming(1, {
           duration: FLIGHT_MS,
-          easing: Easing.bezier(0.42, 0, 0.4, 1),
+          easing: Easing.bezier(0.45, 0, 0.75, 0.9),
         }),
       ),
     );
@@ -119,12 +121,13 @@ export function PeekingDragon({
       style={[styles.cardBox, style]}
     >
       {/* The card hides the rest of it. */}
-      <DragonTail cardBottom={TAIL_ROOM} flight={flight} />
+      <DragonTail cardBottom={TAIL_ROOM} flight={flight} sooner={sooner} />
       <Head
         mood={pose}
         jump={jump}
         dizzy={dizzy}
         spell={spell}
+        sooner={sooner}
         flight={flight}
       />
       {path && (
@@ -132,7 +135,12 @@ export function PeekingDragon({
       )}
       {children}
       <Paws mood={pose} flight={flight} />
-      <DragonTail cardBottom={TAIL_ROOM} flight={flight} inFront />
+      <DragonTail
+        cardBottom={TAIL_ROOM}
+        flight={flight}
+        sooner={sooner}
+        inFront
+      />
       {path && (
         <FlyingDragon
           path={path}
@@ -150,17 +158,19 @@ function Head({
   jump,
   dizzy,
   spell,
+  sooner,
   flight,
 }: Pick<PeekingDragonProps, "mood" | "jump" | "dizzy" | "spell"> & {
+  sooner: number;
   flight: SharedValue<number>;
 }) {
   const ms = useMotionMs();
   const jumpStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: jump.value }],
   }));
-  // The one that flies is another one, and looks the same at both ends.
+  // The one that flies is another one, and looks the same at first.
   const awayStyle = useAnimatedStyle(() => ({
-    opacity: flight.value > 0 && flight.value < 1 ? 0 : 1,
+    opacity: flight.value > 0 ? 0 : 1,
   }));
   const { nodStyle, shutEyeStyle, burst, boop } = useBoop();
   const resting = mood === "watching" || mood === "flying";
@@ -173,7 +183,7 @@ function Head({
             {
               animationName: rise,
               animationDuration: ms(620),
-              animationDelay: ms(380),
+              animationDelay: ms(380 - sooner),
               animationTimingFunction: LUCIAN_SPRING,
               animationFillMode: "backwards",
             },
@@ -245,7 +255,7 @@ function Paws({
 }) {
   const ms = useMotionMs();
   const awayStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(flight.value, [0, 0.03, 0.97, 1], [1, 0, 0, 1]),
+    opacity: Math.max(0, 1 - flight.value * 30),
   }));
   const resting = mood === "watching" || mood === "flying";
   return (

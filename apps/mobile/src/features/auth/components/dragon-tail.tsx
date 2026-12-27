@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  interpolate,
   type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
@@ -33,19 +32,19 @@ const wag = {
 export function DragonTail({
   cardBottom,
   flight,
+  sooner,
   inFront = false,
 }: {
   /** How far the card ends above the bottom of the box they are in. */
   cardBottom: number;
-  /** From 0 to 1 while the dragon is away. It takes its tail along. */
+  /** From 0 to 1 while the dragon flies away. It takes its tail along. */
   flight: SharedValue<number>;
+  sooner: number;
   inFront?: boolean;
 }) {
   const ms = useMotionMs();
   const awayStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: interpolate(flight.value, [0, 0.05, 0.95, 1], [1, 0, 0, 1]) },
-    ],
+    transform: [{ scale: Math.max(0, 1 - flight.value * 20) }],
   }));
   return (
     <View
@@ -63,7 +62,7 @@ export function DragonTail({
             {
               animationName: grow,
               animationDuration: ms(520),
-              animationDelay: ms(820),
+              animationDelay: ms(820 - sooner),
               animationTimingFunction: LUCIAN_SPRING,
               animationFillMode: "backwards",
             },

@@ -56,10 +56,14 @@ import { AccountsCard } from "./components/accounts-card";
 import type { DragonMood } from "./components/dragon-mood";
 import { ForgotPasswordCard } from "./components/forgot-password-card";
 import { GoogleIcon } from "./components/google-icon";
-import { DRAGON_ROOM, PeekingDragon } from "./components/peeking-dragon";
+import {
+  DRAGON_ROOM,
+  PeekingDragon,
+  TAIL_ROOM,
+} from "./components/peeking-dragon";
 import { SignInCard } from "./components/sign-in-card";
 import { SignUpCard } from "./components/sign-up-card";
-import { WelcomeCard } from "./components/welcome-card";
+import { type CardSpan, WelcomeCard } from "./components/welcome-card";
 import { KEEPS_FIELD_FOCUSED } from "./keeps-field-focused";
 import { LUCIAN_LIGHT, UX_EASE, UX_SPRING } from "./lucian-tokens";
 import { useCardShake } from "./use-card-shake";
@@ -94,12 +98,14 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   );
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [dragonMood, setDragonMood] = useState<DragonMood>("watching");
+  const [formCard, setFormCard] = useState<CardSpan | null>(null);
   const [prefillEmail, setPrefillEmail] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [tabWidth, setTabWidth] = useState(0);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const cardTopRef = useRef(0);
+  const stageRef = useRef<ComponentRef<typeof View>>(null);
   const pillX = useSharedValue(0);
   const dragonJump = useSharedValue(0);
   const langHop = useSharedValue(0);
@@ -184,6 +190,15 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   }
 
   function handleCompleteSession(session: AuthSessionInput) {
+    const stage = stageRef.current?.getBoundingClientRect();
+    setFormCard(
+      stage
+        ? {
+            top: stage.top + DRAGON_ROOM,
+            height: stage.height - DRAGON_ROOM - TAIL_ROOM,
+          }
+        : null,
+    );
     setSession(session);
     setOpenView(null);
   }
@@ -192,6 +207,13 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setMode("login");
     setPrefillEmail("");
     setOpenView({ name: "form" });
+  }
+
+  /** Back to the form for someone who just came from it, or to the list. */
+  function handleLeaveWelcome() {
+    setFormCard(null);
+    if (formCard) openForm();
+    else setOpenView({ name: "accounts" });
   }
 
   function handleChooseAccount(account: SavedAccount) {
@@ -304,7 +326,9 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
       testID="auth-back"
       role="button"
       accessibilityLabel={t("auth.accounts.back")}
-      onPress={() => setOpenView(null)}
+      onPress={
+        view === "welcome" ? handleLeaveWelcome : () => setOpenView(null)
+      }
       style={styles.backBtn}
     >
       <ChevronLeft size={20} color={LUCIAN_LIGHT.ink} />
@@ -351,15 +375,30 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           showsVerticalScrollIndicator={false}
         >
           {view === "welcome" && signedInUser && (
-            <WelcomeCard
-              user={signedInUser}
-              onContinue={() => handleChooseAccount(accounts[0])}
-              onUseAnotherAccount={() =>
-                accounts.length > 1
-                  ? setOpenView({ name: "accounts" })
-                  : openForm()
-              }
-            />
+            <>
+              <View style={styles.topRow}>{backButton}</View>
+              <View style={styles.cardStage}>
+                <PeekingDragon
+                  mood={dragonMood}
+                  jump={dragonJump}
+                  dizzy={dizzy}
+                  spell={dizzySpell}
+                  sooner={formCard ? 260 : 0}
+                >
+                  <WelcomeCard
+                    user={signedInUser}
+                    before={formCard}
+                    onContinue={() => handleChooseAccount(accounts[0])}
+                    onUseAnotherAccount={() => {
+                      setFormCard(null);
+                      if (accounts.length > 1)
+                        setOpenView({ name: "accounts" });
+                      else openForm();
+                    }}
+                  />
+                </PeekingDragon>
+              </View>
+            </>
           )}
           {view === "accounts" && (
             <>
@@ -465,6 +504,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
 
               {/* Main Lucian card (#062 Sign-in / #244 Sign-up / #406 Forgot password) */}
               <View
+                ref={stageRef}
                 style={styles.cardStage}
                 onLayout={(event) => {
                   cardTopRef.current = event.nativeEvent.layout.y;

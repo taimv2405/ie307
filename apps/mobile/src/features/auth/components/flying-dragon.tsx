@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  interpolate,
   type SharedValue,
   useAnimatedStyle,
   useDerivedValue,
@@ -27,14 +26,14 @@ const TAIL_FIN =
 
 // Where the neck joins the picture of the head.
 const HEAD = { width: 580, height: 420, neckX: 340, neckY: 220 };
-/** How far from its perch the head has turned the way it goes, in pixels. */
-const TURN = 70;
+/** The head is long, so it goes on ahead when the neck starts to turn. */
+const HEAD_LAG = 26;
 
 type Pose = { x: number; y: number; turn: number; shown: boolean };
 
 type FlyingDragonProps = {
   path: FlightPath;
-  /** How much of the lap is done, from 0 to 1. It is only there in between. */
+  /** How much of the way is done, from 0 to 1. It is not there before. */
   flight: SharedValue<number>;
   /** How far the card starts below the top of the box they are in. */
   cardTop: number;
@@ -50,7 +49,6 @@ export function FlyingDragon({
   inFront = false,
 }: FlyingDragonProps) {
   const poses = useDerivedValue<Pose[]>(() => {
-    const flying = flight.value > 0 && flight.value < 1;
     const gone = flight.value * path.length;
     const all: Pose[] = [];
     for (let i = 0; i <= SLICES + 1; i++) {
@@ -58,19 +56,17 @@ export function FlyingDragon({
       const at = placeOn(path, gone - behind);
       let turn = at.heading;
       if (i === 0) {
-        // The picture looks to the left, also while the neck still goes up.
-        const perched = interpolate(
-          gone,
-          [0, TURN, path.length - TURN, path.length],
-          [1, 0, 0, 1],
-        );
-        turn += Math.PI - perched * (path.heading[0] + Math.PI);
+        // The picture looks to the left. It goes on doing that around the corner
+        // instead of rolling over, and only tips down into the dive.
+        const tipped = Math.min(1, gone / path.dive);
+        const ahead = placeOn(path, Math.max(gone, path.dive) - HEAD_LAG);
+        turn = (ahead.heading - Math.PI) * tipped * tipped * (3 - 2 * tipped);
       }
       all.push({
         x: at.x,
         y: at.y,
         turn,
-        shown: flying && at.inFront === inFront,
+        shown: gone > 0 && at.inFront === inFront,
       });
     }
     return all;
