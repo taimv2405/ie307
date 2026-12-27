@@ -1,37 +1,26 @@
 import { Image } from "expo-image";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { type ComponentProps, type ReactNode, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { LUCIAN_EASE, LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 
+import { KEEPS_FIELD_FOCUSED } from "../keeps-field-focused";
+import { DizzySpell } from "./dizzy-spell";
+import { DragonCoil } from "./dragon-coil";
+import { move, place, RIGHT, SCALE, TOP } from "./dragon-grid";
 import type { DragonMood } from "./dragon-mood";
-
-// The drawings are in assets/icon-source. All of them share one grid, with the
-// top edge of the card at y = 0.
-const SCALE = 0.238;
-const LEFT = -300;
-const TOP = -330;
-
-/** Where a drawing sits: left, top, width and height on that grid. */
-function place(x: number, y: number, width: number, height: number): ViewStyle {
-  return {
-    position: "absolute",
-    left: (x - LEFT) * SCALE,
-    top: (y - TOP) * SCALE,
-    width: width * SCALE,
-    height: height * SCALE,
-  };
-}
-
-const move = (x: number, y: number) => ({
-  transform: [{ translateX: x * SCALE }, { translateY: y * SCALE }],
-});
+import { DragonTail } from "./dragon-tail";
+import { StarFountain } from "./star-fountain";
+import { useBoop } from "./use-boop";
 
 /** How much room the head needs above the card. */
 export const DRAGON_ROOM = 56;
+const TAIL_ROOM = 8;
 
 const ARMS = [
   {
@@ -41,6 +30,7 @@ const ARMS = [
     delay: 50,
     moods: {
       watching: move(-8, 255),
+      coiled: move(-8, 255),
       hiding: move(0, 0),
       peeking: move(-8, 10),
     },
@@ -52,6 +42,7 @@ const ARMS = [
     delay: 0,
     moods: {
       watching: move(30, 255),
+      coiled: move(30, 255),
       hiding: move(0, 0),
       peeking: move(58, 54),
     },
@@ -67,66 +58,137 @@ const grab = {
   to: { opacity: 1, transform: [{ translateY: 0 }] },
 };
 
-export type DragonProps = {
-  /** Off when it was already there, on the card before this one. */
-  rises: boolean;
+type PeekingDragonProps = {
+  mood: DragonMood;
   /** How far the head is moved, for bumping the language button above it. */
   jump: SharedValue<number>;
+  /** For a while after too many of those bumps. */
+  dizzy: boolean;
+  /** How much of that while is over, from 0 to 1. */
+  spell: SharedValue<number>;
+  /** Moves the dragon and the card together. */
+  style?: ComponentProps<typeof Animated.View>["style"];
+  /** The card. It can be swapped for another while the dragon stays. */
+  children: ReactNode;
 };
 
-type MoodProps = DragonProps & { mood: DragonMood };
-
-/** Goes before the card, which hides everything below its top edge. */
-export function DragonHead({ mood, rises, jump }: MoodProps) {
-  const ms = useMotionMs();
-  const jumpStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: jump.value }],
-  }));
-  const resting = mood === "watching";
+/** Looks over the top edge of a card, with its tail out at the bottom. */
+export function PeekingDragon({
+  mood,
+  jump,
+  dizzy,
+  spell,
+  style,
+  children,
+}: PeekingDragonProps) {
+  // Too dizzy to hold its hands up, and too dizzy to read a password.
+  const pose = dizzy ? "watching" : mood;
+  const coiled = mood === "coiled";
+  const [box, setBox] = useState({ width: 0, height: 0 });
   return (
-    <Animated.View pointerEvents="none" style={[styles.stage, jumpStyle]}>
-      <Animated.View
-        style={[
-          place(-300, -330, 580, 420),
-          {
-            animationName: rise,
-            animationDuration: ms(rises ? 620 : 0),
-            animationDelay: ms(rises ? 380 : 0),
-            animationTimingFunction: LUCIAN_SPRING,
-            animationFillMode: "backwards",
-          },
-        ]}
-      >
-        <Picture
-          source={require("../../../../assets/images/dragon-peek.png")}
+    <Animated.View
+      onLayout={(event) => setBox(event.nativeEvent.layout)}
+      style={[styles.cardBox, style]}
+    >
+      {/* The card hides the rest of it. */}
+      <DragonTail cardBottom={TAIL_ROOM} still={coiled} />
+      <Head mood={pose} jump={jump} dizzy={dizzy} spell={spell} />
+      {children}
+      {coiled && (
+        <DragonCoil
+          width={box.width}
+          height={box.height - DRAGON_ROOM - TAIL_ROOM}
+          cardBottom={TAIL_ROOM}
         />
-      </Animated.View>
-      {ARMS.map((arm) => (
-        <Animated.View
-          key={arm.name}
-          style={[
-            arm.box,
-            arm.moods[mood],
-            {
-              transitionProperty: "transform",
-              transitionDuration: ms(resting ? 240 : 380),
-              // Moving between the two fields should not make it wave.
-              transitionDelay: ms(resting ? 120 : arm.delay),
-              transitionTimingFunction: resting ? LUCIAN_EASE : LUCIAN_SPRING,
-            },
-          ]}
-        >
-          <Picture source={arm.source} />
-        </Animated.View>
-      ))}
+      )}
+      <Paws mood={pose} />
+      <DragonTail cardBottom={TAIL_ROOM} still={coiled} inFront />
     </Animated.View>
   );
 }
 
-/** Goes after the card, holding on to its top edge. */
-export function DragonPaws({ mood, rises }: Omit<MoodProps, "jump">) {
+function Head({
+  mood,
+  jump,
+  dizzy,
+  spell,
+}: Pick<PeekingDragonProps, "mood" | "jump" | "dizzy" | "spell">) {
   const ms = useMotionMs();
-  const resting = mood === "watching";
+  const jumpStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: jump.value }],
+  }));
+  const { nodStyle, shutEyeStyle, burst, boop } = useBoop();
+  const resting = mood === "watching" || mood === "coiled";
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.stage, jumpStyle]}>
+      <Animated.View pointerEvents="none" style={[styles.nodding, nodStyle]}>
+        <Animated.View
+          style={[
+            place(-300, -330, 580, 420),
+            {
+              animationName: rise,
+              animationDuration: ms(620),
+              animationDelay: ms(380),
+              animationTimingFunction: LUCIAN_SPRING,
+              animationFillMode: "backwards",
+            },
+          ]}
+        >
+          <DizzySpell dizzy={dizzy} spell={spell}>
+            <Picture
+              source={require("../../../../assets/images/dragon-peek.png")}
+            />
+            <Animated.View style={[place(-112, -158, 74, 74), shutEyeStyle]}>
+              <Svg width="100%" height="100%" viewBox="-32 -32 64 64">
+                <Circle r={32} fill="#fff" />
+                <Path
+                  d="M-22 0H22"
+                  fill="none"
+                  stroke="#172940"
+                  strokeWidth={8}
+                  strokeLinecap="round"
+                />
+              </Svg>
+            </Animated.View>
+          </DizzySpell>
+        </Animated.View>
+        {ARMS.map((arm) => (
+          <Animated.View
+            key={arm.name}
+            style={[
+              arm.box,
+              arm.moods[mood],
+              {
+                transitionProperty: "transform",
+                transitionDuration: ms(resting ? 240 : 380),
+                // Moving between the two fields should not make it wave.
+                transitionDelay: ms(resting ? 120 : arm.delay),
+                transitionTimingFunction: resting ? LUCIAN_EASE : LUCIAN_SPRING,
+              },
+            ]}
+          >
+            <Picture source={arm.source} />
+          </Animated.View>
+        ))}
+      </Animated.View>
+      <StarFountain burst={burst} />
+      {/* Only a bit of fun, so screen readers and the Tab key skip it. */}
+      <Pressable
+        {...KEEPS_FIELD_FOCUSED}
+        testID="dragon-head"
+        accessible={false}
+        aria-hidden
+        tabIndex={-1}
+        onPressIn={boop}
+        style={place(-240, -235, 430, 235)}
+      />
+    </Animated.View>
+  );
+}
+
+function Paws({ mood }: { mood: DragonMood }) {
+  const ms = useMotionMs();
+  const resting = mood === "watching" || mood === "coiled";
   return (
     <View pointerEvents="none" style={[styles.stage, styles.overCard]}>
       <Animated.View
@@ -134,8 +196,8 @@ export function DragonPaws({ mood, rises }: Omit<MoodProps, "jump">) {
           place(-300, -50, 580, 100),
           {
             animationName: grab,
-            animationDuration: ms(rises ? 220 : 0),
-            animationDelay: ms(rises ? 220 : 0),
+            animationDuration: ms(220),
+            animationDelay: ms(220),
             animationTimingFunction: LUCIAN_EASE,
             animationFillMode: "backwards",
           },
@@ -174,13 +236,22 @@ function Picture({ source }: { source: number }) {
 }
 
 const styles = StyleSheet.create({
+  cardBox: {
+    width: "100%",
+    maxWidth: 360,
+    // Padding, so that a press on the head is still inside of this.
+    paddingTop: DRAGON_ROOM,
+    paddingBottom: TAIL_ROOM,
+  },
   stage: {
     position: "absolute",
-    top: TOP * SCALE,
-    right: 4,
+    top: DRAGON_ROOM + TOP * SCALE,
+    right: RIGHT,
     width: 580 * SCALE,
     height: 420 * SCALE,
   },
+  // Around the point where the neck goes behind the card.
+  nodding: { width: "100%", height: "100%", transformOrigin: "71% 79%" },
   // Android stacks by elevation, and the card has 8.
   overCard: { elevation: 9 },
   picture: { width: "100%", height: "100%" },

@@ -53,12 +53,17 @@ import {
 import { setAppLanguage, toAppLanguage } from "@/lib/i18n";
 
 import { AccountsCard } from "./components/accounts-card";
+import type { DragonMood } from "./components/dragon-mood";
 import { ForgotPasswordCard } from "./components/forgot-password-card";
 import { GoogleIcon } from "./components/google-icon";
+import { DRAGON_ROOM, PeekingDragon } from "./components/peeking-dragon";
 import { SignInCard } from "./components/sign-in-card";
 import { SignUpCard } from "./components/sign-up-card";
 import { WelcomeCard } from "./components/welcome-card";
+import { KEEPS_FIELD_FOCUSED } from "./keeps-field-focused";
 import { LUCIAN_LIGHT, UX_EASE, UX_SPRING } from "./lucian-tokens";
+import { useCardShake } from "./use-card-shake";
+import { DIZZY_MS, useDizzySpell } from "./use-dizzy-spell";
 
 export type AuthMode = "login" | "register" | "forgot";
 
@@ -68,15 +73,8 @@ type OpenView =
   | { name: "form" }
   | { name: "password"; account: SavedAccount };
 
-/**
- * On the web a click takes the focus out of the field someone is typing in, and
- * the dragon would stop covering its eyes. Phones leave the field alone.
- */
-const KEEPS_FIELD_FOCUSED = Platform.OS === "web" && {
-  onMouseDown: (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-  },
-};
+/** How long after a press the dragon's head reaches the language button. */
+const HEAD_HITS_MS = 190;
 
 type AuthScreenProps = {
   initialMode?: "login" | "register";
@@ -95,7 +93,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     wantsToChooseAccount() ? { name: "accounts" } : null,
   );
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [dragonRises, setDragonRises] = useState(true);
+  const [dragonMood, setDragonMood] = useState<DragonMood>("watching");
   const [prefillEmail, setPrefillEmail] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [tabWidth, setTabWidth] = useState(0);
@@ -105,6 +103,9 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
   const pillX = useSharedValue(0);
   const dragonJump = useSharedValue(0);
   const langHop = useSharedValue(0);
+  const dizzySpell = useSharedValue(0);
+  const { dizzy, countBump } = useDizzySpell();
+  const cardShake = useCardShake();
 
   const currentLang = toAppLanguage(i18n.language);
 
@@ -187,14 +188,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
     setOpenView(null);
   }
 
-  /** Both of these cards have the dragon, so it stays where it is. */
-  function switchTab(tab: "login" | "register") {
-    setDragonRises(false);
-    setMode(tab);
-  }
-
   function openForm() {
-    setDragonRises(true);
     setMode("login");
     setPrefillEmail("");
     setOpenView({ name: "form" });
@@ -224,7 +218,9 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
 
   function handleToggleLanguage() {
     setAppLanguage(currentLang === "vi" ? "en" : "vi");
-    if (mode !== "forgot" && !reducedMotion) bumpLanguage();
+    if (mode === "forgot" || reducedMotion || dizzy) return;
+    bumpLanguage();
+    if (countBump()) startDizzySpell();
   }
 
   /** The dragon ducks, then jumps and knocks the button up with its head. */
@@ -243,6 +239,19 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           withTiming(-9, { duration: 100, easing: UX_EASE }),
           withTiming(0, { duration: 340, easing: UX_SPRING }),
         ),
+      ),
+    );
+  }
+
+  function startDizzySpell() {
+    dizzySpell.set(0);
+    dizzySpell.set(
+      withDelay(
+        HEAD_HITS_MS,
+        withTiming(1, {
+          duration: DIZZY_MS - HEAD_HITS_MS,
+          easing: Easing.linear,
+        }),
       ),
     );
   }
@@ -278,7 +287,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
 
   function handleScrollToField(fieldY: number) {
     scrollRef.current?.scrollTo({
-      y: Math.max(0, cardTopRef.current + fieldY - 24),
+      y: Math.max(0, cardTopRef.current + DRAGON_ROOM + fieldY - 24),
       animated: !reducedMotion,
     });
   }
@@ -370,16 +379,19 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
           {view === "password" && passwordAccount && (
             <>
               <View style={styles.topRow}>{backButton}</View>
-              <SignInCard
-                key={passwordAccount.id}
-                account={passwordAccount}
-                onForgotPassword={(email) => {
-                  openForm();
-                  setPrefillEmail(email);
-                  setMode("forgot");
-                }}
-                onCompleteSession={handleCompleteSession}
-              />
+              <Animated.View style={[styles.cardStage, cardShake.style]}>
+                <SignInCard
+                  key={passwordAccount.id}
+                  account={passwordAccount}
+                  onShake={cardShake.shake}
+                  onForgotPassword={(email) => {
+                    openForm();
+                    setPrefillEmail(email);
+                    setMode("forgot");
+                  }}
+                  onCompleteSession={handleCompleteSession}
+                />
+              </Animated.View>
             </>
           )}
           {view === "form" && (
@@ -412,7 +424,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                           testID={`auth-tab-${tab}`}
                           role="tab"
                           accessibilityState={{ selected: active }}
-                          onPress={() => switchTab(tab)}
+                          onPress={() => setMode(tab)}
                           style={styles.switcherTab}
                         >
                           <Text
@@ -458,38 +470,46 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                   cardTopRef.current = event.nativeEvent.layout.y;
                 }}
               >
-                {mode === "login" && (
-                  <SignInCard
-                    key={`login-${prefillEmail}`}
-                    disabled={googleLoading}
-                    dragon={{ rises: dragonRises, jump: dragonJump }}
-                    initialEmail={prefillEmail}
-                    onForgotPassword={(currentEmail) => {
-                      setPrefillEmail(currentEmail);
-                      setMode("forgot");
-                    }}
-                    onCompleteSession={handleCompleteSession}
-                  />
-                )}
-                {mode === "register" && (
-                  <SignUpCard
-                    disabled={googleLoading}
-                    dragon={{ rises: dragonRises, jump: dragonJump }}
-                    onScrollToField={handleScrollToField}
-                    onCompleteSession={handleCompleteSession}
-                  />
-                )}
-                {mode === "forgot" && (
+                {mode === "forgot" ? (
                   <ForgotPasswordCard
                     initialEmail={prefillEmail}
                     onBackToLogin={(nextEmail) => {
                       if (nextEmail !== undefined) {
                         setPrefillEmail(nextEmail);
                       }
-                      setDragonRises(true);
                       setMode("login");
                     }}
                   />
+                ) : (
+                  <PeekingDragon
+                    mood={dragonMood}
+                    jump={dragonJump}
+                    dizzy={dizzy}
+                    spell={dizzySpell}
+                    style={cardShake.style}
+                  >
+                    {mode === "login" ? (
+                      <SignInCard
+                        key={`login-${prefillEmail}`}
+                        disabled={googleLoading}
+                        initialEmail={prefillEmail}
+                        onShake={cardShake.shake}
+                        onDragonMood={setDragonMood}
+                        onForgotPassword={(currentEmail) => {
+                          setPrefillEmail(currentEmail);
+                          setMode("forgot");
+                        }}
+                        onCompleteSession={handleCompleteSession}
+                      />
+                    ) : (
+                      <SignUpCard
+                        disabled={googleLoading}
+                        onDragonMood={setDragonMood}
+                        onScrollToField={handleScrollToField}
+                        onCompleteSession={handleCompleteSession}
+                      />
+                    )}
+                  </PeekingDragon>
                 )}
               </View>
 
@@ -541,7 +561,7 @@ export function AuthScreen({ initialMode = "login" }: AuthScreenProps) {
                       role="button"
                       hitSlop={8}
                       onPress={() =>
-                        switchTab(mode === "login" ? "register" : "login")
+                        setMode(mode === "login" ? "register" : "login")
                       }
                     >
                       <Text style={styles.switchPromptLink}>

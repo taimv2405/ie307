@@ -20,7 +20,6 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
-  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -35,19 +34,12 @@ import {
   LUCIAN_CARD_SHADOW,
   LUCIAN_FOCUS_HALO,
   LUCIAN_LIGHT,
-  U062_SHAKE_EASE,
   UX_EASE,
   UX_SPRING,
   WEB_NO_OUTLINE,
 } from "../lucian-tokens";
-import { dragonMood } from "./dragon-mood";
+import { COILED_MS, type DragonMood, dragonMood } from "./dragon-mood";
 import { PasswordEyeButton } from "./password-eye-button";
-import {
-  DRAGON_ROOM,
-  DragonHead,
-  DragonPaws,
-  type DragonProps,
-} from "./peeking-dragon";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const emailSchema = z.email();
@@ -60,8 +52,10 @@ type SignInCardProps = {
   initialEmail?: string;
   /** Someone who has used this device before; only their password is asked. */
   account?: AuthUser;
-  /** Left out where there is no room for it above the card. */
-  dragon?: DragonProps;
+  /** Shakes the card, and whatever is holding on to it. */
+  onShake: () => void;
+  /** What the dragon above the card does about the password. */
+  onDragonMood?: (mood: DragonMood) => void;
   onForgotPassword?: (email: string) => void;
   onCompleteSession: (session: AuthSessionInput) => void;
 };
@@ -70,7 +64,8 @@ export function SignInCard({
   disabled = false,
   initialEmail = "",
   account,
-  dragon,
+  onShake,
+  onDragonMood,
   onForgotPassword,
   onCompleteSession,
 }: SignInCardProps) {
@@ -98,10 +93,6 @@ export function SignInCard({
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  // Card shake shared values (#062 u062-no keyframes)
-  const shakeX = useSharedValue(0);
-  const shakeRot = useSharedValue(0);
 
   // Caps Lock opacity (#062 u062-caps)
   const capsOpacity = useSharedValue(0);
@@ -151,7 +142,16 @@ export function SignInCard({
     });
   }, [capsLockOn, reducedMotion, capsOpacity]);
 
-  const mood = dragonMood({ active: atPassword, visible: showPassword });
+  const mood = dragonMood({
+    done: submitState === "ok",
+    active: atPassword,
+    visible: showPassword,
+  });
+  useEffect(() => {
+    onDragonMood?.(mood);
+    return () => onDragonMood?.("watching");
+  }, [mood, onDragonMood]);
+
   const hasError = (emailBad || passwordBad) && errorText.length > 0;
 
   useEffect(() => {
@@ -219,23 +219,6 @@ export function SignInCard({
     checkOffset,
   ]);
 
-  function triggerShake() {
-    if (reducedMotion) return;
-    shakeX.value = withSequence(
-      withTiming(-9, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(8, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(-6, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(4, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(-2, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(0, { duration: 125, easing: U062_SHAKE_EASE }),
-    );
-    shakeRot.value = withSequence(
-      withTiming(-0.6, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(0.5, { duration: 75, easing: U062_SHAKE_EASE }),
-      withTiming(0, { duration: 150, easing: U062_SHAKE_EASE }),
-    );
-  }
-
   function handleTrackLayout(event: LayoutChangeEvent) {
     const measured = Math.floor(event.nativeEvent.layout.width);
     if (measured > 54) {
@@ -263,7 +246,7 @@ export function SignInCard({
     setEmailBad(Boolean(opts.badEmail));
     setPasswordBad(Boolean(opts.badPassword));
     setErrorText(message);
-    triggerShake();
+    onShake();
     if (opts.badEmail) {
       emailRef.current?.focus();
     } else if (opts.badPassword) {
@@ -318,12 +301,13 @@ export function SignInCard({
 
       setSubmitState("ok");
 
-      // Let the check mark draw before the welcome card takes over.
+      // Let the check mark draw, and the dragon if it is there, before the
+      // welcome card takes over.
       const doneTimer = setTimeout(
         () => {
           onCompleteSession(session);
         },
-        reducedMotion ? 0 : 650,
+        reducedMotion ? 0 : onDragonMood ? COILED_MS : 650,
       );
       timersRef.current.push(doneTimer);
     } catch (error) {
@@ -347,13 +331,6 @@ export function SignInCard({
   }
 
   // Animated styles
-  const cardShakeStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: shakeX.value },
-      { rotate: `${shakeRot.value}deg` },
-    ],
-  }));
-
   const capsStyle = useAnimatedStyle(() => ({
     opacity: capsOpacity.value,
   }));
@@ -388,10 +365,7 @@ export function SignInCard({
   }));
 
   return (
-    <Animated.View
-      style={[styles.stage, dragon && styles.dragonRoom, cardShakeStyle]}
-    >
-      {dragon && <DragonHead mood={mood} {...dragon} />}
+    <View style={styles.stage}>
       <View style={[styles.card, LUCIAN_CARD_SHADOW]}>
         {/* Login pane (u062-login) */}
         <View style={styles.pane}>
@@ -618,8 +592,7 @@ export function SignInCard({
           </View>
         </View>
       </View>
-      {dragon && <DragonPaws mood={mood} rises={dragon.rises} />}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -628,7 +601,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 360,
   },
-  dragonRoom: { marginTop: DRAGON_ROOM },
   card: {
     borderRadius: 30,
     backgroundColor: LUCIAN_LIGHT.surface,
