@@ -23,6 +23,19 @@ import {
 } from "./word-index.js";
 import { getWordKinds } from "./word-kinds.js";
 
+type WordPhrase = Pick<
+  typeof activityPhrases.$inferInsert,
+  | "id"
+  | "text"
+  | "pronunciation"
+  | "meaning"
+  | "exampleText"
+  | "exampleTranslation"
+  | "exampleSpans"
+  | "readingTitle"
+  | "isFromChat"
+>;
+
 /** Two words can share both, and then the order tells them apart. */
 function getPhraseId(
   index: WordIndex,
@@ -97,24 +110,27 @@ export class DictionaryService {
 
     const { entry } = found;
     const example = cutSentence(text, span);
-    const phrase = {
+    return this.savePhrase(userId, {
+      id: phraseId,
+      text: headword,
       pronunciation: getReading(headword, entry),
       meaning:
         (meaningIn === "vi" && entry.vietnamese) || getMeanings(entry)[0],
       exampleText: example.text,
+      exampleTranslation: null,
       exampleSpans: [example.span],
-    };
+      readingTitle: null,
+      isFromChat: true,
+    });
+  }
+
+  async savePhrase(
+    userId: number,
+    phrase: WordPhrase,
+  ): Promise<ActivityPhrase> {
     const [row] = await this.db
       .insert(activityPhrases)
-      .values({
-        ...phrase,
-        id: phraseId,
-        language: "ja",
-        userId,
-        text: headword,
-        isFromChat: true,
-        sortOrder: 0,
-      })
+      .values({ ...phrase, language: "ja", userId, sortOrder: 0 })
       .onConflictDoUpdate({ target: activityPhrases.id, set: phrase })
       .returning();
     return toActivityPhrase(row);

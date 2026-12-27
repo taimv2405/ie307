@@ -21,4 +21,3 @@ export * from "./stamps.js";
 export * from "./stones.js";
 export * from "./streak.js";
 export * from "./today.js";
-export * from "./words.js";

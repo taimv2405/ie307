@@ -1,4 +1,4 @@
-import { splitWords } from "@ie307/contracts";
+import type { DictionaryWord, TextSpan } from "@ie307/contracts";
 import { AiModelError, AiOutputError, AiService } from "@nestjs/ai";
 import {
   GatewayTimeoutException,
@@ -9,22 +9,25 @@ import {
 import { ResilienceTimeoutError } from "@nestjs/resilience";
 import { getLookupPrompt, LOOKUP_INSTRUCTIONS } from "./instructions.js";
 import {
-  type FoundPhrase,
-  phraseDraftSchema,
-  readPhraseDraft,
-} from "./phrase-draft.js";
+  type FoundMeaning,
+  meaningDraftSchema,
+  readMeaningDraft,
+} from "./meaning-draft.js";
 
 const MAX_WAIT_MS = 9000;
 const MODELS = ["lookup", "lookupBackup"];
 
 @Injectable()
-export class PhraseFinderService {
-  private readonly logger = new Logger(PhraseFinderService.name);
+export class MeaningFinderService {
+  private readonly logger = new Logger(MeaningFinderService.name);
 
   constructor(private readonly ai: AiService) {}
 
-  async find(sentence: string, wordIndex: number): Promise<FoundPhrase> {
-    const words = splitWords(sentence);
+  async find(
+    sentence: string,
+    span: TextSpan,
+    words: DictionaryWord[],
+  ): Promise<FoundMeaning> {
     const abortSignal = AbortSignal.timeout(MAX_WAIT_MS);
     let isTimeout = false;
 
@@ -33,17 +36,17 @@ export class PhraseFinderService {
         const { object } = await this.ai.generateObject({
           label: "lookup",
           model,
-          schema: phraseDraftSchema,
+          schema: meaningDraftSchema,
           instructions: LOOKUP_INSTRUCTIONS,
-          prompt: getLookupPrompt(sentence, words, wordIndex),
+          prompt: getLookupPrompt(sentence, span, words),
           abortSignal,
         });
-        const phrase = readPhraseDraft(object, words.length, wordIndex);
-        if (phrase) {
-          return phrase;
+        const found = readMeaningDraft(object, words);
+        if (found) {
+          return found;
         }
         isTimeout = false;
-        this.logger.warn(`The "${model}" model gave no usable phrase`);
+        this.logger.warn(`The "${model}" model gave no usable meaning`);
       } catch (error) {
         isTimeout =
           abortSignal.aborted ||
