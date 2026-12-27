@@ -129,6 +129,7 @@ export default function RootLayout() {
                   options={{ headerShown: false, gestureEnabled: false }}
                 />
                 <Stack.Screen name="exam-history" />
+                <Stack.Screen name="intro" options={{ headerShown: false }} />
                 <Stack.Screen
                   name="study-quiz"
                   options={{ headerShown: false }}

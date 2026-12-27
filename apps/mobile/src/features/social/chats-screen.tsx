@@ -5,7 +5,7 @@ import {
   CITIES,
 } from "@ie307/contracts";
 import { router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, Pressable, View } from "react-native";
 
@@ -20,7 +20,8 @@ import { SearchField } from "@/components/search-field";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
-import { toAppLanguage } from "@/lib/i18n";
+import { type AppLanguage, toAppLanguage } from "@/lib/i18n";
+import { formatDate, formatTime } from "@/lib/i18n/format-date";
 import { toSearchText } from "@/lib/search-text";
 import { previewMessage } from "@/lib/social/preview-message";
 import { subscribeSocialEvents } from "@/lib/social/social-ws";
@@ -36,12 +37,12 @@ import { StreakBadge } from "./streak/streak-badge";
 import { useChatRooms } from "./use-chat-rooms";
 
 /** The time for today's messages, the date for older ones. */
-function formatWhen(iso: string, language: string) {
+function formatWhen(iso: string, language: AppLanguage) {
   const date = new Date(iso);
   const isToday = date.toDateString() === new Date().toDateString();
   return isToday
-    ? date.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString(language, { day: "2-digit", month: "2-digit" });
+    ? formatTime(date, language)
+    : formatDate(date, language, { day: "2-digit", month: "2-digit" });
 }
 
 function backToMatch() {
@@ -161,6 +162,9 @@ export function ChatsScreen() {
             keyExtractor={({ id }) => String(id)}
             keyboardShouldPersistTaps="handled"
             extraData={typingRooms}
+            initialNumToRender={8}
+            maxToRenderPerBatch={4}
+            windowSize={7}
             contentContainerClassName="px-2 pb-6"
             ListHeaderComponent={
               wanted === "" ? (
@@ -175,9 +179,8 @@ export function ChatsScreen() {
                 <ChatRow
                   room={item}
                   isTyping={typingRooms.has(item.id)}
-                  onPress={() => openRoom(item.id)}
-                  onLongPress={() => setPeeked(item)}
-                  onOpenProfile={() => setProfiled(item.partner)}
+                  onPeek={setPeeked}
+                  onOpenProfile={setProfiled}
                 />
               ) : (
                 <FriendRow
@@ -227,16 +230,15 @@ export function ChatsScreen() {
 type ChatRowProps = {
   room: ChatRoomSummary;
   isTyping: boolean;
-  onPress: () => void;
-  onLongPress: () => void;
-  onOpenProfile: () => void;
+  onPeek: (room: ChatRoomSummary) => void;
+  onOpenProfile: (partner: ChatPartner) => void;
 };
 
-function ChatRow({
+/** Drawn again only when something about this chat changed. */
+const ChatRow = memo(function ChatRow({
   room,
   isTyping,
-  onPress,
-  onLongPress,
+  onPeek,
   onOpenProfile,
 }: ChatRowProps) {
   const { t, i18n } = useTranslation();
@@ -247,6 +249,7 @@ function ChatRow({
     ? previewMessage(lastMessage, t)
     : room.topicPromptJp;
   const isMine = lastMessage !== null && lastMessage.senderId !== partner.id;
+  const peek = () => onPeek(room);
 
   return (
     <View className="flex-row items-center px-3">
@@ -255,8 +258,8 @@ function ChatRow({
         testID={`chat-room-avatar-${room.id}`}
         aria-label={t("social.profile.viewPartner", { name: partner.name })}
         delayLongPress={320}
-        onPress={onOpenProfile}
-        onLongPress={onLongPress}
+        onPress={() => onOpenProfile(partner)}
+        onLongPress={peek}
         className="active:opacity-75"
       >
         <UserAvatar
@@ -274,12 +277,12 @@ function ChatRow({
         role="button"
         testID={`chat-room-row-${room.id}`}
         delayLongPress={320}
-        onPress={onPress}
-        onLongPress={onLongPress}
+        onPress={() => openRoom(room.id)}
+        onLongPress={peek}
         accessibilityActions={[
           { name: "longpress", label: t("social.rooms.peek") },
         ]}
-        onAccessibilityAction={onLongPress}
+        onAccessibilityAction={peek}
         className={cn(
           "ml-1.5 min-w-0 flex-1 gap-0.5 rounded-2xl py-4 pl-2 active:bg-muted",
           Platform.select({
@@ -362,4 +365,4 @@ function ChatRow({
       </Pressable>
     </View>
   );
-}
+});

@@ -41,14 +41,14 @@ type TrailProps = {
   floor: ClimbFloor;
   /** How far the learner has been on this floor. */
   spot?: ClimbSpot;
-  /** They have gone on through its gate. */
-  isThrough: boolean;
+  /** Where they have gone on to through its gate. */
+  onward: readonly ClimbFloor[];
   color: string;
 };
 
-export function Trail({ floor, spot, isThrough, color }: TrailProps) {
+export function Trail({ floor, spot, onward, color }: TrailProps) {
   const way = getTrailPath(floor);
-  const walked = spot && getWalkedPath(spot, isThrough);
+  const walked = spot && getWalkedPath(spot, onward);
   return (
     <>
       <Stroke d={way} color={SHADE} width={9} opacity={0.16} />

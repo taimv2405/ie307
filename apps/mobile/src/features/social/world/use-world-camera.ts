@@ -1,25 +1,21 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { usePanGesture } from "react-native-gesture-handler";
 import {
   useFrameCallback,
   useReducedMotion,
   useSharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { type Camera, type Flight, flyTo, planFlight } from "./projection";
 
 export const FLIGHT_MS = 1100;
 
-/** Degrees per second while looking for someone. */
-const SPIN_SPEED = 170;
 const MAX_FLING_SPEED = 420;
-/** How quickly the globe takes on another speed, per second. */
+/** How quickly the globe slows down after a fling, per second. */
 const GRIP = 2.4;
-/** At rest the globe sways this many degrees to each side. */
-const SWAY = 14;
-const SWAY_RATE = 0.3;
-/** Swaying is slow enough for half of the frames. */
-const SWAY_FRAME_MS = 30;
+/** Degrees per second below which the globe stops. */
+const MIN_SPEED = 2;
 const MAX_TILT = 60;
 /** A dropped frame must not make the globe jump. */
 const MAX_FRAME_MS = 60;
@@ -29,20 +25,19 @@ type WorldCameraOptions = {
   goal: Camera;
   /** The camera flies to its goal whenever this changes. */
   goalKey: string;
-  /** Whether the whole globe is the goal, so that it can turn. */
-  isGlobe: boolean;
-  isSpinning: boolean;
   canDrag: boolean;
   isActive: boolean;
   globeRadius: number;
   width: number;
 };
 
+/**
+ * Turning the globe draws all of its land again, so it only moves when there is
+ * somewhere to go: to its goal, or wherever the learner drags it.
+ */
 export function useWorldCamera({
   goal,
   goalKey,
-  isGlobe,
-  isSpinning,
   canDrag,
   isActive,
   globeRadius,
@@ -54,55 +49,44 @@ export function useWorldCamera({
   /** The part of the flight that is done, from 0 to 1. */
   const flown = useSharedValue(1);
   const speed = useSharedValue(0);
-  const wantedSpeed = useSharedValue(0);
-  const canTurn = useSharedValue(isGlobe);
   const isHeld = useSharedValue(false);
   const heldFrom = useSharedValue<Camera>(goal);
   const wasDragged = useSharedValue(false);
-  const sway = useSharedValue({ lon: goal.lon, phase: 0, waited: 0 });
+
+  /** The goal that the camera has come to rest at. */
+  const [restingAt, setRestingAt] = useState<string | null>(null);
+  const isMoving = isActive && !reducedMotion && restingAt !== goalKey;
+  const rest = () => setRestingAt(goalKey);
+  const wake = () => setRestingAt(null);
 
   const frame = useFrameCallback(({ timeSincePreviousFrame }) => {
     const elapsed = Math.min(timeSincePreviousFrame ?? 0, MAX_FRAME_MS);
-    const seconds = elapsed / 1000;
     const current = flight.get();
     if (current) {
       const part = Math.min(1, flown.get() + elapsed / FLIGHT_MS);
       flown.set(part);
-      const next = flyTo(current, part);
-      camera.set(next);
-      if (part === 1) {
-        flight.set(null);
-        sway.set({ lon: next.lon, phase: 0, waited: 0 });
-      }
+      camera.set(flyTo(current, part));
+      if (part === 1) flight.set(null);
       return;
     }
-    if (!canTurn.get() || isHeld.get()) return;
+    if (isHeld.get()) return;
 
+    const seconds = elapsed / 1000;
+    const slowed = speed.get() * (1 - Math.min(1, seconds * GRIP));
+    if (Math.abs(slowed) < MIN_SPEED) {
+      speed.set(0);
+      scheduleOnRN(rest);
+      return;
+    }
+    speed.set(slowed);
     const now = camera.get();
-    const wanted = wantedSpeed.get();
-    const turning =
-      speed.get() + (wanted - speed.get()) * Math.min(1, seconds * GRIP);
-    speed.set(turning);
-    if (Math.abs(turning) > 2) {
-      const lon = now.lon + turning * seconds;
-      camera.set({ ...now, lon });
-      sway.set({ lon, phase: 0, waited: 0 });
-      return;
-    }
-    const { lon, phase, waited } = sway.get();
-    if (waited + elapsed < SWAY_FRAME_MS) {
-      sway.set({ lon, phase, waited: waited + elapsed });
-      return;
-    }
-    const swayed = phase + ((waited + elapsed) / 1000) * SWAY_RATE;
-    sway.set({ lon, phase: swayed, waited: 0 });
-    camera.set({ ...now, lon: lon + SWAY * Math.sin(swayed) });
+    camera.set({ ...now, lon: now.lon + slowed * seconds });
   }, false);
 
   const fly = useEffectEvent(() => {
+    speed.set(0);
     if (reducedMotion) {
       camera.set(goal);
-      sway.set({ lon: goal.lon, phase: 0, waited: 0 });
       return;
     }
     const from = camera.get();
@@ -113,37 +97,21 @@ export function useWorldCamera({
     ) {
       return;
     }
-    const wasSpinning = Math.abs(speed.get()) > SPIN_SPEED / 4;
-    flight.set(planFlight(from, goal, { globeRadius, width }, wasSpinning));
+    flight.set(planFlight(from, goal, { globeRadius, width }));
     flown.set(0);
-    speed.set(0);
   });
-
-  useEffect(() => {
-    canTurn.set(isGlobe && !reducedMotion);
-    wantedSpeed.set(isSpinning && !reducedMotion ? SPIN_SPEED : 0);
-  }, [canTurn, isGlobe, isSpinning, reducedMotion, wantedSpeed]);
 
   useEffect(() => {
     fly();
   }, [goalKey]);
 
   useEffect(() => {
-    if (!isActive || reducedMotion) return;
-    frame.setActive(true);
-    // A map stands still once the camera is there.
-    const timer = isGlobe
-      ? null
-      : setTimeout(() => frame.setActive(false), FLIGHT_MS * 2.5);
-    return () => {
-      if (timer) clearTimeout(timer);
-      frame.setActive(false);
-    };
-  }, [frame, goalKey, isActive, isGlobe, reducedMotion]);
+    frame.setActive(isMoving);
+    return () => frame.setActive(false);
+  }, [frame, isMoving]);
 
-  const isDraggable = canDrag && isGlobe;
   const drag = usePanGesture({
-    enabled: isDraggable,
+    enabled: canDrag,
     minDistance: 6,
     onBegin: () => {
       "worklet";
@@ -156,6 +124,7 @@ export function useWorldCamera({
       flight.set(null);
       speed.set(0);
       heldFrom.set(camera.get());
+      scheduleOnRN(wake);
     },
     onUpdate: ({ translationX, translationY }) => {
       "worklet";
@@ -175,12 +144,11 @@ export function useWorldCamera({
     onFinalize: () => {
       "worklet";
       isHeld.set(false);
-      sway.set({ lon: camera.get().lon, phase: 0, waited: 0 });
     },
   });
 
   /** Tells a tap from the end of a drag, which browsers report as a press. */
-  const isTap = () => !isDraggable || !wasDragged.get();
+  const isTap = () => !canDrag || !wasDragged.get();
 
   return { camera, drag, isTap };
 }

@@ -1,11 +1,14 @@
 import type { ClimbResponse } from "@ie307/contracts";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import i18n from "@/lib/i18n";
 
 import { ClimbPanel } from "./climb-panel";
 
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), navigate: jest.fn() },
+}));
 // The real one needs its native side.
 jest.mock("react-native-reanimated", () => ({
   __esModule: true,
@@ -44,4 +47,24 @@ it("makes room for the map and comes back", async () => {
 
   await press("climb-show-panel");
   expect(screen.getByTestId("climb-next")).toBeTruthy();
+});
+
+it("still leads to more points on a floor behind the learner", async () => {
+  await i18n.changeLanguage("en");
+  await render(
+    <ClimbPanel
+      climb={{
+        ...CLIMB,
+        points: 120,
+        floors: (["fuji", "clouds", "reef"] as const).map((floor) => ({
+          floor,
+          points: 240,
+          isCleared: true,
+        })),
+      }}
+      onOpenFloor={jest.fn()}
+    />,
+  );
+  await press("climb-next");
+  expect(router.navigate).toHaveBeenCalledWith("/chats");
 });

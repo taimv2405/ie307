@@ -405,6 +405,41 @@ describe("gates", () => {
     });
   });
 
+  it("lead back to a cleared floor without losing any points", async () => {
+    await befriend();
+    await getClimb(bobId);
+    await putAt("fuji", 120, { duel: 3, study: 1, bond: 2 });
+    await service.goToFloor(aliceId, "clouds");
+    await service.goToFloor(aliceId, "reef");
+    const sent = spyOnEvents();
+    expect(await service.goToFloor(aliceId, "fuji")).toMatchObject({
+      floor: "fuji",
+      points: 120,
+      floors: expect.arrayContaining([
+        { floor: "fuji", points: 120, isCleared: true },
+      ]),
+    });
+
+    await play("win");
+    await play("win");
+    await play("win");
+    expect(await getClimb()).toMatchObject({ floor: "fuji", points: 150 });
+    const climb = await service.goToFloor(aliceId, "clouds");
+    expect(climb).toMatchObject({ floor: "clouds", points: 30 });
+    expect(climb.floors).toContainEqual({
+      floor: "fuji",
+      points: 120,
+      isCleared: true,
+    });
+    // The first station of the clouds has a word.
+    const cards = await db
+      .select({ id: phraseCards.phraseId })
+      .from(phraseCards)
+      .where(eq(phraseCards.userId, aliceId));
+    expect(cards).toEqual([{ id: `climb-${aliceId}-clouds-1` }]);
+    expect(sent("overtaken", bobId)).toEqual([]);
+  });
+
   it("count people met before again below the palace", async () => {
     const [oldFriend, sameFriend] = [
       await addUser("Friend"),

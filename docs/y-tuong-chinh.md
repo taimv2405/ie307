@@ -41,9 +41,9 @@ Ba nguyên tắc của bộ lọc:
 ### Quả địa cầu và bản đồ
 
 - **Chỉ có bạn bè trên quả địa cầu và bản đồ**, tối đa 40 người, ai đang online được ưu tiên. Số người online tăng bao nhiêu cũng không làm màn này nặng thêm. Chưa có bạn thì chỉ thấy mình.
-- **Chưa chọn nơi ở:** quả địa cầu xoay được, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
+- **Chưa chọn nơi ở:** kéo để xoay quả địa cầu, mỗi nước có bạn bè là một avatar kèm số bạn ở đó. Chấm xanh là đang online. Bạn không online hoặc không hợp bộ lọc thì mờ đi.
 - **Chọn nơi ở**, bằng ô lọc hoặc chạm vào một nước bất kỳ trên quả địa cầu: camera tự bay tới bản đồ nước đó hoặc thành phố đó. Ô lọc gợi ý 6 nước có nhiều người học nhất lúc đó, tính cả bạn tập AI. Chạm ra ngoài bảng chọn nơi thì bảng đóng lại.
-- **Đang tìm:** quả địa cầu quay nhanh, hoặc trên bản đồ có đường nối nhảy qua các thành phố của nước đó.
+- **Đang tìm:** quả địa cầu quay về phía mình một lần rồi đứng yên, sóng lan ra từ avatar của mình. Trên bản đồ cũng vậy; nếu mình không ở nước đó thì sóng lan ra từ giữa bản đồ. Quả địa cầu không tự xoay lúc nào khác, vì mỗi lần xoay là phải vẽ lại toàn bộ đất liền, gây nóng máy.
 - **Ghép được:** bản đồ hiện hai thành phố, đường nối và khoảng cách, kể cả khi hai người chưa kết bạn.
 - **Riêng tư:** bạn bè thấy thành phố của nhau trên bản đồ. Người chưa kết bạn chỉ thấy trong hồ sơ, danh sách chat và lúc ghép đôi. Ai không muốn thì ẩn vị trí, vẫn ghép được. Màn chọn thành phố có ghi rõ điều này.
 - **Dữ liệu bản đồ** lấy từ Natural Earth (dùng tự do), có thêm Hoàng Sa và Trường Sa thuộc Việt Nam. File `land-mask.ts` do `apps/mobile/scripts/build-land-mask.mjs` tạo ra, đừng sửa tay.
@@ -130,6 +130,8 @@ Lên tới đỉnh Phú Sĩ thì chọn lên trời hoặc xuống biển. Đổ
 Cung trăng và tầng bí mật phía trên đã có trên bản đồ nhưng chưa mở.
 
 - **Muốn qua tầng phải đủ điểm và thắp đủ ba đèn.** Chỉ chơi game mà không học thì không lên được. Đèn chỉ tính những gì làm từ lúc vào tầng đó.
+- **Đi lại giữa các tầng:** nút **Đổi tầng** trên bản đồ liệt kê mọi tầng theo thứ tự từ trời xuống đáy biển. Tầng nào đã tới hoặc cổng đã mở thì chạm là tới, lên hay xuống đều được. Tầng chưa mở thì ghi phải qua cổng nào.
+- **Điểm mới tính cho tầng đang đứng.** Đứng ở tầng đã qua thì điểm không mất: phần vượt mức đi theo sang tầng tiếp theo mình tới. Quay lại tầng cũ không làm ai bị báo "vừa vượt bạn".
 - **Từ tìm được ở trạm** tự vào Sổ từ.
 - **Trên bản đồ chỉ hiện** bạn bè và vài người gần nhất ở cùng tầng, để đông người cũng không nặng.
 - **Quà** chỉ là món thêm. Những giấy, hoa văn và khung avatar có từ trước vẫn dùng tự do.
@@ -176,6 +178,10 @@ Không ai biết trước dưới đó có gì. Bản đồ chỉ hiện một k
 ### Báo khi bị vượt
 
 Khi một người bạn vượt lên, app báo "Minh Anh: Vừa vượt bạn ở trạm 7". Cùng một người thì không báo lại liên tục.
+
+### Tài khoản để thử
+
+Muốn xem mọi tầng và mọi món quà mà không phải leo thì thêm `TEST_ACCOUNT_PASSWORD=...` vào `apps/api/.env` rồi chạy lại API. Khi đó `mokhoa@example.com` đăng nhập được bằng mật khẩu này, đã qua đủ 14 tầng, có mọi giấy, hoa văn, khung, hiệu ứng, từ ở các trạm và con dấu của mọi thành phố. Chỉ chạy với database trên máy (`pglite://`), server trên Azure không bao giờ tạo tài khoản này. Code ở `apps/api/src/climb/test-account.service.ts`.
 
 Số điểm và số đèn của từng tầng nằm ở `packages/contracts/src/climb.ts`. Server ở `apps/api/src/climb/`, bản đồ ở `apps/mobile/src/features/climb/`.
 

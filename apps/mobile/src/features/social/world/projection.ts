@@ -111,15 +111,12 @@ export type Flight = {
   to: Camera;
   /** How far the camera backs off on the way, as a power of e. */
   climb: number;
-  /** Starts at full speed, for a globe that is already spinning. */
-  isMoving: boolean;
 };
 
 export function planFlight(
   from: Camera,
   to: Camera,
   { globeRadius, width }: { globeRadius: number; width: number },
-  isMoving = false,
 ): Flight {
   const near = project({ ...from, radius: 1 }, to);
   const angle = Math.acos(Math.min(1, Math.max(-1, near.depth)));
@@ -132,19 +129,15 @@ export function planFlight(
     from,
     to: { ...to, lon: from.lon + wrapLon(to.lon - from.lon) },
     climb,
-    isMoving,
   };
 }
 
 /** Where the camera is after this part of the flight, from 0 to 1. */
-export function flyTo({ from, to, climb, isMoving }: Flight, part: number) {
+export function flyTo({ from, to, climb }: Flight, part: number) {
   "worklet";
   const rest = 1 - part;
-  const eased = isMoving
-    ? 1 - rest * rest * rest
-    : part < 0.5
-      ? 4 * part * part * part
-      : 1 - 4 * rest * rest * rest;
+  const eased =
+    part < 0.5 ? 4 * part * part * part : 1 - 4 * rest * rest * rest;
   const start = Math.log(from.radius);
   const end = Math.log(to.radius);
   return {
