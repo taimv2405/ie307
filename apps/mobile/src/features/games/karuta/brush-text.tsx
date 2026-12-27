@@ -37,16 +37,23 @@ export function BrushText({
 
 const TURNED = new Set(["ー", "〜"]);
 
-export function VerticalText({ text, size, color }: BrushTextProps) {
+type VerticalTextProps = BrushTextProps & {
+  accent?: { length: number; color: string };
+};
+
+export function VerticalText({ text, size, color, accent }: VerticalTextProps) {
   const fontFamily = useKarutaFont();
   return (
     <View className="items-center">
-      {[...text].map((char, index) => (
+      {[...text].map((char, index, chars) => (
         <Text
           key={index}
           allowFontScaling={false}
           style={{
-            color,
+            color:
+              accent && index >= chars.length - accent.length
+                ? accent.color
+                : color,
             fontFamily,
             fontSize: size,
             lineHeight: Math.round(size * 1.08),

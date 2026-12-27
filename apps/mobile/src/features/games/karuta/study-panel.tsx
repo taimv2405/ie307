@@ -241,12 +241,14 @@ function PairOnMat({ pair, isMuted }: { pair: KarutaPair; isMuted: boolean }) {
       text: noun + particle,
       reading: nounReading + particle,
       back: colors.crimson,
+      accent: { length: particle.length, color: colors.crimson },
       motion: DEAL_LEFT,
     },
     {
       text: verb,
       reading: verbReading,
       back: colors.cardBack,
+      accent: undefined,
       motion: DEAL_RIGHT,
     },
   ];
@@ -258,7 +260,7 @@ function PairOnMat({ pair, isMuted }: { pair: KarutaPair; isMuted: boolean }) {
         aria-label={`${noun}${particle}${verb}`}
         className="flex-row justify-center gap-4"
       >
-        {halves.map(({ text, reading, back, motion }, index) => (
+        {halves.map(({ text, reading, back, accent, motion }, index) => (
           <Animated.View
             key={index}
             style={{
@@ -277,6 +279,7 @@ function PairOnMat({ pair, isMuted }: { pair: KarutaPair; isMuted: boolean }) {
               width={width}
               height={height}
               back={back}
+              accent={accent}
             />
           </Animated.View>
         ))}

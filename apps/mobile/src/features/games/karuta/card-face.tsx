@@ -15,6 +15,7 @@ type CardFaceProps = {
   height: number;
   back: string;
   edge?: string;
+  accent?: { length: number; color: string };
 };
 
 export function CardFace({
@@ -24,6 +25,7 @@ export function CardFace({
   height,
   back,
   edge,
+  accent,
 }: CardFaceProps) {
   const colors = useKarutaColors();
   const reading = KANA_ONLY.test(verb) ? null : verbReading;
@@ -57,7 +59,12 @@ export function CardFace({
         style={{ backgroundColor: colors.card }}
       >
         {isTall ? (
-          <VerticalText text={verb} size={size} color={colors.ink} />
+          <VerticalText
+            text={verb}
+            size={size}
+            color={colors.ink}
+            accent={accent}
+          />
         ) : (
           <BrushText text={verb} size={size} color={colors.ink} />
         )}
