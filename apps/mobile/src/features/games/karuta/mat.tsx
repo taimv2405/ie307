@@ -91,14 +91,16 @@ export function Mat({
   }, [turn, isLocked, flick, progress]);
 
   const isAway = away?.turn === turn;
-  const wasWrong =
-    outcome !== null && isAway && outcome.cardId !== away?.cardId;
-  const isRefused = !isAway && mode === "touch";
+  const isGone =
+    outcome !== null &&
+    outcome.takenById !== null &&
+    outcome.cardId === away?.cardId;
+  const isBack = !isAway || (outcome !== null && !isGone);
   useEffect(() => {
-    if (!wasWrong && !isRefused) return;
+    if (!isBack) return;
     isLocked.set(false);
     progress.set(withSpring(0, COME_BACK));
-  }, [wasWrong, isRefused, progress, isLocked]);
+  }, [isBack, progress, isLocked]);
 
   const gesture = usePanGesture({
     minDistance: 0,

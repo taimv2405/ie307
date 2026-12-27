@@ -12,8 +12,8 @@ import { ApiError } from "@/lib/api";
 import { checkKarutaTake, uploadKarutaTake } from "@/lib/games/karuta-api";
 import { logger } from "@/lib/logger";
 
-import { loadModule } from "../shiritori/use-japanese-speech";
 import { deleteTake } from "./take-file";
+import { loadModule } from "../shiritori/use-japanese-speech";
 
 export type TakeProblem =
   | "denied"
