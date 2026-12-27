@@ -99,10 +99,13 @@ Bấm nút tay cầm ở đầu phòng chat để thách người kia. Lời m�
 
 Nguyên tắc chung: **phải dùng tiếng Nhật mới thắng được.**
 
-| Game               | Cách chơi                                                                                                                                            | Phần cứng dùng tới |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Nối từ (shiritori) | Lần lượt nói hoặc gõ một danh từ bắt đầu bằng âm cuối của từ trước. Hết giờ, bỏ lượt, hoặc từ kết thúc bằng ん thì mất 1 mạng. Ai hết 3 mạng là thua | Micro              |
-| Săn đồ vật         | Hai người nhận cùng một từ, ai tìm và chụp được món đồ trước thì ghi điểm. Có 5 vòng, mỗi vòng 60 giây. Nghĩa của từ chỉ hiện sau 20 giây            | Camera             |
+| Game                   | Cách chơi                                                                                                                                                      | Phần cứng dùng tới |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Nối từ (shiritori)     | Lần lượt nói hoặc gõ một danh từ bắt đầu bằng âm cuối của từ trước. Hết giờ, bỏ lượt, hoặc từ kết thúc bằng ん thì mất 1 mạng. Ai hết 3 mạng là thua           | Micro              |
+| Săn đồ vật             | Hai người nhận cùng một từ, ai tìm và chụp được món đồ trước thì ghi điểm. Có 5 vòng, mỗi vòng 60 giây. Nghĩa của từ chỉ hiện sau 20 giây                      | Camera             |
+| Karuta giọng đối thủ   | Nghe đọc vế trước của câu, chạm ngay thẻ ghi vế sau, trợ từ quyết định thẻ nào đúng. Có thể thu giọng mình để đọc cho đối thủ nghe. Ai hết thẻ trước thì thắng | Micro, loa         |
+| Quần vợt câu           | Câu tiếng Nhật là quả bóng: nhìn trợ từ, kéo rối diễn lại cho đúng, gắn thêm một mảnh rồi đánh trả. Hiểu sai thì mất điểm                                      |                    |
+| Phiến đá hai thứ tiếng | Lật đá để tìm quy luật giữa âm Hán Việt và âm Nhật, rồi đọc những từ chưa từng học. Cần đọc được tiếng Việt                                                    |                    |
 
 - **Server chấm, không phải máy người chơi.** Luật nằm ở `apps/api/src/games/`.
 - **Từ điển nối từ** có khoảng 202.000 danh từ từ [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html), giấy phép CC BY-SA 4.0. Dòng ghi nguồn trong bảng chọn game là bắt buộc, đừng xoá. Nghĩa của từ hiện chỉ có tiếng Anh.
@@ -207,7 +210,7 @@ Chạm vào chữ tiếng Nhật trong tin nhắn để mở bảng tra: cả c�
 
 ## Sổ từ
 
-Nơi giữ mọi từ người dùng đã lưu: từ chat, từ bài đọc, từ gói từ vựng và từ tìm được khi leo núi. Mở bằng nút cạnh ô tìm kiếm trong Your chats, số trên nút là số từ của hôm nay.
+Nơi giữ mọi từ người dùng đã lưu: từ chat, từ bài đọc và từ tìm được khi leo núi. Mở bằng nút cạnh ô tìm kiếm trong Your chats, số trên nút là số từ của hôm nay.
 
 - **Lịch ôn:** nhớ được thì lần sau cách xa hơn, lần lượt 1, 3, 7, 14, 30 rồi 60 ngày. "Hơi khó" giữ nguyên mức, "Chưa nhớ" đưa về 1 ngày. Từ mới trả lời "Nhớ rồi" thì 3 ngày sau mới hỏi lại. Mỗi nút trả lời ghi sẵn bao lâu nữa từ đó quay lại.
 - **Ba nhóm:** Mới (chưa ôn lần nào), Đang học, Đã thuộc (khoảng cách từ 14 ngày trở lên). Từ đã thuộc vẫn được hỏi lại khi tới hạn.
