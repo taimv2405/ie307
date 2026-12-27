@@ -78,7 +78,7 @@ export const EN: Record<LegalDocument, LegalText> = {
         title: "Location, microphone and camera",
         points: [
           "Your location is only used to find the nearest city, right on your device. Only the name of the city is sent, never your coordinates.",
-          "The microphone is only on while you record a voice message, say a word in a game, or practice speaking. The server scores speaking practice and drops the recording; only the scores are stored.",
+          "The microphone is only on while you record a voice message, say a word in a game, repeat the sentence of a review card, or practice speaking. The server scores speaking practice and drops the recording; only the scores are stored. A repeated sentence is compared with the sample and dropped, and nothing about it is stored.",
           "The camera is only on while you take a photo to send or play the object hunt. The server looks at hunt photos and drops them right away.",
           "The location and device details inside a photo are removed before it is stored.",
         ],
@@ -97,6 +97,7 @@ export const EN: Record<LegalDocument, LegalText> = {
         title: "Services by others",
         points: [
           "Microsoft Azure: where the server and the data are.",
+          "Azure AI Speech by Microsoft: gets the sentence of a card to read it aloud, and your voice when you repeat it.",
           "Google: signing in with Google, and the emails with codes to reset a password.",
           "Google Gemini: gets the text when you look up a word in a reading or ask the app to write sentences about your day, and the latest messages when you chat with an AI practice partner.",
           "GIPHY and OtakuGIFs: get the words you search for, and your network address when a GIF loads.",

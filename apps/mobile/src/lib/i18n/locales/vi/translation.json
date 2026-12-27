@@ -510,7 +510,37 @@
       "days_other": "Sau {{count}} ngày"
     },
     "fromClimb": "Nhặt được khi leo: {{floor}}",
-    "fromKaruta": "Từ ván karuta"
+    "fromKaruta": "Từ ván karuta",
+    "shadowing": {
+      "start": "Nói theo",
+      "retry": "Nói lại",
+      "recording": "Đang nghe…",
+      "stop": "Dừng ghi",
+      "checking": "Đang so…",
+      "playSentence": "Nghe câu",
+      "compare": "{{word}}, {{score}} điểm, nghe giọng mẫu rồi giọng bạn",
+      "sample": "Mẫu",
+      "mine": "Bạn",
+      "playMine": "Nghe lại câu bạn đọc",
+      "scores": {
+        "total": "Điểm",
+        "accuracy": "Phát âm",
+        "fluency": "Trôi chảy",
+        "completeness": "Đủ câu"
+      },
+      "hints": {
+        "pick": "Chạm vào từ để nghe hai giọng và xem điểm.",
+        "picked": "{{word}}: {{score}} điểm",
+        "nothingHeard": "Chưa nghe ra câu này. Bạn nói lại nhé."
+      },
+      "problems": {
+        "denied": "Hãy cho phép dùng micro để nói theo.",
+        "blocked": "Micro đang bị chặn. Bạn mở lại trong cài đặt của máy nhé.",
+        "failed": "Ghi âm chưa được. Thử lại nhé.",
+        "nothing": "Chưa nghe thấy bạn nói. Thử lại nhé.",
+        "unchecked": "Chưa so được với giọng mẫu. Kiểm tra mạng rồi nói lại nhé."
+      }
+    }
   },
   "settings": {
     "account": {
