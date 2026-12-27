@@ -1,5 +1,14 @@
-import { readingSchema, readingSummarySchema } from "@ie307/contracts";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import {
+  CreateReadingInput,
+  readingSchema,
+  readingSummarySchema,
+} from "@ie307/contracts";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
@@ -42,5 +51,23 @@ export function useReading(id: number) {
           }
         }
       : skipToken,
+  });
+}
+
+export function useCreateReading() {
+  const userId = useAuthUser()?.id;
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreateReadingInput) =>
+      authorizedRequest("/readings", readingSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      }),
+    onSuccess: (reading) => {
+      queryClient.setQueryData(["readings", userId, reading.id], reading);
+      void queryClient.invalidateQueries({ queryKey: ["readings", userId] });
+    },
   });
 }

@@ -309,6 +309,34 @@
       "retry": "Try again",
       "title": "Couldn't load readings"
     },
+    "import": {
+      "cancel": "Cancel",
+      "charCount": "{{count}} / {{max}} chars",
+      "clearImage": "Remove",
+      "clearText": "Clear",
+      "clipboardEmpty": "Clipboard has no text to paste.",
+      "contentLabel": "Reading text (edit OCR mistakes here)",
+      "contentPlaceholder": "Take a photo of a book page, pick an image, or paste Japanese or English text here...",
+      "ocrError": "Couldn't read text from this image. Try a clearer photo or type manually.",
+      "ocrNoText": "No text was detected in this photo. Try cropping closer to the text.",
+      "ocrReady": "OCR complete — review and fix any typos below",
+      "ocrUnsupported": "On-device OCR requires an Android or iOS development build.",
+      "openSettings": "Open settings",
+      "permissionBody": "Please grant access in system settings to scan book pages.",
+      "permissionCameraTitle": "Camera permission needed",
+      "permissionGalleryTitle": "Photo library permission needed",
+      "save": "Save reading",
+      "saveErrorBody": "Your edited text is safe. Check your connection and try again.",
+      "saveErrorTitle": "Couldn't save reading",
+      "saving": "Saving...",
+      "scanning": "Scanning text from photo...",
+      "sourceCamera": "Camera",
+      "sourceGallery": "Photos",
+      "sourcePaste": "Paste",
+      "title": "Import reading",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "e.g. Chapter 1 — Page 42"
+    },
     "lookup": {
       "close": "Close",
       "errors": {
@@ -839,6 +867,7 @@
     "categories": {
       "grammar": "Grammar",
       "kanji": "Kanji",
+      "readings": "Readings",
       "vocab": "Vocab"
     },
     "emptySearch": "No matching items found.",
@@ -847,6 +876,12 @@
     "markLearned": "Mark learned",
     "onyomi": "On",
     "progress": "Learned {{done}}/{{total}}",
+    "readings": {
+      "importAction": "Import",
+      "openList": "Open my readings",
+      "subtitle": "Scan photos (OCR) or paste text",
+      "title": "My readings"
+    },
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
     "title": "JLPT Study"
   },

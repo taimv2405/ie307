@@ -2,6 +2,7 @@ import { JLPT_LEVELS, type JlptLevel } from "@ie307/contracts";
 import { useScrollToTop } from "expo-router";
 import {
   BookA,
+  BookOpenText,
   Check,
   Languages,
   Layers,
@@ -9,7 +10,7 @@ import {
   Volume2,
   X,
 } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable,
@@ -34,17 +35,28 @@ import {
   type KanjiItem,
   STUDY_BY_LEVEL,
   STUDY_CATEGORIES,
-  type StudyCategory,
   type VocabItem,
 } from "./data";
+
+const STUDY_TABS = [...STUDY_CATEGORIES, "readings"] as const;
+type StudyTab = (typeof STUDY_TABS)[number];
 
 const CATEGORY_ICON = {
   kanji: Languages,
   vocab: BookA,
   grammar: Layers,
+  readings: BookOpenText,
 } as const;
 
-export function StudyScreen() {
+type StudyScreenProps = {
+  readingsCount?: number;
+  renderReadings?: (query: string) => ReactNode;
+};
+
+export function StudyScreen({
+  readingsCount = 0,
+  renderReadings,
+}: StudyScreenProps = {}) {
   const { t, i18n } = useTranslation();
   const appLang = toAppLanguage(i18n.resolvedLanguage);
   const pronounce = usePronunciation();
@@ -59,7 +71,7 @@ export function StudyScreen() {
   const selectedLevel =
     picked?.base === targetLevel ? picked.level : targetLevel;
 
-  const [category, setCategory] = useState<StudyCategory>("kanji");
+  const [category, setCategory] = useState<StudyTab>("kanji");
   const [query, setQuery] = useState("");
 
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
@@ -173,16 +185,23 @@ export function StudyScreen() {
           </View>
         </View>
 
-        {/* Category Tabs: Kanji / Vocab / Grammar */}
-        <View className="flex-row gap-2">
-          {STUDY_CATEGORIES.map((cat) => {
+        {/* Horizontal Scrollable Category Tabs: Kanji / Vocab / Grammar / Readings */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="-mx-4"
+          contentContainerClassName="flex-row gap-2 px-4"
+        >
+          {STUDY_TABS.map((cat) => {
             const active = cat === category;
             const count =
               cat === "kanji"
                 ? pack.kanji.length
                 : cat === "vocab"
                   ? pack.vocab.length
-                  : pack.grammar.length;
+                  : cat === "grammar"
+                    ? pack.grammar.length
+                    : readingsCount;
             return (
               <Pressable
                 key={cat}
@@ -191,7 +210,7 @@ export function StudyScreen() {
                 testID={`study-cat-${cat}`}
                 onPress={() => setCategory(cat)}
                 className={cn(
-                  "flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border-2 py-2.5",
+                  "flex-row items-center justify-center gap-1.5 rounded-2xl border-2 px-4 py-2.5",
                   active
                     ? "border-primary bg-primary-container"
                     : "border-outline bg-card active:opacity-80",
@@ -219,7 +238,7 @@ export function StudyScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         {/* Search Input */}
         <View className="flex-row items-center gap-2 rounded-2xl border-2 border-outline bg-card px-3.5 py-2.5">
@@ -301,6 +320,8 @@ export function StudyScreen() {
             )}
           </View>
         )}
+
+        {category === "readings" && renderReadings?.(query)}
       </ScrollView>
     </ScreenContainer>
   );
