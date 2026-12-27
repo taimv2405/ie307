@@ -1,6 +1,12 @@
 // Lucian UX/UI Prompt #053 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#053
 
-import { ArrowLeft, ArrowRight, Check, Repeat } from "lucide-react-native";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  PenLine,
+  Repeat,
+} from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -61,6 +67,8 @@ type FlashCardProps = {
   /** Takes back the last answer. Leave out when there is none. */
   onUndo?: () => void;
   onSpeak: (text: string) => void;
+  /** Opens the paper to write this kanji. */
+  onWrite: () => void;
 };
 
 /**
@@ -76,6 +84,7 @@ export function FlashCard({
   onAnswer,
   onUndo,
   onSpeak,
+  onWrite,
 }: FlashCardProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -199,6 +208,7 @@ export function FlashCard({
                       appLang={appLang}
                       onFlip={flip}
                       onSpeak={onSpeak}
+                      onWrite={onWrite}
                     />
                   ) : (
                     <Front item={item} learned={learned} />
@@ -316,11 +326,13 @@ function Back({
   appLang,
   onFlip,
   onSpeak,
+  onWrite,
 }: {
   item: StudyItem;
   appLang: AppLanguage;
   onFlip: () => void;
   onSpeak: (text: string) => void;
+  onWrite: () => void;
 }) {
   const { t } = useTranslation();
   const meaning = appLang === "vi" ? item.meaningVi : item.meaningEn;
@@ -335,14 +347,28 @@ function Back({
     <View className="flex-1 justify-between gap-3">
       <View className="flex-row items-start gap-3">
         {isKanji && (
-          <View className="h-16 w-16 items-center justify-center rounded-2xl bg-primary-container">
+          <Pressable
+            role="button"
+            testID="study-write"
+            aria-label={t("study.writing.openOne", { kanji: item.character })}
+            onPress={onWrite}
+            className="h-16 w-16 items-center justify-center rounded-2xl bg-primary-container active:opacity-75"
+          >
             <Text
               allowFontScaling={false}
               className="text-4xl font-black leading-[52px] text-primary-container-foreground"
             >
               {item.character}
             </Text>
-          </View>
+            <View className="absolute -bottom-1.5 -right-1.5 h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary">
+              <Icon
+                as={PenLine}
+                size={13}
+                strokeWidth={2.75}
+                className="text-primary-foreground"
+              />
+            </View>
+          </Pressable>
         )}
         <View className="min-h-16 min-w-0 flex-1 justify-center gap-0.5">
           <Text className="font-extrabold text-primary">{above}</Text>

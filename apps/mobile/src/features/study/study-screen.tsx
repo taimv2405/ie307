@@ -3,7 +3,7 @@ import { router, useScrollToTop } from "expo-router";
 import {
   Check,
   ListChecks,
-  type LucideIcon,
+  PenLine,
   RotateCcw,
   Shuffle,
 } from "lucide-react-native";
@@ -29,6 +29,7 @@ import { useLearningLevel } from "@/lib/learning/level";
 import { useStudyProgressStore } from "@/lib/study/study-store";
 import { cn } from "@/lib/utils";
 
+import { DeckButton } from "./components/deck-button";
 import { DeckFinished } from "./components/deck-finished";
 import { DeckList } from "./components/deck-list";
 import { FlashCard } from "./components/flash-card";
@@ -92,6 +93,7 @@ export function StudyScreen({
   const [lastAnswer, setLastAnswer] = useState<Answer | null>(null);
 
   const learnedIds = useStudyProgressStore((s) => s.learnedIds);
+  const writtenIds = useStudyProgressStore((s) => s.writtenIds);
   const { setLearned, toggleLearned } = useStudyProgressStore((s) => s.actions);
   const learnedSet = new Set(learnedIds);
 
@@ -177,6 +179,15 @@ export function StudyScreen({
   }
 
   const speak = (text: string) => void pronounce(text);
+
+  const allKanji = STUDY_BY_LEVEL[selectedLevel].kanji;
+
+  function openWriting() {
+    router.push({
+      pathname: "/kanji-writing",
+      params: { level: selectedLevel, ...(current && { id: current.id }) },
+    });
+  }
 
   return (
     <ScreenContainer edges={["top", "left", "right"]}>
@@ -317,6 +328,7 @@ export function StudyScreen({
                   onAnswer={answer}
                   onUndo={canUndo ? undo : undefined}
                   onSpeak={speak}
+                  onWrite={openWriting}
                 />
                 <View className="flex-row gap-3">
                   <Button
@@ -390,6 +402,21 @@ export function StudyScreen({
                 }
               />
             </View>
+            {activeStudyCategory === "kanji" && (
+              <View className="flex-row">
+                <DeckButton
+                  icon={PenLine}
+                  label={t("study.writing.open")}
+                  note={t("study.writing.count", {
+                    done: allKanji.filter(({ id }) => writtenIds.includes(id))
+                      .length,
+                    total: allKanji.length,
+                  })}
+                  testID="study-writing"
+                  onPress={openWriting}
+                />
+              </View>
+            )}
 
             <DeckList
               key={`list-${deckKey}`}
@@ -406,45 +433,5 @@ export function StudyScreen({
         )}
       </ScrollView>
     </ScreenContainer>
-  );
-}
-
-type DeckButtonProps = {
-  icon: LucideIcon;
-  label: string;
-  testID: string;
-  /** Only for a button that stays on. */
-  on?: boolean;
-  onPress: () => void;
-};
-
-function DeckButton({ icon, label, testID, on, onPress }: DeckButtonProps) {
-  return (
-    <Pressable
-      role={on === undefined ? "button" : "switch"}
-      testID={testID}
-      aria-checked={on}
-      aria-label={label}
-      onPress={onPress}
-      className={cn(
-        "min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-3 active:opacity-75",
-        on ? "border-primary bg-primary-container" : "border-outline bg-card",
-      )}
-    >
-      <Icon
-        as={icon}
-        size={18}
-        strokeWidth={2.5}
-        className={on ? "text-primary-container-foreground" : "text-primary"}
-      />
-      <Text
-        className={cn(
-          "shrink text-sm font-extrabold",
-          on && "text-primary-container-foreground",
-        )}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }

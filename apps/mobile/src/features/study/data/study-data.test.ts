@@ -1,5 +1,7 @@
 import { isKana } from "wanakana";
 
+import { getKanjiStrokes } from "@/lib/kanji/strokes";
+
 import { STUDY_BY_LEVEL } from "./index";
 
 const packs = Object.values(STUDY_BY_LEVEL);
@@ -22,6 +24,15 @@ describe("study cards", () => {
       expect(findRepeated(vocab.map((item) => item.word))).toEqual([]);
       expect(findRepeated(grammar.map((item) => item.pattern))).toEqual([]);
     }
+  });
+
+  it("can show how every kanji is written", () => {
+    // When this fails: scripts/build-kanji-strokes.mjs
+    expect(
+      packs
+        .flatMap(({ kanji }) => kanji.map(({ character }) => character))
+        .filter((character) => getKanjiStrokes(character).length === 0),
+    ).toEqual([]);
   });
 
   it("reads words in kana and uses each kanji in its examples", () => {

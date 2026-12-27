@@ -55,7 +55,7 @@ function getLearned() {
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
-  useStudyProgressStore.setState({ learnedIds: [] });
+  useStudyProgressStore.setState({ learnedIds: [], writtenIds: [] });
 });
 
 describe("StudyScreen", () => {
@@ -241,6 +241,36 @@ describe("StudyScreen", () => {
       pathname: "/study-quiz",
       params: { level: "N5", category: "vocab" },
     });
+  });
+
+  it("opens the paper for the kanji on the card", async () => {
+    useStudyProgressStore.setState({ writtenIds: [kanji[3]!.id] });
+    await render(<StudyScreen />);
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: `Practice writing, 1/${count} written`,
+      }),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/kanji-writing",
+      params: { level: "N5", id: kanji[0]!.id },
+    });
+
+    await fireEvent.press(screen.getByTestId("study-mark-learned"));
+    await fireEvent.press(screen.getByTestId("study-card"));
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: `Practice writing ${kanji[1]!.character}`,
+      }),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/kanji-writing",
+      params: { level: "N5", id: kanji[1]!.id },
+    });
+
+    // Only kanji have strokes to learn.
+    await fireEvent.press(screen.getByTestId("study-cat-vocab"));
+    expect(screen.queryByTestId("study-writing")).toBeNull();
   });
 
   it("lists what matches the search and counts it on every tab", async () => {

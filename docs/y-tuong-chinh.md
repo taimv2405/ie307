@@ -189,6 +189,17 @@ Nơi giữ mọi từ người dùng đã lưu: từ chat, từ bài đọc, t�
 - **Tìm:** theo chữ Hán, kana, romaji hoặc nghĩa, gõ tiếng Việt không dấu cũng được.
 - **Đổi lịch ôn** trong `packages/contracts/src/review-schedule.ts` (server và app dùng chung), đổi số từ mới mỗi ngày trong `apps/mobile/src/lib/learning/cards.ts`.
 
+## Tập viết Kanji
+
+Viết các chữ Kanji của tab Học JLPT bằng ngón tay, đúng thứ tự nét. Mở bằng nút "Tập viết" dưới bộ thẻ Kanji, hoặc chạm vào ô chữ có hình bút chì ở mặt sau của thẻ.
+
+- **Hai cách viết:** "Viết theo mẫu" hiện cả chữ mờ, nét tiếp theo có chấm tròn chỉ đường. "Tự viết" là ô trống, phải nhớ lại.
+- **Chấm từng nét ngay khi nhấc tay:** đúng thì nét trượt vào đúng chỗ. Sai thì nét mờ đi và app nói sai gì: ngược chiều, nét đó viết sau, hay chưa đúng nét. Sai 2 lần ở cùng một nét thì app chỉ nét đó.
+- **"Viết thuộc"** chỉ tính khi tự viết xong cả chữ mà không xem gợi ý, viết sai rồi sửa vẫn được. Số này lưu trên máy theo từng tài khoản, tách khỏi "Đã thuộc" của thẻ, và không cộng điểm leo núi.
+- **Không cần mạng, không gọi AI.** Hình các nét lấy từ KanjiVG (CC BY-SA 3.0, có ghi trong mục Nguồn hình của app). File `stroke-data.ts` do `apps/mobile/scripts/build-kanji-strokes.mjs` tạo ra, đừng sửa tay.
+- **Thêm chữ Kanji vào bộ thẻ** thì phải tạo lại file đó: tải [KanjiVG](https://github.com/KanjiVG/kanjivg) về, rồi trong `apps/mobile` chạy `node scripts/build-kanji-strokes.mjs <thư mục kanji của KanjiVG>`. Nếu quên, test sẽ báo chữ nào thiếu.
+- **Chấm dễ hay khó** chỉnh bằng các số ở đầu `apps/mobile/src/lib/kanji/judge-stroke.ts`. Phần chấm nằm riêng trong `src/lib/kanji` để mini game viết tay sau này dùng lại được.
+
 ## Chuỗi ngày
 
 Mỗi cuộc chat có một chuỗi ngày: ngày nào **cả hai** đều nhắn thì tính thêm một ngày, bỏ một ngày thì về 0. Ngày đổi lúc 0 giờ theo giờ Việt Nam, dù hai người ở đâu.
