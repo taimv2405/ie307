@@ -396,6 +396,15 @@
     "usedAll": "You used the whole pack, amazing!"
   },
   "readings": {
+    "delete": {
+      "action": "Delete reading",
+      "body": "This reading and all of its sentences will be permanently removed.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "error": "Couldn't delete reading. Please try again.",
+      "success": "Reading deleted",
+      "title": "Delete this reading?"
+    },
     "empty": {
       "body": "Texts you import will show up here.",
       "title": "No readings yet"
@@ -404,6 +413,34 @@
       "body": "Something went wrong. Please try again.",
       "retry": "Try again",
       "title": "Couldn't load readings"
+    },
+    "import": {
+      "cancel": "Cancel",
+      "charCount": "{{count}} / {{max}} chars",
+      "clearImage": "Remove",
+      "clearText": "Clear",
+      "clipboardEmpty": "Clipboard has no text to paste.",
+      "contentLabel": "Reading text (edit OCR mistakes here)",
+      "contentPlaceholder": "Take a photo of a book page, pick an image, or paste Japanese or English text here...",
+      "ocrError": "Couldn't read text from this image. Try a clearer photo or type manually.",
+      "ocrNoText": "No text was detected in this photo. Try cropping closer to the text.",
+      "ocrReady": "OCR complete — review and fix any typos below",
+      "ocrUnsupported": "On-device OCR requires an Android or iOS development build.",
+      "openSettings": "Open settings",
+      "permissionBody": "Please grant access in system settings to scan book pages.",
+      "permissionCameraTitle": "Camera permission needed",
+      "permissionGalleryTitle": "Photo library permission needed",
+      "save": "Save reading",
+      "saveErrorBody": "Your edited text is safe. Check your connection and try again.",
+      "saveErrorTitle": "Couldn't save reading",
+      "saving": "Saving...",
+      "scanning": "Scanning text from photo...",
+      "sourceCamera": "Camera",
+      "sourceGallery": "Photos",
+      "sourcePaste": "Paste",
+      "title": "Import reading",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "e.g. Chapter 1 — Page 42"
     },
     "lookup": {
       "close": "Close",
@@ -473,6 +510,7 @@
       "days_other": "In {{count}} days"
     },
     "fromClimb": "Found on the climb: {{floor}}",
+    "fromKaruta": "From a karuta match",
     "shadowing": {
       "start": "Repeat it",
       "retry": "Retry",
@@ -1117,6 +1155,7 @@
     "categories": {
       "grammar": "Grammar",
       "kanji": "Kanji",
+      "readings": "Readings",
       "vocab": "Vocab"
     },
     "clearSearch": "Clear search",
@@ -1170,6 +1209,12 @@
       "score": "{{correct}} / {{total}} right",
       "seeResult": "See result",
       "title": "{{level}} {{category}} quiz"
+    },
+    "readings": {
+      "importAction": "Import",
+      "openList": "Open my readings",
+      "subtitle": "Scan photos (OCR) or paste text",
+      "title": "My readings"
     },
     "searchPlaceholder": "Search Kanji, vocab, reading, grammar…",
     "tapToFlip": "Tap to flip",
@@ -1565,6 +1610,135 @@
       "score_other": "objects found",
       "updateApp": "Install the newest version of the app to use the camera here."
     },
+    "karuta": {
+      "name": "Rival's voice karuta",
+      "rules": "Hear the first half, touch the card with the second half. The particle decides which card is right. Clear your side to win.",
+      "score_one": "card left",
+      "score_other": "cards left",
+      "left_one": "{{count}} card",
+      "left_other": "{{count}} cards",
+      "study": {
+        "title": "Pair {{index}} of {{total}}",
+        "body": "Listen, then record the first half. In the match {{name}} will hear your voice.",
+        "alone": "Listen, then say it out loud to remember it.",
+        "listen": "Listen",
+        "record": "Record the first half",
+        "practise": "Say the first half",
+        "again": "Record again",
+        "stop": "Done",
+        "say": "Say: {{text}}",
+        "checking": "Checking…",
+        "saved": "Recorded, loud and clear",
+        "next": "Next pair",
+        "back": "Previous pair",
+        "ready": "To the mat",
+        "skip": "To the mat, no recording",
+        "waiting": "Waiting for {{name}}…",
+        "partnerReady": "{{name}} is ready",
+        "partnerClips_one": "{{name}} recorded {{count}} phrase",
+        "partnerClips_other": "{{name}} recorded {{count}} phrases",
+        "dot": "Pair {{index}}",
+        "dotSaved": "Pair {{index}}, recorded"
+      },
+      "problems": {
+        "denied": "The microphone is not allowed. Go on, the phone will read for you.",
+        "unavailable": "This device cannot record and recognize Japanese. The phone will read for you.",
+        "notHeard": "Nothing was heard. Say it again.",
+        "failed": "The recording could not be sent. Try again.",
+        "wrongWord": "That sounded like another word. Say: {{text}}",
+        "wrongParticle": "The particle was not clear. Say: {{text}}",
+        "tooSlow": "A little slow. Say it in one go.",
+        "tooQuiet": "Too quiet. Move closer and speak up."
+      },
+      "look": {
+        "title": "Remember where the cards lie",
+        "body": "Touch a card to hear its first half. A red dot marks a pair you have not studied.",
+        "ready": "Start",
+        "waiting": "Waiting for {{name}}…"
+      },
+      "half": {
+        "title": "Second half: whole situations",
+        "body": "The cards have moved. Touch one to recall it."
+      },
+      "calm": "Get ready to listen…",
+      "calmLast_one": "{{count}} reading left",
+      "calmLast_other": "{{count}} readings left",
+      "listen": {
+        "rival": "{{name}}'s voice",
+        "machine": "Wait for the particle, then touch",
+        "loading": "About to read…",
+        "touched": "Comparing times…",
+        "passed": "You said no card fits",
+        "pass": "No card fits",
+        "near": "Close, but not the best fit. Pick again."
+      },
+      "result": {
+        "mine": "Yours! {{seconds}} s",
+        "mineAhead": "Yours! {{seconds}} s faster",
+        "mineHome": "So close! It lay on your side, so it's yours",
+        "theirs": "{{name}} took it after {{seconds}} s",
+        "theirsAhead": "{{name}} was {{seconds}} s faster",
+        "theirsHome": "So close! It lay on {{name}}'s side",
+        "wrong": "Wrong card! You get 1 more",
+        "early": "Touched before listening! You get 1 more",
+        "theirWrong": "{{name}} touched a wrong card!",
+        "bothWrong": "You both touched a wrong card",
+        "nobody": "Nobody took this card",
+        "empty": "There was no card for this one",
+        "mineOnly": "This card is yours!",
+        "theirsOnly": "{{name}} took this card"
+      },
+      "send": {
+        "mine_one": "Pick 1 card to send to {{name}}",
+        "mine_other": "Pick {{count}} cards to send to {{name}}",
+        "tip": "Send a hard one, keep those you know.",
+        "theirs": "{{name}} is picking a card to send you…"
+      },
+      "card": {
+        "mine": "{{verb}}, your side",
+        "theirs": "{{verb}}, {{name}}'s side"
+      },
+      "written": {
+        "on": "Show text instead of sound",
+        "off": "Back to the voice"
+      },
+      "help": {
+        "open": "How to play",
+        "title": "How to play",
+        "close": "Got it",
+        "listen": "You hear a first half, such as 電話を. Touch the card with the second half: かける.",
+        "particle": "電話を, 電話に and 電話が lead to three different cards, so wait for the particle.",
+        "take": "Touch the right card first to take it. If it lay on the other side, you send one of your cards over.",
+        "wrong": "Touch a wrong card, or any card when none fits, and you get one more.",
+        "time": "Each phone measures from the moment it plays the sound. A phone that starts up to 1 second late loses nothing.",
+        "home": "Within 0.08 seconds, the card goes to the side it lies on.",
+        "half": "In the second half the cards move, and you hear a whole new situation.",
+        "handicap": "The player with the higher level starts with more cards."
+      },
+      "review": {
+        "title_one": "{{count}} pair from this game",
+        "title_other": "{{count}} pairs from this game",
+        "you": "You took it",
+        "them": "{{name}} took it",
+        "nobody": "Nobody took it",
+        "offMat": "Not on the mat",
+        "time": "{{seconds}} s",
+        "best": "Best {{seconds}} s",
+        "record": "New record!",
+        "new": "New",
+        "keep": "Save {{pair}} to review",
+        "kept": "{{pair}} is saved",
+        "keepAll_one": "Save {{count}} new pair to review",
+        "keepAll_other": "Save {{count}} new pairs to review",
+        "failed": "Could not save it. Try again."
+      },
+      "resultHint": {
+        "won": "You had fewer cards left than {{name}}.",
+        "lost": "{{name}} cleared the mat faster.",
+        "draw": "You both have the same number of cards left."
+      },
+      "offline": "Connection lost, reconnecting…"
+    },
     "stones": {
       "name": "Stone tablets",
       "rules": "Turn stones to find the laws between Sino-Vietnamese and Japanese sounds, then read words you never learned.",
@@ -1806,6 +1980,7 @@
     "invite": {
       "shiritori": "Challenges you to a game of shiritori",
       "hunt": "Challenges you to an object hunt",
+      "karuta": "Challenges you to Rival's voice karuta",
       "stones": "Challenges you to Stone tablets",
       "rally": "Challenges you to a sentence rally"
     },

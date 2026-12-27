@@ -38,6 +38,7 @@ const invitation: GameState = {
   shiritori: null,
   hunt: null,
   stones: null,
+  karuta: null,
   rally: null,
 };
 

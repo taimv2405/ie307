@@ -27,6 +27,7 @@ import { toAppLanguage } from "@/lib/i18n";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { KarutaReview } from "../karuta/karuta-review";
 import { RallyRecap } from "../rally/rally-recap";
 import { StonesReview } from "../stones/stones-review";
 
@@ -144,7 +145,14 @@ export function GameResult({
           {t("games.record", { name: partner.name, ...record })}
         </Text>
 
-        {game.stones ? (
+        {game.karuta ? (
+          <KarutaReview
+            roomId={game.roomId}
+            state={game.karuta}
+            myUserId={myUserId}
+            partnerName={partner.name}
+          />
+        ) : game.stones ? (
           <StonesReview
             state={game.stones}
             myUserId={myUserId}

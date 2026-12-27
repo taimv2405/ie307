@@ -21,6 +21,7 @@ export type CardContext = {
   activityId: AnyActivityId | null;
   readingTitle?: string | null;
   isFromChat?: boolean;
+  isFromKaruta?: boolean;
   /** Where on the climb the word was found. */
   climbFloor?: ClimbFloor;
 };

@@ -28,6 +28,8 @@ import { PushService } from "../../notifications/push.service.js";
 import { SocialService } from "../../social/social.service.js";
 import { SocialRealtimeHub } from "../../social/ws-hub.js";
 import { GamesService } from "../games.service.js";
+import { KarutaLibrary } from "../karuta/karuta-library.js";
+import { KarutaStore } from "../karuta/karuta-store.js";
 import { NounDictionary } from "../noun-dictionary.js";
 import type { ObjectDetector } from "../object-detector.js";
 import { StonesLibrary } from "../stones/stones-library.js";
@@ -73,6 +75,7 @@ beforeAll(async () => {
     new NounDictionary(),
     {} as ObjectDetector,
     new StonesLibrary(),
+    new KarutaStore(db, new KarutaLibrary()),
   );
   service.onModuleInit();
 }, 60_000);

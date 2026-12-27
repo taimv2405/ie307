@@ -6,6 +6,7 @@ import {
   type HuntObjectId,
   type HuntPhotoResponse,
   type HuntState,
+  type KarutaState,
   type RallyActRequest,
   type RallyHitRequest,
   type RallyState,
@@ -46,6 +47,9 @@ import {
   startNextRound,
   voteToSkip,
 } from "./hunt.js";
+import { startKaruta } from "./karuta/karuta.js";
+import { KarutaPlay } from "./karuta/karuta-play.js";
+import { type KarutaDeal, KarutaStore } from "./karuta/karuta-store.js";
 import { NounDictionary, type NounSource } from "./noun-dictionary.js";
 import { ObjectDetector } from "./object-detector.js";
 import { planBotAct, planBotHit } from "./rally/bot.js";
@@ -94,6 +98,10 @@ const INVITE_TEXTS: Record<GameKind, PushContent["body"]> = {
     en: "Challenges you to an object hunt",
     vi: "Thách bạn chơi săn đồ vật",
   },
+  karuta: {
+    en: "Challenges you to Rival's voice karuta",
+    vi: "Thách bạn chơi Karuta giọng đối thủ",
+  },
   stones: {
     en: "Challenges you to Stone tablets",
     vi: "Thách bạn giải Phiến đá hai thứ tiếng",
@@ -118,6 +126,8 @@ type Game = {
   endReason: GameState["endReason"];
   shiritori: ShiritoriState | null;
   hunt: HuntState | null;
+  karuta: KarutaPlay | null;
+  karutaDeal: KarutaDeal | null;
   stones: StonesPlay | null;
   rally: RallyState | null;
   targets: HuntObjectId[];
@@ -126,6 +136,14 @@ type Game = {
   timer: NodeJS.Timeout | null;
   botTimer: NodeJS.Timeout | null;
 };
+
+function getKarutaView(
+  { karuta, status }: Game,
+  viewerId: number | null,
+): KarutaState | null {
+  if (viewerId === null || !karuta) return null;
+  return karuta.view(viewerId, status === "finished");
+}
 
 function toState(game: Game, viewerId: number | null = null): GameState {
   return {
@@ -143,6 +161,7 @@ function toState(game: Game, viewerId: number | null = null): GameState {
     endReason: game.endReason,
     shiritori: game.shiritori,
     hunt: game.hunt,
+    karuta: getKarutaView(game, viewerId),
     stones:
       viewerId === null || !game.stones
         ? null
@@ -167,6 +186,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     private readonly dictionary: NounDictionary,
     private readonly detector: ObjectDetector,
     private readonly stonesLibrary: StonesLibrary,
+    private readonly karutaStore: KarutaStore,
   ) {}
 
   onModuleInit() {
@@ -254,6 +274,8 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       endReason: null,
       shiritori: null,
       hunt: null,
+      karuta: null,
+      karutaDeal: null,
       stones: null,
       rally: null,
       targets: [],
@@ -265,7 +287,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     this.setClock(game, INVITE_MS, () => this.cancel(game));
 
     // Both take a moment the first time, so they start before the answer.
-    const ready = this.prepare(kind);
+    const ready = this.prepare(game);
     if (this.social.isVirtualPartner(partner.id)) {
       this.setBotTimer(game, BOT_ACCEPT_MS, () => {
         ready.then(
@@ -301,7 +323,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     // Whoever invited can only take it back.
     if (!accept || game.invitedById === userId) return this.cancel(game);
 
-    await this.prepare(game.kind);
+    await this.prepare(game);
     if (game.status !== "invited") {
       throw new ConflictException("The invitation is no longer open");
     }
@@ -469,6 +491,17 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     return toState(game, userId);
   }
 
+  async playKaruta<T>(
+    userId: number,
+    roomId: string,
+    act: (karuta: KarutaPlay) => T,
+  ): Promise<{ result: T; game: GameState }> {
+    const game = await this.getPlaying(userId, roomId);
+    if (!game.karuta) throw new ConflictException("This is not karuta");
+    const result = act(game.karuta);
+    return { result, game: toState(game, userId) };
+  }
+
   private async getGame(userId: number, roomId: string): Promise<Game> {
     await this.social.assertRoomMember(userId, roomId);
     const game = this.games.get(roomId);
@@ -484,7 +517,13 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     return game;
   }
 
-  private async prepare(kind: GameKind): Promise<void> {
+  private async prepare(game: Game): Promise<void> {
+    const { kind, players } = game;
+    if (kind === "karuta") {
+      game.karutaDeal = await this.karutaStore.load(
+        players.map(({ id }) => id),
+      );
+    }
     if (kind === "stones") await this.stonesLibrary.load();
     if (kind === "hunt") await this.detector.prepare();
     else if (kind === "shiritori") await this.dictionary.load();
@@ -517,6 +556,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private setBotTimer(game: Game, ms: number, act: () => void) {
+    if (game.botTimer) clearTimeout(game.botTimer);
     game.botTimer = setTimeout(act, ms);
   }
 
@@ -544,6 +584,7 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       );
       return this.startTurn(game);
     }
+    if (game.kind === "karuta") return this.startKaruta(game);
     if (game.kind === "stones") return this.startStones(game);
     if (game.kind === "rally") {
       game.rally = startRally(game.players, this.getStarterId(game));
@@ -567,6 +608,16 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
     game.endsAt = null;
     game.turnMs = null;
     this.publish(game);
+    if (game.karuta) {
+      game.karuta.close();
+      const { match } = game.karuta;
+      const people = game.players
+        .map(({ id }) => id)
+        .filter((id) => !this.social.isVirtualPartner(id));
+      this.karutaStore.save(match, people).catch((error: unknown) => {
+        this.logger.error("Could not save the karuta records", error);
+      });
+    }
 
     const [playerA, playerB] = game.players;
     this.db
@@ -653,6 +704,28 @@ export class GamesService implements OnModuleInit, OnModuleDestroy {
       });
       this.continueShiritori(game);
     });
+  }
+
+  private startKaruta(game: Game): GameState {
+    const { rows, records } = game.karutaDeal!;
+    game.karuta = new KarutaPlay(
+      startKaruta(game.players, rows, records),
+      {
+        setClock: (ms, onEnd, { hasGrace, isHidden } = {}) => {
+          this.setClock(game, ms, onEnd, hasGrace ? GRACE_MS : 0);
+          if (isHidden) {
+            game.endsAt = null;
+            game.turnMs = null;
+          }
+        },
+        setBotTimer: (ms, act) => this.setBotTimer(game, ms, act),
+        publish: () => this.publish(game),
+        finish: (result) => this.finish(game, result),
+      },
+      this.getBot(game),
+    );
+    game.karuta.begin();
+    return toState(game, null);
   }
 
   private startStones(game: Game): GameState {
