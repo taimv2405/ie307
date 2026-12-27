@@ -12,10 +12,12 @@ import {
 import Animated, { cubicBezier } from "react-native-reanimated";
 
 import { Text } from "@/components/ui/text";
+import {
+  getTokenText,
+  toSentenceItems,
+} from "@/components/word-lookup/sentence-items";
 import { useMotionMs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-import { getTokenText, toSentenceItems } from "./sentence-items";
 
 const MAX_HEIGHT = 190;
 const LINE = "text-xl font-bold leading-7";

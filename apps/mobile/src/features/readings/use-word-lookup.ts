@@ -1,12 +1,10 @@
-import { splitWords, type WordLookup } from "@ie307/contracts";
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
 
-import type { SelectedWord } from "./components/reading-block";
-import { postLookup } from "./lookup-api";
+import { fetchWords, postLookup } from "./lookup-api";
 
 const MAX_WAIT_MS = 10_000;
 
@@ -43,41 +41,38 @@ async function withTimeout<T>(promise: Promise<T>) {
   }
 }
 
-function getWordIndexes(text: string, { spans }: WordLookup) {
-  return splitWords(text).flatMap((word, index) =>
-    spans.some((span) => word.start >= span.start && word.end <= span.end)
-      ? index
-      : [],
-  );
+export function useSentenceWords(sentenceId: number | undefined) {
+  const userId = useAuthUser()?.id;
+  const { data, error, refetch } = useQuery({
+    queryKey: ["sentenceWords", userId, sentenceId],
+    queryFn:
+      sentenceId === undefined
+        ? skipToken
+        : ({ signal }) => withTimeout(fetchWords(sentenceId, signal)),
+    staleTime: Infinity,
+    retry: false,
+    networkMode: "always",
+  });
+
+  return {
+    tokens: data?.tokens,
+    errorReason: error && getReason(error),
+    retry: () => void refetch(),
+  };
 }
 
-export function useWordLookup(selected: SelectedWord | null) {
-  const queryClient = useQueryClient();
+export function useWordLookup(
+  sentenceId: number | undefined,
+  start: number | undefined,
+) {
   const userId = useAuthUser()?.id;
-  const sentenceId = selected?.sentence.id;
-  const getKey = (wordIndex?: number) => [
-    "lookup",
-    userId,
-    sentenceId,
-    wordIndex,
-  ];
-
-  const { data, error, refetch } = useQuery({
-    queryKey: getKey(selected?.wordIndex),
-    queryFn: selected
-      ? async ({ signal }) => {
-          const { sentence, wordIndex } = selected;
-          const lookup = await withTimeout(
-            postLookup(sentence.id, { wordIndex }, signal),
-          );
-          for (const index of getWordIndexes(sentence.text, lookup)) {
-            if (index !== wordIndex) {
-              queryClient.setQueryData(getKey(index), lookup);
-            }
-          }
-          return lookup;
-        }
-      : skipToken,
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: ["wordLookup", userId, sentenceId, start],
+    queryFn:
+      sentenceId === undefined || start === undefined
+        ? skipToken
+        : ({ signal }) =>
+            withTimeout(postLookup(sentenceId, { start }, signal)),
     staleTime: Infinity,
     retry: false,
     networkMode: "always",
@@ -85,7 +80,8 @@ export function useWordLookup(selected: SelectedWord | null) {
 
   return {
     lookup: data,
-    errorReason: error && getReason(error),
+    isPending: isFetching,
+    errorReason: isFetching ? null : error && getReason(error),
     retry: () => void refetch(),
   };
 }

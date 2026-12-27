@@ -1,11 +1,13 @@
 import {
   activityPhrasesSchema,
+  type DictionaryWord,
+  readTextResponseSchema,
   type TodayAction,
   wordLookupSchema,
 } from "@ie307/contracts";
 import { AiModule } from "@nestjs/ai";
 import { FakeModel } from "@nestjs/ai/testing";
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { getDrizzleToken } from "@nestjs/drizzle";
 import { Test } from "@nestjs/testing";
@@ -15,25 +17,25 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDrizzleConfig } from "../../config/database.config.js";
 import type { Database } from "../../db/relations.js";
 import { readings, sentences, users } from "../../db/schema.js";
+import { DictionaryService } from "../../dictionary/dictionary.service.js";
+import { WordIndexFile } from "../../dictionary/word-index.js";
 import { TodayService } from "../../today/today.service.js";
-import { PhraseFinderService } from "./phrase-finder.service.js";
+import { MeaningFinderService } from "./meaning-finder.service.js";
 import { WordLookupService } from "./word-lookup.service.js";
 
-const PICKED = 1;
-const UP = 3;
-const PICK_UP = {
-  headword: "pick up",
-  wordNumbers: [PICKED, UP],
-  isName: false,
-  pronunciation: "/pɪk ʌp/",
-  meaning: "nhặt lên",
-  translation: "Linh cầm đại một cuốn lên.",
+const TITLE = "地震のとき";
+const TEXT = "地震のときにどう行動すれば良いか考えます。";
+const ACT = TEXT.indexOf("行動");
+const ANSWER = {
+  entry: 0,
+  meaning: "hành động, ứng xử",
+  translation: "Tôi nghĩ xem nên hành động thế nào khi có động đất.",
 };
-
 const TODAY = "2026-12-23";
 
 let db: Database;
 let today: TodayService;
+const wordIndex = new WordIndexFile();
 
 async function addUser(email: string) {
   const [user] = await db
@@ -46,21 +48,17 @@ async function addUser(email: string) {
 async function addSentence(userId: number) {
   const [reading] = await db
     .insert(readings)
-    .values({ userId, title: "The Night Market" })
+    .values({ userId, title: TITLE })
     .returning({ id: readings.id });
   const [sentence] = await db
     .insert(sentences)
-    .values({
-      readingId: reading.id,
-      sortOrder: 0,
-      text: "Linh picked one up at random.",
-    })
+    .values({ readingId: reading.id, sortOrder: 0, text: TEXT })
     .returning({ id: sentences.id });
   return sentence.id;
 }
 
-async function createService() {
-  const model = new FakeModel([{ object: PICK_UP }]);
+async function createService(object: object = ANSWER) {
+  const model = new FakeModel([{ object }]);
   const module = await Test.createTestingModule({
     imports: [
       AiModule.forRoot({ models: { lookup: model, lookupBackup: model } }),
@@ -68,12 +66,25 @@ async function createService() {
     ],
     providers: [
       WordLookupService,
-      PhraseFinderService,
+      MeaningFinderService,
+      DictionaryService,
+      { provide: WordIndexFile, useValue: wordIndex },
       { provide: getDrizzleToken(), useValue: db },
     ],
   }).compile();
   module.useLogger(false);
   return { service: module.get(WordLookupService), model };
+}
+
+async function getWord(
+  service: WordLookupService,
+  userId: number,
+  sentenceId: number,
+): Promise<DictionaryWord> {
+  const { tokens } = await service.getWords(userId, sentenceId);
+  const word = tokens.find(({ start }) => start === ACT)?.words[0];
+  if (!word) throw new Error("行動 was not found");
+  return word;
 }
 
 beforeAll(async () => {
@@ -88,47 +99,72 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("looking up a word", () => {
-  it("asks the model once for all words of a phrase", async () => {
+  it("splits a Japanese sentence into its words", async () => {
+    const learner = await addUser("splitter@example.com");
+    const { service } = await createService();
+    const { tokens } = readTextResponseSchema.parse(
+      await service.getWords(learner, await addSentence(learner)),
+    );
+    const surfaces = tokens.map(({ pieces }) =>
+      pieces.map(({ text }) => text).join(""),
+    );
+    expect(surfaces).toEqual(expect.arrayContaining(["地震", "どう", "行動"]));
+    expect(surfaces.join("")).toBe(TEXT);
+  });
+
+  it("asks the model once for a word", async () => {
     const learner = await addUser("learner@example.com");
     const sentenceId = await addSentence(learner);
     const { service, model } = await createService();
+    const word = await getWord(service, learner, sentenceId);
 
-    const picked = await service.lookUp(learner, sentenceId, PICKED);
-    const up = await service.lookUp(learner, sentenceId, UP);
+    const first = await service.lookUp(learner, sentenceId, ACT);
+    const second = await service.lookUp(learner, sentenceId, ACT);
 
-    expect(wordLookupSchema.parse(picked)).toMatchObject({
-      headword: "pick up",
-      translation: PICK_UP.translation,
-      spans: [
-        { start: 5, end: 11 },
-        { start: 16, end: 18 },
-      ],
+    expect(word).toMatchObject({ headword: "行動", reading: "こうどう" });
+    expect(wordLookupSchema.parse(first)).toEqual({
+      phraseId: word.phraseId,
+      meaning: ANSWER.meaning,
+      translation: ANSWER.translation,
     });
-    expect(up).toEqual(picked);
+    expect(second).toEqual(first);
     expect(model.calls).toHaveLength(1);
   });
 
-  it("only works in the learner's own readings", async () => {
+  it("only works for the words of the learner's own readings", async () => {
     const learner = await addUser("owner@example.com");
     const stranger = await addUser("stranger@example.com");
     const sentenceId = await addSentence(learner);
     const { service, model } = await createService();
 
-    await service.lookUp(learner, sentenceId, PICKED);
-    await expect(service.lookUp(stranger, sentenceId, PICKED)).rejects.toThrow(
+    await expect(service.getWords(stranger, sentenceId)).rejects.toThrow(
       NotFoundException,
     );
-    expect(model.calls).toHaveLength(1);
+    await expect(service.lookUp(stranger, sentenceId, ACT)).rejects.toThrow(
+      NotFoundException,
+    );
+    for (const start of [ACT + 1, TEXT.length - 1, TEXT.length]) {
+      await expect(service.lookUp(learner, sentenceId, start)).rejects.toThrow(
+        BadRequestException,
+      );
+    }
+    expect(model.calls).toHaveLength(0);
   });
 });
 
 describe("saving a word", () => {
   let learner: number;
   let sentenceId: number;
-  let phraseId: string;
-  let save: TodayAction;
-  let review: TodayAction;
+  let service: WordLookupService;
+  let word: DictionaryWord;
   let userCount = 0;
+
+  const add = (meaningIn: "vi" | "en" = "vi", userId = learner) =>
+    service.addPhrase(userId, sentenceId, {
+      start: ACT,
+      phraseId: word.phraseId,
+      meaningIn,
+    });
 
   function sync(actions: TodayAction[], userId = learner) {
     return today.sync(userId, { language: "ja", actions });
@@ -137,7 +173,7 @@ describe("saving a word", () => {
   async function getSaved(userId = learner) {
     const phrases = await today.getPhrases(userId, "ja");
     return activityPhrasesSchema.parse(
-      phrases.filter(({ id }) => id === phraseId),
+      phrases.filter(({ id }) => id === word.phraseId),
     );
   }
 
@@ -145,57 +181,64 @@ describe("saving a word", () => {
     userCount += 1;
     learner = await addUser(`saver${userCount}@example.com`);
     sentenceId = await addSentence(learner);
-    const { service } = await createService();
-    ({ phraseId } = await service.lookUp(learner, sentenceId, PICKED));
-    save = { type: "saveWord", phraseId, date: TODAY };
-    review = { type: "review", phraseId, rating: "good", date: TODAY };
+    ({ service } = await createService());
+    word = await getWord(service, learner, sentenceId);
   });
 
-  it("makes a card that is still there after a restart", async () => {
-    await sync([save]);
-    await today.onModuleInit();
+  it("makes a Japanese card with the meaning in the sentence", async () => {
+    await service.lookUp(learner, sentenceId, ACT);
+    const phrase = await add();
 
-    expect(await getSaved()).toMatchObject([
+    expect(phrase).toMatchObject({
+      id: word.phraseId,
+      activityId: null,
+      readingTitle: TITLE,
+      isFromChat: false,
+      text: "行動",
+      pronunciation: "こうどう",
+      meaning: ANSWER.meaning,
+      example: {
+        text: TEXT,
+        translation: ANSWER.translation,
+        spans: [{ start: ACT, end: ACT + 2 }],
+      },
+    });
+    const { cards } = await sync([
+      { type: "saveWord", phraseId: phrase.id, date: TODAY },
       {
-        activityId: null,
-        readingTitle: "The Night Market",
-        text: "pick up",
-        meaning: PICK_UP.meaning,
-        example: {
-          text: "Linh picked one up at random.",
-          translation: PICK_UP.translation,
-          spans: [
-            { start: 5, end: 11 },
-            { start: 16, end: 18 },
-          ],
-        },
+        type: "review",
+        phraseId: phrase.id,
+        rating: "good",
+        date: TODAY,
       },
     ]);
-    const { cards } = await sync([review]);
-    expect(cards).toEqual([
-      {
-        phraseId,
-        status: "learning",
-        stage: 2,
-        learnedOn: TODAY,
-        dueOn: "2026-12-26",
-      },
-    ]);
+    expect(cards).toMatchObject([{ phraseId: phrase.id, status: "learning" }]);
   });
 
-  it("counts a review sent together with the word, saved twice", async () => {
-    const { cards } = await sync([save, save, review]);
-    expect(cards).toMatchObject([{ phraseId, status: "learning" }]);
+  it("falls back on the dictionary without an answer of the model", async () => {
+    expect(await add()).toMatchObject({
+      meaning: word.vietnamese,
+      example: { translation: null },
+    });
   });
 
-  it("can be undone, also after a review", async () => {
-    const unsave: TodayAction = { type: "unsaveWord", phraseId };
-    expect((await sync([save, unsave])).cards).toEqual([]);
-    expect((await sync([save, review, unsave])).cards).toEqual([]);
+  it("does not give a word the meaning of another one", async () => {
+    ({ service } = await createService({ ...ANSWER, entry: null }));
+    await service.lookUp(learner, sentenceId, ACT);
+    expect(await add()).toMatchObject({
+      meaning: word.vietnamese,
+      example: { translation: ANSWER.translation },
+    });
   });
 
-  it("keeps the sentence when the reading is deleted", async () => {
-    await sync([save]);
+  it("keeps the meaning in English for who uses the app in English", async () => {
+    await service.lookUp(learner, sentenceId, ACT);
+    expect(await add("en")).toMatchObject({ meaning: word.english[0] });
+  });
+
+  it("keeps the card when the reading is deleted", async () => {
+    await add();
+    await sync([{ type: "saveWord", phraseId: word.phraseId, date: TODAY }]);
     await db.delete(readings).where(eq(readings.userId, learner));
     expect((await sync([])).cards).toHaveLength(1);
     expect(await getSaved()).toHaveLength(1);
@@ -203,9 +246,14 @@ describe("saving a word", () => {
 
   it("stays with the learner who saved it", async () => {
     const stranger = await addUser(`other${userCount}@example.com`);
+    await expect(add("vi", stranger)).rejects.toThrow(NotFoundException);
+    await add();
+    const save: TodayAction = {
+      type: "saveWord",
+      phraseId: word.phraseId,
+      date: TODAY,
+    };
     expect((await sync([save], stranger)).cards).toEqual([]);
-    await sync([save]);
-    expect((await sync([save, review], stranger)).cards).toEqual([]);
     expect(await getSaved(stranger)).toEqual([]);
   });
 });

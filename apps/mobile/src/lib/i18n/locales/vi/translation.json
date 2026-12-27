@@ -451,14 +451,13 @@
         "timeout": "Tra lâu quá nên mình đã dừng. Thử lại nhé.",
         "unknown": "Không tra được từ này. Thử lại nhé."
       },
-      "name": "Tên riêng",
       "pending": "Đang tra…",
       "playSentence": "Nghe cả câu",
       "playWord": "Nghe phát âm",
       "retry": "Thử lại",
       "save": "Lưu",
       "saved": "Đã lưu",
-      "similar": "Bạn đã có thẻ này với nghĩa: {{meaning}}",
+      "translating": "Đang dịch câu…",
       "unsave": "Bỏ lưu"
     },
     "notFound": {

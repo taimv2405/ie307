@@ -6,7 +6,6 @@ import {
   type LearningLanguage,
   scheduleReview,
   scheduleStage,
-  splitWords,
   type TodayAction,
   type TodayState,
   type TodaySyncRequest,
@@ -37,12 +36,8 @@ import {
   dayPlans,
   phraseCards,
   phraseReviews,
-  readings,
-  sentences,
   usedPhrases,
-  wordLookups,
 } from "../db/schema.js";
-import { toPhraseSpans } from "../readings/lookup/phrase-draft.js";
 import { toActivityPhrase } from "./phrases/activity-phrase.js";
 import { PHRASE_DATASET } from "./phrases/index.js";
 import { getLatestRun } from "./review-schedule.js";
@@ -430,9 +425,6 @@ export class TodayService implements OnModuleInit {
     { phraseId, date }: ActionOf<"saveWord">,
   ) {
     const { tx, userId, activityByPhraseId } = context;
-    if (!activityByPhraseId.has(phraseId)) {
-      await this.copyLookup(context, phraseId);
-    }
     if (activityByPhraseId.get(phraseId) !== null) {
       return;
     }
@@ -444,48 +436,6 @@ export class TodayService implements OnModuleInit {
     { phraseId }: ActionOf<"unsaveWord">,
   ) {
     await this.changeCard(context, phraseId, { removedAt: new Date() });
-  }
-
-  private async copyLookup(
-    { tx, userId, language, activityByPhraseId }: SyncContext,
-    phraseId: string,
-  ) {
-    const [found] = await tx
-      .select({
-        headword: wordLookups.headword,
-        pronunciation: wordLookups.pronunciation,
-        meaning: wordLookups.meaning,
-        wordIndexes: wordLookups.wordIndexes,
-        text: sentences.text,
-        translation: sentences.translation,
-        readingTitle: readings.title,
-      })
-      .from(wordLookups)
-      .innerJoin(sentences, eq(sentences.id, wordLookups.sentenceId))
-      .innerJoin(readings, eq(readings.id, sentences.readingId))
-      .where(and(eq(wordLookups.id, phraseId), eq(readings.userId, userId)));
-    if (!found?.meaning || !found.translation) {
-      return;
-    }
-    const phrase = {
-      id: phraseId,
-      language,
-      userId,
-      readingTitle: found.readingTitle,
-      text: found.headword,
-      pronunciation: found.pronunciation,
-      meaning: found.meaning,
-      exampleText: found.text,
-      exampleTranslation: found.translation,
-      exampleSpans: toPhraseSpans(
-        found.text,
-        splitWords(found.text),
-        found.wordIndexes,
-      ),
-      sortOrder: 0,
-    };
-    await tx.insert(activityPhrases).values(phrase).onConflictDoNothing();
-    activityByPhraseId.set(phraseId, null);
   }
 
   private isNotReviewed(tx: Transaction) {

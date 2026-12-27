@@ -9,6 +9,8 @@ import type {
   View,
 } from "react-native";
 
+import type { DrawnText } from "@/components/word-lookup/find-character";
+
 type TextLayoutLine = TextLayoutEvent["nativeEvent"]["lines"][number];
 
 const MARGIN = 12;
@@ -101,6 +103,10 @@ export function useKeepInView(
         scrollYRef.current = event.nativeEvent.contentOffset.y;
       },
     },
+    getDrawnText: (index: number): DrawnText => ({
+      element: nodesRef.current.get(index) ?? null,
+      lines: linesRef.current.get(index) ?? [],
+    }),
     getBlockProps: (index: number) => ({
       ref: (node: ComponentRef<typeof View> | null) => {
         if (node) {

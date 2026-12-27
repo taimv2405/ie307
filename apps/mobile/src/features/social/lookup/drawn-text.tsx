@@ -2,8 +2,7 @@ import type { ComponentProps, RefObject } from "react";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
-
-import type { DrawnText as Drawn } from "./find-character";
+import type { DrawnText as Drawn } from "@/components/word-lookup/find-character";
 
 export const NOT_DRAWN: Drawn = { element: null, lines: [] };
 

@@ -1,4 +1,10 @@
-import { splitWords, type WordLookup } from "@ie307/contracts";
+import {
+  type ActivityPhrase,
+  hasJapanese,
+  type ReadTextResponse,
+  type SaveReadingWordRequest,
+  type WordLookup,
+} from "@ie307/contracts";
 import {
   BadRequestException,
   Injectable,
@@ -12,11 +18,12 @@ import {
   ThrottlerException,
   type ThrottlerStorage,
 } from "@nestjs/throttler";
-import { and, arrayContains, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Database } from "../../db/relations.js";
 import { readings, sentences, wordLookups } from "../../db/schema.js";
-import { type FoundPhrase, toPhraseSpans } from "./phrase-draft.js";
-import { PhraseFinderService } from "./phrase-finder.service.js";
+import { DictionaryService } from "../../dictionary/dictionary.service.js";
+import type { FoundMeaning } from "./meaning-draft.js";
+import { MeaningFinderService } from "./meaning-finder.service.js";
 
 const LIMITS = [
   { name: "lookup-burst", ttl: minutes(1), limit: 20 },
@@ -28,57 +35,109 @@ export class WordLookupService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     @InjectThrottlerStorage() private readonly throttler: ThrottlerStorage,
-    private readonly finder: PhraseFinderService,
+    private readonly dictionary: DictionaryService,
+    private readonly finder: MeaningFinderService,
   ) {}
+
+  async getWords(
+    userId: number,
+    sentenceId: number,
+  ): Promise<ReadTextResponse> {
+    const { text } = await this.getSentence(userId, sentenceId);
+    return this.dictionary.read(userId, text);
+  }
 
   async lookUp(
     userId: number,
     sentenceId: number,
-    wordIndex: number,
+    start: number,
   ): Promise<WordLookup> {
-    const sentence = await this.findSentence(userId, sentenceId);
-    if (!sentence) {
-      throw new NotFoundException(`Sentence ${sentenceId} not found`);
-    }
-    if (wordIndex >= splitWords(sentence.text).length) {
-      throw new BadRequestException("The sentence has no such word");
-    }
+    const { text } = await this.getSentence(userId, sentenceId);
+    const { words, span } = await this.getWord(userId, text, start);
 
-    const saved = await this.findSaved(sentenceId, wordIndex);
+    const saved = await this.findSaved(sentenceId, start);
     if (saved) {
       return saved;
     }
     await this.countRequest(userId);
-    const phrase = await this.finder.find(sentence.text, wordIndex);
-    await this.save(sentenceId, phrase);
-    const added = await this.findSaved(sentenceId, wordIndex);
+    await this.save(
+      sentenceId,
+      start,
+      await this.finder.find(text, span, words),
+    );
+    const added = await this.findSaved(sentenceId, start);
     if (!added) {
       throw new NotFoundException(`Sentence ${sentenceId} not found`);
     }
     return added;
   }
 
-  private async findSentence(userId: number, sentenceId: number) {
+  async addPhrase(
+    userId: number,
+    sentenceId: number,
+    { start, phraseId, meaningIn }: SaveReadingWordRequest,
+  ): Promise<ActivityPhrase> {
+    const { text, translation, readingTitle } = await this.getSentence(
+      userId,
+      sentenceId,
+    );
+    const { words, span } = await this.getWord(userId, text, start);
+    const word = words.find((candidate) => candidate.phraseId === phraseId);
+    if (!word) {
+      throw new NotFoundException(`There is no word ${phraseId}`);
+    }
+
+    const lookup = await this.findSaved(sentenceId, start);
+    const inSentence = lookup?.phraseId === phraseId ? lookup.meaning : null;
+    return this.dictionary.savePhrase(userId, {
+      id: phraseId,
+      text: word.headword,
+      pronunciation: word.reading,
+      meaning:
+        (meaningIn === "vi" && (inSentence ?? word.vietnamese)) ||
+        word.english[0],
+      exampleText: text,
+      exampleTranslation: translation,
+      exampleSpans: [span],
+      readingTitle,
+      isFromChat: false,
+    });
+  }
+
+  private async getWord(userId: number, text: string, start: number) {
+    const { tokens } = await this.dictionary.read(userId, text);
+    const token = tokens.find((candidate) => candidate.start === start);
+    const surface = token?.pieces.map((piece) => piece.text).join("") ?? "";
+    if (!token || !hasJapanese(surface)) {
+      throw new BadRequestException("The sentence has no such word");
+    }
+    return { words: token.words, span: { start, end: start + surface.length } };
+  }
+
+  private async getSentence(userId: number, sentenceId: number) {
     const [sentence] = await this.db
-      .select({ text: sentences.text })
+      .select({
+        text: sentences.text,
+        translation: sentences.translation,
+        readingTitle: readings.title,
+      })
       .from(sentences)
       .innerJoin(readings, eq(readings.id, sentences.readingId))
       .where(and(eq(sentences.id, sentenceId), eq(readings.userId, userId)));
+    if (!sentence) {
+      throw new NotFoundException(`Sentence ${sentenceId} not found`);
+    }
     return sentence;
   }
 
   private async findSaved(
     sentenceId: number,
-    wordIndex: number,
+    start: number,
   ): Promise<WordLookup | null> {
     const [row] = await this.db
       .select({
-        phraseId: wordLookups.id,
-        headword: wordLookups.headword,
-        pronunciation: wordLookups.pronunciation,
+        phraseId: wordLookups.phraseId,
         meaning: wordLookups.meaning,
-        wordIndexes: wordLookups.wordIndexes,
-        text: sentences.text,
         translation: sentences.translation,
       })
       .from(wordLookups)
@@ -86,28 +145,16 @@ export class WordLookupService {
       .where(
         and(
           eq(wordLookups.sentenceId, sentenceId),
-          arrayContains(wordLookups.wordIndexes, [wordIndex]),
+          eq(wordLookups.start, start),
         ),
-      )
-      .orderBy(
-        desc(sql`cardinality(${wordLookups.wordIndexes})`),
-        wordLookups.createdAt,
-      )
-      .limit(1);
-    if (!row?.translation) {
-      return null;
-    }
-    const { text, wordIndexes, translation, ...lookup } = row;
-    return {
-      ...lookup,
-      translation,
-      spans: toPhraseSpans(text, splitWords(text), wordIndexes),
-    };
+      );
+    return row?.translation ? { ...row, translation: row.translation } : null;
   }
 
   private async save(
     sentenceId: number,
-    { translation, ...phrase }: FoundPhrase,
+    start: number,
+    { translation, ...found }: FoundMeaning,
   ) {
     await this.db.transaction(async (tx) => {
       const [sentence] = await tx
@@ -126,7 +173,7 @@ export class WordLookupService {
         );
       await tx
         .insert(wordLookups)
-        .values({ ...phrase, sentenceId })
+        .values({ ...found, sentenceId, start })
         .onConflictDoNothing();
     });
   }

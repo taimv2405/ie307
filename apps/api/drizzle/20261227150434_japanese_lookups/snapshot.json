@@ -1,0 +1,180 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5e055314-1f1c-4d06-b2fb-159391f9b300",
+  "prevIds": ["9cd0cdc7-f16a-4a74-b52d-ce14f61b1fc8"],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "word_lookups"],
+      "writes": [
+        "s|uq|public.word_lookups.word_lookups_sentence_id_word_indexes_unique",
+        "n|uq|public.word_lookups.word_lookups_sentence_id_word_indexes_unique",
+        "e|uq|public.word_lookups.word_lookups_sentence_id_word_indexes_unique",
+        "n|con|public.word_lookups.word_lookups_sentence_id_word_indexes_unique",
+        "n|rel|public.word_lookups_sentence_id_word_indexes_unique"
+      ],
+      "reads": [
+        "n|tbl|public.word_lookups",
+        "n|sch|public",
+        "e|col|public.word_lookups.sentence_id",
+        "e|col|public.word_lookups.word_indexes"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.word_lookups.sentence_id.word_indexes"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "word_lookups", "start"],
+      "writes": [
+        "s|col|public.word_lookups.start",
+        "n|col|public.word_lookups.start",
+        "e|col|public.word_lookups.start"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "word_lookups", "phrase_id"],
+      "writes": [
+        "s|col|public.word_lookups.phrase_id",
+        "n|col|public.word_lookups.phrase_id",
+        "e|col|public.word_lookups.phrase_id"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "word_lookups", "id"],
+      "writes": [
+        "s|col|public.word_lookups.id",
+        "n|col|public.word_lookups.id",
+        "e|col|public.word_lookups.id"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "word_lookups", "word_indexes"],
+      "writes": [
+        "s|col|public.word_lookups.word_indexes",
+        "n|col|public.word_lookups.word_indexes",
+        "e|col|public.word_lookups.word_indexes"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "word_lookups", "headword"],
+      "writes": [
+        "s|col|public.word_lookups.headword",
+        "n|col|public.word_lookups.headword",
+        "e|col|public.word_lookups.headword"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "word_lookups", "pronunciation"],
+      "writes": [
+        "s|col|public.word_lookups.pronunciation",
+        "n|col|public.word_lookups.pronunciation",
+        "e|col|public.word_lookups.pronunciation"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "word_lookups"],
+      "writes": ["s|pk|public.word_lookups"],
+      "reads": [
+        "n|tbl|public.word_lookups",
+        "n|sch|public",
+        "n|col|public.word_lookups.sentence_id",
+        "n|col|public.word_lookups.start"
+      ],
+      "sharedWrites": ["e|uniqueness|public.word_lookups.id"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "word_lookups", "meaning"],
+      "writes": ["s|colprop|public.word_lookups.meaning.notNull"],
+      "reads": [
+        "n|tbl|public.word_lookups",
+        "n|sch|public",
+        "n|col|public.word_lookups.meaning"
+      ],
+      "sqlHash": "bbcb77540f76681f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "start",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "phrase_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"word_lookups\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"word_lookups\",\"word_indexes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"word_lookups\",\"headword\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"word_lookups\",\"pronunciation\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"word_lookups\",\"word_lookups_sentence_id_word_indexes_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"word_lookups\",\"meaning\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"word_lookups\",\"word_lookups_pkey\"]",
+      "set": {
+        "columns": ["sentence_id", "start"]
+      }
+    }
+  ]
+}

@@ -28,6 +28,10 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
+import {
+  findCharacter,
+  type TapPoint,
+} from "@/components/word-lookup/find-character";
 import { toAppLanguage } from "@/lib/i18n";
 import { formatTime } from "@/lib/i18n/format-date";
 import { LUCIAN_SPRING, useMotionMs } from "@/lib/motion";
@@ -41,7 +45,6 @@ import { GifPicture, Sticker } from "./message-media";
 import type { TimelineItem, TimelineMessage } from "../chat/build-timeline";
 import { isJumboEmoji } from "../emoji/emoji";
 import { DrawnText, NOT_DRAWN } from "../lookup/drawn-text";
-import { findCharacter, type TapPoint } from "../lookup/find-character";
 import { fitPhoto, PhotoPicture } from "../photos/photo-picture";
 import { VoiceBubble } from "../voice/voice-bubble";
 
