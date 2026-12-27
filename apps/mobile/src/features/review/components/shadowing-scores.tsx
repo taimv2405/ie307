@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
-const GOOD_SCORE = 75;
+const GOOD_SCORE = 60;
 const PARTS = ["accuracy", "fluency", "completeness"] as const;
 
 function getScoreClass(score: number) {

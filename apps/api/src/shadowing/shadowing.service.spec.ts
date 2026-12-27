@@ -20,11 +20,20 @@ function assessment(scores: Record<string, number | null>) {
     Offset: score === null ? 0 : i * 5_000_000,
     Duration: score === null ? 0 : 4_000_000,
     AccuracyScore: score ?? 0,
-    ErrorType: score === null ? "Omission" : "None",
+    ErrorType:
+      score === null ? "Omission" : score < 60 ? "Mispronunciation" : "None",
   }));
   return {
     RecognitionStatus: "Success",
-    NBest: [{ FluencyScore: 90, Words }],
+    NBest: [
+      {
+        PronScore: 71.6,
+        AccuracyScore: 61,
+        FluencyScore: 100,
+        CompletenessScore: 75,
+        Words,
+      },
+    ],
   };
 }
 
@@ -127,20 +136,21 @@ describe("assess", () => {
   const assess = async () =>
     (await createReadyService().assess(TEXT, LEARNER_WAV)).words;
 
-  it("compares each word with the sample", async () => {
-    learnerAnswer = assessment({
-      京都: 72,
-      に: 55,
-      止まり: 40,
-      ます: 69,
-      か: 94,
+  it("passes on the scores", async () => {
+    learnerAnswer = assessment({ ...SAMPLE_SCORES, 京都: 60, に: 59.4 });
+    const { scores, words } = await createReadyService().assess(
+      TEXT,
+      LEARNER_WAV,
+    );
+    expect(scores).toEqual({
+      total: 72,
+      accuracy: 61,
+      fluency: 100,
+      completeness: 75,
     });
-    expect((await assess()).map((word) => [word.result, word.score])).toEqual([
-      ["clear", 77],
-      ["again", 70],
-      ["clear", 80],
-      ["again", 73],
-      ["clear", 100],
+    expect(words.slice(0, 2).map((word) => [word.result, word.score])).toEqual([
+      ["clear", 60],
+      ["again", 59],
     ]);
   });
 
@@ -152,27 +162,10 @@ describe("assess", () => {
         start: 2,
         end: 3,
         result: "clear",
-        score: 100,
+        score: 79,
         heardAt: { fromMs: 500, toMs: 900 },
       },
     ]);
-  });
-
-  it("scores the sentence, mostly by its weakest side", async () => {
-    learnerAnswer = assessment({ ...SAMPLE_SCORES, 京都: null });
-    const { scores } = await createReadyService().assess(TEXT, LEARNER_WAV);
-    expect(scores).toEqual({
-      total: 85,
-      accuracy: 100,
-      fluency: 90,
-      completeness: 78,
-    });
-  });
-
-  it("does not let the other words hide one that went wrong", async () => {
-    learnerAnswer = assessment({ ...SAMPLE_SCORES, 止まり: 15 });
-    const { scores } = await createReadyService().assess(TEXT, LEARNER_WAV);
-    expect(scores).toMatchObject({ total: 74, accuracy: 60 });
   });
 
   it("ignores words that are not in the text", async () => {

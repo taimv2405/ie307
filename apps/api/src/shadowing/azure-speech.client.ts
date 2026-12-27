@@ -1,3 +1,4 @@
+import type { ShadowedWordResult, ShadowingScores } from "@ie307/contracts";
 import {
   BadGatewayException,
   Injectable,
@@ -16,7 +17,10 @@ const assessmentSchema = z.object({
   NBest: z
     .array(
       z.object({
+        PronScore: z.number(),
+        AccuracyScore: z.number(),
         FluencyScore: z.number(),
+        CompletenessScore: z.number(),
         Words: z
           .array(
             z.object({
@@ -37,11 +41,19 @@ export type AssessedWord = {
   text: string;
   fromMs: number;
   toMs: number;
-  accuracy: number;
-  missed: boolean;
+  score: number;
+  result: ShadowedWordResult;
 };
 
-export type Assessment = { fluency: number; words: AssessedWord[] };
+export type Assessment = {
+  scores: ShadowingScores | null;
+  words: AssessedWord[];
+};
+
+const RESULTS: Record<string, ShadowedWordResult> = {
+  Omission: "missed",
+  Mispronunciation: "again",
+};
 
 function escapeXml(text: string) {
   return text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -91,7 +103,7 @@ export class AzureSpeechClient {
         );
         const best = NBest?.at(0);
         if (RecognitionStatus !== "Success" || !best) {
-          return { fluency: 0, words: [] };
+          return { scores: null, words: [] };
         }
         const words = (best.Words ?? [])
           .filter(({ ErrorType }) => ErrorType !== "Insertion")
@@ -99,10 +111,16 @@ export class AzureSpeechClient {
             text: word.Word,
             fromMs: Math.round(word.Offset / TICKS_PER_MS),
             toMs: Math.round((word.Offset + word.Duration) / TICKS_PER_MS),
-            accuracy: word.AccuracyScore,
-            missed: word.ErrorType === "Omission",
+            score: Math.round(word.AccuracyScore),
+            result: RESULTS[word.ErrorType] ?? "clear",
           }));
-        return { fluency: best.FluencyScore, words };
+        const scores = {
+          total: Math.round(best.PronScore),
+          accuracy: Math.round(best.AccuracyScore),
+          fluency: Math.round(best.FluencyScore),
+          completeness: Math.round(best.CompletenessScore),
+        };
+        return { scores, words };
       },
     );
   }
