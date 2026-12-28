@@ -1,0 +1,84 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "607e3de5-2935-40d8-9379-2f20eb20e25a",
+  "prevIds": ["5e055314-1f1c-4d06-b2fb-159391f9b300"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "sentences", "translation_en"],
+      "writes": [
+        "s|col|public.sentences.translation_en",
+        "n|col|public.sentences.translation_en",
+        "e|col|public.sentences.translation_en"
+      ],
+      "reads": ["n|tbl|public.sentences", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "word_lookups", "language"],
+      "writes": [
+        "s|col|public.word_lookups.language",
+        "n|col|public.word_lookups.language",
+        "e|col|public.word_lookups.language"
+      ],
+      "reads": ["n|tbl|public.word_lookups", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "word_lookups"],
+      "writes": ["s|pk|public.word_lookups"],
+      "reads": [
+        "n|tbl|public.word_lookups",
+        "n|sch|public",
+        "n|col|public.word_lookups.sentence_id",
+        "n|col|public.word_lookups.start",
+        "n|col|public.word_lookups.language"
+      ],
+      "sharedWrites": ["e|uniqueness|public.word_lookups.sentence_id.start"],
+      "sqlHash": "9a38e1353e3ccecd"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sentences",
+        "name": "translation_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "word_lookups",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'vi'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"word_lookups\",\"word_lookups_pkey\"]",
+      "set": {
+        "columns": ["sentence_id", "start", "language"]
+      }
+    }
+  ]
+}

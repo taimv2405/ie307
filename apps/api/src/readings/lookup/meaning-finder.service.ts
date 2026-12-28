@@ -7,7 +7,11 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { ResilienceTimeoutError } from "@nestjs/resilience";
-import { getLookupPrompt, LOOKUP_INSTRUCTIONS } from "./instructions.js";
+import {
+  getLookupInstructions,
+  getLookupPrompt,
+  type MeaningLanguage,
+} from "./instructions.js";
 import {
   type FoundMeaning,
   meaningDraftSchema,
@@ -27,6 +31,7 @@ export class MeaningFinderService {
     sentence: string,
     span: TextSpan,
     words: DictionaryWord[],
+    meaningIn: MeaningLanguage,
   ): Promise<FoundMeaning> {
     const abortSignal = AbortSignal.timeout(MAX_WAIT_MS);
     let isTimeout = false;
@@ -37,7 +42,7 @@ export class MeaningFinderService {
           label: "lookup",
           model,
           schema: meaningDraftSchema,
-          instructions: LOOKUP_INSTRUCTIONS,
+          instructions: getLookupInstructions(meaningIn),
           prompt: getLookupPrompt(sentence, span, words),
           abortSignal,
         });
