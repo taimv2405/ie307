@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/error-state";
 import { LearnerProfileModal } from "@/components/learner-profile-modal";
 import { LoadingState } from "@/components/loading-state";
 import { ScreenContainer } from "@/components/screen-container";
+import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuthUser } from "@/lib/auth";
@@ -99,6 +100,32 @@ export function ClimbScreen() {
             />
           </Pressable>
         </View>
+        {hasMap && climb.isError && (
+          <View className="w-full max-w-xl flex-row self-center px-4">
+            <View className="shrink flex-row items-center gap-1 rounded-full border-2 border-outline bg-card pl-3.5">
+              <Text
+                role="alert"
+                testID="climb-saved"
+                className="shrink py-1.5 text-[13px] font-bold"
+              >
+                {t("climb.saved")}
+              </Text>
+              <Button
+                variant="ghost"
+                size="sm"
+                testID="climb-saved-retry"
+                hitSlop={8}
+                className="h-9 rounded-full"
+                disabled={climb.isFetching}
+                onPress={() => void climb.refetch()}
+              >
+                <Text className="text-[13px] font-extrabold text-primary">
+                  {t("climb.failed.retry")}
+                </Text>
+              </Button>
+            </View>
+          </View>
+        )}
       </View>
 
       {climb.data ? (

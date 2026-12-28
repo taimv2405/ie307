@@ -2111,6 +2111,7 @@
     "title": "The climb",
     "total_one": "{{count}} pt",
     "total_other": "{{count}} pts",
+    "saved": "Showing the map saved on this device",
     "failed": {
       "title": "The map did not load",
       "body": "Check your connection and try again.",

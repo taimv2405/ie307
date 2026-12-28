@@ -14,7 +14,10 @@ import { toSigns } from "./vertical-text";
 import { WishComposer } from "./wish-composer";
 
 jest.mock("@/lib/climb/climb-api", () => ({ hangWish: jest.fn() }));
-jest.mock("@/lib/auth", () => ({ useAuthUser: () => ({ jlptLevel: "N4" }) }));
+jest.mock("@/lib/auth", () => ({
+  ...jest.requireActual("@/lib/auth"),
+  useAuthUser: () => ({ jlptLevel: "N4" }),
+}));
 // Jest cannot load the icons, they only come as ES modules.
 jest.mock(
   "lucide-react-native",

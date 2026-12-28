@@ -67,11 +67,13 @@ type Answer = {
 };
 
 type StudyScreenProps = {
+  wordBook?: ReactNode;
   readingsCount?: number;
   renderReadings?: (query: string) => ReactNode;
 };
 
 export function StudyScreen({
+  wordBook,
   readingsCount = 0,
   renderReadings,
 }: StudyScreenProps = {}) {
@@ -259,6 +261,8 @@ export function StudyScreen({
               : t(activeSession ? "focus.open" : "focus.duration")}
           </Text>
         </Button>
+
+        {wordBook}
 
         <LevelPicker
           value={selectedLevel}

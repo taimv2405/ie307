@@ -2111,6 +2111,7 @@
     "title": "Hành trình",
     "total_one": "{{count}} điểm",
     "total_other": "{{count}} điểm",
+    "saved": "Đang xem bản đồ đã lưu trên máy",
     "failed": {
       "title": "Chưa tải được bản đồ",
       "body": "Bạn kiểm tra mạng rồi thử lại nhé.",

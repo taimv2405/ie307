@@ -13,7 +13,6 @@ type PersistedStore<T> = Pick<StoreApi<T>, "getState"> & {
   };
 };
 
-const sharedNames = new Set<string>();
 const toOwnName = (sharedName: string, userId: string) =>
   `${sharedName}:${userId}`;
 
@@ -23,7 +22,6 @@ const toOwnName = (sharedName: string, userId: string) =>
  */
 export function keepPerAccount<T>(store: PersistedStore<T>) {
   const sharedName = store.persist.getOptions().name ?? "";
-  sharedNames.add(sharedName);
   let loadedId: string | undefined;
 
   function load(userId: string | undefined) {
@@ -41,7 +39,5 @@ export function keepPerAccount<T>(store: PersistedStore<T>) {
 
 /** Removes what this device kept for an account that is gone. */
 export function forgetSavedData(userId: string) {
-  for (const sharedName of sharedNames) {
-    removeSavedData(toOwnName(sharedName, userId));
-  }
+  removeSavedData((name) => name.endsWith(toOwnName("", userId)));
 }
