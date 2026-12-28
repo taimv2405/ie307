@@ -31,7 +31,14 @@ const ANSWER = {
   meaning: "hành động, ứng xử",
   translation: "Tôi nghĩ xem nên hành động thế nào khi có động đất.",
 };
+const ENGLISH_ANSWER = {
+  entry: 0,
+  meaning: "to act",
+  translation: "I think about how to act during an earthquake.",
+};
 const TODAY = "2026-12-23";
+const IN_VIETNAMESE = { start: ACT, meaningIn: "vi" } as const;
+const IN_ENGLISH = { start: ACT, meaningIn: "en" } as const;
 
 let db: Database;
 let today: TodayService;
@@ -118,8 +125,8 @@ describe("looking up a word", () => {
     const { service, model } = await createService();
     const word = await getWord(service, learner, sentenceId);
 
-    const first = await service.lookUp(learner, sentenceId, ACT);
-    const second = await service.lookUp(learner, sentenceId, ACT);
+    const first = await service.lookUp(learner, sentenceId, IN_VIETNAMESE);
+    const second = await service.lookUp(learner, sentenceId, IN_VIETNAMESE);
 
     expect(word).toMatchObject({ headword: "行動", reading: "こうどう" });
     expect(wordLookupSchema.parse(first)).toEqual({
@@ -128,6 +135,21 @@ describe("looking up a word", () => {
       translation: ANSWER.translation,
     });
     expect(second).toEqual(first);
+    expect(model.calls).toHaveLength(1);
+  });
+
+  it("keeps an answer for each language", async () => {
+    const learner = await addUser("bilingual@example.com");
+    const sentenceId = await addSentence(learner);
+    const { service: vietnamese } = await createService();
+    const { service: english, model } = await createService(ENGLISH_ANSWER);
+
+    await vietnamese.lookUp(learner, sentenceId, IN_VIETNAMESE);
+    const found = await english.lookUp(learner, sentenceId, IN_ENGLISH);
+    const again = await english.lookUp(learner, sentenceId, IN_VIETNAMESE);
+
+    expect(found.translation).toBe(ENGLISH_ANSWER.translation);
+    expect(again.translation).toBe(ANSWER.translation);
     expect(model.calls).toHaveLength(1);
   });
 
@@ -140,13 +162,13 @@ describe("looking up a word", () => {
     await expect(service.getWords(stranger, sentenceId)).rejects.toThrow(
       NotFoundException,
     );
-    await expect(service.lookUp(stranger, sentenceId, ACT)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      service.lookUp(stranger, sentenceId, IN_VIETNAMESE),
+    ).rejects.toThrow(NotFoundException);
     for (const start of [ACT + 1, TEXT.length - 1, TEXT.length]) {
-      await expect(service.lookUp(learner, sentenceId, start)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.lookUp(learner, sentenceId, { start, meaningIn: "vi" }),
+      ).rejects.toThrow(BadRequestException);
     }
     expect(model.calls).toHaveLength(0);
   });
@@ -186,7 +208,7 @@ describe("saving a word", () => {
   });
 
   it("makes a Japanese card with the meaning in the sentence", async () => {
-    await service.lookUp(learner, sentenceId, ACT);
+    await service.lookUp(learner, sentenceId, IN_VIETNAMESE);
     const phrase = await add();
 
     expect(phrase).toMatchObject({
@@ -224,7 +246,7 @@ describe("saving a word", () => {
 
   it("does not give a word the meaning of another one", async () => {
     ({ service } = await createService({ ...ANSWER, entry: null }));
-    await service.lookUp(learner, sentenceId, ACT);
+    await service.lookUp(learner, sentenceId, IN_VIETNAMESE);
     expect(await add()).toMatchObject({
       meaning: word.vietnamese,
       example: { translation: ANSWER.translation },
@@ -232,8 +254,11 @@ describe("saving a word", () => {
   });
 
   it("keeps the meaning in English for who uses the app in English", async () => {
-    await service.lookUp(learner, sentenceId, ACT);
-    expect(await add("en")).toMatchObject({ meaning: word.english[0] });
+    await service.lookUp(learner, sentenceId, IN_VIETNAMESE);
+    expect(await add("en")).toMatchObject({
+      meaning: word.english[0],
+      example: { translation: null },
+    });
   });
 
   it("keeps the card when the reading is deleted", async () => {

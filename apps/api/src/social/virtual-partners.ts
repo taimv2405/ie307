@@ -25,6 +25,7 @@ export type VirtualPartnerSeed = {
   /** Cities they have been stamped for, newest first. */
   stamps: readonly CityId[];
   bio: string;
+  bioEn: string;
   interests: readonly InterestId[];
   /** What they are up for in a chat. */
   goals: readonly MatchGoal[];
@@ -89,6 +90,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["kyoto", "hanoi", "paris", "nara", "sapporo"],
     bio: "Thích đọc tiểu thuyết Nhật, thảo luận tin tức và luyện hội thoại tự nhiên trình độ N1.",
+    bioEn:
+      "Loves Japanese novels, talking about the news and natural conversation at N1 level.",
     interests: ["books", "culture", "food"],
     goals: ["chat", "correction"],
     seedExams: [
@@ -119,6 +122,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["tokyo", "hochiminh", "kobe", "taipei"],
     bio: "Đang ôn JLPT N2 và thích giao lưu tiếng Nhật đời thường, phim ảnh và âm nhạc J-Pop.",
+    bioEn:
+      "Studying for JLPT N2 and happy to chat about everyday life, films and J-Pop.",
     interests: ["music", "movies", "travel"],
     goals: ["chat"],
     seedExams: [
@@ -149,6 +154,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["nagano", "halong", "seoul"],
     bio: "Yêu thích anime, ẩm thực Nhật Bản và luyện nói tiếng Nhật mỗi ngày cùng bạn mới.",
+    bioEn:
+      "Loves anime and Japanese food, and practices speaking with new friends every day.",
     interests: ["anime", "food", "photography"],
     goals: ["chat", "exam"],
     seedExams: [
@@ -179,6 +186,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["osaka", "hue", "fukuoka"],
     bio: "Đang luyện JLPT N4 mỗi tối, thích trao đổi từ vựng và mẫu câu ngắn dễ áp dụng.",
+    bioEn:
+      "Studies for JLPT N4 every evening and likes trading words and short, useful sentences.",
     interests: ["pets", "manga", "nature"],
     goals: ["exam", "correction"],
     seedExams: [
@@ -209,6 +218,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["dalat", "tokyo"],
     bio: "Mới bắt đầu hành trình JLPT N5, thích luyện chào hỏi và đặt câu ngắn cùng mọi người.",
+    bioEn:
+      "Just started on JLPT N5 and enjoys practicing greetings and short sentences with everyone.",
     interests: ["games", "anime", "cooking"],
     goals: ["chat", "exam"],
     seedExams: [
@@ -239,6 +250,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["osaka", "danang", "singapore"],
     bio: "Sinh viên ở Sài Gòn, mới học bảng chữ cái và muốn có bạn luyện chào hỏi mỗi ngày.",
+    bioEn:
+      "A student in Saigon who has just learned kana and wants a friend to practice greetings with every day.",
     interests: ["anime", "music", "fashion"],
     goals: ["chat", "exam"],
     seedExams: [{ level: "N5", correct: 27, total: 35, passed: true }],
@@ -266,6 +279,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["tokyo", "sendai", "haiphong", "munich"],
     bio: "Lập trình viên ở Hà Nội, đang ôn N3 để làm việc với khách hàng Nhật.",
+    bioEn:
+      "A programmer in Hanoi, studying for N3 to work with Japanese clients.",
     interests: ["technology", "games", "sports"],
     goals: ["exam", "correction"],
     seedExams: [{ level: "N3", correct: 36, total: 50, passed: true }],
@@ -293,6 +308,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["naha", "hoian"],
     bio: "Thích chụp ảnh biển Đà Nẵng, đang tập viết nhật ký bằng tiếng Nhật và cần người sửa câu.",
+    bioEn:
+      "Likes taking photos of the sea in Da Nang, is starting a diary in Japanese and would love some corrections.",
     interests: ["photography", "travel", "nature"],
     goals: ["correction", "chat"],
     seedExams: [{ level: "N4", correct: 26, total: 40, passed: true }],
@@ -320,6 +337,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["kyoto", "hiroshima", "cantho", "sydney"],
     bio: "Đang ôn N2, thích đọc manga bản gốc và nói chuyện về phim Nhật.",
+    bioEn:
+      "Studying for N2, likes reading manga in the original and talking about Japanese films.",
     interests: ["manga", "movies", "books"],
     goals: ["exam", "chat"],
     seedExams: [{ level: "N2", correct: 37, total: 50, passed: true }],
@@ -347,6 +366,8 @@ export const VIRTUAL_PARTNERS: readonly VirtualPartnerSeed[] = [
     },
     stamps: ["kyoto", "kanazawa", "hongkong"],
     bio: "Sống ở Đài Bắc, thích nấu món Nhật và đi du lịch Kyoto mỗi năm.",
+    bioEn:
+      "Lives in Taipei, likes cooking Japanese food and travels to Kyoto every year.",
     interests: ["cooking", "travel", "culture"],
     goals: ["chat"],
     seedExams: [{ level: "N3", correct: 40, total: 50, passed: true }],

@@ -46,6 +46,7 @@ const PROFILE: LearnerProfileResponse = {
   city: null,
   isAi: false,
   bio: "",
+  bioEn: null,
   interests: [],
   totalPoints: 120,
   rank: 4,

@@ -43,6 +43,7 @@ export const learnerProfileResponseSchema = z.object({
   city: shownCitySchema,
   isAi: z.boolean(),
   bio: z.string(),
+  bioEn: z.string().nullable().default(null),
   interests: shownInterestsSchema,
   /** Every point of the climb so far. */
   totalPoints: z.number().int().nonnegative(),

@@ -34,6 +34,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
+import { toAppLanguage } from "@/lib/i18n";
 import { getShownSeason } from "@/lib/look/season";
 import { getOpenRoomId } from "@/lib/notifications/open-room";
 import { fetchLearnerProfile } from "@/lib/social/social-api";
@@ -74,7 +75,7 @@ export function LearnerProfileModal({
   onClose,
   onBlocked,
 }: LearnerProfileModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAuthUser();
   const me = user?.id === String(userId) ? user : null;
   // Steps aside for the look studio and is back, updated, when that closes.
@@ -306,7 +307,9 @@ export function LearnerProfileModal({
                 )}
                 {!me && (
                   <Text className="px-2 text-center text-sm font-medium leading-5 text-muted-foreground">
-                    {data.bio}
+                    {(toAppLanguage(i18n.resolvedLanguage) === "en" &&
+                      data.bioEn) ||
+                      data.bio}
                   </Text>
                 )}
 
