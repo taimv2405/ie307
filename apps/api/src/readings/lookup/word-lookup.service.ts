@@ -69,6 +69,7 @@ export class WordLookupService {
     const found: SentenceWordsResponse["sentences"] = [];
     for (const { id, text } of rows) {
       found.push({ id, ...(await this.dictionary.read(userId, text)) });
+      // Cutting many sentences blocks the server, so other requests go in between.
       await setImmediate();
     }
     return { sentences: found };
