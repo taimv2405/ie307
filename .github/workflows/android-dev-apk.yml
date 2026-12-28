@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       variant:
-        description: Build variant
+        description: Build variant, play makes the signed bundle for Google Play
         type: choice
-        options: [debug, release]
+        options: [debug, release, play]
         default: debug
       architecture:
         description: Phones need arm64-v8a, emulators on a PC need x86_64
@@ -61,10 +61,28 @@ jobs:
       - name: Generate the Android project
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
+      - name: Build the bundle for Google Play
+        if: env.VARIANT == 'play'
+        working-directory: apps/mobile/android
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          base64 -d <<< "$UPLOAD_KEYSTORE" > "$RUNNER_TEMP/upload.jks"
+          ./gradlew :app:bundleRelease \
+            -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
+            "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/upload.jks" \
+            "-Pandroid.injected.signing.store.password=$UPLOAD_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=upload \
+            "-Pandroid.injected.signing.key.password=$UPLOAD_KEYSTORE_PASSWORD"
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep 'jar verified'
+          mv app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/mizuchi-${GITHUB_SHA::7}.aab"
       - name: Build the APK
+        if: env.VARIANT != 'play'
         working-directory: apps/mobile/android
         run: ./gradlew ":app:assemble${VARIANT^}" "-PreactNativeArchitectures=$ARCHITECTURE"
       - name: Name the APK after the commit
+        if: env.VARIANT != 'play'
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -74,7 +92,9 @@ jobs:
           mv "apps/mobile/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "ie307-dev-${SHA::7}$suffix.apk"
       - uses: actions/upload-artifact@v7
         with:
-          path: ie307-dev-*.apk
+          path: |
+            ie307-dev-*.apk
+            mizuchi-*.aab
           archive: false
           if-no-files-found: error
           retention-days: 30
