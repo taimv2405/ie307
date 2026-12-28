@@ -43,7 +43,6 @@ function signIn(id: string) {
   useAuthStore.setState({ user });
 }
 
-/** With an empty cache, like after the app was closed. */
 function openApp() {
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity, retryDelay: 0 } },

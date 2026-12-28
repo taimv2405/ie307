@@ -15,7 +15,13 @@ import { authorizedFetch } from "@/lib/auth/auth-api";
 import { authorizedRequest } from "@/lib/auth/authorized-request";
 
 import { StudyReadingsSection } from "./components/study-readings-section";
+import { preloadReadings } from "./preload-readings";
 import { MAX_SAVED_READINGS, useSavedReadingsStore } from "./saved-readings";
+import {
+  getSavedWords,
+  MAX_CHARACTERS_WITH_WORDS,
+  pickSentences,
+} from "./saved-words";
 import { useDeleteReading, useReading, useReadings } from "./use-readings";
 
 jest.mock("@/lib/auth/authorized-request", () => ({
@@ -44,9 +50,17 @@ const toSummary = (id: number) => ({
   preview: "はしで食べる。",
 });
 
+const TOKENS = [
+  { start: 0, pieces: [{ text: "はしで食べる。", reading: null }], words: [] },
+];
+
 function goOnline(ids: number[]) {
-  jest.mocked(authorizedRequest).mockImplementation(async (path) => {
+  jest.mocked(authorizedRequest).mockImplementation(async (path, _, init) => {
     if (path === "/readings") return ids.map(toSummary);
+    if (path === "/sentences/words") {
+      const asked: { ids: number[] } = JSON.parse(String(init?.body));
+      return { sentences: asked.ids.map((id) => ({ id, tokens: TOKENS })) };
+    }
     const id = Number(path.split("/").at(-1));
     if (!ids.includes(id)) throw new ApiError(404, "gone");
     return toReading(id);
@@ -57,7 +71,6 @@ function goOffline() {
   jest.mocked(authorizedRequest).mockRejectedValue(new TypeError("offline"));
 }
 
-/** With an empty cache, like after the app was closed. */
 function createWrapper() {
   const client = new QueryClient({
     defaultOptions: {
@@ -78,12 +91,13 @@ const openReading = (id: number) =>
   renderHook(() => useReading(id), { wrapper: createWrapper() });
 
 beforeEach(() => {
+  jest.mocked(authorizedRequest).mockReset();
   const user = { id: "1", name: "A" } as AuthUser;
   useAuthStore.setState({ user });
   useSavedReadingsStore.setState({ list: null, opened: [] });
 });
 
-it("opens the list and the readings that were opened before offline", async () => {
+it("opens the list and its readings offline", async () => {
   goOnline([1, 2]);
   const list = await openList();
   await waitFor(() => expect(list.result.current.data).toHaveLength(2));
@@ -91,6 +105,8 @@ it("opens the list and the readings that were opened before offline", async () =
   await waitFor(() =>
     expect(reading.result.current.data).toEqual(toReading(1)),
   );
+
+  await preloadReadings("1");
 
   goOffline();
   await render(<StudyReadingsSection query="" />, {
@@ -108,7 +124,11 @@ it("opens the list and the readings that were opened before offline", async () =
 
   const unopened = await openReading(2);
   await waitFor(() => expect(unopened.result.current.isError).toBe(true));
-  expect(unopened.result.current.data).toBeUndefined();
+  expect(unopened.result.current.data).toEqual(toReading(2));
+
+  const unknown = await openReading(3);
+  await waitFor(() => expect(unknown.result.current.isError).toBe(true));
+  expect(unknown.result.current.data).toBeUndefined();
 });
 
 it("forgets a reading that was deleted here", async () => {
@@ -151,4 +171,67 @@ it("keeps only the readings that were opened last", () => {
   expect(ids).toHaveLength(MAX_SAVED_READINGS);
   expect(ids[0]).toBe(2);
   expect(ids).not.toContain(1);
+});
+
+it("loads words ahead once, and forgets those of deleted readings", async () => {
+  const { actions } = useSavedReadingsStore.getState();
+  goOnline([1, 2]);
+  actions.saveList([1, 2].map(toSummary));
+  await preloadReadings("1");
+  expect(getSavedWords("1", 10)).toEqual({ tokens: TOKENS });
+  expect(getSavedWords("1", 20)).toEqual({ tokens: TOKENS });
+  expect(getSavedWords("2", 10)).toBeUndefined();
+
+  jest.mocked(authorizedRequest).mockClear();
+  await preloadReadings("1");
+  expect(authorizedRequest).not.toHaveBeenCalled();
+
+  actions.saveList([toSummary(2)]);
+  await preloadReadings("1");
+  expect(getSavedWords("1", 10)).toBeUndefined();
+  expect(getSavedWords("1", 20)).toEqual({ tokens: TOKENS });
+});
+
+it("does not replace opened readings with ones loaded ahead", async () => {
+  const { actions } = useSavedReadingsStore.getState();
+  const ids = Array.from({ length: MAX_SAVED_READINGS + 5 }, (_, i) => i + 1);
+  goOnline(ids);
+  actions.saveOpened(toReading(MAX_SAVED_READINGS + 5));
+  actions.saveList(ids.map(toSummary));
+  await preloadReadings("1");
+
+  const saved = useSavedReadingsStore.getState().opened.map(({ id }) => id);
+  expect(saved).toEqual([
+    MAX_SAVED_READINGS + 5,
+    ...ids.slice(0, MAX_SAVED_READINGS - 1),
+  ]);
+});
+
+it("stops loading ahead when the learner changes accounts", async () => {
+  useSavedReadingsStore.getState().actions.saveList([1, 2].map(toSummary));
+  jest.mocked(authorizedRequest).mockImplementation(async () => {
+    useAuthStore.setState({ user: { id: "9", name: "B" } as AuthUser });
+    return toReading(1);
+  });
+  await preloadReadings("1");
+  expect(authorizedRequest).toHaveBeenCalledTimes(1);
+  expect(useSavedReadingsStore.getState().opened).toEqual([]);
+});
+
+it("picks sentences of the first readings that fit", () => {
+  const withText = (id: number, text: string): Reading => ({
+    ...toReading(id),
+    sentences: [
+      { id: id * 10, sortOrder: 0, text },
+      { id: id * 10 + 1, sortOrder: 1, text: "English." },
+    ],
+  });
+  const long = "あ".repeat(MAX_CHARACTERS_WITH_WORDS - 10);
+  expect(
+    pickSentences([
+      withText(1, long),
+      withText(2, "あ".repeat(11)),
+      withText(3, "あ".repeat(10)),
+    ]),
+  ).toEqual([10, 30]);
 });

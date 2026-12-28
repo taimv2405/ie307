@@ -2,6 +2,7 @@ import {
   activityPhrasesSchema,
   type DictionaryWord,
   readTextResponseSchema,
+  sentenceWordsResponseSchema,
   type TodayAction,
   wordLookupSchema,
 } from "@ie307/contracts";
@@ -117,6 +118,21 @@ describe("looking up a word", () => {
     );
     expect(surfaces).toEqual(expect.arrayContaining(["地震", "どう", "行動"]));
     expect(surfaces.join("")).toBe(TEXT);
+  });
+
+  it("splits many sentences at once, but only the learner's own", async () => {
+    const learner = await addUser("many@example.com");
+    const other = await addUser("other-many@example.com");
+    const { service } = await createService();
+    const own = [await addSentence(learner), await addSentence(learner)];
+
+    const { sentences: found } = sentenceWordsResponseSchema.parse(
+      await service.getWordsOfMany(learner, [...own, await addSentence(other)]),
+    );
+    expect(found.map(({ id }) => id).toSorted((a, b) => a - b)).toEqual(own);
+    expect(found[0].tokens).toEqual(
+      (await service.getWords(learner, found[0].id)).tokens,
+    );
   });
 
   it("asks the model once for a word", async () => {

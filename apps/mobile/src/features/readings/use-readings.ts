@@ -16,6 +16,7 @@ import { useAuthUser } from "@/lib/auth";
 import { authorizedFetch } from "@/lib/auth/auth-api";
 import { authorizedRequest } from "@/lib/auth/authorized-request";
 
+import { preloadReadings } from "./preload-readings";
 import { getSavedReadings } from "./saved-readings";
 
 export function useReadings() {
@@ -31,6 +32,7 @@ export function useReadings() {
             { signal },
           );
           getSavedReadings(userId)?.actions.saveList(list);
+          void preloadReadings(userId);
           return list;
         }
       : skipToken,
@@ -53,6 +55,7 @@ export function useReading(id: number) {
               { signal },
             );
             getSavedReadings(userId)?.actions.saveOpened(reading);
+            void preloadReadings(userId);
             return reading;
           } catch (error) {
             if (

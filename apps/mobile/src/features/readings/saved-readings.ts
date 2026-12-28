@@ -10,16 +10,13 @@ import { useAuthStore } from "@/lib/auth";
 import { keepPerAccount } from "@/lib/auth/per-account";
 import { createPersistedStore } from "@/lib/persisted-store";
 
-/** A long one takes up to 20,000 characters, so not all of them are kept. */
 export const MAX_SAVED_READINGS = 30;
 
 export const useSavedReadingsStore = createPersistedStore({
   name: "savedReadings",
   version: 1,
   schema: z.object({
-    /** Null until the list was loaded once. */
     list: z.array(readingSummarySchema).nullable(),
-    /** The last opened one first. */
     opened: z.array(readingSchema),
   }),
   initialState: {
@@ -35,6 +32,15 @@ export const useSavedReadingsStore = createPersistedStore({
       const others = get().opened.filter(({ id }) => id !== reading.id);
       set({ opened: [reading, ...others].slice(0, MAX_SAVED_READINGS) });
     },
+    saveAhead(reading: Reading) {
+      const { opened } = get();
+      if (
+        opened.length < MAX_SAVED_READINGS &&
+        opened.every(({ id }) => id !== reading.id)
+      ) {
+        set({ opened: [...opened, reading] });
+      }
+    },
     remove(readingId: number) {
       const { list, opened } = get();
       set({
@@ -47,10 +53,6 @@ export const useSavedReadingsStore = createPersistedStore({
 
 keepPerAccount(useSavedReadingsStore);
 
-/**
- * The readings on this device, or null when the learner has changed accounts,
- * for example while an answer was coming.
- */
 export function getSavedReadings(userId: string | undefined) {
   return userId !== undefined && useAuthStore.getState().user?.id === userId
     ? useSavedReadingsStore.getState()

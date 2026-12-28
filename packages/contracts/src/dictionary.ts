@@ -105,6 +105,21 @@ export const readTextResponseSchema = z.object({
 });
 export type ReadTextResponse = z.infer<typeof readTextResponseSchema>;
 
+export const MAX_SENTENCES_PER_REQUEST = 50;
+
+export const sentenceWordsRequestSchema = z.object({
+  ids: z
+    .array(z.number().int().positive())
+    .min(1)
+    .max(MAX_SENTENCES_PER_REQUEST),
+});
+export type SentenceWordsRequest = z.infer<typeof sentenceWordsRequestSchema>;
+
+export const sentenceWordsResponseSchema = z.object({
+  sentences: z.array(readTextResponseSchema.extend({ id: z.number() })),
+});
+export type SentenceWordsResponse = z.infer<typeof sentenceWordsResponseSchema>;
+
 export const saveDictionaryWordRequestSchema = z.object({
   phraseId: z.string().min(1).max(200),
   headword: z.string().min(1).max(40),

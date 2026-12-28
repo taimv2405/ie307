@@ -20,6 +20,7 @@ import i18n from "@/lib/i18n";
 
 import { fetchWords, postLookup, postPhrase } from "./lookup-api";
 import { ReadingScreen } from "./reading-screen";
+import { forgetOtherWords, saveWords } from "./saved-words";
 
 jest.mock("./lookup-api", () => ({
   fetchWords: jest.fn(),
@@ -141,6 +142,7 @@ beforeEach(async () => {
       needsSetup: false,
     },
   });
+  forgetOtherWords("1", []);
   const client = new QueryClient({
     defaultOptions: {
       queries: { gcTime: Infinity, staleTime: Infinity },
@@ -231,4 +233,16 @@ it("still shows and saves the word when the AI is busy", async () => {
     7,
     expect.objectContaining({ phraseId: "word-食べる" }),
   );
+});
+
+it("shows the saved dictionary words offline", async () => {
+  saveWords("1", 7, { tokens: TOKENS });
+  jest.mocked(fetchWords).mockRejectedValue(new TypeError("offline"));
+  jest.mocked(postLookup).mockRejectedValue(new TypeError("offline"));
+
+  await tap(SECOND + 4);
+  expect(getPanel().getByText("ăn")).toBeTruthy();
+  expect(
+    getPanel().getByText(i18n.t("readings.lookup.errors.offline")),
+  ).toBeTruthy();
 });

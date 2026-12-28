@@ -9,7 +9,6 @@ import { Text } from "@/components/ui/text";
 import { useTodayCards } from "@/lib/learning";
 import { useTodaySync } from "@/lib/today";
 
-/** Opens the saved words, or goes straight to those left for today. */
 export function WordBookButtons() {
   const { t } = useTranslation();
   const dueCount = useTodayCards().length;

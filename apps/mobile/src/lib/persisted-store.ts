@@ -120,6 +120,26 @@ export function moveSavedData(from: string, to: string) {
   mmkvStorage.removeItem(from);
 }
 
+export function getSavedNames() {
+  return mmkv.getAllKeys();
+}
+
+export function readSavedData<T>(name: string, schema: ZodType<T>): T | null {
+  const value = mmkv.getString(name);
+  if (value === undefined) return null;
+  try {
+    return schema.parse(JSON.parse(value));
+  } catch (error) {
+    logger.error(`persisted-store: discarding invalid "${name}"`, error);
+    mmkvStorage.removeItem(name);
+    return null;
+  }
+}
+
+export function writeSavedData(name: string, value: unknown) {
+  mmkvStorage.setItem(name, JSON.stringify(value));
+}
+
 export function removeSavedData(isRemoved: (name: string) => boolean) {
   for (const name of mmkv.getAllKeys().filter(isRemoved)) {
     mmkvStorage.removeItem(name);
