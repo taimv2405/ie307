@@ -39,6 +39,7 @@ export const sentences = pgTable(
     sortOrder: integer("sort_order").notNull(),
     text: text("text").notNull(),
     translation: text("translation"),
+    translationEn: text("translation_en"),
     audioUrl: text("audio_url"),
   },
   (t) => [unique().on(t.readingId, t.sortOrder)],
@@ -51,13 +52,16 @@ export const wordLookups = pgTable(
       .notNull()
       .references(() => sentences.id, { onDelete: "cascade" }),
     start: integer("start").notNull(),
+    language: text("language", { enum: ["vi", "en"] })
+      .notNull()
+      .default("vi"),
     phraseId: text("phrase_id"),
     meaning: text("meaning").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.sentenceId, t.start] })],
+  (t) => [primaryKey({ columns: [t.sentenceId, t.start, t.language] })],
 );
 
 // The English speaking practice is gone. Its tables stay until a migration of

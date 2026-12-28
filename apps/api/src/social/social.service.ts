@@ -470,6 +470,11 @@ export class SocialService implements OnModuleInit, OnModuleDestroy {
         target.bio?.trim() ||
         virtualSeed?.bio ||
         `Đang luyện tiếng Nhật mục tiêu JLPT ${level} và kết bạn giao lưu mỗi ngày.`,
+      bioEn:
+        virtualSeed?.bioEn ??
+        (target.bio?.trim()
+          ? null
+          : `Learning Japanese for JLPT ${level} and making new friends every day.`),
       interests: virtualSeed
         ? [...virtualSeed.interests]
         : shownInterestsSchema.parse(target.interests),

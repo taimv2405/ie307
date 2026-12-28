@@ -1,10 +1,18 @@
 // Lucian UX/UI Prompts #078, #005 and #333 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#078
 
 import type { ChatMessage, SendChatMessageRequest } from "@ie307/contracts";
+import { useFocusEffect } from "expo-router";
 import { Keyboard as KeyboardIcon, Send, Smile, X } from "lucide-react-native";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
+  BackHandler,
   Keyboard,
   Platform,
   Pressable,
@@ -115,6 +123,20 @@ export function Composer({
       sendSocialTyping(roomId, false);
     };
   }, [roomId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!trayOpen || Platform.OS !== "android") return;
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          setTrayOpen(false);
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [trayOpen]),
+  );
 
   function changeDraft(text: string) {
     setDraft(text);
