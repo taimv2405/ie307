@@ -7,6 +7,7 @@ import type {
 
 import { API_URL } from "@/lib/api";
 
+import { AuthError, createOfflineError, createServerError } from "./auth-error";
 import {
   useAuthStore,
   type AuthSessionInput,
@@ -149,12 +150,10 @@ async function apiJsonFetch<T>(path: string, init: RequestInit): Promise<T> {
   try {
     response = await fetch(`${API_URL}${path}`, init);
   } catch {
-    throw new Error(
-      "Không thể kết nối tới máy chủ API. Hãy kiểm tra backend đang chạy.",
-    );
+    throw createOfflineError();
   }
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   return (await response.json()) as T;
 }
@@ -272,7 +271,7 @@ export async function refreshAuthSession(): Promise<AuthSessionInput> {
     if (!response.ok) {
       // Anything else is a passing server problem, not the end of the session.
       if (response.status === 401) state.actions.signOut(userId);
-      throw new Error(await parseErrorMessage(response));
+      throw createServerError(await parseErrorMessage(response));
     }
     const rotated = mapApiSession((await response.json()) as ApiAuthPayload);
     state.actions.rotateTokens(rotated);
@@ -356,10 +355,18 @@ export async function authorizedFetch(
   return response;
 }
 
+async function accountFetch(path: string, init: RequestInit) {
+  try {
+    return await authorizedFetch(path, init);
+  } catch (error) {
+    throw error instanceof AuthError ? error : createOfflineError();
+  }
+}
+
 export async function fetchCurrentProfile(): Promise<AuthUser> {
   const response = await authorizedFetch("/auth/me", { method: "GET" });
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   const fetched = (await response.json()) as ApiAuthUser;
   const mapped = mapApiUser(fetched);
@@ -370,13 +377,13 @@ export async function fetchCurrentProfile(): Promise<AuthUser> {
 export async function updateProfile(
   payload: UpdateProfilePayload,
 ): Promise<AuthUser> {
-  const response = await authorizedFetch("/auth/me", {
+  const response = await accountFetch("/auth/me", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   const updated = (await response.json()) as ApiAuthUser;
   const mapped = mapApiUser(updated);
@@ -387,13 +394,13 @@ export async function updateProfile(
 export async function changePassword(
   payload: ChangePasswordPayload,
 ): Promise<{ updated: boolean }> {
-  const response = await authorizedFetch("/auth/change-password", {
+  const response = await accountFetch("/auth/change-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
+    throw createServerError(await parseErrorMessage(response));
   }
   useAuthStore.getState().actions.updateUser({ hasPassword: true });
   return (await response.json()) as { updated: boolean };
