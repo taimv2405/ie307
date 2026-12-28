@@ -314,6 +314,10 @@ export function chooseAccount() {
   useEntryStore.setState({ hasEntered: false, isChoosing: true });
 }
 
+export function hasEnteredApp() {
+  return useEntryStore.getState().hasEntered;
+}
+
 export function wantsToChooseAccount() {
   return useEntryStore.getState().isChoosing;
 }

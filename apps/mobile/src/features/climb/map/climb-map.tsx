@@ -140,7 +140,7 @@ export function ClimbMap({
   return (
     <View
       className="flex-1 items-center"
-      style={{ backgroundColor: "#a9676a" }}
+      style={{ backgroundColor: getSky(skyStops, myY).color }}
       onLayout={({ nativeEvent }) => measure(nativeEvent.layout.height)}
     >
       {viewHeight > 0 && topInset > 0 && (
