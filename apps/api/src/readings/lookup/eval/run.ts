@@ -17,7 +17,7 @@ import { DatabaseModule } from "../../../database/database.module.js";
 import { DictionaryModule } from "../../../dictionary/dictionary.module.js";
 import { DictionaryService } from "../../../dictionary/dictionary.service.js";
 import { parseMarkedText } from "../../../today/phrases/marked-text.js";
-import { getLookupPrompt, LOOKUP_INSTRUCTIONS } from "../instructions.js";
+import { getLookupInstructions, getLookupPrompt } from "../instructions.js";
 import {
   type FoundMeaning,
   meaningDraftSchema,
@@ -92,7 +92,7 @@ async function evaluate(
     const { object } = await ai.generateObject({
       model: google(model),
       schema: meaningDraftSchema,
-      instructions: LOOKUP_INSTRUCTIONS,
+      instructions: getLookupInstructions("vi"),
       prompt: getLookupPrompt(text, span, words),
       providerOptions: thinking(level),
       timeout: TIMEOUT_MS,

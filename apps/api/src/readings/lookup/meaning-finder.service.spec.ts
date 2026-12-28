@@ -33,7 +33,7 @@ it("asks the next model when the first answer is not usable", async () => {
   } as DictionaryWord;
   const found = await module
     .get(MeaningFinderService)
-    .find("どう行動すれば良いか", { start: 2, end: 4 }, [word]);
+    .find("どう行動すれば良いか", { start: 2, end: 4 }, [word], "vi");
   expect(found).toEqual({
     phraseId: "word-act",
     meaning: ACT.meaning,

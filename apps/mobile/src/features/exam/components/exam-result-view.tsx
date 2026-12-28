@@ -190,7 +190,7 @@ export function ExamResultView({
       </View>
 
       {/* Answer review section */}
-      <View className="flex-row items-center justify-between pt-2">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
         <Text className="text-lg font-extrabold">
           {t("exam.result.reviewTitle")}
         </Text>
