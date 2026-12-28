@@ -1,9 +1,16 @@
 // Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062
 
-import { useEffect } from "react";
+import {
+  type ComponentRef,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  type CSSAnimationKeyframes,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -13,20 +20,29 @@ import Animated, {
 import { UserAvatar } from "@/components/user-avatar";
 import { usePressed } from "@/hooks/use-pressed";
 import type { AuthUser } from "@/lib/auth";
+import { LUCIAN_EASE } from "@/lib/motion";
 
 import { LUCIAN_CARD_SHADOW, LUCIAN_LIGHT, UX_EASE } from "../lucian-tokens";
+import { BackButton } from "./back-button";
+
+/** Where a card is on the screen, from its top. */
+export type CardSpan = { top: number; height: number };
 
 type WelcomeCardProps = {
   user: AuthUser;
+  /** The card that was here just before. This one grows out of it. */
+  before?: CardSpan | null;
   onContinue: () => void;
   onUseAnotherAccount: () => void;
 };
 
 const AVATAR_SIZE = 96;
+const GROW_MS = 320;
 
 /** The only thing on screen once someone is signed in. */
 export function WelcomeCard({
   user,
+  before,
   onContinue,
   onUseAnotherAccount,
 }: WelcomeCardProps) {
@@ -35,6 +51,17 @@ export function WelcomeCard({
   const progress = useSharedValue(0);
   const continuePress = usePressed();
   const anotherPress = usePressed();
+
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
+  const [grow, setGrow] = useState<CSSAnimationKeyframes>();
+  useLayoutEffect(() => {
+    if (!before || reducedMotion || !cardRef.current) return;
+    const { top, height } = cardRef.current.getBoundingClientRect();
+    setGrow({
+      from: { top: before.top - top, height: before.height },
+      to: { top: 0, height },
+    });
+  }, [before, reducedMotion]);
 
   useEffect(() => {
     progress.value = withTiming(1, {
@@ -49,52 +76,68 @@ export function WelcomeCard({
   }));
 
   return (
-    <Animated.View style={[styles.card, LUCIAN_CARD_SHADOW, enterStyle]}>
-      <View style={[styles.avatarBox, !user.look?.frame && styles.avatarRing]}>
-        <UserAvatar
-          name={user.name}
-          avatarUrl={user.avatarUrl}
-          look={user.look}
-          size={AVATAR_SIZE}
-          animated
-        />
-      </View>
-
-      <Text role="heading" style={styles.welcomeTitle}>
-        {t("auth.welcome", { name: user.name })}
-      </Text>
-      <Text style={styles.welcomeSubtitle}>{user.email}</Text>
-
-      <Pressable
-        testID="signin-continue"
-        role="button"
-        onPress={onContinue}
-        {...continuePress.pressHandlers}
+    <View ref={cardRef} style={styles.card}>
+      <Animated.View
         style={[
-          styles.continueBtn,
-          continuePress.pressed && styles.pressedScale,
+          styles.sheet,
+          LUCIAN_CARD_SHADOW,
+          grow && {
+            animationName: grow,
+            animationDuration: GROW_MS,
+            animationTimingFunction: LUCIAN_EASE,
+          },
         ]}
-      >
-        <Text style={styles.continueBtnText}>
-          {t("auth.actions.continueToApp")}
-        </Text>
-      </Pressable>
+      />
+      <Animated.View style={[styles.content, enterStyle]}>
+        <BackButton onPress={onUseAnotherAccount} style={styles.back} />
+        <View
+          style={[styles.avatarBox, !user.look?.frame && styles.avatarRing]}
+        >
+          <UserAvatar
+            name={user.name}
+            avatarUrl={user.avatarUrl}
+            look={user.look}
+            size={AVATAR_SIZE}
+            animated
+          />
+        </View>
 
-      <Pressable
-        testID="signin-use-another"
-        role="button"
-        onPress={onUseAnotherAccount}
-        {...anotherPress.pressHandlers}
-        style={[
-          styles.anotherBtn,
-          anotherPress.pressed && styles.anotherBtnPressed,
-        ]}
-      >
-        <Text style={styles.anotherBtnText}>
-          {t("auth.actions.useAnotherAccount")}
+        <Text role="heading" style={styles.welcomeTitle}>
+          {t("auth.welcome", { name: user.name })}
         </Text>
-      </Pressable>
-    </Animated.View>
+        <Text style={styles.welcomeSubtitle}>{user.email}</Text>
+
+        <Pressable
+          testID="signin-continue"
+          role="button"
+          onPress={onContinue}
+          {...continuePress.pressHandlers}
+          style={[
+            styles.continueBtn,
+            continuePress.pressed && styles.pressedScale,
+          ]}
+        >
+          <Text style={styles.continueBtnText}>
+            {t("auth.actions.continueToApp")}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          testID="signin-use-another"
+          role="button"
+          onPress={onUseAnotherAccount}
+          {...anotherPress.pressHandlers}
+          style={[
+            styles.anotherBtn,
+            anotherPress.pressed && styles.anotherBtnPressed,
+          ]}
+        >
+          <Text style={styles.anotherBtnText}>
+            {t("auth.actions.useAnotherAccount")}
+          </Text>
+        </Pressable>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -103,16 +146,29 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 360,
     minHeight: 492,
+  },
+  sheet: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "100%",
     borderRadius: 30,
     backgroundColor: LUCIAN_LIGHT.surface,
     borderWidth: 1,
     borderColor: LUCIAN_LIGHT.line,
+  },
+  content: {
+    flexGrow: 1,
+    // Android stacks by elevation, and the sheet has 8.
+    elevation: 8,
     paddingTop: 30,
     paddingHorizontal: 26,
     paddingBottom: 26,
     alignItems: "center",
     justifyContent: "center",
   },
+  back: { position: "absolute", top: 14, left: 14 },
   avatarBox: {
     width: AVATAR_SIZE + 16,
     height: AVATAR_SIZE + 16,

@@ -3,7 +3,7 @@
 import { Trash2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import Animated, { useReducedMotion } from "react-native-reanimated";
+import Animated, { steps, useReducedMotion } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -55,7 +55,7 @@ export function RecordingBar({
           animationName: isFull || reducedMotion ? undefined : blink,
           animationDuration: 1000,
           animationIterationCount: "infinite",
-          animationTimingFunction: "steps(2)",
+          animationTimingFunction: steps(2),
         }}
       >
         <View className="h-2.5 w-2.5 rounded-full bg-destructive" />

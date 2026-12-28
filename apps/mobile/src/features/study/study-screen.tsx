@@ -54,6 +54,7 @@ import {
 
 const STUDY_TABS = [...STUDY_CATEGORIES, "readings"] as const;
 type StudyTab = (typeof STUDY_TABS)[number];
+const TABS_BEFORE = 96;
 
 type Answer = {
   deckKey: string;
@@ -78,6 +79,8 @@ export function StudyScreen({
   const appLang = toAppLanguage(i18n.resolvedLanguage);
   const pronounce = usePronunciation();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const tabsRef = useRef<ScrollViewInstance>(null);
+  const tabPlaces = useRef<Partial<Record<StudyTab, number>>>({});
   useScrollToTop(scrollRef);
 
   const targetLevel = useLearningLevel();
@@ -182,6 +185,12 @@ export function StudyScreen({
     });
   }
 
+  function openTab(name: StudyTab) {
+    setCategory(name);
+    const x = (tabPlaces.current[name] ?? 0) - TABS_BEFORE;
+    tabsRef.current?.scrollTo({ x: Math.max(0, x), animated: true });
+  }
+
   const speak = (text: string) => void pronounce(text);
 
   const allKanji = STUDY_BY_LEVEL[selectedLevel].kanji;
@@ -271,6 +280,7 @@ export function StudyScreen({
           className="overflow-hidden border-b-2 border-border"
         >
           <ScrollView
+            ref={tabsRef}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerClassName="flex-row"
@@ -285,7 +295,10 @@ export function StudyScreen({
                   role="tab"
                   aria-selected={active}
                   testID={`study-cat-${name}`}
-                  onPress={() => setCategory(name)}
+                  onPress={() => openTab(name)}
+                  onLayout={({ nativeEvent }) => {
+                    tabPlaces.current[name] = nativeEvent.layout.x;
+                  }}
                   className={cn(
                     "-mb-0.5 min-h-12 items-center justify-center border-b-4 px-3.5 active:opacity-70",
                     active ? "border-primary" : "border-transparent",
@@ -400,7 +413,7 @@ export function StudyScreen({
                 left={leftCount}
                 nextCategory={nextCategory}
                 onRestart={restart}
-                onNextCategory={setCategory}
+                onNextCategory={openTab}
                 onUndo={canUndo ? undo : undefined}
               />
             )}

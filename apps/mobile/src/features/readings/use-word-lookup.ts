@@ -1,8 +1,10 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { useAuthUser } from "@/lib/auth";
+import { toAppLanguage } from "@/lib/i18n";
 
 import { fetchWords, postLookup } from "./lookup-api";
 
@@ -65,14 +67,15 @@ export function useWordLookup(
   sentenceId: number | undefined,
   start: number | undefined,
 ) {
+  const meaningIn = toAppLanguage(useTranslation().i18n.resolvedLanguage);
   const userId = useAuthUser()?.id;
   const { data, error, isFetching, refetch } = useQuery({
-    queryKey: ["wordLookup", userId, sentenceId, start],
+    queryKey: ["wordLookup", userId, sentenceId, start, meaningIn],
     queryFn:
       sentenceId === undefined || start === undefined
         ? skipToken
         : ({ signal }) =>
-            withTimeout(postLookup(sentenceId, { start }, signal)),
+            withTimeout(postLookup(sentenceId, { start, meaningIn }, signal)),
     staleTime: Infinity,
     retry: false,
     networkMode: "always",
