@@ -21,6 +21,7 @@ import {
   fetchWishes,
   goToFloor,
 } from "./climb-api";
+import { getSavedClimb, saveClimb } from "./saved-climb";
 
 const CLIMB_KEY = "climb";
 const WEEK_KEY = "climbWeek";
@@ -30,7 +31,13 @@ export function useClimb() {
   const userId = useAuthUser()?.id;
   return useQuery({
     queryKey: [CLIMB_KEY, userId],
-    queryFn: fetchClimb,
+    queryFn: async ({ signal }) => {
+      const climb = await fetchClimb(signal);
+      saveClimb(userId, climb);
+      return climb;
+    },
+    initialData: () => getSavedClimb(userId),
+    initialDataUpdatedAt: 0,
     enabled: userId !== undefined,
     staleTime: 30_000,
     retry: 1,
@@ -77,6 +84,7 @@ function useClimbMutation<T>(change: (value: T) => Promise<ClimbResponse>) {
     mutationFn: change,
     onSuccess: (climb) => {
       queryClient.setQueryData([CLIMB_KEY, userId], climb);
+      saveClimb(userId, climb);
       // A new floor also unlocks something, and has words to review.
       void queryClient.invalidateQueries({ queryKey: ["socialProfile"] });
     },

@@ -1,8 +1,10 @@
+import { setImmediate } from "node:timers/promises";
 import {
   type ActivityPhrase,
   hasJapanese,
   type ReadTextResponse,
   type SaveReadingWordRequest,
+  type SentenceWordsResponse,
   type WordLookup,
   type WordLookupRequest,
 } from "@ie307/contracts";
@@ -19,7 +21,7 @@ import {
   ThrottlerException,
   type ThrottlerStorage,
 } from "@nestjs/throttler";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "../../db/relations.js";
 import { readings, sentences, wordLookups } from "../../db/schema.js";
 import { DictionaryService } from "../../dictionary/dictionary.service.js";
@@ -51,6 +53,26 @@ export class WordLookupService {
   ): Promise<ReadTextResponse> {
     const { text } = await this.getSentence(userId, sentenceId);
     return this.dictionary.read(userId, text);
+  }
+
+  async getWordsOfMany(
+    userId: number,
+    sentenceIds: number[],
+  ): Promise<SentenceWordsResponse> {
+    const rows = await this.db
+      .select({ id: sentences.id, text: sentences.text })
+      .from(sentences)
+      .innerJoin(readings, eq(readings.id, sentences.readingId))
+      .where(
+        and(inArray(sentences.id, sentenceIds), eq(readings.userId, userId)),
+      );
+    const found: SentenceWordsResponse["sentences"] = [];
+    for (const { id, text } of rows) {
+      found.push({ id, ...(await this.dictionary.read(userId, text)) });
+      // Cutting many sentences blocks the server, so other requests go in between.
+      await setImmediate();
+    }
+    return { sentences: found };
   }
 
   async lookUp(

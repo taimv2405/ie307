@@ -7,6 +7,7 @@ import { useAuthUser } from "@/lib/auth";
 import { toAppLanguage } from "@/lib/i18n";
 
 import { fetchWords, postLookup } from "./lookup-api";
+import { getSavedWords, saveWords } from "./saved-words";
 
 const MAX_WAIT_MS = 10_000;
 
@@ -50,8 +51,14 @@ export function useSentenceWords(sentenceId: number | undefined) {
     queryFn:
       sentenceId === undefined
         ? skipToken
-        : ({ signal }) => withTimeout(fetchWords(sentenceId, signal)),
-    staleTime: Infinity,
+        : async ({ signal }) => {
+            const words = await withTimeout(fetchWords(sentenceId, signal));
+            saveWords(userId, sentenceId, words);
+            return words;
+          },
+    initialData: () => getSavedWords(userId, sentenceId),
+    initialDataUpdatedAt: 0,
+    staleTime: ({ state }) => (state.dataUpdatedAt === 0 ? 0 : Infinity),
     retry: false,
     networkMode: "always",
   });

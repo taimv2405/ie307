@@ -3,6 +3,9 @@ import {
   type ReadTextResponse,
   type SaveReadingWordRequest,
   saveReadingWordRequestSchema,
+  type SentenceWordsRequest,
+  sentenceWordsRequestSchema,
+  type SentenceWordsResponse,
   type WordLookup,
   type WordLookupRequest,
   wordLookupRequestSchema,
@@ -43,6 +46,19 @@ export class LookupController {
     @Param("id", ParseIntPipe) id: number,
   ): Promise<ReadTextResponse> {
     return this.wordLookupService.getWords(user.sub, id);
+  }
+
+  @Post("words")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({
+    burst: { ttl: minutes(1), limit: 40 },
+    daily: { ttl: hours(24), limit: 400 },
+  })
+  getWordsOfMany(
+    @CurrentUser() user: AccessTokenPayload,
+    @Body({ schema: sentenceWordsRequestSchema }) { ids }: SentenceWordsRequest,
+  ): Promise<SentenceWordsResponse> {
+    return this.wordLookupService.getWordsOfMany(user.sub, ids);
   }
 
   @Post(":id/lookup")

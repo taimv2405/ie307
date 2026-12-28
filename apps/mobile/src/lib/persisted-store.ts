@@ -11,7 +11,10 @@ import {
 
 import { logger } from "@/lib/logger";
 
-type KeyValueBackend = Pick<MMKV, "getString" | "set" | "remove" | "contains">;
+type KeyValueBackend = Pick<
+  MMKV,
+  "getString" | "set" | "remove" | "contains" | "getAllKeys"
+>;
 
 function createMemoryBackend(): KeyValueBackend {
   const store = new Map<string, string>();
@@ -22,6 +25,7 @@ function createMemoryBackend(): KeyValueBackend {
     },
     remove: (key) => store.delete(key),
     contains: (key) => store.has(key),
+    getAllKeys: () => [...store.keys()],
   };
 }
 
@@ -44,6 +48,7 @@ function createWebStorageBackend(): KeyValueBackend {
       return existed;
     },
     contains: (key) => storage.getItem(key) !== null,
+    getAllKeys: () => Object.keys(storage),
   };
 }
 
@@ -60,6 +65,7 @@ function createExpoGoBackend(): KeyValueBackend {
       set: (key, value) => Storage.setItemSync(key, String(value)),
       remove: (key) => Storage.removeItemSync(key),
       contains: (key) => Storage.getItemSync(key) !== null,
+      getAllKeys: () => Storage.getAllKeysSync(),
     };
   } catch {
     return createMemoryBackend();
@@ -114,8 +120,30 @@ export function moveSavedData(from: string, to: string) {
   mmkvStorage.removeItem(from);
 }
 
-export function removeSavedData(name: string) {
-  mmkvStorage.removeItem(name);
+export function getSavedNames() {
+  return mmkv.getAllKeys();
+}
+
+export function readSavedData<T>(name: string, schema: ZodType<T>): T | null {
+  const value = mmkv.getString(name);
+  if (value === undefined) return null;
+  try {
+    return schema.parse(JSON.parse(value));
+  } catch (error) {
+    logger.error(`persisted-store: discarding invalid "${name}"`, error);
+    mmkvStorage.removeItem(name);
+    return null;
+  }
+}
+
+export function writeSavedData(name: string, value: unknown) {
+  mmkvStorage.setItem(name, JSON.stringify(value));
+}
+
+export function removeSavedData(isRemoved: (name: string) => boolean) {
+  for (const name of mmkv.getAllKeys().filter(isRemoved)) {
+    mmkvStorage.removeItem(name);
+  }
 }
 
 type PersistedStoreOptions<TState extends object, TActions extends object> = {

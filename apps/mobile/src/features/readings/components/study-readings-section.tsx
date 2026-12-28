@@ -61,7 +61,7 @@ export function StudyReadingsSection({ query }: StudyReadingsSectionProps) {
       {/* Saved Readings List */}
       {isPending ? (
         <LoadingState />
-      ) : isError ? (
+      ) : isError && !data ? (
         <ErrorState
           title={t("readings.error.title")}
           body={t("readings.error.body")}

@@ -20,8 +20,8 @@ function put(body: object): RequestInit {
   };
 }
 
-export function fetchClimb(): Promise<ClimbResponse> {
-  return authorizedRequest("/climb", climbResponseSchema);
+export function fetchClimb(signal?: AbortSignal): Promise<ClimbResponse> {
+  return authorizedRequest("/climb", climbResponseSchema, { signal });
 }
 
 export function goToFloor(floor: ClimbFloor): Promise<ClimbResponse> {

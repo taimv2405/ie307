@@ -1,7 +1,11 @@
+import { z } from "zod";
+
 import { useFocusStore } from "@/lib/focus/focus-store";
+import { createPersistedStore } from "@/lib/persisted-store";
 import { useMatchFiltersStore } from "@/lib/social/match-filters";
 
 import { useAuthStore } from "./index";
+import { forgetSavedData } from "./per-account";
 
 const { actions } = useAuthStore.getState();
 
@@ -77,4 +81,22 @@ it("restores each account's active focus session and journal independently", () 
   expect(useFocusStore.getState()).toMatchObject(mai);
   actions.switchAccount("linh");
   expect(useFocusStore.getState()).toMatchObject(linh);
+});
+
+it("forgets what a screen saved that was not opened since the app started", () => {
+  const openStore = (name: string) =>
+    createPersistedStore({
+      name,
+      version: 1,
+      schema: z.object({ text: z.string() }),
+      initialState: { text: "" },
+      actions: () => ({}),
+    });
+  openStore("notOpened:1").setState({ text: "mine" });
+  openStore("notOpened:11").setState({ text: "theirs" });
+  expect(openStore("notOpened:1").getState().text).toBe("mine");
+
+  forgetSavedData("1");
+  expect(openStore("notOpened:1").getState().text).toBe("");
+  expect(openStore("notOpened:11").getState().text).toBe("theirs");
 });

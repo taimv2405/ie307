@@ -16,17 +16,28 @@ import { useAuthUser } from "@/lib/auth";
 import { authorizedFetch } from "@/lib/auth/auth-api";
 import { authorizedRequest } from "@/lib/auth/authorized-request";
 
+import { preloadReadings } from "./preload-readings";
+import { getSavedReadings } from "./saved-readings";
+
 export function useReadings() {
   const userId = useAuthUser()?.id;
 
   return useQuery({
     queryKey: ["readings", userId],
     queryFn: userId
-      ? ({ signal }) =>
-          authorizedRequest("/readings", z.array(readingSummarySchema), {
-            signal,
-          })
+      ? async ({ signal }) => {
+          const list = await authorizedRequest(
+            "/readings",
+            z.array(readingSummarySchema),
+            { signal },
+          );
+          getSavedReadings(userId)?.actions.saveList(list);
+          void preloadReadings(userId);
+          return list;
+        }
       : skipToken,
+    initialData: () => getSavedReadings(userId)?.list ?? undefined,
+    initialDataUpdatedAt: 0,
   });
 }
 
@@ -38,20 +49,29 @@ export function useReading(id: number) {
     queryFn: userId
       ? async ({ signal }) => {
           try {
-            return await authorizedRequest(`/readings/${id}`, readingSchema, {
-              signal,
-            });
+            const reading = await authorizedRequest(
+              `/readings/${id}`,
+              readingSchema,
+              { signal },
+            );
+            getSavedReadings(userId)?.actions.saveOpened(reading);
+            void preloadReadings(userId);
+            return reading;
           } catch (error) {
             if (
               error instanceof ApiError &&
               (error.status === 400 || error.status === 404)
             ) {
+              getSavedReadings(userId)?.actions.remove(id);
               return null;
             }
             throw error;
           }
         }
       : skipToken,
+    initialData: () =>
+      getSavedReadings(userId)?.opened.find((reading) => reading.id === id),
+    initialDataUpdatedAt: 0,
   });
 }
 
@@ -68,6 +88,7 @@ export function useCreateReading() {
       }),
     onSuccess: (reading) => {
       queryClient.setQueryData(["readings", userId, reading.id], reading);
+      getSavedReadings(userId)?.actions.saveOpened(reading);
       void queryClient.invalidateQueries({ queryKey: ["readings", userId] });
     },
   });
@@ -90,6 +111,7 @@ export function useDeleteReading() {
       }
     },
     onSuccess: (_data, id) => {
+      getSavedReadings(userId)?.actions.remove(id);
       queryClient.removeQueries({ queryKey: ["readings", userId, id] });
       void queryClient.invalidateQueries({ queryKey: ["readings", userId] });
     },
