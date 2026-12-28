@@ -12,6 +12,7 @@ export function keepLink(url: string) {
   if (path !== "/" && !OPEN_TO_ALL.test(path)) pendingPath = path;
 }
 
+// Not inside the hook: React Compiler would read pendingPath after it is cleared.
 function openKeptLink() {
   if (pendingPath === null) return;
   const path = pendingPath;
