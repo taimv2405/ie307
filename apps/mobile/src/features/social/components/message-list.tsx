@@ -7,6 +7,8 @@ import {
   type FlatListInstance,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  PixelRatio,
+  Platform,
   Pressable,
   View,
 } from "react-native";
@@ -25,6 +27,11 @@ import { StreakCelebration } from "../streak/streak-celebration";
 
 /** Still counts as reading the newest message, even as a sticker comes in. */
 const NEAR_BOTTOM_PX = 160;
+// Android compares this with physical pixels, not with dp like onScroll.
+const AUTOSCROLL_THRESHOLD =
+  Platform.OS === "android"
+    ? PixelRatio.getPixelSizeForLayoutSize(NEAR_BOTTOM_PX)
+    : NEAR_BOTTOM_PX;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type MessageListProps = {
@@ -126,7 +133,10 @@ export function MessageList({
         maxToRenderPerBatch={6}
         windowSize={7}
         // Keeps the text in place when a message arrives while reading above.
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        maintainVisibleContentPosition={{
+          minIndexForVisible: 0,
+          autoscrollToTopThreshold: AUTOSCROLL_THRESHOLD,
+        }}
         contentContainerClassName="grow px-3 pb-6 pt-3"
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={64}
