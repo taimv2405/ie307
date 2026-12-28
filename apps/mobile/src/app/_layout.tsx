@@ -25,6 +25,7 @@ import { ExamSyncBridge } from "@/features/exam/exam-sync-bridge";
 import { NotificationBridge } from "@/features/notifications/notification-bridge";
 import { NewStampBridge } from "@/features/stamps/new-stamp-bridge";
 import { useAuthUser, useCanEnterApp } from "@/lib/auth";
+import { usePendingLink } from "@/lib/pending-link";
 import { queryClient } from "@/lib/query-client";
 import { SocialRealtimeBridge } from "@/lib/social/social-ws";
 import { getNavTheme } from "@/lib/theme";
@@ -56,6 +57,7 @@ export default function RootLayout() {
   const navTheme = getNavTheme(useAppColors(), colorScheme ?? "light");
   const canEnterApp = useCanEnterApp();
   const needsSetup = useAuthUser()?.needsSetup === true;
+  usePendingLink(canEnterApp && !needsSetup);
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   // A failed font load falls back to the system font instead of blocking.
   const isReady = fontsLoaded || fontError !== null;
