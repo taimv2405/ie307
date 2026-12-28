@@ -4,6 +4,7 @@ import {
   type ReadTextResponse,
   type SaveReadingWordRequest,
   type WordLookup,
+  type WordLookupRequest,
 } from "@ie307/contracts";
 import {
   BadRequestException,
@@ -22,6 +23,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Database } from "../../db/relations.js";
 import { readings, sentences, wordLookups } from "../../db/schema.js";
 import { DictionaryService } from "../../dictionary/dictionary.service.js";
+import type { MeaningLanguage } from "./instructions.js";
 import type { FoundMeaning } from "./meaning-draft.js";
 import { MeaningFinderService } from "./meaning-finder.service.js";
 
@@ -29,6 +31,10 @@ const LIMITS = [
   { name: "lookup-burst", ttl: minutes(1), limit: 20 },
   { name: "lookup-daily", ttl: hours(24), limit: 300 },
 ];
+
+function getTranslationColumn(language: MeaningLanguage) {
+  return language === "en" ? sentences.translationEn : sentences.translation;
+}
 
 @Injectable()
 export class WordLookupService {
@@ -50,12 +56,12 @@ export class WordLookupService {
   async lookUp(
     userId: number,
     sentenceId: number,
-    start: number,
+    { start, meaningIn }: WordLookupRequest,
   ): Promise<WordLookup> {
     const { text } = await this.getSentence(userId, sentenceId);
     const { words, span } = await this.getWord(userId, text, start);
 
-    const saved = await this.findSaved(sentenceId, start);
+    const saved = await this.findSaved(sentenceId, start, meaningIn);
     if (saved) {
       return saved;
     }
@@ -63,9 +69,10 @@ export class WordLookupService {
     await this.save(
       sentenceId,
       start,
-      await this.finder.find(text, span, words),
+      meaningIn,
+      await this.finder.find(text, span, words, meaningIn),
     );
-    const added = await this.findSaved(sentenceId, start);
+    const added = await this.findSaved(sentenceId, start, meaningIn);
     if (!added) {
       throw new NotFoundException(`Sentence ${sentenceId} not found`);
     }
@@ -77,17 +84,15 @@ export class WordLookupService {
     sentenceId: number,
     { start, phraseId, meaningIn }: SaveReadingWordRequest,
   ): Promise<ActivityPhrase> {
-    const { text, translation, readingTitle } = await this.getSentence(
-      userId,
-      sentenceId,
-    );
+    const { text, translation, translationEn, readingTitle } =
+      await this.getSentence(userId, sentenceId);
     const { words, span } = await this.getWord(userId, text, start);
     const word = words.find((candidate) => candidate.phraseId === phraseId);
     if (!word) {
       throw new NotFoundException(`There is no word ${phraseId}`);
     }
 
-    const lookup = await this.findSaved(sentenceId, start);
+    const lookup = await this.findSaved(sentenceId, start, "vi");
     const inSentence = lookup?.phraseId === phraseId ? lookup.meaning : null;
     return this.dictionary.savePhrase(userId, {
       id: phraseId,
@@ -97,7 +102,7 @@ export class WordLookupService {
         (meaningIn === "vi" && (inSentence ?? word.vietnamese)) ||
         word.english[0],
       exampleText: text,
-      exampleTranslation: translation,
+      exampleTranslation: meaningIn === "en" ? translationEn : translation,
       exampleSpans: [span],
       readingTitle,
       isFromChat: false,
@@ -119,6 +124,7 @@ export class WordLookupService {
       .select({
         text: sentences.text,
         translation: sentences.translation,
+        translationEn: sentences.translationEn,
         readingTitle: readings.title,
       })
       .from(sentences)
@@ -133,12 +139,13 @@ export class WordLookupService {
   private async findSaved(
     sentenceId: number,
     start: number,
+    language: MeaningLanguage,
   ): Promise<WordLookup | null> {
     const [row] = await this.db
       .select({
         phraseId: wordLookups.phraseId,
         meaning: wordLookups.meaning,
-        translation: sentences.translation,
+        translation: getTranslationColumn(language),
       })
       .from(wordLookups)
       .innerJoin(sentences, eq(sentences.id, wordLookups.sentenceId))
@@ -146,6 +153,7 @@ export class WordLookupService {
         and(
           eq(wordLookups.sentenceId, sentenceId),
           eq(wordLookups.start, start),
+          eq(wordLookups.language, language),
         ),
       );
     return row?.translation ? { ...row, translation: row.translation } : null;
@@ -154,6 +162,7 @@ export class WordLookupService {
   private async save(
     sentenceId: number,
     start: number,
+    language: MeaningLanguage,
     { translation, ...found }: FoundMeaning,
   ) {
     await this.db.transaction(async (tx) => {
@@ -167,13 +176,18 @@ export class WordLookupService {
       }
       await tx
         .update(sentences)
-        .set({ translation })
+        .set(
+          language === "en" ? { translationEn: translation } : { translation },
+        )
         .where(
-          and(eq(sentences.id, sentenceId), isNull(sentences.translation)),
+          and(
+            eq(sentences.id, sentenceId),
+            isNull(getTranslationColumn(language)),
+          ),
         );
       await tx
         .insert(wordLookups)
-        .values({ ...found, sentenceId, start })
+        .values({ ...found, sentenceId, start, language })
         .onConflictDoNothing();
     });
   }

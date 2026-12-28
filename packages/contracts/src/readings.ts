@@ -45,6 +45,7 @@ export type CreateReading = z.output<typeof createReadingSchema>;
 
 export const wordLookupRequestSchema = z.object({
   start: z.number().int().nonnegative(),
+  meaningIn: z.enum(["vi", "en"]).default("vi"),
 });
 
 export type WordLookupRequest = z.infer<typeof wordLookupRequestSchema>;

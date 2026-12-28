@@ -164,7 +164,11 @@ afterEach(() =>
 it("looks up the Japanese word that was tapped, not the whole sentence", async () => {
   await tap(SECOND + 4);
   expect(fetchWords).toHaveBeenCalledWith(7, expect.anything());
-  expect(postLookup).toHaveBeenCalledWith(7, { start: 3 }, expect.anything());
+  expect(postLookup).toHaveBeenCalledWith(
+    7,
+    { start: 3, meaningIn: "vi" },
+    expect.anything(),
+  );
   expect(screen.getAllByText("食べる")).toHaveLength(3);
   expect(getPanel().getByText("ăn")).toBeTruthy();
 });

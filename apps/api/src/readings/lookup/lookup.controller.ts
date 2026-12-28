@@ -50,9 +50,9 @@ export class LookupController {
   lookUp(
     @CurrentUser() user: AccessTokenPayload,
     @Param("id", ParseIntPipe) id: number,
-    @Body({ schema: wordLookupRequestSchema }) { start }: WordLookupRequest,
+    @Body({ schema: wordLookupRequestSchema }) body: WordLookupRequest,
   ): Promise<WordLookup> {
-    return this.wordLookupService.lookUp(user.sub, id, start);
+    return this.wordLookupService.lookUp(user.sub, id, body);
   }
 
   @Post(":id/phrases")
