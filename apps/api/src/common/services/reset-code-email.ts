@@ -13,9 +13,9 @@ export interface ResetCodeEmailInput {
 const APP_NAME = "Mizuchi";
 
 /**
- * `common/assets/mail-logo.png`. Gmail on Android shows an attached logo as a
- * broken image plus a file, so the email links to it. The commit in the address
- * keeps emails already sent working when the file changes.
+ * `common/assets/mail-logo.png`. An attached logo once showed as a broken
+ * image plus a file in Gmail on Android, so the email links to it. The commit in
+ * the address keeps emails already sent working when the file changes.
  */
 const LOGO_URL =
   "https://raw.githubusercontent.com/taimv2405/ie307/f9298279ee1ece247f8019677141cc4161f3a864/apps/api/src/common/assets/mail-logo.png";
