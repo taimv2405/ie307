@@ -756,6 +756,7 @@ export class AuthService {
       recipientName: found.name,
       code,
       expiresInMinutes: DEFAULT_RESET_CODE_TTL_MINUTES,
+      language: input.language === "en" ? "en" : "vi",
     });
 
     if (!result.delivered) {

@@ -5,6 +5,7 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "assets": [
+      { "include": "common/assets/*.png", "watchAssets": true },
       { "include": "dictionary/data/*.br", "watchAssets": true },
       { "include": "exam/data/*.json", "watchAssets": true },
       { "include": "games/data/*.br", "watchAssets": true },
