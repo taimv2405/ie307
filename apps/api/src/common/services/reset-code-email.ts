@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { readFileSync } from "node:fs";
 
 export type EmailLanguage = "en" | "vi";
 
@@ -13,7 +12,13 @@ export interface ResetCodeEmailInput {
 
 const APP_NAME = "Mizuchi";
 
-const LOGO = readFileSync(new URL("../assets/mail-logo.png", import.meta.url));
+/**
+ * `common/assets/mail-logo.png`. Gmail on Android shows an attached logo as a
+ * broken image plus a file, so the email links to it. The commit in the address
+ * keeps emails already sent working when the file changes.
+ */
+const LOGO_URL =
+  "https://raw.githubusercontent.com/taimv2405/ie307/f9298279ee1ece247f8019677141cc4161f3a864/apps/api/src/common/assets/mail-logo.png";
 
 const COPY = {
   vi: {
@@ -53,8 +58,8 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function toBase64Lines(content: string | Buffer): string {
-  return Buffer.from(content as string)
+function toBase64Lines(content: string): string {
+  return Buffer.from(content, "utf8")
     .toString("base64")
     .replace(/.{1,76}/g, "$&\r\n")
     .trimEnd();
@@ -72,7 +77,7 @@ function buildText(input: ResetCodeEmailInput): string {
   ].join("\n\n");
 }
 
-function buildHtml(input: ResetCodeEmailInput, logoId: string): string {
+function buildHtml(input: ResetCodeEmailInput): string {
   const copy = COPY[input.language];
   const code = escapeHtml(input.code);
   return [
@@ -82,7 +87,7 @@ function buildHtml(input: ResetCodeEmailInput, logoId: string): string {
     '<div style="max-width:440px;margin:0 auto;">',
     '<div style="background:#FFFFFF;border:1px solid #D8E5F4;border-radius:20px;padding:28px;">',
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px;"><tr>',
-    `<td><img src="cid:${logoId}" width="44" height="44" alt="" style="display:block;border:0;"></td>`,
+    `<td><img src="${LOGO_URL}" width="44" height="44" alt="" style="display:block;border:0;"></td>`,
     `<td style="padding-left:12px;font-size:20px;font-weight:700;color:#0E6FD8;">${APP_NAME}</td>`,
     "</tr></table>",
     `<h1 style="margin:0 0 8px;font-size:22px;font-weight:700;">${copy.title}</h1>`,
@@ -104,9 +109,7 @@ export function buildResetCodeEmail(
   const id = crypto.randomUUID();
   const address = /<([^>]+)>/.exec(from)?.[1] ?? from;
   const domain = address.split("@")[1] ?? "localhost";
-  const logoId = `logo-${id}@${domain}`;
   const alternative = `alternative-${id}`;
-  const related = `related-${id}`;
 
   return [
     `Date: ${new Date().toUTCString()}`,
@@ -124,21 +127,10 @@ export function buildResetCodeEmail(
     "",
     toBase64Lines(buildText(input)),
     `--${alternative}`,
-    `Content-Type: multipart/related; boundary="${related}"`,
-    "",
-    `--${related}`,
     'Content-Type: text/html; charset="UTF-8"',
     "Content-Transfer-Encoding: base64",
     "",
-    toBase64Lines(buildHtml(input, logoId)),
-    `--${related}`,
-    "Content-Type: image/png",
-    "Content-Transfer-Encoding: base64",
-    `Content-ID: <${logoId}>`,
-    'Content-Disposition: inline; filename="mizuchi.png"',
-    "",
-    toBase64Lines(LOGO),
-    `--${related}--`,
+    toBase64Lines(buildHtml(input)),
     `--${alternative}--`,
   ].join("\r\n");
 }

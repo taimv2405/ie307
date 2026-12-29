@@ -64,13 +64,12 @@ describe("buildResetCodeEmail", () => {
     expect(part(email, "text/html").toString("utf8")).toContain('lang="en"');
   });
 
-  it("carries the logo the HTML shows", () => {
+  it("links the logo instead of attaching it", () => {
     const email = buildResetCodeEmail(input, "app@example.com");
-    const cid = /src="cid:([^"]+)"/.exec(
-      part(email, "text/html").toString("utf8"),
-    )?.[1];
+    const html = part(email, "text/html").toString("utf8");
 
-    expect(email).toContain(`Content-ID: <${cid}>`);
-    expect(part(email, "image/png").subarray(1, 4).toString()).toBe("PNG");
+    expect(html).toMatch(/<img src="https:\/\/[^"]+\/mail-logo\.png"/);
+    expect(html).not.toContain("cid:");
+    expect(email).not.toContain("Content-Type: image/");
   });
 });
