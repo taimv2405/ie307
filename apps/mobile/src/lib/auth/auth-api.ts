@@ -6,6 +6,7 @@ import type {
 } from "@ie307/contracts";
 
 import { API_URL } from "@/lib/api";
+import i18n, { toAppLanguage } from "@/lib/i18n";
 
 import { AuthError, createOfflineError, createServerError } from "./auth-error";
 import {
@@ -193,7 +194,10 @@ export async function requestPasswordReset(
   return apiJsonFetch<ForgotPasswordResponse>("/auth/forgot-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: emailRaw.trim().toLowerCase() }),
+    body: JSON.stringify({
+      email: emailRaw.trim().toLowerCase(),
+      language: toAppLanguage(i18n.resolvedLanguage),
+    }),
   });
 }
 

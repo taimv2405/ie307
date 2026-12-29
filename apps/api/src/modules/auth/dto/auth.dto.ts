@@ -34,6 +34,8 @@ export interface AuthResponseDto {
 
 export interface ForgotPasswordDto {
   email: string;
+  /** The language the app is in. Older versions of the app leave it out. */
+  language?: unknown;
 }
 
 export interface ForgotPasswordResponseDto {

@@ -1,6 +1,11 @@
 import i18n from "@/lib/i18n";
 
-import { changePassword, loginAccount, updateProfile } from "./auth-api";
+import {
+  changePassword,
+  loginAccount,
+  requestPasswordReset,
+  updateProfile,
+} from "./auth-api";
 import { authUserSchema, useAuthStore } from "./index";
 
 const user = authUserSchema.parse({
@@ -67,3 +72,16 @@ describe.each(["vi", "en"] as const)("errors in %s", (language) => {
     );
   });
 });
+
+it.each(["vi", "en"] as const)(
+  "asks for the reset email in %s",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    fetchMock.mockResolvedValue(new Response("{}"));
+    await requestPasswordReset(" A@example.com ");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      email: "a@example.com",
+      language,
+    });
+  },
+);

@@ -216,3 +216,27 @@ describe("Google sign-in", () => {
     expect(user.avatarUrl).toBe(googlePhoto);
   });
 });
+
+it.each([
+  ["en", "en"],
+  ["vi", "vi"],
+  [undefined, "vi"],
+])("sends the reset email for app language %s in %s", async (sent, used) => {
+  const email = `reset-${sent}@example.com`;
+  await addUser(email);
+  const sendPasswordResetCode = vi.fn().mockResolvedValue({ delivered: true });
+  const withMail = new AuthService(
+    db as unknown as ConstructorParameters<typeof AuthService>[0],
+    {} as ConfigService,
+    {
+      isSmtpConfigured: () => true,
+      sendPasswordResetCode,
+    } as unknown as MailService,
+  );
+
+  await withMail.forgotPassword({ email, language: sent });
+
+  expect(sendPasswordResetCode).toHaveBeenCalledWith(
+    expect.objectContaining({ to: email, language: used }),
+  );
+});

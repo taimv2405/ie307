@@ -1,15 +1,11 @@
-import crypto from "node:crypto";
 import net from "node:net";
 import tls from "node:tls";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-
-export interface SendResetCodeEmailInput {
-  to: string;
-  recipientName: string;
-  code: string;
-  expiresInMinutes: number;
-}
+import {
+  buildResetCodeEmail,
+  type ResetCodeEmailInput,
+} from "./reset-code-email.js";
 
 export interface MailDeliveryResult {
   delivered: boolean;
@@ -118,41 +114,9 @@ class SmtpClient {
   }
 }
 
-function encodeMimeHeader(value: string): string {
-  return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function buildResetEmailHtml(input: SendResetCodeEmailInput): string {
-  const safeName = escapeHtml(input.recipientName);
-  const safeCode = escapeHtml(input.code);
-  return [
-    "<!DOCTYPE html>",
-    '<html lang="vi"><body style="margin:0;padding:24px;background:#F4F2EE;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#16151B;">',
-    '<div style="max-width:440px;margin:0 auto;background:#FFFFFF;border-radius:24px;padding:32px 28px;border:1px solid rgba(22,21,27,0.09);">',
-    '<div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(120deg,#7B61FF,#3D8BFF 55%,#1FB89A);margin-bottom:20px;"></div>',
-    '<h2 style="margin:0 0 8px;font-size:22px;font-weight:800;letter-spacing:-0.4px;">Mã khôi phục mật khẩu</h2>',
-    `<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#57535F;">Xin chào <strong>${safeName}</strong>, hãy nhập mã xác nhận 6 chữ số bên dưới để đặt lại mật khẩu tài khoản của bạn:</p>`,
-    `<div style="background:#F5F3EF;border-radius:16px;padding:18px;text-align:center;font-size:32px;font-weight:800;letter-spacing:10px;color:#16151B;">${safeCode}</div>`,
-    `<p style="margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#8E8A97;">Mã có hiệu lực trong <strong>${input.expiresInMinutes} phút</strong>. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>`,
-    "</div></body></html>",
-  ].join("");
-}
-
 function normalizeSmtpPass(raw: string): string {
   // Gmail App Passwords are often pasted with spaces (e.g. "abcd efgh ijkl mnop")
   return raw.replace(/\s+/g, "");
-}
-
-function wrapBase64(b64: string): string {
-  return b64.replace(/.{1,76}/g, "$&\r\n").trimEnd();
 }
 
 @Injectable()
@@ -170,7 +134,7 @@ export class MailService {
   }
 
   async sendPasswordResetCode(
-    input: SendResetCodeEmailInput,
+    input: ResetCodeEmailInput,
   ): Promise<MailDeliveryResult> {
     if (!this.isSmtpConfigured()) {
       this.logger.warn(
@@ -227,25 +191,7 @@ export class MailService {
       await client.command(`RCPT TO:<${input.to}>`, [250, 251]);
       await client.command("DATA", [354]);
 
-      const htmlBody = buildResetEmailHtml(input);
-      const base64Body = wrapBase64(
-        Buffer.from(htmlBody, "utf8").toString("base64"),
-      );
-      const domain = user.includes("@") ? user.split("@")[1] : host;
-      const mimeMessage = [
-        `Date: ${new Date().toUTCString()}`,
-        `Message-ID: <${crypto.randomUUID()}@${domain}>`,
-        `From: ${from}`,
-        `To: ${input.to}`,
-        `Subject: ${encodeMimeHeader("Mã khôi phục mật khẩu (6 chữ số)")}`,
-        "MIME-Version: 1.0",
-        'Content-Type: text/html; charset="UTF-8"',
-        "Content-Transfer-Encoding: base64",
-        "",
-        base64Body,
-      ].join("\r\n");
-
-      await client.sendData(mimeMessage);
+      await client.sendData(buildResetCodeEmail(input, from));
       await client.command("QUIT", [221]);
       return { delivered: true };
     } finally {
