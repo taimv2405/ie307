@@ -184,7 +184,7 @@ Khi một người bạn vượt lên, app báo "Minh Anh: Vừa vượt bạn �
 
 ### Tài khoản để thử
 
-Muốn xem mọi tầng và mọi món quà mà không phải leo thì thêm `TEST_ACCOUNT_PASSWORD=...` vào `apps/api/.env` rồi chạy lại API. Khi đó `mokhoa@example.com` đăng nhập được bằng mật khẩu này, đã qua đủ 14 tầng, có mọi giấy, hoa văn, khung, hiệu ứng, từ ở các trạm và con dấu của mọi thành phố. Chỉ chạy với database trên máy (`pglite://`), server trên Azure không bao giờ tạo tài khoản này. Code ở `apps/api/src/climb/test-account.service.ts`.
+Muốn xem mọi tầng và mọi món quà mà không phải leo thì thêm `TEST_ACCOUNT_PASSWORD=...` vào `apps/api/.env` rồi chạy lại API. Khi đó `mokhoa@example.com` đăng nhập được bằng mật khẩu này, đã qua đủ 14 tầng, có mọi giấy, hoa văn, khung, hiệu ứng, từ ở các trạm và con dấu của mọi thành phố. Server trên Azure cũng tạo tài khoản này khi có `TEST_ACCOUNT_PASSWORD`, để dùng được trên bản release. Code ở `apps/api/src/climb/test-account.service.ts`.
 
 Số điểm và số đèn của từng tầng nằm ở `packages/contracts/src/climb.ts`. Server ở `apps/api/src/climb/`, bản đồ ở `apps/mobile/src/features/climb/`.
 
