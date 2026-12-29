@@ -35,14 +35,18 @@ beforeAll(async () => {
   db = options.db as unknown as Database;
 }, 60_000);
 
-it("is only made for a developer who asks for it", async () => {
+it("is only made with a password", async () => {
   await start({ DATABASE_URL: "pglite://memory" });
   await start({ DATABASE_URL: "pglite://memory", TEST_ACCOUNT_PASSWORD: " " });
+  expect(await getAccount()).toBeUndefined();
+});
+
+it("is made on the server too", async () => {
   await start({
     DATABASE_URL: "postgres://db.example.com/ie307",
     TEST_ACCOUNT_PASSWORD: "open-sesame",
   });
-  expect(await getAccount()).toBeUndefined();
+  expect(await getAccount()).toBeDefined();
 });
 
 it("owns everything, also after another start with a new password", async () => {

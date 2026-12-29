@@ -23,8 +23,7 @@ export const TEST_ACCOUNT_EMAIL = "mokhoa@example.com";
 
 /**
  * A learner who has cleared every floor and owns everything there is to win,
- * to try things out with. Only made in the embedded database of a developer,
- * and only with a TEST_ACCOUNT_PASSWORD.
+ * to try things out with. Only made with a TEST_ACCOUNT_PASSWORD.
  */
 @Injectable()
 export class TestAccountService implements OnApplicationBootstrap {
@@ -37,8 +36,7 @@ export class TestAccountService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap() {
     const password = this.config.get<string>("TEST_ACCOUNT_PASSWORD")?.trim();
-    const url = this.config.getOrThrow<string>("DATABASE_URL").trim();
-    if (!password || !url.startsWith("pglite://")) return;
+    if (!password) return;
     try {
       await this.unlockEverything(await hashPassword(password));
       this.logger.log(`Everything is unlocked for ${TEST_ACCOUNT_EMAIL}`);
